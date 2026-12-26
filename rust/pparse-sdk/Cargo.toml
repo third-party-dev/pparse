@@ -1,0 +1,17 @@
+[package]
+name = "pparse-sdk"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pparse-cbor = { path = "../pparse-cbor" }
+pparse-codec = { path = "../codecs/common" }
+pparse-digest = { path = "../pparse-digest" }
+pparse-msg = { path = "../pparse-msg" }
+
+[dev-dependencies]
+pparse-digest = { path = "../pparse-digest" }
+
+[[example]]
+name = "busy"
+crate-type = ["cdylib"]

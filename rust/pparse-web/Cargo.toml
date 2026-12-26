@@ -1,0 +1,14 @@
+[package]
+name = "pparse-web"
+version = "0.1.0"
+edition = "2024"
+description = "The pparse host core as a WASM module for a browser (plan 10): the embedder supplies the source and the plugins."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pparse-cbor = { path = "../pparse-cbor" }
+pparse-core = { path = "../pparse-core" }
+pparse-msg = { path = "../pparse-msg" }
+pparse-sdk = { path = "../pparse-sdk" }

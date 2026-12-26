@@ -1,0 +1,11 @@
+[package]
+name = "pparse-xml"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pparse-cbor = { path = "../pparse-cbor" }
+pparse-core = { path = "../pparse-core" }
+
+[dev-dependencies]
+pparse-cbor = { path = "../pparse-cbor", features = ["diag"] }

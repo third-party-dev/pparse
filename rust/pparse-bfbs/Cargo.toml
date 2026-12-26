@@ -1,0 +1,7 @@
+[package]
+name = "pparse-bfbs"
+version = "0.1.0"
+edition = "2024"
+
+# A reader for flatbuffers reflection schemas (.bfbs), in place: no allocation, no_std, every read
+# bounds checked. Dependency free.

@@ -1,0 +1,29 @@
+# Value vectors
+
+Run `python3 generate.py` in this directory to regenerate `cases.json`
+(standard library only; the output is deterministic).
+
+Each record has:
+
+| Field | Meaning |
+|---|---|
+| `name` | unique name |
+| `diagnostic` | RFC 8949 section 8 diagnostic notation, for valid cases; `_1`, `_2`, `_3` give float16, float32, float64 |
+| `hex` | the exact CBOR bytes |
+| `valid` | whether a strict Value decoder accepts it |
+| `reason` | the rule an invalid case breaks |
+| `limits` | host limits for the case (`depth`, `items`, `string_bytes`, `total_bytes`); `null` means the defaults in [cbor-profile.md](../cbor-profile.md) (depth 64, items 1,048,576, string bytes 16,777,216, total bytes 67,108,864) |
+| `cddl` | `"reject"` when CDDL validation alone must also reject the case |
+
+Coverage: integers at every head width and both signs, bigints, null and
+booleans, text (empty, UTF-8, long), encoded text, bytes, empty and nested
+lists, maps of pairs (duplicate keys, non-text keys, nested), spans, node
+references, floats at all three widths (finite, ±0, ±infinity, subnormal,
+the canonical NaN, width kept). Invalid cases cover non-minimal heads,
+indefinite lengths, reserved additional information, invalid UTF-8,
+truncation, trailing bytes, non-canonical NaNs, non-canonical bigints,
+unknown tags and simple values, malformed profile-tag contents, native maps
+and every decode limit.
+
+A decoder conformance test decodes every case with its limits: valid cases
+must decode and re-encode to the same bytes, invalid cases must fail.

@@ -1,0 +1,15 @@
+digraph g {
+rankdir=LR;
+"mm/MatMul (op#0)\n input0 x\n input1 w\n output0 h" [shape=box, style=filled];
+"x0" [label="x", shape=octagon];
+"x0" -> "mm/MatMul (op#0)\n input0 x\n input1 w\n output0 h";
+"w0" [label="w", shape=octagon];
+"w0" -> "mm/MatMul (op#0)\n input0 x\n input1 w\n output0 h";
+"mm/MatMul (op#0)\n input0 x\n input1 w\n output0 h" -> "h0";
+"Relu (op#1)\n input0 h\n output0 y" [shape=box, style=filled];
+"h0" [label="h", shape=octagon];
+"h0" [label="h", shape=octagon];
+"h0" -> "Relu (op#1)\n input0 h\n output0 y";
+"y0" [label="y", shape=octagon];
+"Relu (op#1)\n input0 h\n output0 y" -> "y0";
+}

@@ -1,0 +1,39 @@
+; Store tables v1. Compile with value.cddl and step.cddl.
+parser-identity = [id: tstr, version: tstr, fixed-digest: digest256]
+
+source-kind = "file" / "http" / "derived" / "spliced" / "slice"
+source-row = [id: u64, generation: u64, unipath: tstr, kind: source-kind,
+              end: end-state, verification: verification / null,
+              derivation: derivation / null, holes: [* hole],
+              checkpoints: [* checkpoint]]
+; Sampled-hash verification of a source (plan 5.4).
+verification = [size: u64, algorithm: "crc32" / "crc32c" / "sha256",
+                samples: [* [range: [offset: u64, length: u64], digest: bstr]]]
+; How a derived, spliced or slice source is made: a codec or resolver over input spans.
+derivation = [codec: tstr, params: value, inputs: [* span]]
+; An output range a codec could not produce; it is not zero bytes.
+hole = [offset: u64, length: u64, error: error]
+; Codec state at an output boundary, enough to resume decoding there.
+checkpoint = [input-offset: u64, output-offset: u64, state: bstr]
+
+node-row = [id: u64, generation: u64, parent: noderef / null, ordinal: u64,
+            kind: tstr, span: span / null, parser: parser-identity,
+            state: value, value: value,
+            loaded: bool, truncated: bool, failed: bool, required: bool]
+fixed-row = [digest: digest256, contents: value]
+thunk-row = [node: noderef, parser: parser-identity, init-state: value, span: span,
+             required: bool]
+; source-order is the source's position in an explicit chain, null when the
+; source is not in a chain. emission-order is the order within its source.
+overlay-row = [kind: "supersedes" / "masks" / "patches", target: noderef,
+               by: noderef, detail: value, source: u64, source-order: u64 / null,
+               emission-order: u64]
+error-row = [node: noderef, ordinal: u64, error: error]
+; Requests a node is waiting on; they survive unload, context replacement and saving.
+request-row = [node: noderef, request: request]
+
+; The id is the UUID of the parse (identity.md), 16 bytes; absent when the host gave it none.
+dump-record = ["header", version: 1, ? parse-id: bstr .size 16] / ["source", source-row] /
+              ["node", node-row] / ["fixed", fixed-row] / ["thunk", thunk-row] /
+              ["overlay", overlay-row] / ["error", error-row] /
+              ["request", request-row] / ["end"]

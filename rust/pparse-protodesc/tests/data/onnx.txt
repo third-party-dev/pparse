@@ -1,0 +1,167 @@
+message .onnx.AttributeProto
+  1 name 9
+  2 f 2
+  3 i 3
+  4 s 12
+  5 t 11 .onnx.TensorProto
+  6 g 11 .onnx.GraphProto
+  7 floats 2 repeated
+  8 ints 3 repeated
+  9 strings 12 repeated
+  10 tensors 11 repeated .onnx.TensorProto
+  11 graphs 11 repeated .onnx.GraphProto
+  13 doc_string 9
+  14 tp 11 .onnx.TypeProto
+  15 type_protos 11 repeated .onnx.TypeProto
+  20 type 14 .onnx.AttributeProto.AttributeType
+  21 ref_attr_name 9
+  22 sparse_tensor 11 .onnx.SparseTensorProto
+  23 sparse_tensors 11 repeated .onnx.SparseTensorProto
+enum .onnx.AttributeProto.AttributeType UNDEFINED=0 FLOAT=1 INT=2 STRING=3 TENSOR=4 GRAPH=5 SPARSE_TENSOR=11 TYPE_PROTO=13 FLOATS=6 INTS=7 STRINGS=8 TENSORS=9 GRAPHS=10 SPARSE_TENSORS=12 TYPE_PROTOS=14
+message .onnx.ValueInfoProto
+  1 name 9
+  2 type 11 .onnx.TypeProto
+  3 doc_string 9
+  4 metadata_props 11 repeated .onnx.StringStringEntryProto
+message .onnx.NodeProto
+  1 input 9 repeated
+  2 output 9 repeated
+  3 name 9
+  4 op_type 9
+  5 attribute 11 repeated .onnx.AttributeProto
+  6 doc_string 9
+  7 domain 9
+  8 overload 9
+  9 metadata_props 11 repeated .onnx.StringStringEntryProto
+  10 device_configurations 11 repeated .onnx.NodeDeviceConfigurationProto
+message .onnx.IntIntListEntryProto
+  1 key 3
+  2 value 3 repeated
+message .onnx.NodeDeviceConfigurationProto
+  1 configuration_id 9
+  2 sharding_spec 11 repeated .onnx.ShardingSpecProto
+  3 pipeline_stage 5
+message .onnx.ShardingSpecProto
+  1 tensor_name 9
+  2 device 3 repeated
+  3 index_to_device_group_map 11 repeated .onnx.IntIntListEntryProto
+  4 sharded_dim 11 repeated .onnx.ShardedDimProto
+message .onnx.ShardedDimProto
+  1 axis 3
+  2 simple_sharding 11 repeated .onnx.SimpleShardedDimProto
+message .onnx.SimpleShardedDimProto
+  1 dim_value 3 oneof=dim
+  2 dim_param 9 oneof=dim
+  3 num_shards 3
+message .onnx.TrainingInfoProto
+  1 initialization 11 .onnx.GraphProto
+  2 algorithm 11 .onnx.GraphProto
+  3 initialization_binding 11 repeated .onnx.StringStringEntryProto
+  4 update_binding 11 repeated .onnx.StringStringEntryProto
+message .onnx.ModelProto
+  1 ir_version 3
+  2 producer_name 9
+  3 producer_version 9
+  4 domain 9
+  5 model_version 3
+  6 doc_string 9
+  7 graph 11 .onnx.GraphProto
+  8 opset_import 11 repeated .onnx.OperatorSetIdProto
+  14 metadata_props 11 repeated .onnx.StringStringEntryProto
+  20 training_info 11 repeated .onnx.TrainingInfoProto
+  25 functions 11 repeated .onnx.FunctionProto
+  26 configuration 11 repeated .onnx.DeviceConfigurationProto
+message .onnx.DeviceConfigurationProto
+  1 name 9
+  2 num_devices 5
+  3 device 9 repeated
+message .onnx.StringStringEntryProto
+  1 key 9
+  2 value 9
+message .onnx.TensorAnnotation
+  1 tensor_name 9
+  2 quant_parameter_tensor_names 11 repeated .onnx.StringStringEntryProto
+message .onnx.GraphProto
+  1 node 11 repeated .onnx.NodeProto
+  2 name 9
+  5 initializer 11 repeated .onnx.TensorProto
+  10 doc_string 9
+  11 input 11 repeated .onnx.ValueInfoProto
+  12 output 11 repeated .onnx.ValueInfoProto
+  13 value_info 11 repeated .onnx.ValueInfoProto
+  14 quantization_annotation 11 repeated .onnx.TensorAnnotation
+  15 sparse_initializer 11 repeated .onnx.SparseTensorProto
+  16 metadata_props 11 repeated .onnx.StringStringEntryProto
+message .onnx.TensorProto
+  1 dims 3 repeated
+  2 data_type 5
+  3 segment 11 .onnx.TensorProto.Segment
+  4 float_data 2 repeated packed
+  5 int32_data 5 repeated packed
+  6 string_data 12 repeated
+  7 int64_data 3 repeated packed
+  8 name 9
+  9 raw_data 12
+  10 double_data 1 repeated packed
+  11 uint64_data 4 repeated packed
+  12 doc_string 9
+  13 external_data 11 repeated .onnx.StringStringEntryProto
+  14 data_location 14 .onnx.TensorProto.DataLocation
+  16 metadata_props 11 repeated .onnx.StringStringEntryProto
+message .onnx.TensorProto.Segment
+  1 begin 3
+  2 end 3
+enum .onnx.TensorProto.DataType UNDEFINED=0 FLOAT=1 UINT8=2 INT8=3 UINT16=4 INT16=5 INT32=6 INT64=7 STRING=8 BOOL=9 FLOAT16=10 DOUBLE=11 UINT32=12 UINT64=13 COMPLEX64=14 COMPLEX128=15 BFLOAT16=16 FLOAT8E4M3FN=17 FLOAT8E4M3FNUZ=18 FLOAT8E5M2=19 FLOAT8E5M2FNUZ=20 UINT4=21 INT4=22 FLOAT4E2M1=23 FLOAT8E8M0=24 UINT2=25 INT2=26 FLOAT6E2M3=27 FLOAT6E3M2=28
+enum .onnx.TensorProto.DataLocation DEFAULT=0 EXTERNAL=1
+message .onnx.SparseTensorProto
+  1 values 11 .onnx.TensorProto
+  2 indices 11 .onnx.TensorProto
+  3 dims 3 repeated
+message .onnx.TensorShapeProto
+  1 dim 11 repeated .onnx.TensorShapeProto.Dimension
+message .onnx.TensorShapeProto.Dimension
+  1 dim_value 3 oneof=value
+  2 dim_param 9 oneof=value
+  3 denotation 9
+message .onnx.TypeProto
+  1 tensor_type 11 oneof=value .onnx.TypeProto.Tensor
+  4 sequence_type 11 oneof=value .onnx.TypeProto.Sequence
+  5 map_type 11 oneof=value .onnx.TypeProto.Map
+  6 denotation 9
+  7 opaque_type 11 oneof=value .onnx.TypeProto.Opaque
+  8 sparse_tensor_type 11 oneof=value .onnx.TypeProto.SparseTensor
+  9 optional_type 11 oneof=value .onnx.TypeProto.Optional
+message .onnx.TypeProto.Tensor
+  1 elem_type 5
+  2 shape 11 .onnx.TensorShapeProto
+message .onnx.TypeProto.Sequence
+  1 elem_type 11 .onnx.TypeProto
+message .onnx.TypeProto.Map
+  1 key_type 5
+  2 value_type 11 .onnx.TypeProto
+message .onnx.TypeProto.Optional
+  1 elem_type 11 .onnx.TypeProto
+message .onnx.TypeProto.SparseTensor
+  1 elem_type 5
+  2 shape 11 .onnx.TensorShapeProto
+message .onnx.TypeProto.Opaque
+  1 domain 9
+  2 name 9
+message .onnx.OperatorSetIdProto
+  1 domain 9
+  2 version 3
+message .onnx.FunctionProto
+  1 name 9
+  4 input 9 repeated
+  5 output 9 repeated
+  6 attribute 9 repeated
+  7 node 11 repeated .onnx.NodeProto
+  8 doc_string 9
+  9 opset_import 11 repeated .onnx.OperatorSetIdProto
+  10 domain 9
+  11 attribute_proto 11 repeated .onnx.AttributeProto
+  12 value_info 11 repeated .onnx.ValueInfoProto
+  13 overload 9
+  14 metadata_props 11 repeated .onnx.StringStringEntryProto
+enum .onnx.Version _START_VERSION=0 IR_VERSION_2017_10_10=1 IR_VERSION_2017_10_30=2 IR_VERSION_2017_11_3=3 IR_VERSION_2019_1_22=4 IR_VERSION_2019_3_18=5 IR_VERSION_2019_9_19=6 IR_VERSION_2020_5_8=7 IR_VERSION_2021_7_30=8 IR_VERSION_2023_5_5=9 IR_VERSION_2024_3_25=10 IR_VERSION_2025_05_12=11 IR_VERSION_2025_08_26=12 IR_VERSION_2025_11_06=13 IR_VERSION=14
+enum .onnx.OperatorStatus EXPERIMENTAL=0 STABLE=1

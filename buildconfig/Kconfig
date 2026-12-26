@@ -1,0 +1,152 @@
+# The build options of pparse, in the language of the Linux kernel's Kconfig. See README.md here.
+#
+#   just menuconfig     choose in the terminal
+#   just build   build what was chosen
+#
+# The menus of plugins and bundles are not in this file: buildconfig.py makes them from rust/plugins and bundles, so a new one is
+# there by itself. What an option does to the build is in the function plan() of buildconfig.py.
+
+mainmenu "pparse build options"
+
+config MODULES
+	bool
+	option modules
+	default y
+
+config LINUX
+	def_bool $(PPARSE_ON_LINUX)
+
+menu "Host"
+
+config WASM
+	bool "Run WASM plugins"
+	default y
+	help
+	  Runs WASM plugins in the sandbox of wasmi, on any platform. Adds about 0.9 MiB to the binary. Without it the host runs
+	  native and RPC plugins only.
+
+	  Cargo feature: wasm-wasmi
+
+config PLUGIN_SIGNATURES
+	bool "Check signatures of plugins"
+	default y
+	help
+	  The options --signers and --require-signatures: refuse plugins that nobody you trust has signed. Needs ssh-keygen where
+	  pparse runs, and adds no crate.
+
+	  Cargo feature: plugin-signatures
+
+endmenu
+
+menu "Binary"
+
+choice
+	prompt "Optimize for"
+	default OPTIMIZE_SIZE
+	help
+	  For the host and the plugins alike.
+
+	  Cargo profile: opt-level
+
+config OPTIMIZE_SIZE
+	bool "Size"
+	help
+	  opt-level "z", what pparse is released with.
+
+config OPTIMIZE_BALANCED
+	bool "Speed, within reason"
+	help
+	  opt-level 2.
+
+config OPTIMIZE_SPEED
+	bool "Speed"
+	help
+	  opt-level 3: the largest binary.
+
+endchoice
+
+config STRIP
+	bool "Strip symbols"
+	default y
+	help
+	  Turn this off to see names of functions in a profiler or debugger.
+
+	  Cargo profile: strip
+
+endmenu
+
+menu "Plugins and bundles"
+
+comment "<M>: a file beside pparse   <*>: inside the binary   < >: left out"
+
+choice
+	prompt "Plugins that are not chosen one by one"
+	default DEFAULT_SEPARATE
+	help
+	  What each plugin and bundle below is set to until you change that one. New plugins follow this too.
+
+config DEFAULT_SEPARATE
+	bool "<M> Files beside pparse"
+
+config DEFAULT_BUILTIN
+	bool "<*> Inside the binary"
+	depends on LINUX || WASM
+
+config DEFAULT_NONE
+	bool "< > Left out"
+
+endchoice
+
+config PLUGIN_DEPS
+	bool "Add the plugins that a plugin hands data to"
+	default y
+	help
+	  A checkpoint of PyTorch is a ZIP archive with a pickle in it, so the plugin pytorch needs zip and pickle, and zip needs
+	  deflate. With this, choosing pytorch chooses those as well, and they cannot be turned off below it.
+
+	  Turn it off to leave some out, for example a codec that your files never use. The build then says what is missing.
+
+choice
+	prompt "Plugins inside the binary are"
+	depends on LINUX || WASM
+	default BUILTIN_NATIVE if LINUX
+	default BUILTIN_WASM
+
+config BUILTIN_NATIVE
+	bool "Native code"
+	depends on LINUX
+	help
+	  Linked into the binary: the fastest, but without a sandbox. Linux only so far.
+
+	  Cargo feature: static-plugins. Variable: PPARSE_STATIC
+
+config BUILTIN_WASM
+	bool "WASM"
+	depends on WASM
+	help
+	  Embedded as WASM, and run in the sandbox on any platform.
+
+	  Variable: PPARSE_EMBED
+
+endchoice
+
+choice
+	prompt "Plugins beside pparse are"
+	default SEPARATE_NATIVE
+
+config SEPARATE_NATIVE
+	bool "Native code"
+	help
+	  Shared libraries for the machine that this is built on.
+
+config SEPARATE_WASM
+	bool "WASM"
+	depends on WASM
+	help
+	  The same files work on every platform.
+
+endchoice
+
+source "$(PPARSE_GENERATED)"
+
+endmenu

@@ -1,0 +1,24 @@
+# Vectors of spec/identity.md, for both hosts. Fields are separated by one tab.
+# locator: a path (relative ones start at /work), its canonical form, the UUID
+# data: the bytes in hex, the UUID
+# node: the UUID of the parse, node id, generation, the UUID
+locator	file:///data/weights.tar.gz	file:///data/weights.tar.gz	ca10638e-b481-5279-a993-ee3878b40a15
+locator	/data//./weights.tar.gz	file:///data/weights.tar.gz	ca10638e-b481-5279-a993-ee3878b40a15
+locator	file://localhost/data/weights.tar.gz	file:///data/weights.tar.gz	ca10638e-b481-5279-a993-ee3878b40a15
+locator	weights.tar.gz	file:///work/weights.tar.gz	1bcbce30-ebd3-545f-ae3a-1a1fc94137c9
+locator	../a b.gguf	file:///work/../a%20b.gguf	0187a8a8-6cfd-5eaf-9cf0-514a7ad1bec2
+locator	/data/weights.tar.gz#dat+gzip:/#ns+tar:/model.safetensors?is.size=9#ns+safetensors:/layer1.weight?id.occurrence=last	file:///data/weights.tar.gz#dat+gzip:/#ns+tar:/model.safetensors#ns+safetensors:/layer1.weight	28b1c7c8-e32d-53cb-8dff-38c57320cf94
+locator	/data/weights.tar.gz#dat+gzip:/#ns+tar:/model%2Esafetensors#dat:/?is.size=9#ns+safetensors:/layer1.weight	file:///data/weights.tar.gz#dat+gzip:/#ns+tar:/model.safetensors#ns+safetensors:/layer1.weight	28b1c7c8-e32d-53cb-8dff-38c57320cf94
+locator	/z.zip#ns+zip:/a.npy?id.occurrence=1&hint.x=1#dat:/#ns+numpy:/data	file:///z.zip#ns+zip:/a.npy?id.occurrence=1#ns+numpy:/data	8bee6d71-3bbb-51f7-b1c4-35bc0ef85c90
+locator	/f#dat+slice:/?~offset=4&length=8&id.b=x%26y&id.a=%2F	file:///f#dat+slice:/?id.a=%2F&id.b=x%26y&length=8&offset=4	3da81130-5530-5920-a18e-837e87a60488
+locator	/m#ns+json:/a~1b/%c3%a9%20c	file:///m#ns+json:/a~1b/%C3%A9%20c	b9055e03-c007-53c0-9cc9-0175d35a174c
+locator	/m#ns+gguf:/	file:///m#ns+gguf:/	7e5ae34d-3bd4-50cf-904e-4a5d29aa56d9
+locator	http://Example.COM:80/m.gguf?v=1#ns+gguf:/x	http://example.com/m.gguf?v=1#ns+gguf:/x	f4f70072-6bbc-56c3-9340-fb1e25b42050
+locator	https://example.com	https://example.com/	44d0ede6-98b7-5c5f-bc4e-ede238b80e85
+locator	HTTPS.gguf	file:///work/HTTPS.gguf	bdf5ac7b-ec8f-557b-bc0d-2fbab0d85f1c
+data		e1db352d-d5de-5d4e-8688-d78f87b3f2ae
+data	616263	4dca18b2-0783-5566-92a2-1e3cad222e8c
+data	000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f	b80bd71a-f605-553b-ae5e-eca3da7004e1
+node	6fa459ea-ee8a-4ca4-894e-db77e160355e	1	0	5eaea60c-1418-57a0-9ddf-2914fe046d00
+node	6fa459ea-ee8a-4ca4-894e-db77e160355e	1	1	38a743b6-0c08-524f-8f89-9a43ebaa9baf
+node	6fa459ea-ee8a-4ca4-894e-db77e160355e	123456789012	3	c6601d96-d709-591b-ba02-23fe9a1479df

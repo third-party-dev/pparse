@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pparse in the browser</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 2rem; max-width: 70rem; }
+  pre { background: #f4f4f4; padding: 1rem; overflow: auto; font-size: 12px; }
+  .bad { color: #a00; }
+</style>
+</head>
+<body>
+<h1>pparse in the browser</h1>
+<p>Pick a JSON file, or one of a format whose plugin was put here too (safetensors, for example). It is parsed here, in a Worker, by the
+pparse host core compiled to WebAssembly. Nothing is uploaded.</p>
+<input type="file" id="file">
+<p id="status"></p>
+<pre id="out"></pre>
+<script type="module">
+  // Serve this folder over HTTP with pparse_web.wasm, plugins/ID.wasm and plugins/list.txt next to it (web/build.sh OUT puts them there).
+  const worker = new Worker("worker.mjs", { type: "module" });
+  const status = document.getElementById("status"), out = document.getElementById("out");
+  const show = (v) => JSON.stringify(v, (k, x) => (x instanceof Uint8Array ? `<${x.length} bytes>` : typeof x === "bigint" ? x.toString() : x));
+  const words = { 0: "done", 1: "failed", 3: "waiting for more of the source", "-1": "no plugin identifies it", "-2": "several parsers identify it", "-4": "it cannot be opened" };
+  worker.onmessage = ({ data }) => {
+    if (data.error) { status.className = "bad"; status.textContent = data.error; return; }
+    status.className = data.code === 0 ? "" : "bad";
+    status.textContent = `${words[data.code] ?? data.code} in ${data.ms.toFixed(1)} ms, ${data.records.length} records`;
+    out.textContent = data.records.map(show).join("\n");
+  };
+  document.getElementById("file").onchange = (ev) => {
+    const f = ev.target.files[0];
+    if (f) { status.textContent = `parsing ${f.name}...`; out.textContent = ""; worker.postMessage(f); }
+  };
+</script>
+</body>
+</html>

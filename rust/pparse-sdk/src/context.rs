@@ -1,0 +1,228 @@
+use alloc::vec::Vec;
+use pparse_cbor::{Limits, Value, encode_value};
+use pparse_digest::sha256;
+use pparse_msg::{ErrorCode, Fixed, Input, Manifest, Output, Range, Request, Status, StepError};
+
+/// What a plugin implements. A plugin holds no global state; per-context state (for
+/// example a parsed fixed state, or live node state) lives in the value returned by `new`.
+pub trait Plugin: Sized {
+    fn manifest() -> Manifest<'static>;
+    fn new() -> Self;
+    /// Called once per context with the fixed-state value. Copy what you need: the value
+    /// borrows the input buffer, which the next `alloc` reuses. An error fails the step.
+    fn fixed(&mut self, _value: &Value<'_>) -> Result<(), StepError<'static>> {
+        Ok(())
+    }
+    /// One step of a probe: is this source in the plugin's format? Called instead of `step` when a host
+    /// identifies a source and the manifest's rank is `structure`. `name` is the source's base name.
+    /// Nothing carries over from one step of a probe to the next but the windows it asked for.
+    fn probe(&mut self, _name: &str, _input: &Input) -> Probe {
+        Probe::Unknown
+    }
+    /// One step. State lives in the messages, or, for a plugin that returns `live` outputs, in a
+    /// [`Sessions`](crate::Sessions) the plugin keeps. Nothing else may carry over between steps.
+    fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a>;
+}
+
+/// What a step of a probe answers.
+pub enum Probe {
+    /// Read these ranges and probe again: (request id, range), inside the source, few and small
+    /// (spec/identification.md has the limits).
+    Read(Vec<(u64, Range)>),
+    /// The source is, or is not, in this format.
+    Is(bool),
+    /// What was read does not say.
+    Unknown,
+}
+
+impl Probe {
+    fn output<'a>(self, state: &Value<'a>) -> Output<'a> {
+        let done = |state| Output { live: false, state, ops: Vec::new(), requests: Vec::new(), status: Status::Done(0) };
+        match self {
+            Probe::Is(b) => done(Value::Bool(b)),
+            Probe::Unknown => done(Value::Null),
+            Probe::Read(ranges) => Output {
+                live: false,
+                state: state.clone(),
+                ops: Vec::new(),
+                requests: ranges.into_iter().map(|(id, r)| Request::Bytes { id, ranges: alloc::vec![r] }).collect(),
+                status: Status::Wait,
+            },
+        }
+    }
+}
+
+/// The source's name, when the input is a step of a probe.
+fn probe_name<'a>(input: &Input<'a>) -> Option<&'a str> {
+    match &input.state {
+        Value::List(s) if !input.live => match s.as_slice() {
+            [Value::Text("probe"), Value::Text(name)] => Some(name),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Bump arena. Offset 0 is never valid, so the first bytes are reserved. Everything above
+/// the watermark is reset by `alloc`; the fixed-state record lives below it.
+pub struct Arena {
+    buf: Vec<u8>,
+    watermark: usize,
+}
+
+const RESERVED: usize = 8;
+const MAX_ARENA: usize = u32::MAX as usize;
+
+impl Arena {
+    pub fn new() -> Self {
+        Self { buf: alloc::vec![0; RESERVED], watermark: RESERVED }
+    }
+
+    /// Reset above the watermark and reserve `len` bytes; returns the offset.
+    pub fn alloc(&mut self, len: usize) -> Option<u32> {
+        self.buf.truncate(self.watermark);
+        if self.watermark.checked_add(len)? > MAX_ARENA {
+            return None;
+        }
+        self.buf.resize(self.watermark + len, 0);
+        Some(self.watermark as u32)
+    }
+
+    /// Append bytes above everything so far; returns (offset, length).
+    pub fn append(&mut self, bytes: &[u8]) -> Option<(u32, u32)> {
+        let off = self.buf.len();
+        if off.checked_add(bytes.len())? > MAX_ARENA {
+            return None;
+        }
+        self.buf.extend_from_slice(bytes);
+        Some((off as u32, bytes.len() as u32))
+    }
+
+    /// Keep everything so far (the fixed-state record) across later resets.
+    pub fn set_watermark(&mut self) {
+        self.watermark = self.buf.len();
+    }
+
+    pub fn slice(&self, off: u32, len: u32) -> Option<&[u8]> {
+        self.buf.get(off as usize..(off as usize).checked_add(len as usize)?)
+    }
+
+    pub fn slice_mut(&mut self, off: u32, len: u32) -> Option<&mut [u8]> {
+        self.buf.get_mut(off as usize..(off as usize).checked_add(len as usize)?)
+    }
+
+    /// The current native address of offset 0. Changes when the arena grows.
+    pub fn base_addr(&self) -> usize {
+        self.buf.as_ptr() as usize
+    }
+}
+
+impl Default for Arena {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+pub fn pack(offset: u32, len: u32) -> u64 {
+    (offset as u64) << 32 | len as u64
+}
+
+/// One context: an arena, the plugin instance and the fixed-state digest it holds.
+pub struct Context<P: Plugin> {
+    arena: Arena,
+    plugin: P,
+    fixed: Option<[u8; 32]>,
+    limits: Limits,
+}
+
+impl<P: Plugin> Context<P> {
+    pub fn new() -> Self {
+        Self { arena: Arena::new(), plugin: P::new(), fixed: None, limits: Limits::DEFAULT }
+    }
+
+    pub fn arena(&self) -> &Arena {
+        &self.arena
+    }
+
+    /// Reserve room for an input of `len` bytes; 0 on failure.
+    pub fn alloc(&mut self, len: u32) -> u32 {
+        self.arena.alloc(len as usize).unwrap_or(0)
+    }
+
+    /// The reserved input bytes, for the host to fill.
+    pub fn input_mut(&mut self, off: u32, len: u32) -> Option<&mut [u8]> {
+        self.arena.slice_mut(off, len)
+    }
+
+    /// Decode the `Input` at (off, len), run the plugin, return the packed `Output`; 0 on failure.
+    pub fn step(&mut self, off: u32, len: u32) -> u64 {
+        self.try_step(off, len).unwrap_or(0)
+    }
+
+    fn try_step(&mut self, off: u32, len: u32) -> Option<u64> {
+        let bytes = self.arena.slice(off, len)?.to_vec();
+        let input = Input::decode(&bytes, &self.limits).ok()?;
+        let mut out = Vec::new();
+        match self.check_fixed(&input) {
+            Err(e) => Output { live: false, state: input.state.clone(), ops: Vec::new(), requests: Vec::new(), status: Status::Failed(e) }
+                .encode(&mut out),
+            Ok(()) => match probe_name(&input) {
+                Some(name) => self.plugin.probe(name, &input).output(&input.state).encode(&mut out),
+                None => self.plugin.step(&input).encode(&mut out),
+            },
+        }
+        let (o, l) = self.arena.append(&out)?;
+        Some(pack(o, l))
+    }
+
+    /// The first step delivers the fixed state in full; later steps must match its digest.
+    fn check_fixed(&mut self, input: &Input) -> Result<(), StepError<'static>> {
+        let bad = |m: &'static str| StepError { code: ErrorCode::Internal, message: m };
+        match (&input.fixed, self.fixed) {
+            (Fixed::Full { digest, value }, None) => {
+                let mut enc = Vec::new();
+                encode_value(&mut enc, value);
+                let d = sha256(&enc);
+                if d[..] != **digest {
+                    return Err(bad("fixed state digest does not match its value"));
+                }
+                self.plugin.fixed(value)?;
+                // Keep the digest and canonical fixed value below the watermark.
+                self.arena.set_watermark_after(&d, &enc);
+                self.fixed = Some(d);
+                Ok(())
+            }
+            (Fixed::Digest(d), Some(mine)) if d[..] == mine => Ok(()),
+            (Fixed::Digest(_), Some(_)) => Err(bad("fixed state digest mismatch")),
+            (Fixed::Full { .. }, Some(_)) => Err(bad("fixed state delivered twice")),
+            (Fixed::Digest(_), None) => Err(bad("no fixed state held")),
+        }
+    }
+
+    /// The packed CBOR manifest, or 0.
+    pub fn manifest(&mut self) -> u64 {
+        let mut out = Vec::new();
+        P::manifest().encode(&mut out);
+        match self.arena.append(&out) {
+            Some((o, l)) => pack(o, l),
+            None => 0,
+        }
+    }
+}
+
+impl<P: Plugin> Default for Context<P> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Arena {
+    /// Store the fixed-state record at the current end and move the watermark above it.
+    /// The input being processed sits above the old watermark, so truncation is deferred:
+    /// the record is placed after it and the watermark covers both for this context's life.
+    fn set_watermark_after(&mut self, digest: &[u8; 32], canonical: &[u8]) {
+        let _ = self.append(digest);
+        let _ = self.append(canonical);
+        self.set_watermark();
+    }
+}

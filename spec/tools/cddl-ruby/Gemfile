@@ -1,0 +1,4 @@
+# Test-only: the CDDL validator used by spec/tools/validate.py inside the
+# validation container. Never a runtime dependency of pparse.
+source "https://rubygems.org"
+gem "cddl", "0.12.14"

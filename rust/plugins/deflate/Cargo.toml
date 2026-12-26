@@ -1,0 +1,16 @@
+[package]
+name = "pparse-plugin-deflate"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pparse-sdk = { path = "../../pparse-sdk" }
+pparse-deflate = { path = "../../codecs/deflate" }
+
+[dev-dependencies]
+pparse-core = { path = "../../pparse-core" }
+pparse-cbor = { path = "../../pparse-cbor" }
+pparse-msg = { path = "../../pparse-msg" }

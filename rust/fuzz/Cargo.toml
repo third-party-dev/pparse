@@ -1,0 +1,47 @@
+# Dev tool only: cargo-fuzz targets. Own workspace and lockfile; never part of a plugin or host build.
+[package]
+name = "pparse-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+pparse-cbor = { path = "../pparse-cbor" }
+pparse-msg = { path = "../pparse-msg" }
+pparse-sdk = { path = "../pparse-sdk" }
+pparse-deflate = { path = "../codecs/deflate" }
+pparse-plugin-conformance = { path = "../plugins/conformance" }
+
+[workspace]
+
+[[bin]]
+name = "cbor"
+path = "fuzz_targets/cbor.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "msg"
+path = "fuzz_targets/msg.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plugin_step"
+path = "fuzz_targets/plugin_step.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "inflate"
+path = "fuzz_targets/inflate.rs"
+test = false
+doc = false
+bench = false

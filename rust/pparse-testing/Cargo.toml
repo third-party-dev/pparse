@@ -1,0 +1,10 @@
+[package]
+name = "pparse-testing"
+version = "0.1.0"
+edition = "2024"
+description = "The truncation suite, for the tests of every package that has plugins"
+
+[dependencies]
+pparse-cbor = { path = "../pparse-cbor" }
+pparse-core = { path = "../pparse-core" }
+pparse-platform = { path = "../pparse-platform" }

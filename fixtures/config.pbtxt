@@ -1,0 +1,15 @@
+# A text that no schema is known for.
+model_config_list {
+  config: <
+    name: "resnet" '\x2d50'   # two parts
+      "\u2615"
+    base_path: '/models/resnet', model_platform: "tensorflow";
+    versions: [1, 0x2A, 017, - 3]
+    weights [ { key: "a" value: .5 }, < key: "b" value: -1.5e-3f > ]
+    raw: "\377\000\t\"" none: [] nothing {}
+    limits { low: -inf high: 1e40 big: 18446744073709551615 enabled: true mode: FAST }
+  >
+  [type.googleapis.com / serving # a comment in a name
+    .Extra] { flag: false }
+  [serving.ext]: ON
+}

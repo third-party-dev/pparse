@@ -1,0 +1,27 @@
+[package]
+name = "pparse-host"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+default = ["wasm-wasmi", "plugin-signatures"]
+# WASM plugins on wasmi (about +0.9 MiB).
+wasm-wasmi = ["pparse-platform/wasm-wasmi"]
+# Native plugins linked into the binary (plan 8.8): build with PPARSE_STATIC=a.o:b.o, objects made by tools/static/link.sh.
+static-plugins = ["pparse-platform/static-plugins"]
+# Signatures of plugin files, verified by ssh-keygen; no crate.
+plugin-signatures = ["pparse-platform/plugin-signatures"]
+
+[[bin]]
+name = "pparse"
+path = "src/main.rs"
+
+[dependencies]
+pparse-cbor = { path = "../pparse-cbor", features = ["diag"] }
+pparse-core = { path = "../pparse-core" }
+pparse-msg = { path = "../pparse-msg" }
+pparse-platform = { path = "../pparse-platform" }
+pparse-xml = { path = "../pparse-xml" }
+
+[dev-dependencies]
+pparse-testing = { path = "../pparse-testing" }

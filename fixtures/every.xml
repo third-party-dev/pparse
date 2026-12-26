@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone='yes'?>
+<!-- before --><?style type="x"?>
+<root xmlns:n="urn:n" a="1 > 0" b='"'>
+  <n:item id="1">text<b/> more </n:item><empty/>
+  <space> </space>
+  <!-- inside --><![CDATA[<raw> & ]] ]]>
+  <?target?>
+</root>
+<!-- after -->

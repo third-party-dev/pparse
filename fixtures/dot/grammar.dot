@@ -1,0 +1,20 @@
+/* hand-written: the grammar corners */
+# preprocessor-style comment
+strict digraph "G \"quoted\"" {
+    rankdir = LR;
+    graph [label="multi\
+line", fontsize=10]
+    node [shape=box, color=red]
+    a; b [label="B" + " joined"] [color=blue]
+    a:p1:ne -> b:s -> c [weight=2];  // chain with ports
+    edge [style=dashed]
+    subgraph cluster_0 {
+        label = "inner";
+        node [shape=oval]
+        d -> e
+    }
+    {f g} -> h -> {i; j}
+    c -> subgraph s { k }
+    html [label=<<b>bold</b> &amp; <i>x</i>>]
+    "node with spaces" -> -1.5
+}

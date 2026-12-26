@@ -1,0 +1,17 @@
+{
+ "id": "flatbuffers", "version": "1.0", "kind": "wasm",
+ "abi-version": 1, "architecture": null, "roles": ["parser"],
+ "identification": {
+   "extensions": [], "magic": [], "rank": "structure",
+   "supersedes": [], "load-policy": ["depth", 0], "claims": [], "container": null
+ },
+ "profiles": [{
+   "name": "tflite", "fixed": null, "bundle-file": "tflite.bfbs",
+   "identification": {
+     "extensions": [".tflite"], "magic": [[4, h'54464c33']], "rank": "structure",
+     "supersedes": [], "load-policy": ["depth", 0], "claims": [], "container": null
+   }
+ }],
+ "unipath-drivers": ["ns+tflite"], "value-layout-cddl": null,
+ "runtime-requirements": []
+}

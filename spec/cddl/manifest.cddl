@@ -1,0 +1,42 @@
+; Compile alongside value.cddl and step.cddl.
+manifest = {
+  "id": plugin-id, "version": tstr, "kind": "native" / "wasm" / "rpc" / "static",
+  "abi-version": 1, "architecture": tstr / null,
+  "roles": [+ "parser" / "codec" / "resolver"],
+  "identification": identification, "profiles": [* profile],
+  "unipath-drivers": [* tstr], "value-layout-cddl": tstr / null,
+  "runtime-requirements": [* tstr],
+  ? "inputs": 2..18446744073709551615, ; a codec's most inputs; 1 is not written
+  ? "takes": [+ tstr]                  ; what a host can give a parser beside its file: "earlier", "shapes"
+}
+; Forms the native entry symbol pparse_plugin_v1_<id> (abi-v1.md).
+plugin-id = tstr .regexp "[a-z][a-z0-9_]{0,62}"
+identification = {
+  "extensions": [* tstr],
+  "magic": [* [offset: u64, bytes: bstr]],
+  "rank": "extension" / "magic" / "structure",
+  "supersedes": [* tstr],
+  "load-policy": load-policy,
+  "claims": [* claim],
+  "container": container-behaviour / null
+}
+load-policy = ["identify"] / ["lazy"] / ["depth", u64] / ["full"]
+; `<stem>` in a pattern is what the `*` of the anchor stands for; `parts` is there only for files in numbered parts, and `tree`,
+; a kind of node, for names in a tree of files (unipath.md).
+claim = {
+  "anchor": tstr, "members": [* [role: tstr, pattern: tstr]], "required": [* tstr],
+  ? "parts": {"name": tstr, "number": tstr, "first": u64, "count": tstr},
+  ? "tree": tstr
+}
+container-behaviour = {"enumerates": bool, "random-access": bool}
+profile = {
+  "name": tstr, "fixed": value / null, "bundle-file": tstr / null,
+  "identification": identification
+}
+schema-bundle = {
+  "id": tstr, "version": tstr, "plugin": plugin-id, "plugin-version": tstr,
+  "profiles": [+ bundle-profile], "files": [+ bundle-file]
+}
+bundle-profile = {"name": tstr, "file": tstr, "identification": identification}
+; The plugin gets the bytes of the file as its fixed state. "value": a value (value.cddl) that says what a manifest's `fixed` would.
+bundle-file = {"path": tstr, "format": "bfbs" / "FileDescriptorSet" / "value", "digest": digest256}

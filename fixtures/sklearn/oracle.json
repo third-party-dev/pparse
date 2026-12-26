@@ -1,0 +1,141 @@
+{
+ "sklearn": "1.10.0",
+ "files": {
+  "pipeline-p2.pkl": {
+   "scale.mean_": [
+    [
+     3
+    ],
+    "937bdaed80e9950df4b40c2cc52794c2ac86df977a126f8e6c764cb07173ef1e"
+   ],
+   "scale.var_": [
+    [
+     3
+    ],
+    "825d8992a0974108910084d57dd9b525b183c0759e1aaffba80c028e0aedc12d"
+   ],
+   "scale.scale_": [
+    [
+     3
+    ],
+    "c65c2f20b1f092e58a97590e46218987e0b3b6b00ac6e28f4b4b75ce3fc0b03e"
+   ],
+   "clf.classes_": [
+    [
+     2
+    ],
+    "9d34149fbd1fe777eb238799054c8cbfbce372255f219f8740838def9bfd02db"
+   ],
+   "clf.n_iter_": [
+    [
+     1
+    ],
+    "2594b6a92ebfb1c3312deb7d01c015fb95e9fbe9bd7bc6b527af07813ec7b910"
+   ],
+   "clf.coef_": [
+    [
+     1,
+     3
+    ],
+    "0efd94f64d7c1e1cf8e8b8b352ceb71dd3eab49c5fb8bf094d09c4e1e5932e5a"
+   ],
+   "clf.intercept_": [
+    [
+     1
+    ],
+    "bbc08c833b1186b564c09ca797e4e74cbc76c52ab41be034c95133dbc6aed6ae"
+   ]
+  },
+  "pipeline-p4.pkl": {
+   "scale.mean_": [
+    [
+     3
+    ],
+    "937bdaed80e9950df4b40c2cc52794c2ac86df977a126f8e6c764cb07173ef1e"
+   ],
+   "scale.var_": [
+    [
+     3
+    ],
+    "825d8992a0974108910084d57dd9b525b183c0759e1aaffba80c028e0aedc12d"
+   ],
+   "scale.scale_": [
+    [
+     3
+    ],
+    "c65c2f20b1f092e58a97590e46218987e0b3b6b00ac6e28f4b4b75ce3fc0b03e"
+   ],
+   "clf.classes_": [
+    [
+     2
+    ],
+    "9d34149fbd1fe777eb238799054c8cbfbce372255f219f8740838def9bfd02db"
+   ],
+   "clf.n_iter_": [
+    [
+     1
+    ],
+    "2594b6a92ebfb1c3312deb7d01c015fb95e9fbe9bd7bc6b527af07813ec7b910"
+   ],
+   "clf.coef_": [
+    [
+     1,
+     3
+    ],
+    "0efd94f64d7c1e1cf8e8b8b352ceb71dd3eab49c5fb8bf094d09c4e1e5932e5a"
+   ],
+   "clf.intercept_": [
+    [
+     1
+    ],
+    "bbc08c833b1186b564c09ca797e4e74cbc76c52ab41be034c95133dbc6aed6ae"
+   ]
+  },
+  "pipeline.joblib": {
+   "scale.mean_": [
+    [
+     3
+    ],
+    "937bdaed80e9950df4b40c2cc52794c2ac86df977a126f8e6c764cb07173ef1e"
+   ],
+   "scale.var_": [
+    [
+     3
+    ],
+    "825d8992a0974108910084d57dd9b525b183c0759e1aaffba80c028e0aedc12d"
+   ],
+   "scale.scale_": [
+    [
+     3
+    ],
+    "c65c2f20b1f092e58a97590e46218987e0b3b6b00ac6e28f4b4b75ce3fc0b03e"
+   ],
+   "clf.classes_": [
+    [
+     2
+    ],
+    "9d34149fbd1fe777eb238799054c8cbfbce372255f219f8740838def9bfd02db"
+   ],
+   "clf.n_iter_": [
+    [
+     1
+    ],
+    "2594b6a92ebfb1c3312deb7d01c015fb95e9fbe9bd7bc6b527af07813ec7b910"
+   ],
+   "clf.coef_": [
+    [
+     1,
+     3
+    ],
+    "0efd94f64d7c1e1cf8e8b8b352ceb71dd3eab49c5fb8bf094d09c4e1e5932e5a"
+   ],
+   "clf.intercept_": [
+    [
+     1
+    ],
+    "bbc08c833b1186b564c09ca797e4e74cbc76c52ab41be034c95133dbc6aed6ae"
+   ]
+  },
+  "forest-p5.pkl": {}
+ }
+}

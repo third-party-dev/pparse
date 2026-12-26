@@ -1,0 +1,951 @@
+object tflite.ATan2Options struct=0 minalign=1 bytesize=0 fields=0
+object tflite.AbsOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.AddNOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.AddOptions struct=0 minalign=1 bytesize=0 fields=2
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field pot_scale_int16 id=1 off=6 type=Bool/None/-1/0/1/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ArgMaxOptions struct=0 minalign=1 bytesize=0 fields=1
+  field output_type id=0 off=4 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ArgMinOptions struct=0 minalign=1 bytesize=0 fields=1
+  field output_type id=0 off=4 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.AssignVariableOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.BatchMatMulOptions struct=0 minalign=1 bytesize=0 fields=3
+  field adj_x id=0 off=4 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field adj_y id=1 off=6 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field asymmetric_quantize_inputs id=2 off=8 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.BatchToSpaceNDOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.BidirectionalSequenceLSTMOptions struct=0 minalign=1 bytesize=0 fields=6
+  field asymmetric_quantize_inputs id=5 off=14 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field cell_clip id=1 off=6 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field merge_outputs id=3 off=10 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field proj_clip id=2 off=8 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field time_major id=4 off=12 type=Bool/None/-1/0/1/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.BidirectionalSequenceRNNOptions struct=0 minalign=1 bytesize=0 fields=4
+  field asymmetric_quantize_inputs id=3 off=10 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=1 off=6 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field merge_outputs id=2 off=8 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field time_major id=0 off=4 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.BitcastOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.BitwiseXorOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.BlockwiseQuantization struct=0 minalign=1 bytesize=0 fields=4
+  field block_shape id=3 off=10 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field block_size id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field scales id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field zero_points id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.BroadcastToOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.BucketizeOptions struct=0 minalign=1 bytesize=0 fields=1
+  field boundaries id=0 off=4 type=Vector/Float/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.Buffer struct=0 minalign=1 bytesize=0 fields=3
+  field data id=0 off=4 type=Vector/UByte/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field offset id=1 off=6 type=ULong/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field size id=2 off=8 type=ULong/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.CallOnceOptions struct=0 minalign=1 bytesize=0 fields=1
+  field init_subgraph_index id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.CallOptions struct=0 minalign=1 bytesize=0 fields=1
+  field subgraph id=0 off=4 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.CastOptions struct=0 minalign=1 bytesize=0 fields=2
+  field in_data_type id=0 off=4 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field out_data_type id=1 off=6 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ConcatEmbeddingsOptions struct=0 minalign=1 bytesize=0 fields=3
+  field embedding_dim_per_channel id=2 off=8 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field num_channels id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field num_columns_per_channel id=1 off=6 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.ConcatenationOptions struct=0 minalign=1 bytesize=0 fields=2
+  field axis id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=1 off=6 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.Conv2DOptions struct=0 minalign=1 bytesize=0 fields=7
+  field dilation_h_factor id=5 off=14 type=Int/None/-1/0/4/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field dilation_w_factor id=4 off=12 type=Int/None/-1/0/4/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=3 off=10 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field padding id=0 off=4 type=Byte/None/11/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field quantized_bias_type id=6 off=16 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_h id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_w id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.Conv3DOptions struct=0 minalign=1 bytesize=0 fields=8
+  field dilation_d_factor id=5 off=14 type=Int/None/-1/0/4/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field dilation_h_factor id=7 off=18 type=Int/None/-1/0/4/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field dilation_w_factor id=6 off=16 type=Int/None/-1/0/4/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=4 off=12 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field padding id=0 off=4 type=Byte/None/11/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_d id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_h id=3 off=10 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_w id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.CosOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.CumsumOptions struct=0 minalign=1 bytesize=0 fields=2
+  field exclusive id=0 off=4 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field reverse id=1 off=6 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.CustomQuantization struct=0 minalign=1 bytesize=0 fields=1
+  field custom id=0 off=4 type=Vector/UByte/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.DensifyOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.DepthToSpaceOptions struct=0 minalign=1 bytesize=0 fields=1
+  field block_size id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.DepthwiseConv2DOptions struct=0 minalign=1 bytesize=0 fields=7
+  field depth_multiplier id=3 off=10 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field dilation_h_factor id=6 off=16 type=Int/None/-1/0/4/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field dilation_w_factor id=5 off=14 type=Int/None/-1/0/4/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=4 off=12 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field padding id=0 off=4 type=Byte/None/11/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_h id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_w id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.DequantizeOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.DilateOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.DimensionMetadata struct=0 minalign=1 bytesize=0 fields=6
+  field array_indices id=5 off=14 type=Union/None/15/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field array_indices_type id=4 off=12 type=UType/None/15/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field array_segments id=3 off=10 type=Union/None/15/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field array_segments_type id=2 off=8 type=UType/None/15/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field dense_size id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field format id=0 off=4 type=Byte/None/6/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.DivOptions struct=0 minalign=1 bytesize=0 fields=1
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.DynamicUpdateSliceOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.EmbeddingLookupSparseOptions struct=0 minalign=1 bytesize=0 fields=1
+  field combiner id=0 off=4 type=Byte/None/4/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.EqualOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.ExpOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.ExpandDimsOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.ExternalBuffer struct=0 minalign=1 bytesize=0 fields=5
+  field group id=1 off=6 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field id id=0 off=4 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field length id=3 off=10 type=ULong/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field offset id=2 off=8 type=ULong/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field packing id=4 off=12 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.ExternalBufferGroup struct=0 minalign=1 bytesize=0 fields=1
+  field name id=0 off=4 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.FakeQuantOptions struct=0 minalign=1 bytesize=0 fields=4
+  field max id=1 off=6 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field min id=0 off=4 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field narrow_range id=3 off=10 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field num_bits id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.FillOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.FloorDivOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.FloorModOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.FullyConnectedOptions struct=0 minalign=1 bytesize=0 fields=6
+  field asymmetric_quantize_inputs id=3 off=10 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field keep_num_dims id=2 off=8 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field quant_spec id=5 off=14 type=Vector/UByte/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field quantized_bias_type id=4 off=12 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field weights_format id=1 off=6 type=Byte/None/7/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.GatherNdOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.GatherOptions struct=0 minalign=1 bytesize=0 fields=2
+  field axis id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field batch_dims id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.GeluOptions struct=0 minalign=1 bytesize=0 fields=1
+  field approximate id=0 off=4 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.GreaterEqualOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.GreaterOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.HardSwishOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.HashtableFindOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.HashtableImportOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.HashtableOptions struct=0 minalign=1 bytesize=0 fields=3
+  field key_dtype id=1 off=6 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field table_id id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field value_dtype id=2 off=8 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.HashtableSizeOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.IfOptions struct=0 minalign=1 bytesize=0 fields=2
+  field else_subgraph_index id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field then_subgraph_index id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.Int32Vector struct=0 minalign=1 bytesize=0 fields=1
+  field values id=0 off=4 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.L2NormOptions struct=0 minalign=1 bytesize=0 fields=1
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.LSHProjectionOptions struct=0 minalign=1 bytesize=0 fields=1
+  field type id=0 off=4 type=Byte/None/8/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.LSTMOptions struct=0 minalign=1 bytesize=0 fields=5
+  field asymmetric_quantize_inputs id=4 off=12 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field cell_clip id=1 off=6 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field kernel_type id=3 off=10 type=Byte/None/9/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field proj_clip id=2 off=8 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.LeakyReluOptions struct=0 minalign=1 bytesize=0 fields=1
+  field alpha id=0 off=4 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.LessEqualOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.LessOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.LocalResponseNormalizationOptions struct=0 minalign=1 bytesize=0 fields=4
+  field alpha id=2 off=8 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field beta id=3 off=10 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field bias id=1 off=6 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field radius id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.LogSoftmaxOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.LogicalAndOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.LogicalNotOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.LogicalOrOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.MatrixDiagOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.MatrixSetDiagOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.MaximumMinimumOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.Metadata struct=0 minalign=1 bytesize=0 fields=2
+  field buffer id=1 off=6 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field name id=0 off=4 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.MirrorPadOptions struct=0 minalign=1 bytesize=0 fields=1
+  field mode id=0 off=4 type=Byte/None/10/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.Model struct=0 minalign=1 bytesize=0 fields=10
+  field buffers id=4 off=12 type=Vector/Obj/16/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field description id=3 off=10 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field external_buffer_groups id=8 off=20 type=Vector/Obj/40/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field external_buffers id=9 off=22 type=Vector/Obj/39/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field metadata id=6 off=16 type=Vector/Obj/72/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field metadata_buffer id=5 off=14 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field operator_codes id=1 off=6 type=Vector/Obj/83/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field signature_defs id=7 off=18 type=Vector/Obj/113/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field subgraphs id=2 off=8 type=Vector/Obj/148/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field version id=0 off=4 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.MulOptions struct=0 minalign=1 bytesize=0 fields=1
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.MultiAxisQuantization struct=0 minalign=1 bytesize=0 fields=4
+  field block_size id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field quantized_dimensions id=3 off=10 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field scales id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field zero_points id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.NegOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.NonMaxSuppressionV4Options struct=0 minalign=1 bytesize=0 fields=0
+object tflite.NonMaxSuppressionV5Options struct=0 minalign=1 bytesize=0 fields=0
+object tflite.NotEqualOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.OneHotOptions struct=0 minalign=1 bytesize=0 fields=1
+  field axis id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.Operator struct=0 minalign=1 bytesize=0 fields=14
+  field builtin_options id=4 off=12 type=Union/None/2/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field builtin_options_2 id=12 off=28 type=Union/None/3/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field builtin_options_2_type id=11 off=26 type=UType/None/3/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field builtin_options_type id=3 off=10 type=UType/None/2/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field custom_options id=5 off=14 type=Vector/UByte/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field custom_options_format id=6 off=16 type=Byte/None/5/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field debug_metadata_index id=13 off=30 type=Int/None/-1/0/4/1 di=-1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field inputs id=1 off=6 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field intermediates id=8 off=20 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field large_custom_options_offset id=9 off=22 type=ULong/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field large_custom_options_size id=10 off=24 type=ULong/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field mutating_variable_inputs id=7 off=18 type=Vector/Bool/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field opcode_index id=0 off=4 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field outputs id=2 off=8 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.OperatorCode struct=0 minalign=1 bytesize=0 fields=4
+  field builtin_code id=3 off=10 type=Int/None/1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field custom_code id=1 off=6 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field deprecated_builtin_code id=0 off=4 type=Byte/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field version id=2 off=8 type=Int/None/-1/0/4/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.PackOptions struct=0 minalign=1 bytesize=0 fields=2
+  field axis id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field values_count id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.PadOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.PadV2Options struct=0 minalign=1 bytesize=0 fields=0
+object tflite.Pool2DOptions struct=0 minalign=1 bytesize=0 fields=6
+  field filter_height id=4 off=12 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field filter_width id=3 off=10 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=5 off=14 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field padding id=0 off=4 type=Byte/None/11/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_h id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_w id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.PowOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.QuantizationParameters struct=0 minalign=1 bytesize=0 fields=7
+  field details id=5 off=14 type=Union/None/12/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field details_type id=4 off=12 type=UType/None/12/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field max id=1 off=6 type=Vector/Float/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field min id=0 off=4 type=Vector/Float/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field quantized_dimension id=6 off=16 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field scale id=2 off=8 type=Vector/Float/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field zero_point id=3 off=10 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.QuantizeOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.RNNOptions struct=0 minalign=1 bytesize=0 fields=2
+  field asymmetric_quantize_inputs id=1 off=6 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.RandomOptions struct=0 minalign=1 bytesize=0 fields=2
+  field seed id=0 off=4 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field seed2 id=1 off=6 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.RangeOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.RankOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.ReadVariableOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.ReduceWindowOptions struct=0 minalign=1 bytesize=0 fields=1
+  field reduce_function id=0 off=4 type=Int/None/13/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ReducerOptions struct=0 minalign=1 bytesize=0 fields=1
+  field keep_dims id=0 off=4 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ReshapeOptions struct=0 minalign=1 bytesize=0 fields=1
+  field new_shape id=0 off=4 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.ResizeBilinearOptions struct=0 minalign=1 bytesize=0 fields=4
+  field align_corners id=2 off=8 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field half_pixel_centers id=3 off=10 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field new_height id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=1 req=0 key=0 opt=0 pad=0
+  field new_width id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=1 req=0 key=0 opt=0 pad=0
+object tflite.ResizeNearestNeighborOptions struct=0 minalign=1 bytesize=0 fields=2
+  field align_corners id=0 off=4 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field half_pixel_centers id=1 off=6 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ReverseSequenceOptions struct=0 minalign=1 bytesize=0 fields=2
+  field batch_dim id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field seq_dim id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ReverseV2Options struct=0 minalign=1 bytesize=0 fields=0
+object tflite.Rfft2dOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.RightShiftOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SVDFOptions struct=0 minalign=1 bytesize=0 fields=3
+  field asymmetric_quantize_inputs id=2 off=8 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=1 off=6 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field rank id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ScatterNdOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SegmentSumOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SelectOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SelectV2Options struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SequenceRNNOptions struct=0 minalign=1 bytesize=0 fields=3
+  field asymmetric_quantize_inputs id=2 off=8 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=1 off=6 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field time_major id=0 off=4 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ShapeOptions struct=0 minalign=1 bytesize=0 fields=1
+  field out_type id=0 off=4 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.SignOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SignatureDef struct=0 minalign=1 bytesize=0 fields=5
+  field deprecated_tag id=3 off=10 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=1 req=0 key=0 opt=1 pad=0
+  field inputs id=0 off=4 type=Vector/Obj/151/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field outputs id=1 off=6 type=Vector/Obj/151/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field signature_key id=2 off=8 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field subgraph_index id=4 off=12 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.SkipGramOptions struct=0 minalign=1 bytesize=0 fields=3
+  field include_all_ngrams id=2 off=8 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field max_skip_size id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field ngram_size id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.SliceOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SoftmaxOptions struct=0 minalign=1 bytesize=0 fields=1
+  field beta id=0 off=4 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.SpaceToBatchNDOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SpaceToDepthOptions struct=0 minalign=1 bytesize=0 fields=1
+  field block_size id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.SparseToDenseOptions struct=0 minalign=1 bytesize=0 fields=1
+  field validate_indices id=0 off=4 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.SparsityParameters struct=0 minalign=1 bytesize=0 fields=3
+  field block_map id=1 off=6 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field dim_metadata id=2 off=8 type=Vector/Obj/32/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field traversal_order id=0 off=4 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.SplitOptions struct=0 minalign=1 bytesize=0 fields=1
+  field num_splits id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.SplitVOptions struct=0 minalign=1 bytesize=0 fields=1
+  field num_splits id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.SquareOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SquaredDifferenceOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.SqueezeOptions struct=0 minalign=1 bytesize=0 fields=1
+  field squeeze_dims id=0 off=4 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StableHLOCompositeOptions struct=0 minalign=1 bytesize=0 fields=5
+  field composite_attributes id=2 off=8 type=Vector/UByte/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field composite_attributes_format id=3 off=10 type=Byte/None/5/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field decomposition_subgraph_index id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field name id=0 off=4 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field version id=4 off=12 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.StablehloBroadcastInDimOptions struct=0 minalign=1 bytesize=0 fields=1
+  field broadcast_dimensions id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloCaseOptions struct=0 minalign=1 bytesize=0 fields=1
+  field branch_subgraph_indices id=0 off=4 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloCompareOptions struct=0 minalign=1 bytesize=0 fields=2
+  field compare_type id=1 off=6 type=UInt/None/17/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field comparison_direction id=0 off=4 type=UInt/None/16/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.StablehloConcatenateOptions struct=0 minalign=1 bytesize=0 fields=1
+  field dimension id=0 off=4 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.StablehloConvolutionOptions struct=0 minalign=1 bytesize=0 fields=17
+  field batch_group_count id=15 off=34 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field feature_group_count id=14 off=32 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field input_batch_dimension id=5 off=14 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field input_feature_dimension id=6 off=16 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field input_spatial_dimensions id=7 off=18 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field kernel_input_feature_dimension id=8 off=20 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field kernel_output_feature_dimension id=9 off=22 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field kernel_spatial_dimensions id=10 off=24 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field lhs_dilation id=2 off=8 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field output_batch_dimension id=11 off=26 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field output_feature_dimension id=12 off=28 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field output_spatial_dimensions id=13 off=30 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field padding id=1 off=6 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field precision_config id=16 off=36 type=Vector/UInt/18/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field rhs_dilation id=3 off=10 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field window_reversal id=4 off=12 type=Vector/Bool/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field window_strides id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloCustomCallOptions struct=0 minalign=1 bytesize=0 fields=6
+  field api_version id=3 off=10 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field backend_config id=2 off=8 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field call_target_name id=0 off=4 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field called_computations id=4 off=12 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field custom_attributes id=5 off=14 type=Vector/UByte/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field has_side_effect id=1 off=6 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.StablehloDotGeneralOptions struct=0 minalign=1 bytesize=0 fields=5
+  field lhs_batching_dimensions id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field lhs_contracting_dimensions id=2 off=8 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field precision_config id=4 off=12 type=Vector/UInt/18/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field rhs_batching_dimensions id=1 off=6 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field rhs_contracting_dimensions id=3 off=10 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloDynamicSliceOptions struct=0 minalign=1 bytesize=0 fields=1
+  field slice_sizes id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloGatherOptions struct=0 minalign=1 bytesize=0 fields=6
+  field collapsed_slice_dims id=1 off=6 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field index_vector_dim id=3 off=10 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field indices_are_sorted id=5 off=14 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field offset_dims id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field slice_sizes id=4 off=12 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field start_index_map id=2 off=8 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloIotaOptions struct=0 minalign=1 bytesize=0 fields=1
+  field iota_dimension id=0 off=4 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.StablehloPadOptions struct=0 minalign=1 bytesize=0 fields=3
+  field edge_padding_high id=1 off=6 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field edge_padding_low id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field interior_padding id=2 off=8 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloReduceOptions struct=0 minalign=1 bytesize=0 fields=2
+  field body_subgraph_index id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field dimensions id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloReduceWindowOptions struct=0 minalign=1 bytesize=0 fields=6
+  field base_dilations id=2 off=8 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field body_subgraph_index id=5 off=14 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field padding id=4 off=12 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field window_dilations id=3 off=10 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field window_dimensions id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field window_strides id=1 off=6 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloRngBitGeneratorOptions struct=0 minalign=1 bytesize=0 fields=1
+  field algorithm id=0 off=4 type=Byte/None/14/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.StablehloScatterOptions struct=0 minalign=1 bytesize=0 fields=7
+  field index_vector_dim id=4 off=12 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field indices_are_sorted id=0 off=4 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field inserted_window_dims id=2 off=8 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field scatter_dims_to_operand_dims id=3 off=10 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field unique_indices id=5 off=14 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field update_computation_subgraph_index id=6 off=16 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field update_window_dims id=1 off=6 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloShiftLeftOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.StablehloSliceOptions struct=0 minalign=1 bytesize=0 fields=3
+  field limit_indices id=1 off=6 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field start_indices id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field strides id=2 off=8 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloSortOptions struct=0 minalign=1 bytesize=0 fields=3
+  field comparator_subgraph_index id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field dimension id=0 off=4 type=Long/None/-1/0/8/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field is_stable id=1 off=6 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.StablehloTransposeOptions struct=0 minalign=1 bytesize=0 fields=1
+  field permutation id=0 off=4 type=Vector/Long/-1/0/4/8 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.StablehloWhileOptions struct=0 minalign=1 bytesize=0 fields=2
+  field body_subgraph_index id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field cond_subgraph_index id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.StridedSliceOptions struct=0 minalign=1 bytesize=0 fields=6
+  field begin_mask id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field ellipsis_mask id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field end_mask id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field new_axis_mask id=3 off=10 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field offset id=5 off=14 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field shrink_axis_mask id=4 off=12 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.SubGraph struct=0 minalign=1 bytesize=0 fields=6
+  field debug_metadata_index id=5 off=14 type=Int/None/-1/0/4/1 di=-1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field inputs id=1 off=6 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field name id=4 off=12 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field operators id=3 off=10 type=Vector/Obj/82/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field outputs id=2 off=8 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field tensors id=0 off=4 type=Vector/Obj/150/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.SubOptions struct=0 minalign=1 bytesize=0 fields=2
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field pot_scale_int16 id=1 off=6 type=Bool/None/-1/0/1/1 di=1 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.Tensor struct=0 minalign=1 bytesize=0 fields=11
+  field buffer id=2 off=8 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field external_buffer id=10 off=24 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field has_rank id=8 off=20 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field is_variable id=5 off=14 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field name id=3 off=10 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field quantization id=4 off=12 type=Obj/None/89/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field shape id=0 off=4 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field shape_signature id=7 off=18 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field sparsity id=6 off=16 type=Obj/None/120/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field type id=1 off=6 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field variant_tensors id=9 off=22 type=Vector/Obj/166/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.TensorMap struct=0 minalign=1 bytesize=0 fields=2
+  field name id=0 off=4 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field tensor_index id=1 off=6 type=UInt/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.TileOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.TopKV2Options struct=0 minalign=1 bytesize=0 fields=0
+object tflite.TransposeConvOptions struct=0 minalign=1 bytesize=0 fields=5
+  field fused_activation_function id=3 off=10 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field padding id=0 off=4 type=Byte/None/11/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field quantized_bias_type id=4 off=12 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_h id=2 off=8 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field stride_w id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.TransposeOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.Uint16Vector struct=0 minalign=1 bytesize=0 fields=1
+  field values id=0 off=4 type=Vector/UShort/-1/0/4/2 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.Uint8Vector struct=0 minalign=1 bytesize=0 fields=1
+  field values id=0 off=4 type=Vector/UByte/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.UnidirectionalSequenceLSTMOptions struct=0 minalign=1 bytesize=0 fields=6
+  field asymmetric_quantize_inputs id=4 off=12 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field cell_clip id=1 off=6 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field diagonal_recurrent_tensors id=5 off=14 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field fused_activation_function id=0 off=4 type=Byte/None/0/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field proj_clip id=2 off=8 type=Float/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field time_major id=3 off=10 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.UniqueOptions struct=0 minalign=1 bytesize=0 fields=1
+  field idx_out_type id=0 off=4 type=Byte/None/19/0/1/1 di=2 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.UnpackOptions struct=0 minalign=1 bytesize=0 fields=2
+  field axis id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field num id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.UnsortedSegmentMaxOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.UnsortedSegmentMinOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.UnsortedSegmentProdOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.UnsortedSegmentSumOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.VarHandleOptions struct=0 minalign=1 bytesize=0 fields=2
+  field container id=0 off=4 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field shared_name id=1 off=6 type=String/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+object tflite.VariantSubType struct=0 minalign=1 bytesize=0 fields=3
+  field has_rank id=2 off=8 type=Bool/None/-1/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field shape id=0 off=4 type=Vector/Int/-1/0/4/4 di=0 dr=0.0 dep=0 req=0 key=0 opt=1 pad=0
+  field type id=1 off=6 type=Byte/None/19/0/1/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.WhereOptions struct=0 minalign=1 bytesize=0 fields=0
+object tflite.WhileOptions struct=0 minalign=1 bytesize=0 fields=2
+  field body_subgraph_index id=1 off=6 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+  field cond_subgraph_index id=0 off=4 type=Int/None/-1/0/4/1 di=0 dr=0.0 dep=0 req=0 key=0 opt=0 pad=0
+object tflite.ZerosLikeOptions struct=0 minalign=1 bytesize=0 fields=0
+enum tflite.ActivationFunctionType union=0 under=Byte/None/0/0/1/1 values=6
+  val NONE=0
+  val RELU=1
+  val RELU_N1_TO_1=2
+  val RELU6=3
+  val TANH=4
+  val SIGN_BIT=5
+enum tflite.BuiltinOperator union=0 under=Int/None/1/0/4/1 values=210
+  val ADD=0
+  val AVERAGE_POOL_2D=1
+  val CONCATENATION=2
+  val CONV_2D=3
+  val DEPTHWISE_CONV_2D=4
+  val DEPTH_TO_SPACE=5
+  val DEQUANTIZE=6
+  val EMBEDDING_LOOKUP=7
+  val FLOOR=8
+  val FULLY_CONNECTED=9
+  val HASHTABLE_LOOKUP=10
+  val L2_NORMALIZATION=11
+  val L2_POOL_2D=12
+  val LOCAL_RESPONSE_NORMALIZATION=13
+  val LOGISTIC=14
+  val LSH_PROJECTION=15
+  val LSTM=16
+  val MAX_POOL_2D=17
+  val MUL=18
+  val RELU=19
+  val RELU_N1_TO_1=20
+  val RELU6=21
+  val RESHAPE=22
+  val RESIZE_BILINEAR=23
+  val RNN=24
+  val SOFTMAX=25
+  val SPACE_TO_DEPTH=26
+  val SVDF=27
+  val TANH=28
+  val CONCAT_EMBEDDINGS=29
+  val SKIP_GRAM=30
+  val CALL=31
+  val CUSTOM=32
+  val EMBEDDING_LOOKUP_SPARSE=33
+  val PAD=34
+  val UNIDIRECTIONAL_SEQUENCE_RNN=35
+  val GATHER=36
+  val BATCH_TO_SPACE_ND=37
+  val SPACE_TO_BATCH_ND=38
+  val TRANSPOSE=39
+  val MEAN=40
+  val SUB=41
+  val DIV=42
+  val SQUEEZE=43
+  val UNIDIRECTIONAL_SEQUENCE_LSTM=44
+  val STRIDED_SLICE=45
+  val BIDIRECTIONAL_SEQUENCE_RNN=46
+  val EXP=47
+  val TOPK_V2=48
+  val SPLIT=49
+  val LOG_SOFTMAX=50
+  val DELEGATE=51
+  val BIDIRECTIONAL_SEQUENCE_LSTM=52
+  val CAST=53
+  val PRELU=54
+  val MAXIMUM=55
+  val ARG_MAX=56
+  val MINIMUM=57
+  val LESS=58
+  val NEG=59
+  val PADV2=60
+  val GREATER=61
+  val GREATER_EQUAL=62
+  val LESS_EQUAL=63
+  val SELECT=64
+  val SLICE=65
+  val SIN=66
+  val TRANSPOSE_CONV=67
+  val SPARSE_TO_DENSE=68
+  val TILE=69
+  val EXPAND_DIMS=70
+  val EQUAL=71
+  val NOT_EQUAL=72
+  val LOG=73
+  val SUM=74
+  val SQRT=75
+  val RSQRT=76
+  val SHAPE=77
+  val POW=78
+  val ARG_MIN=79
+  val FAKE_QUANT=80
+  val REDUCE_PROD=81
+  val REDUCE_MAX=82
+  val PACK=83
+  val LOGICAL_OR=84
+  val ONE_HOT=85
+  val LOGICAL_AND=86
+  val LOGICAL_NOT=87
+  val UNPACK=88
+  val REDUCE_MIN=89
+  val FLOOR_DIV=90
+  val REDUCE_ANY=91
+  val SQUARE=92
+  val ZEROS_LIKE=93
+  val FILL=94
+  val FLOOR_MOD=95
+  val RANGE=96
+  val RESIZE_NEAREST_NEIGHBOR=97
+  val LEAKY_RELU=98
+  val SQUARED_DIFFERENCE=99
+  val MIRROR_PAD=100
+  val ABS=101
+  val SPLIT_V=102
+  val UNIQUE=103
+  val CEIL=104
+  val REVERSE_V2=105
+  val ADD_N=106
+  val GATHER_ND=107
+  val COS=108
+  val WHERE=109
+  val RANK=110
+  val ELU=111
+  val REVERSE_SEQUENCE=112
+  val MATRIX_DIAG=113
+  val QUANTIZE=114
+  val MATRIX_SET_DIAG=115
+  val ROUND=116
+  val HARD_SWISH=117
+  val IF=118
+  val WHILE=119
+  val NON_MAX_SUPPRESSION_V4=120
+  val NON_MAX_SUPPRESSION_V5=121
+  val SCATTER_ND=122
+  val SELECT_V2=123
+  val DENSIFY=124
+  val SEGMENT_SUM=125
+  val BATCH_MATMUL=126
+  val PLACEHOLDER_FOR_GREATER_OP_CODES=127
+  val CUMSUM=128
+  val CALL_ONCE=129
+  val BROADCAST_TO=130
+  val RFFT2D=131
+  val CONV_3D=132
+  val IMAG=133
+  val REAL=134
+  val COMPLEX_ABS=135
+  val HASHTABLE=136
+  val HASHTABLE_FIND=137
+  val HASHTABLE_IMPORT=138
+  val HASHTABLE_SIZE=139
+  val REDUCE_ALL=140
+  val CONV_3D_TRANSPOSE=141
+  val VAR_HANDLE=142
+  val READ_VARIABLE=143
+  val ASSIGN_VARIABLE=144
+  val BROADCAST_ARGS=145
+  val RANDOM_STANDARD_NORMAL=146
+  val BUCKETIZE=147
+  val RANDOM_UNIFORM=148
+  val MULTINOMIAL=149
+  val GELU=150
+  val DYNAMIC_UPDATE_SLICE=151
+  val RELU_0_TO_1=152
+  val UNSORTED_SEGMENT_PROD=153
+  val UNSORTED_SEGMENT_MAX=154
+  val UNSORTED_SEGMENT_SUM=155
+  val ATAN2=156
+  val UNSORTED_SEGMENT_MIN=157
+  val SIGN=158
+  val BITCAST=159
+  val BITWISE_XOR=160
+  val RIGHT_SHIFT=161
+  val STABLEHLO_LOGISTIC=162
+  val STABLEHLO_ADD=163
+  val STABLEHLO_DIVIDE=164
+  val STABLEHLO_MULTIPLY=165
+  val STABLEHLO_MAXIMUM=166
+  val STABLEHLO_RESHAPE=167
+  val STABLEHLO_CLAMP=168
+  val STABLEHLO_CONCATENATE=169
+  val STABLEHLO_BROADCAST_IN_DIM=170
+  val STABLEHLO_CONVOLUTION=171
+  val STABLEHLO_SLICE=172
+  val STABLEHLO_CUSTOM_CALL=173
+  val STABLEHLO_REDUCE=174
+  val STABLEHLO_ABS=175
+  val STABLEHLO_AND=176
+  val STABLEHLO_COSINE=177
+  val STABLEHLO_EXPONENTIAL=178
+  val STABLEHLO_FLOOR=179
+  val STABLEHLO_LOG=180
+  val STABLEHLO_MINIMUM=181
+  val STABLEHLO_NEGATE=182
+  val STABLEHLO_OR=183
+  val STABLEHLO_POWER=184
+  val STABLEHLO_REMAINDER=185
+  val STABLEHLO_RSQRT=186
+  val STABLEHLO_SELECT=187
+  val STABLEHLO_SUBTRACT=188
+  val STABLEHLO_TANH=189
+  val STABLEHLO_SCATTER=190
+  val STABLEHLO_COMPARE=191
+  val STABLEHLO_CONVERT=192
+  val STABLEHLO_DYNAMIC_SLICE=193
+  val STABLEHLO_DYNAMIC_UPDATE_SLICE=194
+  val STABLEHLO_PAD=195
+  val STABLEHLO_IOTA=196
+  val STABLEHLO_DOT_GENERAL=197
+  val STABLEHLO_REDUCE_WINDOW=198
+  val STABLEHLO_SORT=199
+  val STABLEHLO_WHILE=200
+  val STABLEHLO_GATHER=201
+  val STABLEHLO_TRANSPOSE=202
+  val DILATE=203
+  val STABLEHLO_RNG_BIT_GENERATOR=204
+  val REDUCE_WINDOW=205
+  val STABLEHLO_COMPOSITE=206
+  val STABLEHLO_SHIFT_LEFT=207
+  val STABLEHLO_CBRT=208
+  val STABLEHLO_CASE=209
+enum tflite.BuiltinOptions union=1 under=UType/None/2/0/1/1 values=127
+  val NONE=0
+  val Conv2DOptions=1
+  val DepthwiseConv2DOptions=2
+  val ConcatEmbeddingsOptions=3
+  val LSHProjectionOptions=4
+  val Pool2DOptions=5
+  val SVDFOptions=6
+  val RNNOptions=7
+  val FullyConnectedOptions=8
+  val SoftmaxOptions=9
+  val ConcatenationOptions=10
+  val AddOptions=11
+  val L2NormOptions=12
+  val LocalResponseNormalizationOptions=13
+  val LSTMOptions=14
+  val ResizeBilinearOptions=15
+  val CallOptions=16
+  val ReshapeOptions=17
+  val SkipGramOptions=18
+  val SpaceToDepthOptions=19
+  val EmbeddingLookupSparseOptions=20
+  val MulOptions=21
+  val PadOptions=22
+  val GatherOptions=23
+  val BatchToSpaceNDOptions=24
+  val SpaceToBatchNDOptions=25
+  val TransposeOptions=26
+  val ReducerOptions=27
+  val SubOptions=28
+  val DivOptions=29
+  val SqueezeOptions=30
+  val SequenceRNNOptions=31
+  val StridedSliceOptions=32
+  val ExpOptions=33
+  val TopKV2Options=34
+  val SplitOptions=35
+  val LogSoftmaxOptions=36
+  val CastOptions=37
+  val DequantizeOptions=38
+  val MaximumMinimumOptions=39
+  val ArgMaxOptions=40
+  val LessOptions=41
+  val NegOptions=42
+  val PadV2Options=43
+  val GreaterOptions=44
+  val GreaterEqualOptions=45
+  val LessEqualOptions=46
+  val SelectOptions=47
+  val SliceOptions=48
+  val TransposeConvOptions=49
+  val SparseToDenseOptions=50
+  val TileOptions=51
+  val ExpandDimsOptions=52
+  val EqualOptions=53
+  val NotEqualOptions=54
+  val ShapeOptions=55
+  val PowOptions=56
+  val ArgMinOptions=57
+  val FakeQuantOptions=58
+  val PackOptions=59
+  val LogicalOrOptions=60
+  val OneHotOptions=61
+  val LogicalAndOptions=62
+  val LogicalNotOptions=63
+  val UnpackOptions=64
+  val FloorDivOptions=65
+  val SquareOptions=66
+  val ZerosLikeOptions=67
+  val FillOptions=68
+  val BidirectionalSequenceLSTMOptions=69
+  val BidirectionalSequenceRNNOptions=70
+  val UnidirectionalSequenceLSTMOptions=71
+  val FloorModOptions=72
+  val RangeOptions=73
+  val ResizeNearestNeighborOptions=74
+  val LeakyReluOptions=75
+  val SquaredDifferenceOptions=76
+  val MirrorPadOptions=77
+  val AbsOptions=78
+  val SplitVOptions=79
+  val UniqueOptions=80
+  val ReverseV2Options=81
+  val AddNOptions=82
+  val GatherNdOptions=83
+  val CosOptions=84
+  val WhereOptions=85
+  val RankOptions=86
+  val ReverseSequenceOptions=87
+  val MatrixDiagOptions=88
+  val QuantizeOptions=89
+  val MatrixSetDiagOptions=90
+  val HardSwishOptions=91
+  val IfOptions=92
+  val WhileOptions=93
+  val DepthToSpaceOptions=94
+  val NonMaxSuppressionV4Options=95
+  val NonMaxSuppressionV5Options=96
+  val ScatterNdOptions=97
+  val SelectV2Options=98
+  val DensifyOptions=99
+  val SegmentSumOptions=100
+  val BatchMatMulOptions=101
+  val CumsumOptions=102
+  val CallOnceOptions=103
+  val BroadcastToOptions=104
+  val Rfft2dOptions=105
+  val Conv3DOptions=106
+  val HashtableOptions=107
+  val HashtableFindOptions=108
+  val HashtableImportOptions=109
+  val HashtableSizeOptions=110
+  val VarHandleOptions=111
+  val ReadVariableOptions=112
+  val AssignVariableOptions=113
+  val RandomOptions=114
+  val BucketizeOptions=115
+  val GeluOptions=116
+  val DynamicUpdateSliceOptions=117
+  val UnsortedSegmentProdOptions=118
+  val UnsortedSegmentMaxOptions=119
+  val UnsortedSegmentMinOptions=120
+  val UnsortedSegmentSumOptions=121
+  val ATan2Options=122
+  val SignOptions=123
+  val BitcastOptions=124
+  val BitwiseXorOptions=125
+  val RightShiftOptions=126
+enum tflite.BuiltinOptions2 union=1 under=UType/None/3/0/1/1 values=24
+  val NONE=0
+  val StablehloConcatenateOptions=1
+  val StablehloBroadcastInDimOptions=2
+  val StablehloSliceOptions=3
+  val StablehloConvolutionOptions=4
+  val StablehloCustomCallOptions=5
+  val StablehloReduceOptions=6
+  val StablehloScatterOptions=7
+  val StablehloCompareOptions=8
+  val StablehloDynamicSliceOptions=9
+  val StablehloPadOptions=10
+  val StablehloIotaOptions=11
+  val StablehloDotGeneralOptions=12
+  val StablehloReduceWindowOptions=13
+  val StablehloSortOptions=14
+  val StablehloWhileOptions=15
+  val StablehloGatherOptions=16
+  val StablehloTransposeOptions=17
+  val DilateOptions=18
+  val StablehloRngBitGeneratorOptions=19
+  val ReduceWindowOptions=20
+  val StableHLOCompositeOptions=21
+  val StablehloShiftLeftOptions=22
+  val StablehloCaseOptions=23
+enum tflite.CombinerType union=0 under=Byte/None/4/0/1/1 values=3
+  val SUM=0
+  val MEAN=1
+  val SQRTN=2
+enum tflite.CustomOptionsFormat union=0 under=Byte/None/5/0/1/1 values=1
+  val FLEXBUFFERS=0
+enum tflite.DimensionType union=0 under=Byte/None/6/0/1/1 values=2
+  val DENSE=0
+  val SPARSE_CSR=1
+enum tflite.FullyConnectedOptionsWeightsFormat union=0 under=Byte/None/7/0/1/1 values=2
+  val DEFAULT=0
+  val SHUFFLED4x16INT8=1
+enum tflite.LSHProjectionType union=0 under=Byte/None/8/0/1/1 values=3
+  val UNKNOWN=0
+  val SPARSE=1
+  val DENSE=2
+enum tflite.LSTMKernelType union=0 under=Byte/None/9/0/1/1 values=2
+  val FULL=0
+  val BASIC=1
+enum tflite.MirrorPadMode union=0 under=Byte/None/10/0/1/1 values=2
+  val REFLECT=0
+  val SYMMETRIC=1
+enum tflite.Padding union=0 under=Byte/None/11/0/1/1 values=2
+  val SAME=0
+  val VALID=1
+enum tflite.QuantizationDetails union=1 under=UType/None/12/0/1/1 values=4
+  val NONE=0
+  val CustomQuantization=1
+  val BlockwiseQuantization=2
+  val MultiAxisQuantization=3
+enum tflite.ReduceWindowFunction union=0 under=Int/None/13/0/4/1 values=7
+  val UNSUPPORTED=0
+  val ADD=1
+  val MUL=2
+  val MINIMUM=3
+  val MAXIMUM=4
+  val ALL=5
+  val ANY=6
+enum tflite.RngAlgorithm union=0 under=Byte/None/14/0/1/1 values=3
+  val DEFAULT=0
+  val PHILOX=1
+  val THREEFRY=2
+enum tflite.SparseIndexVector union=1 under=UType/None/15/0/1/1 values=4
+  val NONE=0
+  val Int32Vector=1
+  val Uint16Vector=2
+  val Uint8Vector=3
+enum tflite.StablehloComparisonDirection union=0 under=UInt/None/16/0/4/1 values=6
+  val STABLEHLO_COMPARISON_DIRECTION_EQ=0
+  val STABLEHLO_COMPARISON_DIRECTION_NE=1
+  val STABLEHLO_COMPARISON_DIRECTION_GE=2
+  val STABLEHLO_COMPARISON_DIRECTION_GT=3
+  val STABLEHLO_COMPARISON_DIRECTION_LE=4
+  val STABLEHLO_COMPARISON_DIRECTION_LT=5
+enum tflite.StablehloComparisonType union=0 under=UInt/None/17/0/4/1 values=5
+  val STABLEHLO_COMPARISON_TYPE_NOTYPE=0
+  val STABLEHLO_COMPARISON_TYPE_FLOAT=1
+  val STABLEHLO_COMPARISON_TYPE_FLOAT_TOTAL_ORDER=2
+  val STABLEHLO_COMPARISON_TYPE_SIGNED=3
+  val STABLEHLO_COMPARISON_TYPE_UNSIGNED=4
+enum tflite.StablehloPrecisionConfig union=0 under=UInt/None/18/0/4/1 values=3
+  val DEFAULT=0
+  val HIGH=1
+  val HIGHEST=2
+enum tflite.TensorType union=0 under=Byte/None/19/0/1/1 values=23
+  val FLOAT32=0
+  val FLOAT16=1
+  val INT32=2
+  val UINT8=3
+  val INT64=4
+  val STRING=5
+  val BOOL=6
+  val INT16=7
+  val COMPLEX64=8
+  val INT8=9
+  val FLOAT64=10
+  val COMPLEX128=11
+  val UINT64=12
+  val RESOURCE=13
+  val VARIANT=14
+  val UINT32=15
+  val UINT16=16
+  val INT4=17
+  val BFLOAT16=18
+  val INT2=19
+  val UINT4=20
+  val FLOAT8_E4M3FN=21
+  val FLOAT8_E5M2=22
+root tflite.Model
+ident TFL3 ext tflite

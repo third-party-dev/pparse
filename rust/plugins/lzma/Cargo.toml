@@ -1,0 +1,12 @@
+[package]
+name = "pparse-plugin-lzma"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pparse-sdk = { path = "../../pparse-sdk" }
+pparse-codec = { path = "../../codecs/common" }
+pparse-lzma = { path = "../../codecs/lzma" }

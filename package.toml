@@ -1,0 +1,12 @@
+status = "primary"
+description = "Reads parts of files: hosts in Rust and Python, the plugin SDK, codecs, containers and general formats"
+languages = ["rust", "python", "wasm"]
+
+[python]
+path = "python"
+
+[commands]
+build = "./tools/build.sh"
+test = "./tools/test.sh"
+test-full = "./tools/test.sh --full"
+package = "./tools/package.sh"

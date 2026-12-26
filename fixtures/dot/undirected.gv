@@ -1,0 +1,1 @@
+graph U { a -- b -- c; c -- a [len=3] }

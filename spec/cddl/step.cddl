@@ -1,0 +1,102 @@
+; Step messages v1. Compile in one unit with value.cddl (see step-contract.md).
+u64 = 0..18446744073709551615
+; SHA-256 of the canonical CBOR encoding of a fixed-state Value (step-contract.md).
+digest256 = bstr .size 32
+; Absolute byte range of a source. Offsets are never relative to a node.
+source-range = [source: u64, offset: u64, length: u64]
+
+input = {
+  "node": noderef,              ; the node this step runs for ("self")
+  "span": span,                 ; the node's span; its source is the node's source
+  "fixed": fixed-delivery,
+  "state": value,               ; null when live
+  "live": bool,                 ; the context holds the node's state from its last step
+  "save": bool,                 ; return the live state and do nothing else
+  "windows": [* window],
+  "replies": [* reply],
+  "ends": [+ source-end],       ; the node's source first, then every source named by a window
+  "budget": budget,
+  ? "inputs": [+ span]          ; a codec's inputs after the first, which is "span"
+}
+fixed-delivery = ["full", digest256, value] / ["digest", digest256]
+source-end = [source: u64, end: end-state]
+end-state = ["unknown"] / ["pending", u64] / ["final", u64]
+; substeps are plugin-counted units of progress; ops and bytes are checked by the host.
+budget = [substeps: u64, ops: u64, bytes: u64]
+window = [request-id: u64, range: source-range, data: bstr]
+
+; live: the plugin keeps the node's state in its context; state is then null.
+output = {
+  "state": value, "live": bool, "ops": [* operation], "requests": [* request], "status": status
+}
+status = ["again"] / ["wait"] / ["done", consumed: u64] / ["failed", error]
+error = [code: error-code, message: tstr]
+error-code = "unsupported" / "malformed" / "truncated" / "limit" / "scope" / "internal"
+
+; Where a child's or thunk's fixed state comes from.
+; profile: a profile of the parser, by name, as an identify reply gives it.
+fixed-source = ["inherit"] / ["empty"] / ["value", value] / ["span", span] / ["node", noderef] / ["profile", tstr]
+
+request = bytes-request / child-request / derive-request / derived-request / child-at-request / node-value-request /
+          skip-request / scan-request / digest-request / deref-request / identify-request
+bytes-request = ["bytes", id: u64, ranges: [+ source-range]]
+; kind names the child's node kind before its first step; null gives "node".
+child-request = ["child", id: u64, parser: tstr, fixed: fixed-source,
+                 init-state: value, span: span, required: bool, want-value: bool,
+                 kind: tstr / null]
+; codec names a codec or a resolver; a patch passes [target span, patch span].
+derive-request = ["derive", id: u64, codec: tstr, params: value, inputs: [+ span]]
+; derived decodes a derived source to its end if needed and replies with how it ended.
+derived-request = ["derived", id: u64, source: u64]
+; child_at: the reference of the asker's own child with this ordinal (0, 1, ... in creation order); reply is ["value", noderef].
+child-at-request = ["child_at", id: u64, ordinal: u64]
+node-value-request = ["node_value", id: u64, ref: noderef]
+; skip asks whether a range is available without returning its bytes.
+skip-request = ["skip", id: u64, range: source-range]
+; scan searches range for pattern; the reply is the absolute offset of the first match.
+scan-request = ["scan", id: u64, pattern: bstr, range: source-range]
+digest-request = ["digest", id: u64, algorithm: "crc32" / "crc32c" / "sha256", range: source-range]
+; identify asks what a range is, by the rules for files (identification.md). name: a file name or path. The
+; reply is ["value", [* [parser: tstr, profile: tstr / null]]]: empty for no match.
+identify-request = ["identify", id: u64, name: tstr, range: source-range]
+; deref reads part of a committed tree (step-contract.md, "Reading trees"). Path steps: a text key of
+; an object, an integer index of an array, null for the parent. load: load an unloaded node the path reaches.
+deref-request = ["deref", id: u64, ref: noderef, path: [* path-step], op: deref-op, load: bool]
+path-step = tstr / u64 / null
+deref-op = "value" / "content" / "len" / ["keys", from: u64, count: u64] / ["values", from: u64, count: u64]
+; value: the container node's own value.
+; A list's items are described as "value" describes a node; lists do not nest.
+deref-item = ["scalar", value] /
+             ["array", len: u64, ref: noderef, complete: bool, value: value] /
+             ["object", len: u64, ref: noderef, complete: bool, value: value] /
+             ["unloaded", ref: noderef, kind: tstr]
+deref-result = deref-item /
+               ["len", u64, complete: bool] /
+               ["list", [* deref-item]] /
+               ["missing"]
+
+reply = [id: u64, result: reply-result]
+; consumed: the length the child's done reported.
+reply-result = ["child", noderef, value / null, consumed: u64] / ["value", value] /
+               ["source", u64] / ["derived", length: u64, consumed: u64 / null, error: error / null] /
+               ["skipped", available: u64] / ["scan", u64 / null] /
+               ["digest", bstr] / ["deref", deref-result] / ["error", error]
+
+; ["self"] is the step's own node; ["local", n] a node added earlier in this output.
+node-target = noderef / ["self"] / ["local", u64]
+operation = ["add", local: u64, parent: node-target, kind: tstr, span: span / null, value: value] /
+            ["set", node: node-target, path: [* value], value: value] /
+            ["thunk", local: u64, parent: node-target, parser: tstr, fixed: fixed-source,
+             init-state: value, span: span, required: bool, kind: tstr / null] /
+            ["overlay", kind: "supersedes" / "masks" / "patches", target: noderef / ["local", u64],
+             by: node-target, detail: value] /
+            ["error", node: node-target, error] /
+            ; at names the existing child of parent with this ordinal as a local of this output.
+            ["at", local: u64, parent: node-target, ordinal: u64] /
+            ; open: a node added in this output gets children from later steps too, until its close.
+            ["open", local: u64] /
+            ["close", node: node-target, length: u64] /
+            ; Codec only. emit appends output to the derived source; the checkpoint, if any, is the
+            ; decoder state valid after this data, resumable at the absolute input offset.
+            ["emit", data: bstr, checkpoint: null / [input-offset: u64, state: value]] /
+            ["hole", length: u64, error]

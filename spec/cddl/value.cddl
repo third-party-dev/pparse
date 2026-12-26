@@ -1,0 +1,8 @@
+; Value v1. Tags 40001–40004 are provisional pending registration.
+value = null / bool / int / value-bigint / float / value-text / bstr / span / list / pair-map / noderef
+value-bigint = #6.2(bstr) / #6.3(bstr)
+value-text = tstr / #6.40001([encoding: tstr, raw: bstr])
+span = #6.40002([source: uint, offset: uint, length: uint])
+list = [* value]
+pair-map = #6.40003([* [value, value]])
+noderef = #6.40004([id: uint, generation: uint])

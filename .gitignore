@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+outputs/
+target/
+
+# What `just menuconfig` chose.
+/.config
+/.config.old
+
+# Downloaded, when it is used alone (tools/container.sh, buildconfig)
+/cache/

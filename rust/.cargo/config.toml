@@ -1,0 +1,3 @@
+# Tests compare dumps: the command lines they run leave out the random UUID of the parse (spec/identity.md).
+[env]
+PPARSE_PARSE_ID = "none"

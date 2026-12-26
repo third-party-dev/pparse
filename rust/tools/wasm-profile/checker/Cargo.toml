@@ -1,0 +1,14 @@
+[package]
+name = "pparse-wasm-profile-check"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Test tool only, built inside this directory's container (Dockerfile).
+# Not a member of the pparse workspace; never a runtime dependency.
+[workspace]
+
+[dependencies]
+wasmi = "=2.0.6"
+wasmtime = { version = "=48.0.12", default-features = false, features = ["cranelift", "runtime", "std", "threads", "gc", "gc-null"] }
+wat = "=1.264.0"

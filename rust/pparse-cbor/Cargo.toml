@@ -1,0 +1,9 @@
+[package]
+name = "pparse-cbor"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+# Diagnostic notation printer and parser. Needs std; tests and the CLI only,
+# never enabled for plugin builds.
+diag = []

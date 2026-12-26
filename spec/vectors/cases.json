@@ -1,0 +1,1249 @@
+[
+  {
+    "name": "uint-0",
+    "diagnostic": "0",
+    "hex": "00",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "negative-1",
+    "diagnostic": "-1",
+    "hex": "20",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "uint-1",
+    "diagnostic": "1",
+    "hex": "01",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "negative-2",
+    "diagnostic": "-2",
+    "hex": "21",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "uint-10",
+    "diagnostic": "10",
+    "hex": "0a",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "negative-11",
+    "diagnostic": "-11",
+    "hex": "2a",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "uint-23",
+    "diagnostic": "23",
+    "hex": "17",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "negative-24",
+    "diagnostic": "-24",
+    "hex": "37",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-24",
+    "diagnostic": "24",
+    "hex": "1818",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-255",
+    "diagnostic": "255",
+    "hex": "18ff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-256",
+    "diagnostic": "256",
+    "hex": "190100",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-65535",
+    "diagnostic": "65535",
+    "hex": "19ffff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-65536",
+    "diagnostic": "65536",
+    "hex": "1a00010000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-4294967295",
+    "diagnostic": "4294967295",
+    "hex": "1affffffff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-4294967296",
+    "diagnostic": "4294967296",
+    "hex": "1b0000000100000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-18446744073709551615",
+    "diagnostic": "18446744073709551615",
+    "hex": "1bffffffffffffffff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-negative-25",
+    "diagnostic": "-25",
+    "hex": "3818",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-negative-256",
+    "diagnostic": "-256",
+    "hex": "38ff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-negative-257",
+    "diagnostic": "-257",
+    "hex": "390100",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-negative-65536",
+    "diagnostic": "-65536",
+    "hex": "39ffff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-negative-65537",
+    "diagnostic": "-65537",
+    "hex": "3a00010000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-negative-4294967296",
+    "diagnostic": "-4294967296",
+    "hex": "3affffffff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-negative-4294967297",
+    "diagnostic": "-4294967297",
+    "hex": "3b0000000100000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "boundary-negative-18446744073709551616",
+    "diagnostic": "-18446744073709551616",
+    "hex": "3bffffffffffffffff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "null",
+    "diagnostic": "null",
+    "hex": "f6",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "false",
+    "diagnostic": "false",
+    "hex": "f4",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "true",
+    "diagnostic": "true",
+    "hex": "f5",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "text-empty",
+    "diagnostic": "\"\"",
+    "hex": "60",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "text",
+    "diagnostic": "\"\u00e9\"",
+    "hex": "62c3a9",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "text-24",
+    "diagnostic": "\"aaaaaaaaaaaaaaaaaaaaaaaa\"",
+    "hex": "7818616161616161616161616161616161616161616161616161",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "bytes-empty",
+    "diagnostic": "h''",
+    "hex": "40",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "bytes",
+    "diagnostic": "h'00ff'",
+    "hex": "4200ff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "bytes-256",
+    "diagnostic": "h'00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000'",
+    "hex": "59010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "encoded-text",
+    "diagnostic": "40001([\"latin-1\", h'e9'])",
+    "hex": "d99c4182676c6174696e2d3141e9",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "encoded-text-empty",
+    "diagnostic": "40001([\"cp1252\", h''])",
+    "hex": "d99c41826663703132353240",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "list-empty",
+    "diagnostic": "[]",
+    "hex": "80",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "list",
+    "diagnostic": "[true, 2]",
+    "hex": "82f502",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "list-nested",
+    "diagnostic": "[[], [[]]]",
+    "hex": "82808180",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "list-24",
+    "diagnostic": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
+    "hex": "9818000000000000000000000000000000000000000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "pairs-empty",
+    "diagnostic": "40003([])",
+    "hex": "d99c4380",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "pairs",
+    "diagnostic": "40003([[\"a\", 1], [\"a\", 2]])",
+    "hex": "d99c43828261610182616102",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "pairs-nonstring-keys",
+    "diagnostic": "40003([[1, null], [[1], h'00']])",
+    "hex": "d99c43828201f68281014100",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "pairs-nested",
+    "diagnostic": "40003([[\"m\", 40003([[\"k\", [1, 2]]])]])",
+    "hex": "d99c438182616dd99c438182616b820102",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "span",
+    "diagnostic": "40002([1, 4, 8])",
+    "hex": "d99c4283010408",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "span-large",
+    "diagnostic": "40002([3, 200000000000, 18446744073709551615])",
+    "hex": "d99c4283031b0000002e90edd0001bffffffffffffffff",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "noderef",
+    "diagnostic": "40004([12, 1])",
+    "hex": "d99c44820c01",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "list-of-tags",
+    "diagnostic": "[40002([1, 0, 0]), 40004([0, 0])]",
+    "hex": "82d99c4283010000d99c44820000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "bigint-2^64",
+    "diagnostic": "2(h'010000000000000000')",
+    "hex": "c249010000000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "bigint-large",
+    "diagnostic": "2(h'0123456789abcdef0123456789abcdef')",
+    "hex": "c2500123456789abcdef0123456789abcdef",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "negative-bigint",
+    "diagnostic": "3(h'010000000000000000')",
+    "hex": "c349010000000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float16-one",
+    "diagnostic": "1.0_1",
+    "hex": "f93c00",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float16-one-half",
+    "diagnostic": "1.5_1",
+    "hex": "f93e00",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float16-minus-two",
+    "diagnostic": "-2.0_1",
+    "hex": "f9c000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float16-zero",
+    "diagnostic": "0.0_1",
+    "hex": "f90000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float16-negative-zero",
+    "diagnostic": "-0.0_1",
+    "hex": "f98000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float16-infinity",
+    "diagnostic": "Infinity_1",
+    "hex": "f97c00",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float16-negative-infinity",
+    "diagnostic": "-Infinity_1",
+    "hex": "f9fc00",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float32-one",
+    "diagnostic": "1.0_2",
+    "hex": "fa3f800000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float32-one-half",
+    "diagnostic": "1.5_2",
+    "hex": "fa3fc00000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float32-minus-two",
+    "diagnostic": "-2.0_2",
+    "hex": "fac0000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float32-zero",
+    "diagnostic": "0.0_2",
+    "hex": "fa00000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float32-negative-zero",
+    "diagnostic": "-0.0_2",
+    "hex": "fa80000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float32-infinity",
+    "diagnostic": "Infinity_2",
+    "hex": "fa7f800000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float32-negative-infinity",
+    "diagnostic": "-Infinity_2",
+    "hex": "faff800000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float64-one",
+    "diagnostic": "1.0_3",
+    "hex": "fb3ff0000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float64-one-half",
+    "diagnostic": "1.5_3",
+    "hex": "fb3ff8000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float64-minus-two",
+    "diagnostic": "-2.0_3",
+    "hex": "fbc000000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float64-zero",
+    "diagnostic": "0.0_3",
+    "hex": "fb0000000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float64-negative-zero",
+    "diagnostic": "-0.0_3",
+    "hex": "fb8000000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float64-infinity",
+    "diagnostic": "Infinity_3",
+    "hex": "fb7ff0000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float64-negative-infinity",
+    "diagnostic": "-Infinity_3",
+    "hex": "fbfff0000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float16-smallest-subnormal",
+    "diagnostic": "5.960464477539063e-08_1",
+    "hex": "f90001",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float32-pi",
+    "diagnostic": "3.1415927410125732_2",
+    "hex": "fa40490fdb",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float64-pi",
+    "diagnostic": "3.141592653589793_3",
+    "hex": "fb400921fb54442d18",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float64-one-third",
+    "diagnostic": "0.3333333333333333_3",
+    "hex": "fb3fd5555555555555",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nan16",
+    "diagnostic": "NaN_1",
+    "hex": "f97e00",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nan32",
+    "diagnostic": "NaN_2",
+    "hex": "fa7fc00000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nan64",
+    "diagnostic": "NaN_3",
+    "hex": "fb7ff8000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "float-width-kept",
+    "diagnostic": "[1.0_1, 1.0_2, 1.0_3]",
+    "hex": "83f93c00fa3f800000fb3ff0000000000000",
+    "valid": true,
+    "reason": null,
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nonminimal-int",
+    "diagnostic": "",
+    "hex": "1817",
+    "valid": false,
+    "reason": "nonminimal integer argument",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nonminimal-int-16",
+    "diagnostic": "",
+    "hex": "190017",
+    "valid": false,
+    "reason": "nonminimal integer argument",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nonminimal-negative",
+    "diagnostic": "",
+    "hex": "3817",
+    "valid": false,
+    "reason": "nonminimal integer argument",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nonminimal-text-length",
+    "diagnostic": "",
+    "hex": "780161",
+    "valid": false,
+    "reason": "nonminimal string length",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nonminimal-bytes-length",
+    "diagnostic": "",
+    "hex": "580100",
+    "valid": false,
+    "reason": "nonminimal string length",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nonminimal-array-length",
+    "diagnostic": "",
+    "hex": "980100",
+    "valid": false,
+    "reason": "nonminimal array length",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nonminimal-tag",
+    "diagnostic": "",
+    "hex": "d900024100",
+    "valid": false,
+    "reason": "nonminimal tag number",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nonminimal-tag-40002",
+    "diagnostic": "",
+    "hex": "da00009c4283010408",
+    "valid": false,
+    "reason": "nonminimal tag number",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "indefinite-array",
+    "diagnostic": "",
+    "hex": "9fff",
+    "valid": false,
+    "reason": "indefinite-length array",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "indefinite-bytes",
+    "diagnostic": "",
+    "hex": "5f4100ff",
+    "valid": false,
+    "reason": "indefinite-length byte string",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "indefinite-text",
+    "diagnostic": "",
+    "hex": "7f6161ff",
+    "valid": false,
+    "reason": "indefinite-length text string",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "break-alone",
+    "diagnostic": "",
+    "hex": "ff",
+    "valid": false,
+    "reason": "break outside an indefinite item",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "reserved-ai-28",
+    "diagnostic": "",
+    "hex": "1c",
+    "valid": false,
+    "reason": "reserved additional information 28",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "reserved-ai-29",
+    "diagnostic": "",
+    "hex": "3d",
+    "valid": false,
+    "reason": "reserved additional information 29",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "reserved-ai-30",
+    "diagnostic": "",
+    "hex": "5e",
+    "valid": false,
+    "reason": "reserved additional information 30",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "utf8",
+    "diagnostic": "",
+    "hex": "61ff",
+    "valid": false,
+    "reason": "invalid UTF-8",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "utf8-overlong",
+    "diagnostic": "",
+    "hex": "62c0af",
+    "valid": false,
+    "reason": "overlong UTF-8",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "utf8-surrogate",
+    "diagnostic": "",
+    "hex": "63eda080",
+    "valid": false,
+    "reason": "UTF-8 encoded surrogate",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "truncated-int",
+    "diagnostic": "",
+    "hex": "1a0000",
+    "valid": false,
+    "reason": "truncated integer",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "truncated-array",
+    "diagnostic": "",
+    "hex": "8201",
+    "valid": false,
+    "reason": "truncated array",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "truncated-bytes",
+    "diagnostic": "",
+    "hex": "4400",
+    "valid": false,
+    "reason": "truncated byte string",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "trailing-bytes",
+    "diagnostic": "",
+    "hex": "0000",
+    "valid": false,
+    "reason": "trailing bytes after the item",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nan16-payload",
+    "diagnostic": "",
+    "hex": "f97e01",
+    "valid": false,
+    "reason": "noncanonical NaN payload",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nan16-sign",
+    "diagnostic": "",
+    "hex": "f9fe00",
+    "valid": false,
+    "reason": "noncanonical NaN sign",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nan16-signaling",
+    "diagnostic": "",
+    "hex": "f97c01",
+    "valid": false,
+    "reason": "noncanonical NaN (signaling)",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nan32-payload",
+    "diagnostic": "",
+    "hex": "fa7fc00001",
+    "valid": false,
+    "reason": "noncanonical NaN payload",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "nan64-payload",
+    "diagnostic": "",
+    "hex": "fb7ff8000000000001",
+    "valid": false,
+    "reason": "noncanonical NaN payload",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "bigint-leading-zero",
+    "diagnostic": "",
+    "hex": "c24a00010000000000000000",
+    "valid": false,
+    "reason": "bigint magnitude has a leading zero",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "bigint-small",
+    "diagnostic": "",
+    "hex": "c24101",
+    "valid": false,
+    "reason": "bigint fits a native integer",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "bigint-zero",
+    "diagnostic": "",
+    "hex": "c240",
+    "valid": false,
+    "reason": "bigint fits a native integer",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "negative-bigint-small",
+    "diagnostic": "",
+    "hex": "c34101",
+    "valid": false,
+    "reason": "bigint fits a native integer",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "negative-bigint-leading-zero",
+    "diagnostic": "",
+    "hex": "c34a00010000000000000000",
+    "valid": false,
+    "reason": "bigint magnitude has a leading zero",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "length-beyond-input",
+    "diagnostic": "",
+    "hex": "5bffffffffffffffff",
+    "valid": false,
+    "reason": "length exceeds the remaining input",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "bigint-of-text",
+    "diagnostic": "",
+    "hex": "c26130",
+    "valid": false,
+    "reason": "bigint tag content is not a byte string",
+    "limits": null,
+    "cddl": null
+  },
+  {
+    "name": "native-map",
+    "diagnostic": "",
+    "hex": "a0",
+    "valid": false,
+    "reason": "a native map is not a Value",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "native-map-nonempty",
+    "diagnostic": "",
+    "hex": "a1616101",
+    "valid": false,
+    "reason": "a native map is not a Value",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "unknown-tag",
+    "diagnostic": "",
+    "hex": "d903e800",
+    "valid": false,
+    "reason": "unknown tag",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "tag-0-datetime",
+    "diagnostic": "",
+    "hex": "c06130",
+    "valid": false,
+    "reason": "unknown tag (standard date/time)",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "tag-24-embedded",
+    "diagnostic": "",
+    "hex": "d81841f6",
+    "valid": false,
+    "reason": "unknown tag (embedded CBOR)",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "undefined",
+    "diagnostic": "",
+    "hex": "f7",
+    "valid": false,
+    "reason": "simple value undefined",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "simple-16",
+    "diagnostic": "",
+    "hex": "f0",
+    "valid": false,
+    "reason": "unassigned simple value",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "simple-255",
+    "diagnostic": "",
+    "hex": "f8ff",
+    "valid": false,
+    "reason": "unassigned simple value",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "span-two-fields",
+    "diagnostic": "",
+    "hex": "d99c42820102",
+    "valid": false,
+    "reason": "span needs exactly three fields",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "span-four-fields",
+    "diagnostic": "",
+    "hex": "d99c428401020304",
+    "valid": false,
+    "reason": "span needs exactly three fields",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "span-negative",
+    "diagnostic": "",
+    "hex": "d99c4283012002",
+    "valid": false,
+    "reason": "span fields are unsigned",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "span-not-array",
+    "diagnostic": "",
+    "hex": "d99c4201",
+    "valid": false,
+    "reason": "span content is not an array",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "noderef-text",
+    "diagnostic": "",
+    "hex": "d99c4482616101",
+    "valid": false,
+    "reason": "noderef fields are unsigned integers",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "encoded-text-swapped",
+    "diagnostic": "",
+    "hex": "d99c418241006161",
+    "valid": false,
+    "reason": "encoded text is [text, bytes]",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "pairs-short-pair",
+    "diagnostic": "",
+    "hex": "d99c43818101",
+    "valid": false,
+    "reason": "a map pair has exactly two items",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "pairs-not-array",
+    "diagnostic": "",
+    "hex": "d99c43a0",
+    "valid": false,
+    "reason": "map-of-pairs content is not an array",
+    "limits": null,
+    "cddl": "reject"
+  },
+  {
+    "name": "depth",
+    "diagnostic": "",
+    "hex": "818100",
+    "valid": false,
+    "reason": "depth exceeds limit",
+    "limits": {
+      "depth": 2
+    },
+    "cddl": null
+  },
+  {
+    "name": "depth-tags",
+    "diagnostic": "",
+    "hex": "d99c4381820000",
+    "valid": false,
+    "reason": "depth exceeds limit (tags count)",
+    "limits": {
+      "depth": 3
+    },
+    "cddl": null
+  },
+  {
+    "name": "string-bytes",
+    "diagnostic": "",
+    "hex": "43010203",
+    "valid": false,
+    "reason": "string exceeds limit",
+    "limits": {
+      "string_bytes": 2
+    },
+    "cddl": null
+  },
+  {
+    "name": "text-bytes",
+    "diagnostic": "",
+    "hex": "63616263",
+    "valid": false,
+    "reason": "string exceeds limit",
+    "limits": {
+      "string_bytes": 2
+    },
+    "cddl": null
+  },
+  {
+    "name": "items",
+    "diagnostic": "",
+    "hex": "820102",
+    "valid": false,
+    "reason": "item count exceeds limit",
+    "limits": {
+      "items": 2
+    },
+    "cddl": null
+  },
+  {
+    "name": "items-tag",
+    "diagnostic": "",
+    "hex": "d99c4283000000",
+    "valid": false,
+    "reason": "item count exceeds limit (the tag counts)",
+    "limits": {
+      "items": 4
+    },
+    "cddl": null
+  },
+  {
+    "name": "total",
+    "diagnostic": "",
+    "hex": "43010203",
+    "valid": false,
+    "reason": "total size exceeds limit",
+    "limits": {
+      "total_bytes": 3
+    },
+    "cddl": null
+  },
+  {
+    "name": "depth-default",
+    "diagnostic": "",
+    "hex": "8181818181818181818181818181818181818181818181818181818181818181818181818181818181818181818181818181818181818181818181818181818100",
+    "valid": false,
+    "reason": "depth exceeds the default limit of 64",
+    "limits": null,
+    "cddl": null
+  }
+]

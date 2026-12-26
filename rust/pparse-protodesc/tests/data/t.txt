@@ -1,0 +1,15 @@
+message .a.b.Outer
+  1 packed 5 repeated packed
+  2 loose 5 repeated
+  3 names 9 repeated
+  4 i 11 oneof=pick .a.b.Outer.Inner
+  5 s 9 oneof=pick
+  536870911 o 8 oneof=_o
+message .a.b.Outer.Inner
+  1 e 14 .a.b.Outer.Inner.E
+  2 m 11 repeated .a.b.Outer.Inner.MEntry
+message .a.b.Outer.Inner.MEntry map
+  1 key 9
+  2 value 11 .a.b.Outer.Inner
+enum .a.b.Outer.Inner.E ZERO=0 NEG=-1
+enum .a.b.Top A=0 B=7

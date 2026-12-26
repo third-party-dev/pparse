@@ -1,0 +1,10 @@
+[package]
+name = "pparse-plugin-json"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pparse-sdk = { path = "../../pparse-sdk" }

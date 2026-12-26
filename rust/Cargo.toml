@@ -1,0 +1,99 @@
+[workspace]
+resolver = "3"
+members = [
+    "pparse-cbor",
+    "pparse-web",
+    "pparse-msg",
+    "pparse-digest",
+    "pparse-core",
+    "pparse-platform",
+    "pparse-host",
+    "pparse-sdk",
+    "pparse-testing",
+    "pparse-bfbs",
+    "pparse-protodesc",
+    "pparse-xml",
+    "codecs/common",
+    "codecs/deflate",
+    "codecs/bzip2",
+    "codecs/lz4",
+    "codecs/lzma",
+    "codecs/ppmd",
+    "codecs/rar",
+    "codecs/snappy",
+    "codecs/zstd",
+    "plugins/json",
+    "plugins/deflate",
+    "plugins/bzip2",
+    "plugins/lz4",
+    "plugins/lzma",
+    "plugins/mlir",
+    "plugins/ppmd",
+    "plugins/rar",
+    "plugins/sevenzip",
+    "plugins/unrar",
+    "plugins/snappy",
+    "plugins/stream",
+    "plugins/latin1",
+    "plugins/msgpack",
+    "plugins/ocdbt",
+    "plugins/xml",
+    "plugins/bytes",
+    "plugins/bson",
+    "plugins/ubjson",
+    "plugins/flexbuffers",
+    "plugins/java",
+    "plugins/elf",
+    "plugins/pe",
+    "plugins/macho",
+    "plugins/cuda_fatbin",
+    "plugins/dot",
+    "plugins/zarr",
+    "plugins/zstd",
+    "plugins/gzip",
+    "plugins/tar",
+    "plugins/zip",
+    "plugins/pickle",
+    "plugins/flatbuffers",
+    "plugins/protobuf",
+    "plugins/hdf5",
+    "plugins/numpy",
+    "plugins/example",
+    "plugins/conformance",
+]
+# Test tools build in their own containers with their own lockfiles.
+exclude = ["tools"]
+
+[profile.release]
+panic = "abort"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# wasmi's module translation recurses; unoptimized frames are large. Also much faster tests.
+[profile.dev.package.wasmi]
+opt-level = 3
+debug-assertions = false
+
+# The deflate decoder is bit-at-a-time; unoptimized it is too slow for the 100 MB tests.
+[profile.dev.package.pparse-deflate]
+opt-level = 3
+[profile.dev.package.pparse-plugin-deflate]
+opt-level = 3
+[profile.dev.package.pparse-codec]
+opt-level = 3
+[profile.dev.package.pparse-zstd]
+opt-level = 3
+[profile.dev.package.pparse-bzip2]
+opt-level = 3
+[profile.dev.package.pparse-ppmd]
+opt-level = 3
+[profile.dev.package.pparse-rar]
+opt-level = 3
+[profile.dev.package.pparse-lz4]
+opt-level = 3
+[profile.dev.package.pparse-lzma]
+opt-level = 3
+[profile.dev.package.pparse-digest]
+opt-level = 3

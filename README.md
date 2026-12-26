@@ -1,0 +1,229 @@
+# pparse
+
+Reads parts of files: a host in Rust and one in Python that give the same answers, the SDK for plugins, and plugins for codecs,
+containers and general formats. The formats of machine learning models are in [pparse-models](../pparse-models/), whose plugins are
+built against the SDK here; nothing here needs them.
+
+Its Python package has the name of the first pparse's (`thirdparty-pparse`): never install both in one environment.
+
+- `spec/` holds specifications, CDDL and shared test vectors.
+- `c/include/` holds the C interface.
+- `rust/` holds the Cargo workspace, with `plugins/` and `codecs/` for future crates.
+- `python/thirdparty/pparse/` holds the Python host and SDK.
+- `fixtures/` holds small fixtures and their generators, and `fixtures/bundles/` copies of two schema bundles of pparse-models, for the tests.
+- `docs/processes/` holds what is known of native plugins on Windows and macOS.
+- `web/` holds the browser embedder and demo.
+
+Run these here (`just` or, where that is not installed, the script that the recipe names), or from the top of yannt as `./do run pparse RECIPE`:
+
+- `just build` and `just test`: the Cargo workspace;
+- `just validate`: CDDL validation of every spec example (container, see `spec/README.md`);
+- `just wasm-profile`: the WASM profile check (container, see `spec/wasm-profile.md`).
+
+## Building and testing
+
+```sh
+just test         # fast: build (native + wasm), Rust tests, Python tests (about 1-2 minutes warm)
+just test-full    # adds the truncation sweeps, two-host runs, XML, replay (some minutes)
+python3 tools/quick.py zip xml                    # only these plugins: build, their tests, sweeps and fuzzing (under a minute)
+just fuzz inflate 60
+```
+
+While working on a parser, `tools/quick.py NAME` is enough; without a name it takes the plugins that changed since their tests passed, and
+`host` stands for the tests of the hosts. Run all tests when the work is done. A new plugin or profile whose name is not that of its tests has to be in the lists at the top of it.
+
+The first two are `tools/test.sh [--full]`. Requirements: cargo (offline vendored crates), the
+`wasm32v1-none` target (`rustup target add wasm32v1-none`), python3, `xmllint` (schema checks; skipped without
+it), nightly cargo-fuzz for the fuzz targets. wasmtime-py is optional: without it the Python host skips WASM
+plugins (the Rust host runs them with wasmi). Python tests load the *release* plugins, so rebuild them
+(`tools/build.sh`) after changing a plugin; stale `.so` files
+give confusing failures. Do not run two test runs at once: they rebuild and overwrite the same libraries.
+
+A format built on another one is recognised by its own look at the file (`npz` over `zip`:
+spec/identification.md, "The probe step"). A format that is JSON, XML, a protobuf message or a flatbuffer needs no parser, only a schema
+bundle, which says how it is known and what its schema is (`spec/cddl/manifest.cddl`; pparse-models has many); `--parser NAME` overrides the choice.
+
+`pparse get UNIPATH` opens one object and loads only what the path goes through (`spec/unipath.md`):
+
+```sh
+pparse get 'weights.tar.gz#dat+gzip:/#ns+tar:/config.json#ns+json:/a'                      # its tree
+pparse get 'arrays.npz#ns+npz:/a.npy#ns+numpy:/data' --bytes > a.raw                        # one array
+pparse get 'model.onnx#ns+onnx:/fc1.weight' --bytes > w.bin                                  # also from external data
+pparse get 'model.tflite#ns+tflite:/serving_default_input:0'                                # a tensor of any subgraph
+pparse get 'model.h5#ns+hdf5:/model_weights/dense'
+```
+
+In Python: `Resolver(driver, open_file).get(path)` in `thirdparty/pparse/unipath.py`.
+
+Protobuf as text is read without a schema or with one. A string over 1 MiB has a place in the file but no value. The text form of ONNX is not read. XML has to be UTF-8; entities that the document declares are not expanded, and
+nothing outside the file is fetched. 
+
+```sh
+pparse get 'net.bin#ns+bytes:'                                                             # a file of no format: only how long it is
+pparse get 'model.bson#ns+bson:/model/layers'                                                 # trees without a schema: BSON, UBJSON and FlexBuffers
+pparse get 'model.ubj#ns+ubjson:/learner/objective'
+pparse get 'net.flexbuffers#ns+flexbuffers:/layers'                                          # nothing says that it is one, so a path has to
+pparse get 'libmodel.so#ns+elf:/__tvm_params__data_ndarray' --bytes                          # what a symbol stands for; so in PE and Mach-O
+pparse get 'model.dll#ns+pe:/__tvm_dev_mblob' --bytes
+pparse get 'libmodel.dylib#ns+macho:/arm64#ns+macho:/___tvm_dev_mblob' --bytes               # in a file for several processors
+pparse get 'libmodel.so#ns+elf:/.nv_fatbin#ns+cuda_fatbin:/2-80'                             # code for a GPU: its kind and where it is
+pparse get 'net.joblib#ns+pickle:/1/layers_'                                                 # what joblib and pickle write; nothing of it is run
+```
+
+A source can be a URL: `pparse parse http://host/model.safetensors` and `pparse get 'http://host/m.h5#ns+hdf5:/w'` read only the byte
+ranges they need (HTTP `Range`), and files beside it (HDF5 external pieces, shards) come from the same server. The Python host reads
+`http:` and `https:`; the Rust host reads `http:` only (it has no TLS) and says so for `https:`.
+
+**pparse in a browser.** `rust/pparse-web` is the host core (store, driver, scanner) compiled to `wasm32v1-none`, 412 KiB. The
+embedder supplies its platform layer through imports: the bytes of the source, and the plugins. `web/pparse.mjs` is that embedder
+in JavaScript. It runs each WASM plugin context as a fresh instance, as the native host does, but without fuel. To try it:
+1. `web/build.sh OUT [PLUGIN.wasm...]` builds the host and the json plugin, and copies the demo and the other plugins next to them.
+   `just web OUT` in pparse-models does it with safetensors.
+2. `python3 -m http.server -d OUT` serves the folder.
+3. Open `demo.html` and pick a file. It is parsed in a Worker and nothing is uploaded.
+
+Run by node, the same code gives a binary dump byte for byte equal to the native host's (`python/tests/test_web.py`). Only the
+file source is supported so far: derived sources (codecs) and bundle profiles are not wired in.
+
+**Plugins linked into the host.** Native plugins can be linked into the binary, which then finds them with no `--plugins`
+(plan 8.8). `rust/tools/static/link.sh OUT json safetensors` builds each plugin as a static library, partially links it into
+`OUT/<id>.o`, and leaves `pparse_plugin_v1_<id>` as its only global symbol, so plugins cannot collide whatever language they are
+written in. Each COMDAT group gets a signature of its own. Then build:
+
+    PPARSE_STATIC=OUT/json.o:OUT/safetensors.o cargo build --release -p pparse-host --features static-plugins
+
+- **How the host finds them.** pparse-sdk puts a pointer to each plugin's entry in the section `pparse_plugins`, and the host walks it
+  between `__start_pparse_plugins` and `__stop_pparse_plugins`.
+- **Precedence.** A plugin in a `--plugins` directory takes the place of a linked one with the same id.
+- **Platforms.** ELF only so far (yannt-3ib8).
+
+**Plugins from a remote store.** `--remote URL` (repeatable) adds a store on a web server, such as an S3 bucket with public
+objects. Its root has `pparse-index.txt`, one line per file: `<sha256> <size> <path>`. Write it with
+`python3 -m thirdparty.pparse.remote DIR > DIR/pparse-index.txt`.
+- **Caching.** Each scan fetches the index and only the files whose hash the cache (`--remote-cache DIR`, default
+  `~/.cache/pparse/remote`) does not hold. It verifies each file against its hash, and searches the mirror after the directories.
+- **Trust.** A store is untrusted: only its WASM plugins and bundles are used, and native libraries and RPC descriptors are skipped
+  with the reason. `--remote-trusted URL` marks a store trusted. A TLS certificate does not make the files trusted, and
+  neither do signatures (next).
+- **Protocols.** The Rust host reads `http:` stores only, and the server must serve byte ranges. The Python host reads `https:` too.
+
+**Signed plugins.** A signature is a file `<name>.sig` beside a plugin, bundle or RPC descriptor, made with OpenSSH:
+
+    ssh-keygen -Y sign -n pparse-plugin -f KEY json.wasm            # writes json.wasm.sig
+    echo "me@example.org $(cat KEY.pub)" > trusted                  # who may sign: allowed_signers, see ssh-keygen(1)
+    pparse parse FILE --plugins DIR --signers trusted
+
+- **Keys for each source.** `--signers FILE` is about the `--plugins` or `--remote` before it. Before any of them, it is about every
+  source without keys of its own.
+- **What is refused.** A file whose signature is not good is skipped with the reason, before anything of it runs. A file without a
+  signature is still used, so someone who can change the folder can take the signature away: `--require-signatures` refuses
+  those too.
+- **What is covered.** The files of a bundle, through the digests in it. The program of an RPC descriptor needs a signature of its own if
+  the descriptor gives a path to it; files that its arguments name are not checked.
+- **Without a network.** A remote store with keys is used from the cache if its index cannot be fetched. Every file then needs a good
+  signature. Put the `.sig` files into the store before writing its index.
+- **Trust stays as it is.** Native and RPC plugins of a store still need `--remote-trusted`.
+- **Who verifies.** The Rust host runs `ssh-keygen` (OpenSSH 8.2 or later; the cargo feature `plugin-signatures`, on by default; without
+  it the host has no such code). The Python host uses the package `cryptography` for plain Ed25519 keys if it is installed, else
+  `ssh-keygen`. Without either, signed files of a source with keys are refused as not checkable.
+
+**Plugins built into the host.** `PPARSE_EMBED=DIR cargo build --release -p pparse-host` builds every `.wasm` plugin, schema bundle and
+bundle data file under DIR into the binary. It then needs no `--plugins` (`pparse plugins` lists them), and a plugin in a directory given
+with `--plugins` takes the place of an embedded one with the same id. Native and RPC plugins cannot be embedded. The Python host does
+the same with the files of the package folder `thirdparty/pparse/embedded`. Embedded bundles are verified against their digests like
+files.
+
+`pparse scan DIR` identifies and loads every file under a directory, a store per file, and prints a line for each: path,
+parser, state, nodes, bytes the store holds, depth reached. `--jobs N` scans N files at once; the lines do not change. With
+`--memory-cap BYTES` each file is parsed a level deeper at a time, afresh, and the deepest level whose store stays within the cap is
+kept (`capped`). A format whose root alone holds more (the header of a safetensors file, a pickle) is reported `over the cap at its
+root`. The last line gives the largest store kept, the files over the cap and the peak RSS. Two sparse safetensors files of 3 and
+5 GiB scan in 0.3 s and 37 MiB of RSS, since only their headers are read. The Python host has the command too, with
+`-` for the bytes that a store holds and without `--memory-cap`.
+
+Object streams of Java (`java`) have the classes first, then what was written; data that a class wrote itself is under `$CLASS`. What an export of a PE or Mach-O file stands for has no length there: it goes up to the end of
+the section. Compressed GPU code is listed but not unpacked.
+
+XML: `pparse parse FILE --dump xml [--fidelity index|values|resume]`, `pparse xml DUMP.bin` and
+`pparse xml DOC.xml` on both hosts; schema `spec/pparse-2.xsd`, generated from the CDDL by
+`python3 tools/xsd/make_xsd.py`.
+
+## Plugin backends: throughput
+
+`tools/bench/backends.py` runs the same parses with the plugins built as native libraries and as WASM modules. It checks that every
+backend gives the same output, byte for byte, and reports the median of 5 runs of the release host (yannt-ewzu). The inputs come from
+`--make`:
+- **json**: `parse` of 19.7 MB of JSON;
+- **safetensors**: `parse` of a header of 20,000 tensors;
+- **deflate**: `get FILE#dat+gzip:/ --bytes` of 48 MiB gzipped to 22.4 MB.
+
+Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
+
+| case | input | native s | native MB/s | wasmi s | wasmi MB/s | wasmi / native |
+|---|---:|---:|---:|---:|---:|---:|
+| json | 19.7 MB | 4.667 | 4.2 | 22.257 | 0.9 | 4.8× |
+| safetensors | 3.0 MB | 0.808 | 3.8 | 3.831 | 0.8 | 4.7× |
+| deflate | 22.4 MB | 2.007 | 11.1 | 46.663 | 0.5 | 23× |
+
+- **What the times include.** They cover the whole host (store, dump) as well as the plugin. The parsers lose about 5× in wasmi, an
+  interpreter. A codec loses about 23×, since nearly all of its time is in the plugin's inner loop.
+- **Recommendation for now:**
+  - native plugins where they are trusted, which is the default for the bundled ones;
+  - wasmi for plugins that are not trusted;
+  - codecs native whenever possible.
+- **wasmtime (runtime with Pulley or precompiled native code, and the JIT; yannt-m031) is not measured yet.** Its crates are not in
+  the offline cargo cache, and adding them is a dependency the user has to approve. Its rows will be added here when it is built.
+
+## Codecs and archives
+
+| Files | Parser | Codecs |
+| --- | --- | --- |
+| `.gz .tgz`, `.sz .zst .bz2 .lz4 .xz .zlib .lzma` | `gzip`, `stream` | `deflate snappy zstd bzip2 lz4 lzma` |
+| `.zip .tar .7z .rar` | `zip tar sevenzip rar` | the same, and `ppmd unrar` |
+
+Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
+of RAR before 2.9. Every codec passes the tests of `python/tests/test_codecs.py`: what it decodes against another tool, in small steps,
+from saved state, cut at every byte, and damaged. `python3 tools/fuzz_codecs.py` damages more of them at random (needs the debug build).
+
+Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
+
+<!-- wasm sizes: tools/wasm_sizes.py -->
+| Plugin | Kind | KB | KB with gzip |
+| --- | --- | --- | --- |
+| bzip2 | codec | 78 | 31 |
+| deflate | codec | 59 | 23 |
+| lz4 | codec | 75 | 30 |
+| lzma | codec | 107 | 45 |
+| ppmd | codec | 85 | 34 |
+| snappy | codec | 73 | 30 |
+| unrar | codec | 116 | 47 |
+| zstd | codec | 93 | 38 |
+| bson | parser | 106 | 40 |
+| bytes | parser | 85 | 32 |
+| cuda_fatbin | parser | 95 | 35 |
+| dot | parser | 109 | 41 |
+| elf | parser | 115 | 44 |
+| flatbuffers | parser | 139 | 53 |
+| flexbuffers | parser | 104 | 40 |
+| gzip | parser | 80 | 31 |
+| hdf5 | parser | 291 | 103 |
+| java | parser | 120 | 45 |
+| json | parser | 110 | 51 |
+| latin1 | parser | 89 | 33 |
+| macho | parser | 115 | 43 |
+| mlir | parser | 181 | 67 |
+| msgpack | parser | 114 | 43 |
+| numpy | parser | 92 | 37 |
+| ocdbt | parser | 114 | 42 |
+| pe | parser | 106 | 40 |
+| pickle | parser | 144 | 61 |
+| protobuf | parser | 187 | 80 |
+| rar | parser | 117 | 45 |
+| sevenzip | parser | 127 | 49 |
+| stream | parser | 87 | 34 |
+| tar | parser | 94 | 35 |
+| ubjson | parser | 106 | 40 |
+| xml | parser | 87 | 34 |
+| zarr | parser | 139 | 61 |
+| zip | parser | 91 | 35 |
+<!-- end -->

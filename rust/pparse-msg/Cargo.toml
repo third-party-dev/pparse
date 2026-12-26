@@ -1,0 +1,10 @@
+[package]
+name = "pparse-msg"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pparse-cbor = { path = "../pparse-cbor" }
+
+[dev-dependencies]
+pparse-cbor = { path = "../pparse-cbor", features = ["diag"] }
