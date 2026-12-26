@@ -1,0 +1,20 @@
+[package]
+name = "pparse-view"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "pparse_view"
+
+[[bin]]
+name = "pparse-view"
+path = "src/main.rs"
+
+[dependencies]
+pparse-cbor = { path = "../../pparse/rust/pparse-cbor", features = ["diag"] }
+pparse-core = { path = "../../pparse/rust/pparse-core" }
+pparse-platform = { path = "../../pparse/rust/pparse-platform", features = ["wasm-wasmi"] }
+serde_json = "1"
+
+[profile.dev]
+opt-level = 1

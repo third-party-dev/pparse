@@ -1,0 +1,37 @@
+{
+  "name": "pparse-view",
+  "displayName": "pparse view",
+  "description": "Look into files as pparse sees them: the tree of nodes, the bytes of every layer, and the way between them.",
+  "version": "0.1.0",
+  "publisher": "yannt",
+  "private": true,
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Other"],
+  "main": "./dist/extension.js",
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": "limited", "description": "Files are parsed in either case. The settings for the program and its plugins are only taken from a trusted workspace.", "restrictedConfigurations": ["pparseView.program", "pparseView.plugins"] },
+    "virtualWorkspaces": false
+  },
+  "activationEvents": ["onWebviewPanel:pparseView.tree", "onWebviewPanel:pparseView.bytes", "onWebviewPanel:pparseView.map", "onWebviewPanel:pparseView.details"],
+  "contributes": {
+    "commands": [
+      { "command": "pparseView.open", "title": "Open with pparse", "category": "pparse" },
+      { "command": "pparseView.addView", "title": "Open Another View of This Parse", "category": "pparse" },
+      { "command": "pparseView.stepLeft", "title": "Step to the Encoded Side", "category": "pparse" },
+      { "command": "pparseView.stepRight", "title": "Step to the Decoded Side", "category": "pparse" }
+    ],
+    "menus": {
+      "explorer/context": [{ "command": "pparseView.open", "when": "resourceScheme == file && !explorerResourceIsFolder", "group": "navigation@90" }],
+      "editor/title/context": [{ "command": "pparseView.open", "when": "resourceScheme == file" }]
+    },
+    "configuration": {
+      "title": "pparse view",
+      "properties": {
+        "pparseView.program": { "type": "string", "default": "", "scope": "machine", "description": "The pparse-view program. Empty: the one that comes with the extension." },
+        "pparseView.plugins": { "type": "array", "items": { "type": "string" }, "default": [], "scope": "machine", "description": "Folders with plugins of pparse. Empty: those that come with the extension, or PPARSE_PLUGINS." },
+        "pparseView.arrange": { "type": "boolean", "default": true, "description": "Arrange the views when a file is opened, if the editor area is not split yet." }
+      }
+    }
+  }
+}
