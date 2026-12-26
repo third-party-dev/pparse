@@ -13,7 +13,7 @@
 //!   was there before. Text that was there before is `string` again.
 //!
 //! Text and bytes over 1 KiB stay in the file: their value is a span.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -612,6 +612,9 @@ impl Plugin for Java {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                // Not registered, but in wide use: in Debian's media-types.
+                mime: Some("application/java-serialized-object"),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+java"],

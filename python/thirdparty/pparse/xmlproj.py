@@ -236,6 +236,8 @@ class _Writer:
                 out += self._empty()
             self.done = True
             return out + "</pparse>\n"
+        if tag == "stopped":
+            raise XmlError("a parse that has stopped has no XML form: go on with its binary dump first")
         if tag not in TABLES:
             raise XmlError("an unknown record kind")
         if not self.started or self.done or len(rec) != 2:

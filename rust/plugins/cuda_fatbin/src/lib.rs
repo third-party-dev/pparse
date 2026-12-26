@@ -4,7 +4,7 @@
 //! The root is `{version}`, and its children are the images: `entry` `{name, kind, version, architecture, flags, encoded_size, decoded_size, compressed}`, whose span is the image as it is stored. An image
 //! that is an ELF file (`cubin`) and not compressed has a child that the plugin `elf` reads. The kinds are `ptx`, `cubin`, or a number. Compressed images are not unpacked. What follows an entry of
 //! another version than 0x101 is one child `rest`.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -112,6 +112,7 @@ impl Plugin for CudaFatbin {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+cuda_fatbin"],

@@ -12,14 +12,18 @@ Everything is ``tools/test.sh --full``: run it when a batch of work is done, and
 
 import argparse
 import glob
+import importlib.util
 import json
 import os
+import platform
 import re
+import shutil
 import shlex
 import subprocess
 import sys
 import time
 import unittest
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -139,26 +143,53 @@ def each_test(names):
     return list(dict.fromkeys(out))
 
 
+def wasmtime():
+    """A folder with wasmtime for the Python host, from the wheel in the cache; None if it is installed, or not in the cache."""
+    if importlib.util.find_spec("wasmtime"):
+        return None
+    caches = [os.environ.get("PPARSE_CACHE"), os.path.join(HERE, "..", "..", "cache"), os.path.join(HERE, "cache")]
+    wheels = [w for c in caches if c for w in sorted(glob.glob(os.path.join(c, "pip_pkgs", "*", "wasmtime-*-py3-none-*%s.whl" % platform.machine())))]
+    if not wheels:
+        return None
+    folder = os.path.join(HERE, "outputs", "wheels", os.path.basename(wheels[-1])[:-4])
+    if not os.path.isdir(folder):
+        part = "%s.%d.part" % (folder, os.getpid())
+        with zipfile.ZipFile(wheels[-1]) as z:
+            z.extractall(part)
+        try:
+            os.rename(part, folder)
+        except OSError:  # another run was faster
+            shutil.rmtree(part)
+    return folder
+
+
 def python(names, jobs, codecs=()):
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(PYPATH), OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
     env.pop("PPARSE_PLUGINS", None)
+    found = wasmtime()
+    if found:
+        env["PYTHONPATH"] += os.pathsep + found
     if codecs:
         env["PPARSE_TEST_CODECS"] = ",".join(codecs)
 
     def run(test):
         began = time.time()
-        r = subprocess.run([sys.executable, "-m", "unittest", test], cwd=PYTHON, env=env, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-m", "unittest", "-v", test], cwd=PYTHON, env=env, capture_output=True, text=True)
         return test, r.returncode, r.stderr, time.time() - began
 
-    failed, skipped, slow, tests = 0, 0, [], each_test(names)
+    failed, skipped, slow, tests = 0, {}, [], each_test(names)
     with ThreadPoolExecutor(jobs) as pool:
         for test, code, err, took in pool.map(run, tests):
             slow.append((took, test))
-            skipped += "skipped=" in err
+            why = re.findall(r"\.\.\. skipped (['\"])(.*)\1$", err, re.M)
+            if why:
+                skipped.setdefault("; ".join(dict.fromkeys(w for _, w in why)), []).append(test)
             if code:
                 failed += 1
                 print("FAIL %s\n%s" % (test, err[-3000:]))
-    print("%d Python tests, %d failed, %d skipped; the slowest: %s" % (len(tests), failed, skipped, ", ".join("%s %.0f s" % (t.split(".")[-1], s) for s, t in sorted(slow, reverse=True)[:3])))
+    for why, which in sorted(skipped.items()):
+        print("skipped, %s:\n%s" % (why, "\n".join("  " + t for t in which)))
+    print("%d Python tests, %d failed, %d skipped; the slowest: %s" % (len(tests), failed, sum(map(len, skipped.values())), ", ".join("%s %.0f s" % (t.split(".")[-1], s) for s, t in sorted(slow, reverse=True)[:3])))
     return not failed
 
 

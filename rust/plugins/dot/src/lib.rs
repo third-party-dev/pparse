@@ -10,7 +10,7 @@
 //! * `attribute` `{name, value}` of the graph or subgraph.
 //!
 //! Text is as it is written, but for `\"`, joined strings and lines that go on. HTML has its angle brackets. What comes after the first graph is not read, and is not in the span of the root.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -20,6 +20,7 @@ use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::live::State;
 use pparse_sdk::msg::*;
+use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::nest::*;
 use pparse_sdk::pool::*;
 use pparse_sdk::reads::Miss;
@@ -499,6 +500,15 @@ impl Plugin for Dot {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                tags: Some(vec![
+                    // Not "graph" alone, which is a common word: such a file is found by its name.
+                    Tag::at("digraph", 0, b"digraph").required(7, Number::U8, Test::In(vec![9, 10, 13, 32, 34, 123])),
+                    Tag::at("strict", 0, b"strict digraph"),
+                    Tag::at("strict-graph", 0, b"strict graph"),
+                ]),
+                // IANA has registered it.
+                mime: Some("text/vnd.graphviz"),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+dot"],

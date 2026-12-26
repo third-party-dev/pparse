@@ -214,6 +214,7 @@ class Store:
         self.thunks: dict = {}
         self.fixed: dict = {}  # digest -> canonical bytes
         self.sources: dict = {}
+        self.stopped: Optional[bytes] = None  # what a parse that has stopped needs to go on, encoded (stopped.py)
         self.overlays: dict = {}  # (source, emission_order) -> OverlayRow
         self._last_overlay: dict = {}  # source -> the greatest emission_order in it
         self.errors_: dict = {}  # node id -> {ordinal: StoredError}
@@ -303,6 +304,10 @@ class Store:
         if n is None:
             raise StoreError(STALE)
         return NodeRef(nid, n.generation)
+
+    def alive(self) -> List[NodeRef]:
+        """All nodes, in the order of their ids."""
+        return [NodeRef(i, n.generation) for i, n in enumerate(self._nodes, 1) if n is not None]
 
     def is_current(self, r: NodeRef) -> bool:
         try:
@@ -596,6 +601,8 @@ class Store:
         for nid in sorted(self.requests_):
             for rid in sorted(self.requests_[nid]):
                 rec("request", [self.node_ref(nid), _dec(self.requests_[nid][rid])])
+        if self.stopped is not None:
+            rec("stopped", _dec(self.stopped))
         rec("end")
         return bytes(out)
 
@@ -629,7 +636,7 @@ class Store:
             r = cbor.Reader(buf[pos:])
             recs.append(r.value())
             pos += r.pos
-        tables_names = ["header", "source", "node", "fixed", "thunk", "overlay", "error", "request", "end"]
+        tables_names = ["header", "source", "node", "fixed", "thunk", "overlay", "error", "request", "stopped", "end"]
         tables: List[list] = [[] for _ in tables_names]
         last = 0
         for i, rec in enumerate(recs):
@@ -637,12 +644,12 @@ class Store:
             if not items or not isinstance(items[0], str) or items[0] not in tables_names:
                 raise StoreError(DUMP)
             ti = tables_names.index(items[0])
-            want = (2, 3) if ti == 0 else (1,) if ti == 8 else (2,)
+            want = (2, 3) if ti == 0 else (1,) if ti == 9 else (2,)
             if len(items) not in want or ti < last or (i == 0) != (ti == 0):
                 raise StoreError(DUMP)
             last = ti
             tables[ti].append(rec)
-        if len(tables[0]) != 1 or len(tables[8]) != 1 or len(recs) < 2:
+        if len(tables[0]) != 1 or len(tables[8]) > 1 or len(tables[9]) != 1 or len(recs) < 2:
             raise StoreError(DUMP)
         if _items(recs[-1])[0] != "end":
             raise StoreError(DUMP)
@@ -774,6 +781,8 @@ class Store:
                 raise StoreError(DUMP)
             prev_r = key
             s.requests_.setdefault(key[0], {})[key[1]] = _enc(f[1])
+        for row in body(8):
+            s.stopped = _enc(row)
         return s
 
 

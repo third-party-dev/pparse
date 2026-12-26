@@ -29,8 +29,15 @@ Between the `#` signs are the legs of the trip:
 | `ns+zip:/model.safetensors` | That's a ZIP. Take this entry. |
 | `ns+safetensors:/bias` | That's a Safetensors file. Take this tensor. |
 
-This is a **unipath**. Each leg is written like a small web address, and there are two kinds. Those that begin with `dat` give you bytes. Those that begin with `ns`,
-for *namespace*, give you something with a name.
+This is a **unipath**. Each leg is written like a small web address, and what it begins with is its type. There are three:
+
+| Type | What it is | Examples |
+| --- | --- | --- |
+| `dev` | a **device**: something with numbered blocks, like a disk | an SSD, a partition |
+| `dat` | **data**: bytes from a first to a last | what's in a file, an unpacked `.gz` |
+| `ns` | a **namespace**: names, and something behind each | a ZIP, a tar, a model with named tensors |
+
+There's no `dev` in the example, because it begins at a file, and so does everything that you do with pparse. You need `dev` to say which disk the file is on.
 
 You never have to go all the way. Stop after any leg and you have what's there, and with `--bytes` its contents:
 
@@ -119,7 +126,7 @@ stops it from naming your private keys? pparse only follows references to files 
 
 ## Summary
 
-A unipath is directions from a file to one thing inside it: a chain of legs joined by `#`, where `dat` legs give bytes and `ns` legs find something by name. When names repeat, the last one counts, unless
+A unipath is directions from a file to one thing inside it: a chain of legs joined by `#`, where `dat` legs give bytes and `ns` legs find something by name. A third type, `dev`, is for disks and other devices. When names repeat, the last one counts, unless
 you say otherwise. The `is.` checks turn a location into a location plus a promise.
 
 Here a unipath began at a file. It can also begin at the disk that the file is on. The unipath manual is about that, and about the notation as a whole. The combined volume contains it as a part of its own.

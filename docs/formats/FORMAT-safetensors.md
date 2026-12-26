@@ -37,7 +37,7 @@ Paths are relative to the YanNT workspace unless noted.
 | File | SHA-256 | Size | Source, producer and license |
 | --- | --- | ---: | --- |
 | `tiny.safetensors` | `a6f99a107a385ac36001d01d3699770a32fe9454a3c4406d5d7d572e52b34948` | 220 B | Generated for this investigation with Safetensors 0.7.0. Recipe below. |
-| `../yannt-dirty/packages/thirdparty_pparse/tests/data/models/yolo/yolov5su.safetensors` | `94c04eba8af3c6f631b6616ed31ea94098ca80d70538e9f9523d6ba406e0c221` | 18,388,928 B | Local conversion from Ultralytics weights. Converter and sample license unverified. Same hash as the Phase A sample. |
+| `yolov5su.safetensors` (private sample folder) | `94c04eba8af3c6f631b6616ed31ea94098ca80d70538e9f9523d6ba406e0c221` | 18,388,928 B | Local conversion from Ultralytics weights. Converter and sample license unverified. Same hash as the Phase A sample. |
 | `imports/models/bert/safetensors_sharded/model.safetensors.index.json` | `71c251a59a98d1ae4c86eb51947cf0dd1b6644bc0f2c48021ebeb858bac9b01b` | 16,966 B | Local BERT import with five F32 shards. Export command and sample license unverified. |
 
 The [tiny random sharded BERT repository](https://huggingface.co/hf-internal-testing/tiny-random-bert-sharded/tree/04a52fc6ff50bf21639d65be441bd2bd8410ef5d)

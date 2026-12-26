@@ -31,8 +31,8 @@ Netron reader: yes, `source/tnn.js` + `source/tnn-metadata.json` (op names, attr
 
 | Format version | Producer versions | Differences from previous | Samples |
 | --- | --- | --- | --- |
-| v1 text header: 4th token of line 1 is `4206624770` (= `0xFABC0002`); binary magic `0xFABC0002` | older TNN converters; still loadable | input line is `name n c h w` (no dim count, no dtype, so dtype is float) (S1:253-270). Raw buffer records have **no dims block** (S3:150) | squeezenet_v1.1 (S11 below) |
-| v2: `4206624772` (= `0xFABC0004`) | current `ModelPacker` (S4:27-29 returns `g_version_magic_number_v2`) | input line is `name ndims d0..dn-1 dtype` (S1:271-293); raw buffer records carry `i32 ndims` + `ndims x i32` dims before the data (S3:57-77, 149-155). Layer resources then carry shapes | none public fetched |
+| v1 text header: 4th token of line 1 is `"4206624770"` (= `0xFABC0002`); binary magic `0xFABC0002` | older TNN converters; still loadable | input line is `name n c h w` (no dim count, no dtype, so dtype is float) (S1:253-270). Raw buffer records have **no dims block** (S3:150) | squeezenet_v1.1 (S11 below) |
+| v2: `"4206624772"` (= `0xFABC0004`) | current `ModelPacker` (S4:27-29 returns `g_version_magic_number_v2`) | input line is `name ndims d0..dn-1 dtype` (S1:271-293); raw buffer records carry `i32 ndims` + `ndims x i32` dims before the data (S3:57-77, 149-155). Layer resources then carry shapes | none public fetched |
 | No-magic legacy | very old producers | proto header may be just `1 <blobs> 1 ,` (3 tokens; Netron accepts, S8:17; the official `InterpretInput` then rejects with "Do not support tnn proto type", S1:294-297: i.e. the two disagree); a `.tnnmodel` need not start with a magic: the loader peeks 4 bytes and seeks back to 0 if it is not a known magic (S1:416-420) | none |
 | Layer type id | | The numeric `type` int in each `.tnnmodel` layer header is **not authoritative**: the loader replaces it with the id looked up from the type string (S2:68-73). Observed: sample conv has id `0` in the file; S6 says `LAYER_CONVOLUTION = 1`; Netron metadata says Convolution `identifier` 6 (S8 metadata). Three tables, three values: ids drifted between producer versions | squeezenet_v1.1 |
 
@@ -42,7 +42,7 @@ Op and attribute sets change with releases (209 `LAYER_*` lines in S6 vs 94 entr
 
 | File | sha256 | Size | Version | Source | License | Produced by (tool + command) |
 | --- | --- | --- | --- | --- | --- | --- |
-| squeezenet_v1.1.tnnproto | not computed (two Range reads, bytes 0-4095 and 3964-8059, jointly cover the whole file) | 8060 | v1 (`4206624770`), 65 layers, 67 blobs | https://raw.githubusercontent.com/Tencent/TNN/master/model/SqueezeNet/squeezenet_v1.1.tnnproto | repo BSD-3-Clause; weights' own licence not stated (blob names `squeezenet0_conv0_fwd` suggest a Gluon/MXNet zoo origin: unconfirmed) | an old `onnx2tnn` (unconfirmed) |
+| squeezenet_v1.1.tnnproto | not computed (two Range reads, bytes 0-4095 and 3964-8059, jointly cover the whole file) | 8060 | v1 (`"4206624770"`), 65 layers, 67 blobs | https://raw.githubusercontent.com/Tencent/TNN/master/model/SqueezeNet/squeezenet_v1.1.tnnproto | repo BSD-3-Clause; weights' own licence not stated (blob names `squeezenet0_conv0_fwd` suggest a Gluon/MXNet zoo origin: unconfirmed) | an old `onnx2tnn` (unconfirmed) |
 | squeezenet_v1.1.tnnmodel | not computed (head 4096 B, tail 4096 B only) | 4944546 | v1 magic, 26 resources | same dir | same | same |
 
 Fingerprint reads saved in `/tmp/claude-1000/s/807194241304/scratchpad/tnn-samples/` (`proto.head`, `proto.tail`, `model.head`, `model.tail`). Other public pairs: the TNN README/model zoo scripts (`model/download_model.sh`), not fetched. Smallest generation path: `convert2tnn onnx -in tiny.onnx [-half] [-int8]` (S7 docs). `.tnn2mem` header sample: none.
@@ -56,12 +56,12 @@ Fingerprint reads saved in `/tmp/claude-1000/s/807194241304/scratchpad/tnn-sampl
 ## Identification
 
 - Magic / signature:
-  - `.tnnproto`: first line is `"1 <blob_count> 1 <magic> ,"` with the quotes, where `<magic>` is `4206624770` (v1) or `4206624772` (v2) (S4:82-89, S8:15-17). Seen on sample: E3.
+  - `.tnnproto`: first line is `"1 <blob_count> 1 <magic> ,"` with the quotes, where `<magic>` is ASCII digits, `"4206624770"` (0xFABC0002, v1) or `"4206624772"` (0xFABC0004, v2) (S4:82-89, S8:15-17). Seen on sample: E3.
   - `.tnnmodel`: `02 00 BC FA` (v1) or `04 00 BC FA` (v2) at offset 0 = u32 LE `0xFABC0002` / `0xFABC0004` (S3:29-30, S8:27). Seen on sample (v1): E3. May be absent in legacy files (S1:418-420).
 - Cheap structural checks (<=4 KiB head, optional tail):
   - Text: every physical line starts with `"` and ends with `,"`; line 1 token 2 (blob count) equals the number of names on line 3; line 5 holds the layer count and equals the number of layer lines that follow (sample: 67 blobs, 65 layers, both match: E3). Line 3 is the blob-name list (Netron skips it; S1 reads lines 2 and 4 only), line 4 the output blob names.
   - Binary: after the magic, `i32 layer_cnt` (low 29 bits; official rejects `>= 10000`, S1:425) then per resource `i32 type`, `i32 len` + type string, `i32 len` + name. In the sample layer_cnt = 26 = number of `Convolution` lines in the proto (the only resource-bearing type there): E3. Whole-file closure check, buildable: walk all resources and land exactly on EOF (Netron requires this, S8:574-576). On the sample the last 4012 bytes are `02 00 BC FA | 00000000 | A00F0000 | 4000 bytes` = a v1 float32 buffer of 1000 elements, ending exactly at EOF (1000 = output_channel of the last conv `conv25`): E3, no trailer and no constant map there.
-- Distinguish from: ncnn (`7767517` magic text; `FORMAT-ncnn.md`), and the generic `.proto`/`.model` extension claimants for the `.tnnmodel` suffix (none seen: `.tnnmodel` is unique in `ident/extensions.py`, grep). `.tnnproto` is not protobuf: do not route it to the protobuf parser.
+- Distinguish from: ncnn (`"7767517"` magic text; `FORMAT-ncnn.md`), and the generic `.proto`/`.model` extension claimants for the `.tnnmodel` suffix (none seen: `.tnnmodel` is unique in `ident/extensions.py`, grep). `.tnnproto` is not protobuf: do not route it to the protobuf parser.
 - Probe design: Rank.MAGIC for `.tnnproto` (quoted first line with 4206624770/2 token) and for `.tnnmodel` (u32 magic at 0, only when an extension matches, since the magic is 4 bytes); legacy no-magic `.tnnmodel` is Rank.EXTENSION only. Pair claim: `X.tnnproto` + `X.tnnmodel` (Netron resolves one from the other by replacing the suffix, S8:40, 52).
 
 ## File map

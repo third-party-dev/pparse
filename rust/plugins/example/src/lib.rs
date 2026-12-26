@@ -1,6 +1,6 @@
 //! The smallest plugin: claims the extension `.example`, reads nothing and finishes at once.
 //! Native builds use std; wasm32 builds are `no_std` (the SDK supplies allocator and panic handler).
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -28,6 +28,7 @@ impl Plugin for Example {
                 load_policy: LoadPolicy::Identify,
                 claims: vec![],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec![],

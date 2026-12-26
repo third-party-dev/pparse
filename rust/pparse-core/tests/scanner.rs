@@ -16,6 +16,7 @@ fn ident(extensions: &[&'static str], magic: Vec<(u64, &'static [u8])>, rank: Ra
         load_policy: load,
         claims: vec![],
         container: None,
+        ..Default::default()
     }
 }
 

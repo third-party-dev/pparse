@@ -1,0 +1,10 @@
+[package]
+name = "pparse-hunt"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pparse-msg = { path = "../pparse-msg" }
+
+[dev-dependencies]
+pparse-cbor = { path = "../pparse-cbor" }

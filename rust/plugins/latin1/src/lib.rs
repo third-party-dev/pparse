@@ -3,7 +3,7 @@
 //!
 //! The plugin is the codec, and the parser that `dat+latin1` opens: the root has one `stream` child `{index, data_length}`, with a `data` leaf
 //! whose span is the bytes. No file is recognized as such text.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;

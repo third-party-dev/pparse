@@ -214,7 +214,7 @@ fn discovery_finds_wasm_plugins() {
 /// A schema bundle for the conformance plugin with one data file (yannt-heup).
 fn conformance_bundle(data: &[u8], file: &str) -> Vec<u8> {
     use pparse_msg::{BundleFile, BundleFormat, BundleProfile, Identification, LoadPolicy, Rank, SchemaBundle};
-    let ident = Identification { extensions: vec![".demo"], magic: vec![], rank: Rank::Extension, supersedes: vec![], load_policy: LoadPolicy::Identify, claims: vec![], container: None };
+    let ident = Identification { extensions: vec![".demo"], magic: vec![], rank: Rank::Extension, supersedes: vec![], load_policy: LoadPolicy::Identify, claims: vec![], container: None, ..Default::default() };
     let digest = pparse_digest::sha256(data);
     let b = SchemaBundle {
         id: "embedded-bundle",

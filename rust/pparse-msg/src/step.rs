@@ -1,6 +1,7 @@
 //! Input, Output, requests, replies, operations (cddl/step.cddl).
 
 use crate::codec::*;
+use crate::hunt::*;
 use crate::{Error, Result};
 use alloc::vec::Vec;
 use pparse_cbor::{Decoder, Limits, Value};
@@ -94,6 +95,11 @@ pub enum ReplyResult<'a> {
     Scan(Option<u64>),
     Digest(&'a [u8]),
     Deref(DerefResult<'a>),
+    /// Tags that were found, and where to go on (spec/hunting.md).
+    Sweep { hits: Vec<SweepHit<'a>>, next: Option<u64> },
+    Judge(Vec<Verdict<'a>>),
+    /// 1,024 bytes for each block: how often each byte value is in it, as u32 little-endian.
+    Stats { counts: &'a [u8], next: Option<u64> },
     Error(StepError<'a>),
 }
 
@@ -341,13 +347,16 @@ pub struct Input<'a> {
 
 impl<'a> Input<'a> {
     pub fn decode(buf: &'a [u8], limits: &Limits) -> Result<Self> {
-        let mut d = Decoder::new(buf, *limits)?;
-        let v = Self::read(&mut d)?;
-        d.finish()?;
-        Ok(v)
+        Self::read::<true>(buf, limits)
     }
 
-    pub fn read(d: &mut Decoder<'a>) -> Result<Self> {
+    /// For a plugin that does not hunt: the replies of a hunt are errors. Not reading them makes a WASM plugin 3.5 KB smaller.
+    pub fn decode_plain(buf: &'a [u8], limits: &Limits) -> Result<Self> {
+        Self::read::<false>(buf, limits)
+    }
+
+    fn read<const HUNT: bool>(buf: &'a [u8], limits: &Limits) -> Result<Self> {
+        let d = &mut Decoder::new(buf, *limits)?;
         let h = d.head()?;
         if h.major != 5 {
             return Err(Error::Type);
@@ -379,9 +388,10 @@ impl<'a> Input<'a> {
             inputs = list1(d, span)?;
         }
         key(d, "replies")?;
-        let replies = list(d, dec_reply)?;
+        let replies = list(d, dec_reply::<HUNT>)?;
         key(d, "windows")?;
         let windows = list(d, dec_window)?;
+        d.finish()?;
         Ok(Input { node, span: span_, fixed, state, live, save, windows, replies, ends, budget, inputs })
     }
 
@@ -490,7 +500,7 @@ fn dec_window<'a>(d: &mut Decoder<'a>) -> Result<Window<'a>> {
     Ok(Window { request: u64_(d)?, range: extent(d)?, data: d.bytes()? })
 }
 
-fn dec_reply<'a>(d: &mut Decoder<'a>) -> Result<Reply<'a>> {
+fn dec_reply<'a, const HUNT: bool>(d: &mut Decoder<'a>) -> Result<Reply<'a>> {
     arr(d, 2)?;
     let id = u64_(d)?;
     let (name, n) = variant(d)?;
@@ -527,6 +537,22 @@ fn dec_reply<'a>(d: &mut Decoder<'a>) -> Result<Reply<'a>> {
         "digest" => {
             want(1, n)?;
             ReplyResult::Digest(d.bytes()?)
+        }
+        "sweep" if HUNT => {
+            want(2, n)?;
+            ReplyResult::Sweep { hits: list(d, dec_hit)?, next: next(d)? }
+        }
+        "judge" if HUNT => {
+            want(1, n)?;
+            ReplyResult::Judge(list1(d, dec_verdict)?)
+        }
+        "stats" if HUNT => {
+            want(2, n)?;
+            let counts = d.bytes()?;
+            if counts.len() % 1024 != 0 {
+                return Err(Error::Value);
+            }
+            ReplyResult::Stats { counts, next: next(d)? }
         }
         "deref" => {
             want(1, n)?;
@@ -580,6 +606,20 @@ fn enc_reply(out: &mut Vec<u8>, r: &Reply) {
         ReplyResult::Digest(b) => {
             w_variant(out, "digest", 1);
             w_bytes(out, b);
+        }
+        ReplyResult::Sweep { hits, next } => {
+            w_variant(out, "sweep", 2);
+            w_list(out, hits, enc_hit);
+            w_opt(out, next, |o, n| w_u64(o, *n));
+        }
+        ReplyResult::Judge(verdicts) => {
+            w_variant(out, "judge", 1);
+            w_list(out, verdicts, enc_verdict);
+        }
+        ReplyResult::Stats { counts, next } => {
+            w_variant(out, "stats", 2);
+            w_bytes(out, counts);
+            w_opt(out, next, |o, n| w_u64(o, *n));
         }
         ReplyResult::Error(e) => {
             w_variant(out, "error", 1);
@@ -644,6 +684,35 @@ pub enum Request<'a> {
     Deref { id: u64, node: NodeRef, path: Vec<PathStep<'a>>, op: DerefOp, load: bool },
     /// What a range is, by the rules the host identifies a file with; `name` is its file name or path.
     Identify { id: u64, name: &'a str, range: Range },
+    /// Where tags are in a range; `tags` are pairs of an entry and a tag, or `None` for all. Only in a hunt (spec/hunting.md).
+    Sweep { id: u64, range: Range, tags: Option<Vec<(&'a str, &'a str)>>, align: u64, max: u64 },
+    /// What the plugins say about hits, in the space `range`.
+    Judge { id: u64, range: Range, hits: Vec<JudgeHit<'a>> },
+    /// How often each byte value is in each block of a range.
+    Stats { id: u64, range: Range, block: u64 },
+}
+
+impl<'a> Reply<'a> {
+    pub fn decode(buf: &'a [u8], limits: &Limits) -> Result<Self> {
+        let mut d = Decoder::new(buf, *limits)?;
+        let v = dec_reply::<true>(&mut d)?;
+        d.finish()?;
+        Ok(v)
+    }
+
+    pub fn encode(&self, out: &mut Vec<u8>) {
+        enc_reply(out, self)
+    }
+}
+
+impl<'a> Request<'a> {
+    /// A request as the store keeps it.
+    pub fn decode(buf: &'a [u8], limits: &Limits) -> Result<Self> {
+        let mut d = Decoder::new(buf, *limits)?;
+        let v = dec_request(&mut d)?;
+        d.finish()?;
+        Ok(v)
+    }
 }
 
 impl Request<'_> {
@@ -665,7 +734,10 @@ impl Request<'_> {
             | Request::Scan { id, .. }
             | Request::Digest { id, .. }
             | Request::Deref { id, .. }
-            | Request::Identify { id, .. } => *id,
+            | Request::Identify { id, .. }
+            | Request::Sweep { id, .. }
+            | Request::Judge { id, .. }
+            | Request::Stats { id, .. } => *id,
         }
     }
 }
@@ -910,6 +982,18 @@ fn dec_request<'a>(d: &mut Decoder<'a>) -> Result<Request<'a>> {
             want(3, n)?;
             Ok(Request::Identify { id: u64_(d)?, name: d.text()?, range: extent(d)? })
         }
+        "sweep" => {
+            want(5, n)?;
+            Ok(Request::Sweep { id: u64_(d)?, range: extent(d)?, tags: dec_names(d)?, align: within(d, 1, u64::MAX)?, max: within(d, 1, MAX_HITS)? })
+        }
+        "judge" => {
+            want(3, n)?;
+            Ok(Request::Judge { id: u64_(d)?, range: extent(d)?, hits: dec_judged(d)? })
+        }
+        "stats" => {
+            want(3, n)?;
+            Ok(Request::Stats { id: u64_(d)?, range: extent(d)?, block: within(d, 256, 1 << 24)? })
+        }
         _ => Err(Error::Variant),
     }
 }
@@ -982,6 +1066,32 @@ fn enc_request(out: &mut Vec<u8>, r: &Request) {
             w_u64(out, *id);
             w_text(out, name);
             w_extent(out, range);
+        }
+        Request::Sweep { id, range, tags, align, max } => {
+            w_variant(out, "sweep", 5);
+            w_u64(out, *id);
+            w_extent(out, range);
+            w_opt(out, tags, |o, t| {
+                w_list(o, t, |o, (entry, tag)| {
+                    w_arr(o, 2);
+                    w_text(o, entry);
+                    w_text(o, tag);
+                })
+            });
+            w_u64(out, *align);
+            w_u64(out, *max);
+        }
+        Request::Judge { id, range, hits } => {
+            w_variant(out, "judge", 3);
+            w_u64(out, *id);
+            w_extent(out, range);
+            w_list(out, hits, enc_judged);
+        }
+        Request::Stats { id, range, block } => {
+            w_variant(out, "stats", 3);
+            w_u64(out, *id);
+            w_extent(out, range);
+            w_u64(out, *block);
         }
         Request::Digest { id, algorithm, range } => {
             w_variant(out, "digest", 3);

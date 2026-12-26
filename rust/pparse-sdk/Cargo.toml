@@ -3,6 +3,10 @@ name = "pparse-sdk"
 version = "0.1.0"
 edition = "2024"
 
+# How a native plugin is built without the standard library: src/bare.rs.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(pparse_bare)", "cfg(pparse_alone)"] }
+
 [dependencies]
 pparse-cbor = { path = "../pparse-cbor" }
 pparse-codec = { path = "../codecs/common" }

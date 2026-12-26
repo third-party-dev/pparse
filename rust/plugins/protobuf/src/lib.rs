@@ -24,7 +24,7 @@
 //! A message can also be in protobuf's text format, which has the same tree: see `text.rs`.
 //!
 //! ONNX models have a second child under the root: see `onnx.rs`.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -863,6 +863,7 @@ impl Plugin for Protobuf {
                 // The weights of an ONNX tensor, in a file beside the model.
                 claims: vec![Claim { anchor: "*.onnx", members: vec![("location", "*")], required: vec![], parts: None, tree: None }],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+protobuf"],

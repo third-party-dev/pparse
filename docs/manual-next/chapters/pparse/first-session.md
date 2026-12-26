@@ -103,9 +103,9 @@ this shows only the bytes:
 
 ```console
 $ pparse parse mystery --stats 2>&1 | grep -o 'bytes_read=[0-9]*'
-bytes_read=65798
+bytes_read=65536
 $ pparse parse yolov5su.safetensors --stats 2>&1 | grep -o 'bytes_read=[0-9]*'
-bytes_read=65798
+bytes_read=65536
 ```
 
 The second file is a detector of objects in photos and is 31 times larger. The number of bytes that were read is the
@@ -122,7 +122,7 @@ more. It noted where each tensor is and left it there.
 ```console
 $ pparse plugins | grep -E '^(gguf|json|pytorch|safetensors|zip) |(onnx|tflite) '
 gguf 0.1.0 native
-json 0.2.0 native
+json 0.3.0 native
 pytorch 0.1.0 native
 safetensors 0.2.0 native
 zip 0.1.0 native
@@ -149,7 +149,7 @@ get nonsense when you don't.
 
 Three commands go a long way. `pparse parse` prints everything in a file as a tree of nodes, each with its kind, its place and what is known of it. `pparse get`
 fetches one thing by name, or its bytes. `pparse plugins` says which formats are known. For either of the models here, all of that took a
-single read of 64 KB and a little.
+single read of 64 KB.
 
 This file was whole, small and honest. The next one is 200 GB, and the one after that was cut off in the middle.
 

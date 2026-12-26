@@ -26,7 +26,7 @@
 //! The machine lives in the plugin until STOP, since later opcodes change earlier items; then the tree is
 //! sent over as many steps as it takes. A stream that ends before STOP has no object and the root gets a
 //! `truncated` error.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -39,6 +39,7 @@ use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::live::{Cx, Flow, Live};
 use pparse_sdk::msg::*;
+use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::{Plugin, Probe, export_plugin};
 use state::{ELIDED, FIXED, It, Limits, MARK, St};
@@ -911,6 +912,9 @@ impl Pickle {
     }
 }
 
+/// The opcodes that a stream can begin with, after PROTO.
+const FIRST: &[u8] = b"()]}NcBCFGIJKLMSTUVX\x88\x89\x8a\x8b";
+
 impl Plugin for Pickle {
     fn manifest() -> Manifest<'static> {
         Manifest {
@@ -930,6 +934,14 @@ impl Plugin for Pickle {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                tags: Some(vec![
+                    // PROTO 4 or 5, then a frame. Before that, PROTO and an opcode that a stream can begin with: a constant, an empty
+                    // collection, MARK or GLOBAL. Protocols 0 and 1 have no mark.
+                    Tag::at("framed", 0, &[0x80, 4, 0x95]).mask(&[0xff, 0xfe, 0xff]).required(3, Number::U64Le, Test::Range(1, 1 << 40)).supporting(3, Number::U64Le, Test::Fits(8)),
+                    Tag::at("proto2", 0, &[0x80, 2]).required(2, Number::U8, Test::In(FIRST.iter().map(|c| u64::from(*c)).collect())),
+                    Tag::at("proto3", 0, &[0x80, 3]).required(2, Number::U8, Test::In(FIRST.iter().map(|c| u64::from(*c)).collect())),
+                ]),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+pickle"],

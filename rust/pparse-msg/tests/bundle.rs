@@ -20,6 +20,7 @@ fn bundle() -> SchemaBundle<'static> {
                 load_policy: LoadPolicy::Lazy,
                 claims: vec![],
                 container: None,
+                ..Default::default()
             },
         }],
         files: vec![BundleFile { path: "tflite.bfbs", format: BundleFormat::Bfbs, digest: &[7u8; 32] }],

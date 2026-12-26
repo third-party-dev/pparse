@@ -27,7 +27,7 @@
 //! Not done: encryption, split archives, deflate64, PPMd and other methods (the entry and its span are listed,
 //! the data node has no content and the entry an `unsupported` error), stored members under a data
 //! descriptor without sizes (an `unsupported` error ends the walk).
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -37,6 +37,7 @@ use alloc::vec::Vec;
 use pparse_sdk::cbor::{Value, encode_value};
 use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::msg::*;
+use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::zip::{TAIL, directory, find_eocd, names, u16_at, u32_at, u64_at};
 use pparse_sdk::{Plugin, Probe, export_plugin};
@@ -851,6 +852,13 @@ impl Plugin for Zip {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: true }),
+                tags: Some(vec![
+                    Tag::anywhere("local", b"PK\x03\x04").required(4, Number::U8, Test::Range(0, 63)),
+                    Tag::anywhere("end", b"PK\x05\x06").supporting(20, Number::U16Le, Test::Fits(2)),
+                ]),
+                // IANA has registered it.
+                mime: Some("application/zip"),
+                ..Default::default()
             },
             profiles: vec![Profile {
                 name: "npz",
@@ -864,6 +872,7 @@ impl Plugin for Zip {
                     load_policy: LoadPolicy::Full,
                     claims: vec![],
                     container: Some(Container { enumerates: true, random_access: true }),
+                    ..Default::default()
                 },
             }],
             unipath_drivers: vec!["ns+zip"],

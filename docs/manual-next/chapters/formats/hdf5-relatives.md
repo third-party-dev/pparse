@@ -64,7 +64,7 @@ And then there's `model.weights.h5`, the one inside a `.keras` file. That's a th
 
 ## Hickle
 
-The name is a joke, and it tells you everything: it's **pickle** with **HDF**. Hickle can store any Python object, as pickle does, and the arrays go into HDF5, where they can be read piece by piece.
+The name tells you everything: it's **pickle** with **HDF**. Hickle can store any Python object, as pickle does, and the arrays go into HDF5, where they can be read piece by piece.
 
 <figure>
 

@@ -59,7 +59,7 @@ is the expected equivalent; confirm before relying on it.
 
 ## Runtime configuration
 
-**wasmi 2.0.6:** enable mutable globals, sign extension, saturating
+**wasmi 2.0.6** (`rust/pparse-wasm`, for pparse and yannt): enable mutable globals, sign extension, saturating
 float-to-int, multi-value and bulk memory; disable reference types, multi
 memory, tail calls, extended constants, custom page sizes, memory64 and wide
 arithmetic; build without the `simd` feature. Then reject

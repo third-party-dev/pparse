@@ -1,7 +1,7 @@
 //! The codec plugin for what RAR packs files with. The input is the packed data of one file, or of a chain of solid files one after
 //! the other. Params: `version`, 5 or 3 (RAR 2.9 to 4); `dict`, how far back matches can reach; `files`, the packed and the unpacked
 //! size of each file in turn, in one list.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;

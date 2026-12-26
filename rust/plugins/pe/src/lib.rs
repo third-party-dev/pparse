@@ -8,7 +8,7 @@
 //! * `"directories"`: `directory` `{name, address, size}`, with a span if it is in the file (the address of `certificate` is one in the file);
 //! * `"exports"`: `export` `{name, ordinal, address, kind, forwarder}`, those with a name first, in the order of the names, and those without after them. The kind is `local`, `forwarder`, or `unmapped` if there is
 //!   nothing in the file. The file does not say how long what is exported is: the span of a local one goes to the end of its section.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -18,6 +18,7 @@ use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::live::State;
 use pparse_sdk::msg::*;
+use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::walk::*;
 use pparse_sdk::{Plugin, Probe, export_plugin};
@@ -324,6 +325,13 @@ impl Plugin for Pe {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                tags: Some(vec![
+                    // `MZ` is two letters. The header that it leads to says more, but not where the file starts.
+                    Tag::anywhere("header", b"PE\0\0").required(4, Number::U16Le, Test::In(MACHINES.iter().map(|m| m.0).collect())).supporting(24, Number::U16Le, Test::In(vec![0x10b, 0x20b])),
+                ]),
+                // IANA has registered it.
+                mime: Some("application/vnd.microsoft.portable-executable"),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+pe"],

@@ -227,10 +227,10 @@ The YOLOv5 file is about 36.7 MB. `--stats` tells how much of it was read to lis
 $ pparse parse yolov5su.safetensors --stats 2>&1 | grep -c '^  tensor'
 427
 $ pparse parse yolov5su.safetensors --stats 2>&1 | grep -o 'bytes_read=[0-9]*'
-bytes_read=65798
+bytes_read=65536
 ```
 
-All 427 tensors were listed after reading 65,798 bytes, less than a fifth of one percent of the
+All 427 tensors were listed after reading 65,536 bytes, less than a fifth of one percent of the
 file. The rest was never touched, and that would still be so if every tensor were a thousand times
 larger.
 

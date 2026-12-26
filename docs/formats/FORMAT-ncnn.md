@@ -31,16 +31,16 @@ Netron reader: yes, `source/ncnn.js` (also reads PNNX text/zip variants). pparse
 
 | Format version | Producer versions | Differences from previous | Samples |
 | --- | --- | --- | --- |
-| Param magic `7767517` (0x007685DD) in both text and binary graph | all ncnn that still load it; older graphs are rejected with "param is too old, please regenerate" (S1:1575-1577) | The magic is a format generation, not a per-release version; there is no minor-version field. Text parser in `master` additionally accepts string values and float array elements (S2 ~507-560); binary params gained string records (id <= -23400, S2:695-751), which Netron ignores (S5). | squeezenet_v1.1 (S8) |
+| Param magic: the ASCII digits `"7767517"` in the text graph, the bytes `DD 85 76 00` (0x007685DD) in the binary one | all ncnn that still load it; older graphs are rejected with "param is too old, please regenerate" (S1:1575-1577) | The magic is a format generation, not a per-release version; there is no minor-version field. Text parser in `master` additionally accepts string values and float array elements (S2 ~507-560); binary params gained string records (id <= -23400, S2:695-751), which Netron ignores (S5). | squeezenet_v1.1 (S8) |
 | Weight buffer flags | | `0x01348B83` (bfloat16, S3:152) and `0x01306B47` (float16, S3:115) are newer than the plain f32/quant flags; Netron has no bf16 branch (S5:1096-1112), so it would misread such buffers (unconfirmed on a real file) | none local |
 
-Netron's text header test also accepts a `.param` whose first line is just `<layers> <blobs>` with no `7767517` line (S5:25-33, 943-955); ncnn itself requires the magic (S1:1575). Treat that as legacy/lenient behaviour, not a version.
+Netron's text header test also accepts a `.param` whose first line is just `<layers> <blobs>` with no `"7767517"` line (S5:25-33, 943-955); ncnn itself requires the magic (S1:1575). Treat that as legacy/lenient behaviour, not a version.
 
 ## Samples
 
 | File | sha256 | Size | Version | Source | License | Produced by (tool + command) |
 | --- | --- | --- | --- | --- | --- | --- |
-| squeezenet_v1.1.param | not computed (only head/tail Range reads taken) | 8881 | magic 7767517, 75 layers, 83 blobs (line 2 of the head) | https://raw.githubusercontent.com/Tencent/ncnn/master/examples/squeezenet_v1.1.param | BSD-3-Clause repo (model weights' own licence not stated: unconfirmed) | caffe2ncnn output (name style `fire9/concat`; unconfirmed) |
+| squeezenet_v1.1.param | not computed (only head/tail Range reads taken) | 8881 | magic ASCII `"7767517"`, 75 layers, 83 blobs (line 2 of the head) | https://raw.githubusercontent.com/Tencent/ncnn/master/examples/squeezenet_v1.1.param | BSD-3-Clause repo (model weights' own licence not stated: unconfirmed) | caffe2ncnn output (name style `fire9/concat`; unconfirmed) |
 | squeezenet_v1.1.bin | not computed | 4942088 | f32, first buffer flag 0 | same dir, `.bin` | same | same |
 
 Fingerprint-check reads were saved to `/tmp/claude-1000/s/807194241304/scratchpad/ncnn-samples/` (head 4096 B of each; tails `param.tail` = bytes 4785-8880, `bin.tail` = last 4088 B). Local samples: none. Other public pairs are in the ncnn repo `examples/` and `benchmark/*.param` (not fetched). Smallest generation path: any tiny net through `onnx2ncnn model.onnx m.param m.bin`, then `ncnn2mem m.param m.bin m.id.h m.mem.h` for the three memory-variant files (S4). `.cfg.ncnn` / `.weights.ncnn` / `.ncnnmodel` samples: none found.
@@ -54,15 +54,15 @@ Fingerprint-check reads were saved to `/tmp/claude-1000/s/807194241304/scratchpa
 ## Identification
 
 - Magic / signature:
-  - Text `.param`: first line is `7767517` (S1:1575, S5:25). Newlines separate the header lines; line 2 is `<layer_count> <blob_count>` (S1:1581-1583). Observed on the sample: E3 (source-stated and seen on bytes).
+  - Text `.param`: first line is `"7767517"` (S1:1575, S5:25). Newlines separate the header lines; line 2 is `<layer_count> <blob_count>` (S1:1581-1583). Observed on the sample: E3 (source-stated and seen on bytes).
   - Binary graph (`.param.bin` / `.ncnnmodel` in Netron): little-endian int32 `0x007685DD` at offset 0 (S1:1985-1989, S5:15-19), bytes `DD 85 76 00`; then int32 layer_count, int32 blob_count. Not seen on a real file (no public binary sample fetched): E5 from source only, unconfirmed on bytes.
   - `.bin` weights: **no magic**. Offset 0 is the first buffer's 4-byte flag word, which is `0x00000000` for plain f32, `0x01306B47` f16, `0x01348B83` bf16, `0x000D4B38` int8, `0x0002C056` f32 (with extra scaling), anything else = quantised-table (S3:115, 152, 189, 223, 255). But layers whose weights use load type 1 write no flag, so a file may start directly with float data (S3:331-372, S5:1121). Sample: first flag 0, then plausible f32 (0.257, 0.359, ...): E1.
 - Cheap structural checks (<=4 KiB head, optional tail):
-  - Text: line 1 == `7767517`; line 2 is two non-negative integers; subsequent lines each `<Type> <name> <nbottom> <ntop> <nbottom names> <ntop names> [k=v ...]`, with the token count >= 4 + nbottom + ntop (S5:956-985). In the sample, all blob names appear before use and the last layer is `Softmax prob`.
+  - Text: line 1 == `"7767517"`; line 2 is two non-negative integers; subsequent lines each `<Type> <name> <nbottom> <ntop> <nbottom names> <ntop names> [k=v ...]`, with the token count >= 4 + nbottom + ntop (S5:956-985). In the sample, all blob names appear before use and the last layer is `Softmax prob`.
   - Binary graph: layer_count and blob_count in 1..1000000 (`max_net_count`, S1:30, 1587), every bottom/top index in [0, blob_count) (S1:2128-2160), each layer's param list ends with int32 `-233` (S2:693, 678).
   - Weights vs graph (needs the whole pair): sum of the per-layer buffer sizes (derived from the graph) must equal the `.bin` size; Netron rejects a mismatch with "Invalid weights data size" (S5:1123-1130). This is the E3/E4 check to build (and it has a Netron whitelist exception for one file, which tells you the size equality is not universal).
-- Distinguish from: a `.bin` is also claimed by coreml, mslite, kann, om, onnx, openvino, pickle, pytorch (`ident/extensions.py:149, 340, 470, 563, 590, 605, 631, 643`), so a bare `.bin` is only ncnn through its neighbour `.param` (Netron resolves `X.bin` to `X.param`, `X.weights.ncnn` to `X.cfg.ncnn`, trying `X.param.bin` when `X.param` is absent: S5:149-173). `.param` also names MXNet-style `.params` files in spirit, but `.params` (plural) is a different extension; a text `.param` starting with `7767517` is unambiguous. Netron rejects `.bin` buffers whose first 64 KiB contain `0xDEADBEEF` (Core ML) before accepting ncnn flags (S5:88-92). PNNX output (`*.pnnx.param` text, `*.pnnx.bin` ZIP of tensors, plus `*.ncnn.param` / `*.ncnn.bin`) shares the text header; Netron discriminates PNNX by layer lines starting `pnnx.`, `nn.`, `F.`, `torch.`, `Tensor.` in the first 32 lines (S5:41-55).
-- Probe design: Rank.MAGIC for text `.param` (line-1 `7767517`) and for binary graph (int32 at 0); for `.bin` Rank.EXTENSION only, upgraded to STRUCTURE by the scanner claiming it through a sibling `.param`/`.param.bin` whose graph yields a consistent total size. Weak signals for `.bin` alone: flag word in the known set at offset 0, then finite floats in (-20, 20) (S5 uses this heuristic, lines 76-86).
+- Distinguish from: a `.bin` is also claimed by coreml, mslite, kann, om, onnx, openvino, pickle, pytorch (`ident/extensions.py:149, 340, 470, 563, 590, 605, 631, 643`), so a bare `.bin` is only ncnn through its neighbour `.param` (Netron resolves `X.bin` to `X.param`, `X.weights.ncnn` to `X.cfg.ncnn`, trying `X.param.bin` when `X.param` is absent: S5:149-173). `.param` also names MXNet-style `.params` files in spirit, but `.params` (plural) is a different extension; a text `.param` starting with `"7767517"` is unambiguous. Netron rejects `.bin` buffers whose first 64 KiB contain `0xDEADBEEF` (Core ML) before accepting ncnn flags (S5:88-92). PNNX output (`*.pnnx.param` text, `*.pnnx.bin` ZIP of tensors, plus `*.ncnn.param` / `*.ncnn.bin`) shares the text header; Netron discriminates PNNX by layer lines starting `pnnx.`, `nn.`, `F.`, `torch.`, `Tensor.` in the first 32 lines (S5:41-55).
+- Probe design: Rank.MAGIC for text `.param` (line-1 `"7767517"`) and for binary graph (int32 at 0); for `.bin` Rank.EXTENSION only, upgraded to STRUCTURE by the scanner claiming it through a sibling `.param`/`.param.bin` whose graph yields a consistent total size. Weak signals for `.bin` alone: flag word in the known set at offset 0, then finite floats in (-20, 20) (S5 uses this heuristic, lines 76-86).
 
 ## File map
 
@@ -70,7 +70,7 @@ Not covered in breadth pass beyond the following, all from sources (unconfirmed 
 
 | Offset | Length | Name | Type/Encoding | Evidence | Parsed? |
 | --- | --- | --- | --- | --- | --- |
-| `.param` (text) 0 | 8 incl. `\n` | magic `7767517` | ASCII line | seen on sample | no |
+| `.param` (text) 0 | 8 incl. `\n` | magic `"7767517"` | ASCII line | seen on sample | no |
 | `.param` (text) next | to `\n` | `layer_count blob_count` | ASCII ints | seen | no |
 | `.param` (text) rest | n lines | one layer per physical line | ASCII | seen | no |
 | `.param.bin` 0 | 4 | magic | i32 LE 0x007685DD | source only | no |
@@ -145,7 +145,7 @@ None to ship (no official schema). Candidate data file to author (not copied): l
 
 | Claim | Evidence | Counter-evidence checked |
 | --- | --- | --- |
-| Text `.param` starts with `7767517` then `75 83` (layers, blobs) | E3: source states the magic (S1:1575), sample bytes show it (S8 head) | Netron also accepts header-only form (not seen) |
+| Text `.param` starts with `"7767517"` then `75 83` (layers, blobs) | E3: source states the magic (S1:1575), sample bytes show it (S8 head) | Netron also accepts header-only form (not seen) |
 | `.bin` of the pair begins with flag `0x00000000` followed by f32 weights | E1: sample first 4 bytes `00 00 00 00`, next 16 bytes decode to floats in (-0.1, 0.36) (source of fingerprint check, bytes 0-19) | only first/last 4 KiB read, so buffer tiling (E4) not tested |
 | `.bin` last 16 bytes are f32 plausible (conv10 bias, 1000 floats, no flag) | E1: tail floats ~0.03-0.06; graph tail shows `Convolution conv10 ... 6=512000` then `ReLU`, `Pooling`, `Softmax` (no weights) | not computed: 4 + 4*512000 + 4*1000 for conv10 plus the earlier layers must equal 4942088 (E3 check to run in Phase B, whole file) |
 | conv1 weight count `6=1728` = 64*3*3*3 | E3: arithmetic on the param line | only one layer |

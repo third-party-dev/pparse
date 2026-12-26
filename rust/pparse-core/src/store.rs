@@ -285,6 +285,8 @@ pub struct Store {
     pub(crate) overlays: BTreeMap<(u64, u64), OverlayRow>,
     pub(crate) errors: BTreeMap<(u64, u64), StoredError>,
     pub(crate) requests: BTreeMap<(u64, u64), Vec<u8>>,
+    /// What a parse that has stopped needs to go on, encoded (driver/stopped.rs).
+    pub stopped: Option<Vec<u8>>,
 }
 
 impl Default for Store {
@@ -338,6 +340,7 @@ impl Store {
             overlays: BTreeMap::new(),
             errors: BTreeMap::new(),
             requests: BTreeMap::new(),
+            stopped: None,
         }
     }
 
@@ -399,6 +402,11 @@ impl Store {
 
     fn source_mut(&mut self, id: u64) -> Result<&mut SourceRow> {
         self.sources.get_mut(&id).ok_or(Error::NoSuchSource)
+    }
+
+    /// A value of the arena.
+    pub(crate) fn arena_value(&self, id: ValueId) -> Value<'_> {
+        self.values.get(id)
     }
 
     pub fn sources(&self) -> impl Iterator<Item = &SourceRow> {

@@ -224,6 +224,7 @@ fn bundle_bytes(plugin: &str, plugin_version: &str, data: &[u8], profile_file: &
         load_policy: LoadPolicy::Identify,
         claims: vec![],
         container: None,
+        ..Default::default()
     };
     let digest = sha256(data);
     let b = SchemaBundle {

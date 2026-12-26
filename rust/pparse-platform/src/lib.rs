@@ -152,6 +152,8 @@ pub struct Source {
     reader: Box<dyn ReadAt>,
     growing: bool,
     sealed: bool,
+    /// The length it will have, while it is not all there.
+    expected: Option<u64>,
     prefetched: Vec<(u64, Vec<u8>)>,
     /// The last blocks read for small requests, the latest used at the end, so a run of small neighbouring
     /// reads (a parser stepping through a header) touches the file once per block.
@@ -163,10 +165,13 @@ pub struct Source {
 
 impl Source {
     fn new(reader: Box<dyn ReadAt>, growing: bool) -> Self {
-        Source { reader, growing, sealed: false, prefetched: Vec::new(), blocks: std::sync::Mutex::new(Vec::new()), last_end: std::sync::atomic::AtomicU64::new(0) }
+        Source { reader, growing, sealed: false, expected: None, prefetched: Vec::new(), blocks: std::sync::Mutex::new(Vec::new()), last_end: std::sync::atomic::AtomicU64::new(0) }
     }
 
     fn end(&self) -> io::Result<EndState> {
+        if let Some(n) = self.expected {
+            return Ok(EndState::Final(n));
+        }
         let n = self.reader.len()?;
         Ok(if self.growing && !self.sealed { EndState::Pending(n) } else { EndState::Final(n) })
     }
@@ -220,7 +225,7 @@ impl Source {
     /// Read from the reader itself, ignoring prefetched data.
     fn read_up_to_direct(&self, offset: u64, length: u64) -> Vec<u8> {
         // Offsets come from files, so any can be asked for: one so large that the sums below would overflow has no block.
-        if length <= BLOCK / 2 && !self.growing && offset <= u64::MAX - 2 * BLOCK {
+        if length <= BLOCK / 2 && !self.growing && self.expected.is_none() && offset <= u64::MAX - 2 * BLOCK {
             // A small read goes through a cache of a few blocks. A growing source is not cached: its end
             // moves, and a short block would stay short.
             let mut blocks = self.blocks.lock().unwrap_or_else(|e| e.into_inner());
@@ -313,6 +318,24 @@ impl SourceSet {
         self.register(store, &unipath_of(path), SourceKind::File, Source::new(Box::new(file), false))
     }
 
+    /// A file that will have `length` bytes. A parse stops where it needs what is not there yet (`pparse_core::stopped`).
+    #[cfg(any(unix, windows))]
+    pub fn add_file_expected(&mut self, store: &mut Store, path: &Path, length: u64) -> io::Result<u64> {
+        let id = store.source_add(&unipath_of(path), SourceKind::File, EndState::Final(length));
+        self.adopt_file(id, path, length)?;
+        Ok(id)
+    }
+
+    /// The bytes of a source that is in a store already, and will have `length` bytes; how many the file has.
+    #[cfg(any(unix, windows))]
+    pub fn adopt_file(&mut self, id: u64, path: &Path, length: u64) -> io::Result<u64> {
+        let mut source = Source::new(Box::new(File::open(path)?), false);
+        let there = source.reader.len()?;
+        source.expected = (there < length).then_some(length);
+        self.sources.insert(id, source);
+        Ok(there)
+    }
+
     /// A file mapped read-only. The file must not be truncated while it is mapped.
     #[cfg(all(unix, target_pointer_width = "64"))]
     pub fn add_mmap(&mut self, store: &mut Store, path: &Path) -> io::Result<u64> {
@@ -354,6 +377,17 @@ impl Sources for SourceSet {
             Some(s) => s.read_up_to(range.offset, range.length),
             None => Vec::new(),
         }
+    }
+
+    fn there(&self, source: u64) -> Option<u64> {
+        let s = self.sources.get(&source)?;
+        s.expected.map(|n| s.reader.len().unwrap_or(0).min(n))
+    }
+
+    fn missing(&self, range: Extent) -> bool {
+        let Some(there) = self.there(range.source) else { return false };
+        let length = self.sources.get(&range.source).and_then(|s| s.expected).unwrap_or(0);
+        range.length > 0 && there < range.offset.saturating_add(range.length).min(length)
     }
 
     fn prefetch(&mut self, ranges: &[Extent]) {

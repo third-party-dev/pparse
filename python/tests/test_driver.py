@@ -4,7 +4,7 @@ plugin that speaks the real encoded messages (a port of pparse-core/tests/driver
 import unittest
 from dataclasses import dataclass, replace
 
-from thirdparty.pparse import cbor, msg
+from thirdparty.pparse import cbor, msg, xmlproj
 from thirdparty.pparse.cbor import NodeRef, PairMap, Span
 from thirdparty.pparse.driver import (
     ACTIVE, DONE, FAILED, IDLE, WAITING, Config, Driver, DriverError, MaxDepth, Plugins, Policy, Sources, Trap, Unlimited,
@@ -729,6 +729,47 @@ class Rules18and19(Base):
         kids = d.store.children(root)
         self.assertEqual([d.run_state(k) for k in kids], [FAILED, FAILED, DONE])
         self.assertEqual(d.store.requests(root), [])
+
+
+    def test_the_requests_of_a_hunt_are_refused(self):
+        """spec/hunting.md: only a hunt may ask for these, and this host has none."""
+        r = msg.Range(1, 0, 9)
+        for request in (msg.SweepReq(1, r, None, 1, 1), msg.JudgeReq(1, r, [msg.JudgeHit("zip", "end", 0)]), msg.StatsReq(1, r, 256)):
+            mock = Mock()
+            mock.parser("p", lambda _, q=request: out(None, [], [q], msg.Wait()))
+            d, root = start(mock, "p", None)
+            self.assertEqual(d.load(root), FAILED)
+            self.assertEqual([(e.code, e.message) for _, e in d.store.errors(root)], [("unsupported", "sweep, judge and stats are only for a hunt")])
+
+    def test_siblings_may_overlap(self):
+        """Candidates of a hunt: ranges that cross, lie inside another, or are the same. Each is a node of its own that loads alone,
+        a failed one leaves the others alone, and the dump and the XML keep them all."""
+        spans = [(0, 60), (30, 60), (40, 10), (30, 60), (90, 30)]  # the last claims more than is there
+        mock = Mock()
+        mock.parser("hunt", lambda _: out(None, [msg.ThunkOp(n, S, "part", msg.Empty(), n, Span(1, o, l), False, "candidate") for n, (o, l) in enumerate(spans)], [], msg.Done(100)))
+
+        def part(inp):
+            if inp.state == 1:
+                return out(None, [], [], msg.Failed(msg.StepError("malformed", "no")))
+            if inp.replies or inp.windows:
+                return out(None, [msg.SetOp(S, [], bytes(inp.windows[0].data))], [], msg.Done(4))
+            return out(inp.state, [], [msg.BytesReq(1, [msg.Range(1, inp.span.offset, 4)])], msg.Wait())
+
+        mock.parser("part", part)
+        doc = bytes(range(100))
+        d, root = start_with(mock, Unlimited(), Config(), "hunt", None, None, doc)
+        self.assertEqual(d.load(root), DONE)
+        kids = d.store.children(root)
+        self.assertEqual([d.store.node(k).truncated for k in kids], [False] * 4 + [True])
+        for k in reversed(kids):  # in any order
+            d.load(k)
+        self.assertEqual([d.run_state(k) for k in kids], [DONE, FAILED, DONE, DONE, DONE])
+        self.assertEqual([d.store.node(k).value for k in kids], [doc[:4], None, doc[40:44], doc[30:34], doc[90:94]])
+        self.assertFalse(d.store.node(kids[4]).truncated, "it said that it ends earlier")
+        self.assertEqual((d.run_state(root), d.store.node(root).failed), (DONE, False))
+        dump = d.store.dump()
+        self.assertEqual(Store.import_dump(dump).dump(), dump)
+        self.assertEqual(xmlproj.read_dump(xmlproj.write_dump(dump)), dump)
 
 
 # ---------- rule 20: the pparse-1 load-order oracle ----------

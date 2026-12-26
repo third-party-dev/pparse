@@ -422,6 +422,7 @@ impl<'w> Xml<'w> {
                 self.done = true;
                 self.raw("</pparse>\n")
             }
+            "stopped" => Err(Error::Dump("a parse that has stopped has no XML form: go on with its binary dump first")),
             t => {
                 let Some(idx) = TABLES.iter().position(|n| *n == t) else { return Err(Error::Dump("an unknown record kind")) };
                 if !self.started || self.done || l.len() != 2 {

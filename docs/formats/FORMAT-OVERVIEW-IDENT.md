@@ -58,9 +58,9 @@ Those docs are the source of truth; this is a summary of them.
 | 25 | paddle | Opus/high → Sonnet/high | `.pdmodel`, `.pdiparams`, `.pdparams`, `.pdopt`, `.json`, `.nb` | Five variants. ProgramDesc starts `0a`; tensor stream starts with 16 zero bytes; PIR JSON has `"magic":"pir"` |
 | 26 | mediapipe | Opus/med → Sonnet/med | `.task`, `.binarypb`, `.pbtxt`, `.tflite` | `.task` is a stored zip (`PK` @2 in the sample); `.tflite` has `TFL3` @4 |
 | 27 | mxnet | Opus/high → Sonnet/med | `-symbol.json`, `.params`, `.mar` | u64 LE `0x112` @0 (`.params`); `.mar` is a zip |
-| 28 | ncnn | Opus/high → Sonnet/med | `.param`, `.param.bin`, `.bin` | Text `7767517`; binary `DD 85 76 00`†; `.bin` has no magic |
+| 28 | ncnn | Opus/high → Sonnet/med | `.param`, `.param.bin`, `.bin` | Text begins with ASCII `"7767517"`; binary `DD 85 76 00`†; `.bin` has no magic |
 | 29 | nnef | Opus/high → Sonnet/med | `.nnef`, `.dat`, `.tgz`, `graph.quant` | `4E EF` @0 (`.dat`); graph text starts `version <x.y>;`† |
-| 30 | tnn | Opus/high → Sonnet/med | `.tnnproto`, `.tnnmodel` | `02 00 BC FA` or `04 00 BC FA`† @0; proto first line holds `4206624770` (or `...772`†) |
+| 30 | tnn | Opus/high → Sonnet/med | `.tnnproto`, `.tnnmodel` | `02 00 BC FA` or `04 00 BC FA`† @0; proto first line holds the ASCII digits `"4206624770"` (0xFABC0002) or `"4206624772"` (0xFABC0004)† |
 | 31 | openvino | Opus/high → Sonnet/med | `.xml`, `.bin`, `.blob` | XML root `<net ... version="11">`; `.bin` has no header; blob `OVBLS` / `OVWSH`† |
 | 32 | darknet | Opus/high → Sonnet/med | `.cfg`, `.weights` | No magic. Three small int32 versions @0; cfg starts `[net]` |
 | 33 | kmodel | Opus/high → Sonnet/med | `.kmodel` | `LDMK` @0 (V4+); V3 is only `03 00 00 00` |

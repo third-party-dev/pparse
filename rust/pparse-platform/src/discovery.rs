@@ -38,8 +38,8 @@ use crate::object::{NATIVE, OWN};
 use pparse_cbor::{Limits, Value, encode_value};
 use pparse_core::{Context, Plugins, Scanner};
 use pparse_digest::sha256;
-use pparse_msg::{Kind, Manifest, SchemaBundle};
-use std::collections::BTreeMap;
+use pparse_msg::{Identification, Kind, Manifest, SchemaBundle};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
@@ -166,9 +166,25 @@ pub struct Registry {
     profiles: BTreeMap<String, ProfileInfo>,
     bundles: Vec<BundleInfo>,
     skipped: Vec<Skipped>,
+    /// The names of plugins and profiles, and their aliases.
+    names: BTreeSet<String>,
 }
 
 impl Registry {
+    /// Reserve the names of these entries. If one is taken, none is, and it comes back as the name of its entry and the name that is taken.
+    fn take<'a>(&mut self, entries: &[(&'a str, &Identification<'a>)]) -> Result<(), (&'a str, &'a str)> {
+        let mut new = BTreeSet::new();
+        for (name, i) in entries {
+            for n in std::iter::once(name).chain(&i.aliases) {
+                if self.names.contains(*n) || !new.insert(n.to_string()) {
+                    return Err((*name, *n));
+                }
+            }
+        }
+        self.names.append(&mut new);
+        Ok(())
+    }
+
     pub fn plugin(&self, id: &str) -> Option<&PluginInfo> {
         self.plugins.get(id)
     }
@@ -198,7 +214,7 @@ impl Registry {
     pub fn scanner(&self) -> Scanner {
         let mut scanner = Scanner::new();
         for p in self.plugins.values() {
-            scanner.add_manifest(&p.manifest());
+            scanner.add_manifest_with(&p.manifest(), |name| self.profiles.get(name).is_some_and(|q| q.plugin == p.id));
         }
         for b in &self.bundles {
             let bundle = b.bundle();
@@ -784,9 +800,13 @@ fn add_plugin(reg: &mut Registry, path: &Path, f: Found) {
         return;
     }
     let id = m.id.to_string();
+    if let Err((_, name)) = reg.take(&[(m.id, &m.identification)]) {
+        reg.skipped.push(Skipped { path: path.to_path_buf(), reason: format!("name {name} of plugin {id} is already taken") });
+        return;
+    }
     for p in &m.profiles {
-        if reg.profiles.contains_key(p.name) {
-            let reason = format!("profile {} of plugin {id} is already defined", p.name);
+        if let Err((_, name)) = reg.take(&[(p.name, &p.identification)]) {
+            let reason = if name == p.name { format!("profile {name} of plugin {id} is already defined") } else { format!("name {name} of profile {} of plugin {id} is already taken", p.name) };
             reg.skipped.push(Skipped { path: path.to_path_buf(), reason });
             continue;
         }
@@ -853,10 +873,8 @@ fn add_embedded_bundle(reg: &mut Registry, name: &str, bytes: &'static [u8], fil
         if !resolved.contains_key(p.file) {
             return Err(format!("profile {} names {}, which the bundle does not list", p.name, p.file));
         }
-        if reg.profiles.contains_key(p.name) {
-            return Err(format!("profile {} is already defined", p.name));
-        }
     }
+    take_bundle(reg, &b)?;
     for p in &b.profiles {
         reg.profiles.insert(
             p.name.to_string(),
@@ -873,6 +891,11 @@ fn add_embedded_bundle(reg: &mut Registry, name: &str, bytes: &'static [u8], fil
     }
     reg.bundles.push(BundleInfo { id: b.id.to_string(), plugin: b.plugin.to_string(), path: PathBuf::from(format!("embedded:{name}")), bytes: bytes.to_vec() });
     Ok(())
+}
+
+fn take_bundle(reg: &mut Registry, b: &SchemaBundle) -> Result<(), String> {
+    let names: Vec<_> = b.profiles.iter().map(|p| (p.name, &p.identification)).collect();
+    reg.take(&names).map_err(|(of, name)| if of == name { format!("profile {name} is already defined") } else { format!("name {name} of profile {of} is already taken") })
 }
 
 fn add_bundle(reg: &mut Registry, path: &Path) -> Result<(), String> {
@@ -900,10 +923,8 @@ fn add_bundle(reg: &mut Registry, path: &Path) -> Result<(), String> {
         if !resolved.contains_key(p.file) {
             return Err(format!("profile {} names {}, which the bundle does not list", p.name, p.file));
         }
-        if reg.profiles.contains_key(p.name) {
-            return Err(format!("profile {} is already defined", p.name));
-        }
     }
+    take_bundle(reg, &b)?;
     for p in &b.profiles {
         reg.profiles.insert(
             p.name.to_string(),
@@ -920,4 +941,128 @@ fn add_bundle(reg: &mut Registry, path: &Path) -> Result<(), String> {
     }
     reg.bundles.push(BundleInfo { id: b.id.to_string(), plugin: b.plugin.to_string(), path: path.to_path_buf(), bytes: bytes.clone() });
     Ok(())
+}
+
+/// The names of formats (spec/hunting.md, "What a format is called"). python/tests/test_hunt.py has the same cases.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pparse_msg::{BundleFile, BundleFormat, BundleProfile, Profile, Role};
+
+    type Names<'a> = &'a [(&'a str, &'a [&'a str])];
+
+    fn ident<'a>(aliases: &[&'a str]) -> Identification<'a> {
+        Identification { aliases: aliases.to_vec(), ..Default::default() }
+    }
+
+    fn manifest(id: &str, aliases: &[&str], profiles: Names, drivers: &[&str]) -> Vec<u8> {
+        let mut out = Vec::new();
+        Manifest {
+            id,
+            version: "1",
+            kind: Kind::Native,
+            abi_version: 1,
+            architecture: None,
+            roles: vec![Role::Parser],
+            identification: ident(aliases),
+            profiles: profiles.iter().map(|(name, a)| Profile { name, fixed: Value::Null, bundle_file: None, identification: ident(a) }).collect(),
+            unipath_drivers: drivers.to_vec(),
+            value_layout_cddl: None,
+            runtime_requirements: vec![],
+            inputs: 1,
+            takes: vec![],
+        }
+        .encode(&mut out);
+        out
+    }
+
+    fn registry(manifests: &[Vec<u8>]) -> (Registry, Vec<String>) {
+        let mut reg = Registry::default();
+        for (n, m) in manifests.iter().enumerate() {
+            let path = PathBuf::from(format!("{n}.so"));
+            add_plugin(&mut reg, &path, Found { hash: [0; 32], manifest: m.clone(), source: PluginSource::Wasm { path: path.clone() } });
+        }
+        let why = reg.skipped.iter().map(|s| format!("{}: {}", s.path.display(), s.reason)).collect();
+        (reg, why)
+    }
+
+    fn entries(reg: &Registry) -> Vec<(String, String)> {
+        reg.scanner().entries().iter().map(|e| (e.name.clone(), e.plugin.clone())).collect()
+    }
+
+    fn pairs(v: &[(&str, &str)]) -> Vec<(String, String)> {
+        v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+    }
+
+    #[test]
+    fn an_alias_finds_the_entry() {
+        let table = registry(&[manifest("one", &["uno"], &[("part", &["teil"])], &["ns+one", "dat+one"])]).0.scanner();
+        let name = |e: Option<&pparse_core::Entry>| e.map(|e| e.name.clone()).unwrap_or_default();
+        assert_eq!(["one", "uno", "part", "teil", "deux"].map(|n| name(table.entry(n))), ["one", "one", "part", "part", ""]);
+        assert_eq!(table.match_for("teil").unwrap().name, "part");
+        assert_eq!(["one", "uno", "part", "teil", "deux"].map(|n| name(table.driver("ns", n))), ["one", "one", "part", "part", ""]);
+        assert_eq!(["one", "uno", "part", "teil", "deux"].map(|n| name(table.driver("dat", n))), ["one", "one", "", "", ""]);
+    }
+
+    #[test]
+    fn a_plugin_with_a_name_that_is_taken() {
+        let simple = |id, aliases| manifest(id, aliases, &[], &[]);
+        let all = [manifest("one", &["uno"], &[("part", &[])], &[]), simple("one", &[]), simple("uno", &[]), simple("part", &[]), simple("two", &["one"]), simple("three", &["drei", "drei"])];
+        let (reg, why) = registry(&all);
+        assert_eq!(
+            why,
+            [
+                "1.so: duplicate plugin id one (already provided by 0.so)",
+                "2.so: name uno of plugin uno is already taken",
+                "3.so: name part of plugin part is already taken",
+                "4.so: name one of plugin two is already taken",
+                "5.so: name drei of plugin three is already taken",
+            ]
+        );
+        assert_eq!(entries(&reg), pairs(&[("one", "one"), ("part", "one")]));
+    }
+
+    #[test]
+    fn a_profile_with_a_name_that_is_taken() {
+        let two: Names = &[("part", &[]), ("teil", &[]), ("rest", &["one"]), ("last", &[]), ("last", &[])];
+        let (reg, why) = registry(&[manifest("one", &[], &[("part", &["teil"])], &[]), manifest("two", &[], two, &[])]);
+        assert_eq!(
+            why,
+            [
+                "1.so: profile part of plugin two is already defined",
+                "1.so: profile teil of plugin two is already defined",
+                "1.so: name one of profile rest of plugin two is already taken",
+                "1.so: profile last of plugin two is already defined",
+            ]
+        );
+        assert_eq!(entries(&reg), pairs(&[("one", "one"), ("part", "one"), ("two", "two"), ("last", "two")]));
+    }
+
+    #[test]
+    fn a_bundle_with_a_name_that_is_taken() {
+        let digest = sha256(&[1]);
+        let cases: [(Names, Option<&str>); 4] = [
+            (&[("a", &[]), ("part", &[])], Some("profile part is already defined")),
+            (&[("a", &[]), ("b", &["part"])], Some("name part of profile b is already taken")),
+            (&[("a", &["b"]), ("b", &[])], Some("profile b is already defined")),
+            (&[("a", &["c"]), ("b", &[])], None),
+        ];
+        for (profiles, want) in cases {
+            let (mut reg, _) = registry(&[manifest("one", &[], &[("part", &[])], &[])]);
+            let mut bytes = Vec::new();
+            SchemaBundle {
+                id: "x",
+                version: "1",
+                plugin: "one",
+                plugin_version: "1",
+                profiles: profiles.iter().map(|(name, a)| BundleProfile { name, file: "x.cbor", identification: ident(a) }).collect(),
+                files: vec![BundleFile { path: "x.cbor", format: BundleFormat::Value, digest: &digest }],
+            }
+            .encode(&mut bytes);
+            let got = add_embedded_bundle(&mut reg, "x.pparse-bundle", bytes.leak(), &[("x.cbor".into(), &[1])]);
+            assert_eq!(got.err().as_deref(), want);
+            let names: Vec<String> = entries(&reg).into_iter().map(|(n, _)| n).collect();
+            assert_eq!(names, if want.is_some() { vec!["one", "part"] } else { vec!["one", "part", "a", "b"] });
+        }
+    }
 }

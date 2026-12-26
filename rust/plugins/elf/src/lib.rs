@@ -11,7 +11,7 @@
 //! * for each dynamic section: `dynamic` `{tag, value, text}`; each section of notes: `note` `{owner, type}`, whose span is the description; and `.comment`: `string`.
 //!
 //! The names of types are those of the ELF headers, without their prefix; a type without a known name is a number.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -21,6 +21,7 @@ use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::live::State;
 use pparse_sdk::msg::*;
+use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::walk::*;
 use pparse_sdk::{Plugin, Probe, export_plugin};
@@ -655,6 +656,11 @@ impl Plugin for Elf {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                tags: Some(vec![
+                    // The class, the byte order and the version.
+                    Tag::at("ident", 0, &MAGIC).required(4, Number::U8, Test::Range(1, 2)).required(5, Number::U8, Test::Range(1, 2)).required(6, Number::U8, Test::Range(1, 1)),
+                ]),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+elf"],

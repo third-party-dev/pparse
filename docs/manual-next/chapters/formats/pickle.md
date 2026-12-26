@@ -135,7 +135,7 @@ $ pparse get 'surprise.pkl#ns+pickle:/w'
 array = "call"
   global = 40003([["module", "__builtin__"], ["name", "print"]])
   array = "tuple"
-    string = "Hello from inside the file!"
+    string @1:61+27 = "Hello from inside the file!"
 ```
 
 There it is in plain sight: a call of `print` from `__builtin__`, with this text. Nothing was fetched and nothing was called. The part of pparse that reads pickles isn't even written in Python, so there wouldn't be a `print` to call.

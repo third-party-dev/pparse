@@ -4,6 +4,7 @@
 name a folder in another way than with these constants.
 """
 
+import importlib.util
 import os
 import unittest
 
@@ -15,6 +16,10 @@ RUST_DIR = os.path.join(ROOT, "rust")
 
 #: What a program that a test starts needs as PYTHONPATH.
 PYPATH = PYDIR
+#: wasmtime can come from a folder of its own (tools/quick.py takes it from the cache), which a host that a test starts needs, too.
+_wasmtime = importlib.util.find_spec("wasmtime")
+if _wasmtime and _wasmtime.origin:
+    PYPATH += os.pathsep + os.path.dirname(os.path.dirname(_wasmtime.origin))
 #: Builds (release/, debug/, wasm32v1-none/release/), files to parse, and the schema bundles beside the plugins.
 TARGET = os.path.join(RUST_DIR, "target")
 FIXTURES = os.path.join(ROOT, "fixtures")

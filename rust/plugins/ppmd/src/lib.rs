@@ -1,6 +1,6 @@
 //! The PPMd codec plugin, for what 7z stores with it. Params: `props`, the five bytes that describe the stream, and `size`, the
 //! length of the text.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;

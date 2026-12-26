@@ -115,6 +115,17 @@ input and produces an output under the schemas in `cddl/` and the meanings in
     Pending length reports bytes available now and may grow. Final length
     reports the complete available extent. A short read of a pending source
     leaves the node waiting.
+21a. **Bytes still to come** (`source.stopped`). A file can be given with the
+    length it will have when not all of it is there. Its end is final from
+    the start. An answer that needs a byte that is not there yet is thrown
+    away, whatever it would be (a window, a match, a checksum, a guess at a
+    format), and the whole parse stops: no other node takes a step, so the
+    ids of nodes do not depend on when the bytes came. An output with a
+    fixed state in such bytes is kept, and checked when they are there.
+    When there is more, the host answers the requests that are left, in
+    their order, and goes on. The result is that of a parse of the whole
+    file. A stopped parse can be saved and go on in another process
+    ([store-dump.md](store-dump.md)).
 22. **Final short read** (`end.truncated`). When a final source ends before
     a requested range, deliver the short window. If the node then returns
     `wait` on a range that can never be satisfied, keep its committed rows,

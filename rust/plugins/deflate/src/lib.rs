@@ -11,7 +11,7 @@
 //!   boundary; resuming a pass from it gives that state with the span starting at `in_next`.
 //! * the input ending before the stream does is `truncated`; the output so far stays (prefix
 //!   preservation). Bad data is `malformed`.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -98,6 +98,7 @@ impl Plugin for Deflate {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec![],

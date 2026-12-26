@@ -7,6 +7,7 @@ PPARSE_CDDL). Standard library only. Exits non-zero on any unexpected result.
 Checked:
 - every valid Value vector in vectors/cases.json (root `value`);
 - every invalid vector marked `"cddl": "reject"` must be rejected;
+- the messages and identifications of vectors/hunt.json, and the tags in hunting.md;
 - the manifest example, the step examples in step-contract.md (input and
   output alternately), each record of store-dump-example.cbor-diag;
 - NEGATIVE: messages that must be rejected, so a validator that accepts
@@ -21,6 +22,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SPEC = Path(__file__).resolve().parents[1]
@@ -204,6 +206,8 @@ def validate(rule, encoded, _cache={}):
 
 # Messages that must be accepted beyond the specification's examples: every form added with deref.
 POSITIVE = [
+    ("dump-record", '["stopped", [[40004([1, 0]), "breadth", null, 4096], [], [[1, 30, [D]]], [["json", "0.3.0"]], [[40004([1, 0]), 0, "wait", []]], [[40004([1, 0]), false, false, false, [], [[2, null], [3, ["skipped", 8]]], [4], null]], [], [], []]]',
+     "a parse that has stopped"),
     # One request or op per message: see README.md, Validator limits.
     ("output", '{"live": false, "state": 0, "ops": [["thunk", 0, ["self"], "json", ["inherit"], ["o"], 40002([1, 4, 9]), false, "object"]], "requests": [], "status": ["again"]}',
      "a thunk with a kind"),
@@ -284,6 +288,7 @@ NEGATIVE = [
     ("deref-result", '["array", 3, 40004([8, 0]), false]', "array result needs the node's value"),
     ("deref-result", '["unloaded", 40004([8, 0])]', "unloaded result needs a kind"),
     ("dump-record", '["header", 2]', "unknown dump version"),
+    ("dump-record", '["stopped", [[40004([1, 0]), "breadth", null, 4096], [], [[1, 30, [D]]], [["json", "0.3.0"]], [[40004([1, 0]), 0, "later", []]], [[40004([1, 0]), false, false, false, [], [[2, null], [3, ["skipped", 8]]], [4], null]], [], [], []]]', "a stopped parse with an unknown state"),
     ("manifest", '{"id": "Bad-Id", "version": "1", "kind": "wasm", "abi-version": 1, '
                  '"architecture": null, "roles": ["parser"], "identification": {"extensions": [], '
                  '"magic": [], "rank": "structure", "supersedes": [], "load-policy": ["full"], '
@@ -293,8 +298,21 @@ NEGATIVE = [
 ]
 
 
+def pieces(rule, item):
+    """An identification or a tag as (rule, cbor) pairs: itself with at most one check in each tag, and every check alone. The gem's
+    backtracking over the choices in several checks costs gigabytes, also for a good item. A bad one has a bad piece."""
+    tags = item.get("tags", []) if rule == "identification" else [item]
+    out = [("check", encode(c)) for t in tags for c in t.get("checks", [])]
+    short = [{**t, "checks": t["checks"][:1]} if "checks" in t else t for t in tags]
+    if rule == "tag" or len(tags) > 1:
+        out += [("tag", encode(t)) for t in short]
+    if rule == "identification":
+        out.append((rule, encode({**item, "tags": short[:1]} if "tags" in item else item)))
+    return out
+
+
 def examples():
-    """Yield (label, rule, cbor) for every example in the specification."""
+    """Yield (label, rule, cbor, valid) for every example in the specification; or (label, pieces, None, valid)."""
     vectors = json.loads((SPEC / "vectors" / "cases.json").read_text())
     for vector in vectors:
         if vector["valid"]:
@@ -303,6 +321,15 @@ def examples():
             yield f"vector {vector['name']}", "value", bytes.fromhex(vector["hex"]), True
         elif vector.get("cddl") == "reject":
             yield f"vector {vector['name']}", "value", bytes.fromhex(vector["hex"]), False
+    hunt = json.loads((SPEC / "vectors" / "hunt.json").read_text())
+    for v in hunt["messages"]:
+        if v["valid"] or v["cddl"] == "reject":
+            yield f"hunt message {v['name']}", v["rule"], bytes.fromhex(v["item"]), v["valid"]
+    for v in hunt["identifications"]:
+        if v["valid"] or v["cddl"] == "reject":
+            yield f"hunt identification {v['name']}", pieces("identification", parse_diagnostic(v["diagnostic"])), None, v["valid"]
+    for number, block in enumerate((SPEC / "hunting.md").read_text().split("```cbor-diag\n")[1:], 1):
+        yield f"tag example {number}", pieces("tag", parse_diagnostic(block.split("```", 1)[0])), None, True
     yield "manifest example", "manifest", diagnostic((SPEC / "manifest-example.cbor-diag").read_text()), True
     blocks = (SPEC / "step-contract.md").read_text().split("```cbor-diag\n")[1:]
     if len(blocks) < 4 or len(blocks) % 2:
@@ -322,15 +349,23 @@ def examples():
 def main():
     counts = {True: 0, False: 0}
     failures = []
-    for label, rule, encoded, expected in examples():
+
+    def check(example):
+        label, rule, encoded, _ = example
         try:
-            ok, detail = validate(rule, encoded)
+            results = [validate(r, e) for r, e in (rule if encoded is None else [(rule, encoded)])]
         except RuntimeError as e:
             raise RuntimeError(f"{label}: {e}") from None
-        if ok != expected:
-            failures.append(f"{label} ({rule}): expected {'valid' if expected else 'invalid'}: {detail}")
-        else:
-            counts[expected] += 1
+        return next((r for r in results if not r[0]), results[0])
+
+    everything = list(examples())
+    # Each is a process of its own that this thread waits for. They share the memory of the container.
+    with ThreadPoolExecutor(int(os.environ.get("PPARSE_CDDL_JOBS", "6"))) as pool:
+        for (label, rule, _, expected), (ok, detail) in zip(everything, pool.map(check, everything)):
+            if ok != expected:
+                failures.append(f"{label} ({rule if isinstance(rule, str) else rule[-1][0]}): expected {'valid' if expected else 'invalid'}: {detail}")
+            else:
+                counts[expected] += 1
     for failure in failures:
         print("FAIL", failure)
     print(f"{counts[True]} valid and {counts[False]} invalid examples behaved as expected; "

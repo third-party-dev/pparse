@@ -1,23 +1,10 @@
 //! Plugin manifest (cddl/manifest.cddl).
 
 use crate::codec::*;
+use crate::hunt::{Judge, Tag, dec_mime, dec_tags, enc_tag};
 use crate::{Error, Result};
 use alloc::vec::Vec;
 use pparse_cbor::{Decoder, Limits, Value};
-
-macro_rules! names {
-    ($name:ident, $table:ident, [$($v:ident = $s:literal),+]) => {
-        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        pub enum $name { $($v),+ }
-        const $table: &[&str] = &[$($s),+];
-        impl $name {
-            pub fn name(self) -> &'static str { $table[self as usize] }
-            fn read(d: &mut Decoder) -> Result<Self> {
-                Ok([$(Self::$v),+][choice(d, $table)?])
-            }
-        }
-    };
-}
 
 names!(Kind, KINDS, [Native = "native", Wasm = "wasm", Rpc = "rpc", Static = "static"]);
 names!(Role, ROLES, [Parser = "parser", Codec = "codec", Resolver = "resolver"]);
@@ -67,6 +54,32 @@ pub struct Identification<'a> {
     pub load_policy: LoadPolicy,
     pub claims: Vec<Claim<'a>>,
     pub container: Option<Container>,
+    /// For hunting (spec/hunting.md): `None` gives an entry the tags of its `magic`, and an empty list none.
+    pub tags: Option<Vec<Tag<'a>>>,
+    /// Who can judge a hit.
+    pub judge: Option<Judge>,
+    /// Older names that find the entry, too.
+    pub aliases: Vec<&'a str>,
+    pub mime: Option<&'a str>,
+}
+
+/// Nothing to identify it by. A manifest names what it has, and takes the rest from here.
+impl Default for Identification<'_> {
+    fn default() -> Self {
+        Identification {
+            extensions: Vec::new(),
+            magic: Vec::new(),
+            rank: Rank::Extension,
+            supersedes: Vec::new(),
+            load_policy: LoadPolicy::Lazy,
+            claims: Vec::new(),
+            container: None,
+            tags: None,
+            judge: None,
+            aliases: Vec::new(),
+            mime: None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -120,6 +133,19 @@ fn valid_id(s: &str) -> bool {
         && b.len() <= 63
         && b[0].is_ascii_lowercase()
         && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
+}
+
+impl<'a> Identification<'a> {
+    pub fn decode(buf: &'a [u8], limits: &Limits) -> Result<Self> {
+        let mut d = Decoder::new(buf, *limits)?;
+        let v = dec_ident(&mut d)?;
+        d.finish()?;
+        Ok(v)
+    }
+
+    pub fn encode(&self, out: &mut Vec<u8>) {
+        enc_ident(out, self)
+    }
 }
 
 impl<'a> Manifest<'a> {
@@ -261,17 +287,21 @@ fn enc_profile(out: &mut Vec<u8>, p: &Profile) {
 }
 
 fn dec_ident<'a>(d: &mut Decoder<'a>) -> Result<Identification<'a>> {
-    map(d, 7)?;
-    key(d, "rank")?;
+    let mut k = Keys::open(d, 7, 11)?;
+    let mime = if k.has(d, "mime")? { Some(dec_mime(d)?) } else { None };
+    k.need(d, "rank")?;
     let rank = Rank::read(d)?;
-    key(d, "magic")?;
+    let tags = if k.has(d, "tags")? { Some(dec_tags(d)?) } else { None };
+    let judge = if k.has(d, "judge")? { Some(Judge::read(d)?) } else { None };
+    k.need(d, "magic")?;
     let magic = list(d, |d| {
         arr(d, 2)?;
         Ok((u64_(d)?, d.bytes()?))
     })?;
-    key(d, "claims")?;
+    k.need(d, "claims")?;
     let claims = list(d, dec_claim)?;
-    key(d, "container")?;
+    let aliases = if k.has(d, "aliases")? { list1(d, |d| Ok(d.text()?))? } else { Vec::new() };
+    k.need(d, "container")?;
     let container = if null(d)? {
         None
     } else {
@@ -281,11 +311,11 @@ fn dec_ident<'a>(d: &mut Decoder<'a>) -> Result<Identification<'a>> {
         key(d, "random-access")?;
         Some(Container { enumerates, random_access: bool_(d)? })
     };
-    key(d, "extensions")?;
+    k.need(d, "extensions")?;
     let extensions = texts(d)?;
-    key(d, "supersedes")?;
+    k.need(d, "supersedes")?;
     let supersedes = texts(d)?;
-    key(d, "load-policy")?;
+    k.need(d, "load-policy")?;
     let (name, n) = variant(d)?;
     let load_policy = match name {
         "identify" => want(0, n).map(|_| LoadPolicy::Identify)?,
@@ -297,13 +327,27 @@ fn dec_ident<'a>(d: &mut Decoder<'a>) -> Result<Identification<'a>> {
         }
         _ => return Err(Error::Variant),
     };
-    Ok(Identification { extensions, magic, rank, supersedes, load_policy, claims, container })
+    k.end()?;
+    Ok(Identification { extensions, magic, rank, supersedes, load_policy, claims, container, tags, judge, aliases, mime })
 }
 
 fn enc_ident(out: &mut Vec<u8>, i: &Identification) {
-    w_map(out, 7);
+    let more = [i.mime.is_some(), i.tags.is_some(), i.judge.is_some(), !i.aliases.is_empty()].iter().filter(|m| **m).count();
+    w_map(out, 7 + more);
+    if let Some(m) = i.mime {
+        w_key(out, "mime");
+        w_text(out, m);
+    }
     w_key(out, "rank");
     w_text(out, i.rank.name());
+    if let Some(t) = &i.tags {
+        w_key(out, "tags");
+        w_list(out, t, enc_tag);
+    }
+    if let Some(j) = i.judge {
+        w_key(out, "judge");
+        w_text(out, j.name());
+    }
     w_key(out, "magic");
     w_list(out, &i.magic, |o, (off, b)| {
         w_arr(o, 2);
@@ -312,6 +356,10 @@ fn enc_ident(out: &mut Vec<u8>, i: &Identification) {
     });
     w_key(out, "claims");
     w_list(out, &i.claims, enc_claim);
+    if !i.aliases.is_empty() {
+        w_key(out, "aliases");
+        w_texts(out, &i.aliases);
+    }
     w_key(out, "container");
     w_opt(out, &i.container, |o, c| {
         w_map(o, 2);

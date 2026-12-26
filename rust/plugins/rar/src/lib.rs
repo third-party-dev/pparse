@@ -9,7 +9,7 @@
 //! * Without data and with an `unsupported` error are: encrypted files, the packing of RAR 7 and of before 2.9, and files that are split
 //!   over volumes. Each volume is an archive of its own.
 //! * The fixed state is as that of zip: `{verify: false, identify: false}` leaves the data of the files unread.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -448,6 +448,9 @@ impl Plugin for Rar {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: true }),
+                // IANA has registered it.
+                mime: Some("application/vnd.rar"),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+rar"],

@@ -4,9 +4,10 @@
     buildconfig.py menuconfig          choose in the terminal
     buildconfig.py guiconfig           choose in a window (needs tkinter)
     buildconfig.py defconfig [NAME]    start from presets/NAME.config; without a name, list them
-    buildconfig.py show                what the build would do
+    buildconfig.py show [NAME]         what the build would do; with a name, that of the preset
     buildconfig.py fetch               download what the menu needs, for later without a network
-    buildconfig.py build               build into outputs/configured; without a .config, a plain `cargo build --release`
+    buildconfig.py build [NAME]        build into outputs/configured; without a .config, a plain `cargo build --release`.
+                                       With a name, build that preset, whatever .config says
 
 The choices are in packages/pparse/.config, and only those that differ from the defaults. --config and --out name another file and
 another folder, so that several builds can be kept, or made at once. The menu comes from kconfiglib, which is put
@@ -19,6 +20,7 @@ The .config and outputs/configured are then in its folder.
 import argparse
 import glob
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -41,6 +43,9 @@ CACHE = os.environ.get("PPARSE_CACHE") or os.path.join(ABOVE if os.path.exists(o
 WHEELS = os.path.join(os.path.abspath(CACHE), "pip_pkgs", "kconfiglib")
 CARGO = shlex.split(os.environ.get("PPARSE_CARGO", "cargo"))
 WASM_TARGET = "wasm32v1-none"
+#: How rustc is told to build plugins without libc: inside the binary, and as libraries (rust/pparse-sdk/src/bare.rs).
+BARE_INSIDE = "--cfg pparse_bare"
+BARE_BESIDE = BARE_INSIDE + " --cfg pparse_alone -C link-arg=-nostdlib"
 REQUIREMENT = "kconfiglib==14.1.0 --hash=sha256:edcd35a20e7e138a9a9e96149027f805f785e818d2eae400b6fa8b0c8845114a\n"
 HEADER = "# Build options of pparse: change them with `just menuconfig`. Only what differs from the defaults is here.\n"
 
@@ -238,7 +243,9 @@ def load_kconfig(plugins, bundles):
     generated = os.path.join(WORK, "plugins.kconfig")
     with open(generated, "w", encoding="utf-8") as f:
         f.write(generate(plugins, bundles))
-    os.environ.update(PPARSE_GENERATED=generated, PPARSE_ON_LINUX="y" if sys.platform.startswith("linux") else "n", KCONFIG_CONFIG=CONFIG)
+    linux = sys.platform.startswith("linux")
+    os.environ.update(PPARSE_GENERATED=generated, PPARSE_ON_LINUX="y" if linux else "n", KCONFIG_CONFIG=CONFIG)
+    os.environ["PPARSE_ON_LINUX_X86_64"] = "y" if linux and platform.machine() in ("x86_64", "AMD64") else "n"
     os.environ.pop("srctree", None)
     os.environ.pop("CONFIG_", None)
     return kconfiglib.Kconfig(os.path.join(HERE, "Kconfig"), warn_to_stderr=False)
@@ -254,7 +261,7 @@ def read_config(kconf, path):
         print("warning: " + warning, file=sys.stderr)
     for sym in kconf.unique_defined_syms:
         wanted = sym.user_value
-        if wanted is not None and sym.choice is None and sym.tri_value != wanted and sym.nodes[0].prompt:
+        if wanted is not None and not isinstance(wanted, str) and sym.choice is None and sym.tri_value != wanted and sym.nodes[0].prompt:
             print("note: CONFIG_%s is %s, not %s: other options decide it" % (sym.name, sym.str_value, "nmy"[wanted]), file=sys.stderr)
 
 
@@ -298,7 +305,7 @@ def inventory():
 
 # ---------- the build ----------
 
-Plan = namedtuple("Plan", "features profile linked embedded separate_native separate_wasm bundles_in bundles_beside missing")
+Plan = namedtuple("Plan", "features profile linked embedded separate_native separate_wasm bundles_in bundles_beside missing static bare name")
 
 
 def plan(kconf, plugins, bundles):
@@ -313,8 +320,11 @@ def plan(kconf, plugins, bundles):
     inside, beside = chosen("PLUGIN", plugins, 2), chosen("PLUGIN", plugins, 1)
     if inside and not (on("BUILTIN_NATIVE") or on("BUILTIN_WASM")):
         raise Problem("plugins inside the binary need Linux, or CONFIG_WASM")
+    name = kconf.syms["NAME"].str_value or "pparse"
+    if not re.fullmatch(r"[\w.-]+", name):
+        raise Problem("CONFIG_NAME is the name of a file, not %s" % name)
     linked = inside if on("BUILTIN_NATIVE") else []
-    features = [f for f, there in (("wasm-wasmi", on("WASM")), ("plugin-signatures", on("PLUGIN_SIGNATURES")), ("static-plugins", linked)) if there]
+    features = [f for f, there in (("wasm-wasmi", on("WASM")), ("plugin-signatures", on("PLUGIN_SIGNATURES")), ("hunt", on("HUNT")), ("static-plugins", linked)) if there]
     level = "z" if on("OPTIMIZE_SIZE") else "2" if on("OPTIMIZE_BALANCED") else "3"
     profile = {"CARGO_PROFILE_RELEASE_OPT_LEVEL": level, "CARGO_PROFILE_RELEASE_STRIP": "true" if on("STRIP") else "false"}
     bundles_in, bundles_beside = chosen("BUNDLE", bundles, 2), chosen("BUNDLE", bundles, 1)
@@ -332,6 +342,9 @@ def plan(kconf, plugins, bundles):
         bundles_in,
         bundles_beside,
         {id: names for id, names in missing.items() if names},
+        on("STATIC"),
+        on("BARE_PLUGINS"),
+        name,
     )
 
 
@@ -342,6 +355,9 @@ def describe(p):
 
     print("  %-26s      %s" % ("features", " ".join(p.features) or "none"))
     print("  %-26s      opt-level %s, strip %s" % ("profile", *p.profile.values()))
+    libc = [what for what, there in (("the binary has its own", p.static), ("native plugins need none", p.bare)) if there]
+    if libc:
+        print("  %-26s      %s" % ("libc", ", ".join(libc)))
     line("plugins inside, native", p.linked)
     line("plugins inside, WASM", p.embedded)
     line("bundles inside", p.bundles_in)
@@ -396,6 +412,7 @@ def link(ids, folder, env, plugins):
 def build(p, plugins, bundles):
     target = os.path.join(WORK, "target")
     env = {k: v for k, v in os.environ.items() if k not in ("PPARSE_STATIC", "PPARSE_EMBED")}
+    given = env.get("RUSTFLAGS", "")
     env.update(p.profile, CARGO_TARGET_DIR=target)
 
     def run(title, command, cwd=RUST, **more):
@@ -406,11 +423,14 @@ def build(p, plugins, bundles):
     def cargo(title, *args, **more):
         run(title, [*CARGO, "build", "--locked", "--release", *args], **more)
 
-    def cargo_plugins(title, ids, *args):
+    def flags(more):
+        return (given + " " + more).strip()
+
+    def cargo_plugins(title, ids, *args, **more):
         """The plugins of each package, which is a workspace of its own."""
         for rust in dict.fromkeys(plugins[id].rust for id in ids):
             some = [id for id in ids if plugins[id].rust == rust]
-            cargo("%d plugins %s" % (len(some), title), *args, *(a for id in some for a in ("-p", crate(id))), cwd=rust)
+            cargo("%d plugins %s" % (len(some), title), *args, *(a for id in some for a in ("-p", crate(id))), cwd=rust, **more)
 
     def built_wasm(ids):
         return {"pparse_plugin_%s.wasm" % id: os.path.join(target, WASM_TARGET, "release", "pparse_plugin_%s.wasm" % id) for id in ids}
@@ -428,7 +448,7 @@ def build(p, plugins, bundles):
         shutil.rmtree(fresh, ignore_errors=True)
         os.makedirs(fresh)
         print("== %d plugins to link in" % len(p.linked), flush=True)
-        link(p.linked, fresh, env, plugins)
+        link(p.linked, fresh, {**env, "RUSTFLAGS": flags(BARE_INSIDE)} if p.bare else env, plugins)
         fill(objects, {id + ".o": os.path.join(fresh, id + ".o") for id in p.linked})
         shutil.rmtree(fresh)
         host["PPARSE_STATIC"] = os.pathsep.join(os.path.join(objects, id + ".o") for id in p.linked)
@@ -438,25 +458,35 @@ def build(p, plugins, bundles):
     if p.embedded or p.bundles_in:
         host["PPARSE_EMBED"] = os.path.join(WORK, "embedded")
         fill(host["PPARSE_EMBED"], {**built_wasm(p.embedded), **bundle_files(p.bundles_in)})
-    cargo("pparse", "-p", "pparse-host", "--no-default-features", "--features", ",".join(p.features), **host)
+    built, args = os.path.join(target, "release"), []
+    if p.static:
+        # With --target, the flags are not for the programs that run while building. The folder of its own keeps cargo from building all again.
+        host["CARGO_TARGET_DIR"] = os.path.join(WORK, "static")
+        host["RUSTFLAGS"] = flags("-C target-feature=+crt-static")
+        triple = platform.machine() + "-unknown-linux-gnu"
+        built, args = os.path.join(host["CARGO_TARGET_DIR"], triple, "release"), ["--target", triple]
+    cargo("pparse", "-p", "pparse-host", "--no-default-features", "--features", ",".join(p.features), *args, **host)
+    libraries = os.path.join(WORK, "bare") if p.bare else target
     if p.separate_native:
-        cargo_plugins("as libraries", p.separate_native)
+        more = {"CARGO_TARGET_DIR": libraries, "RUSTFLAGS": flags(BARE_BESIDE)} if p.bare else {}
+        cargo_plugins("as libraries", p.separate_native, **more)
 
     prefix, suffix = {"win32": ("", ".dll"), "darwin": ("lib", ".dylib")}.get(sys.platform, ("lib", ".so"))
     names = ["%spparse_plugin_%s%s" % (prefix, id, suffix) for id in p.separate_native]
-    beside = {**{n: os.path.join(target, "release", n) for n in names}, **built_wasm(p.separate_wasm), **bundle_files(p.bundles_beside)}
+    beside = {**{n: os.path.join(libraries, "release", n) for n in names}, **built_wasm(p.separate_wasm), **bundle_files(p.bundles_beside)}
     out = os.path.join(WORK, "out")
-    exe = "pparse.exe" if sys.platform == "win32" else "pparse"
+    suffix = ".exe" if sys.platform == "win32" else ""
+    exe = p.name + suffix
     os.makedirs(out, exist_ok=True)
     fill(os.path.join(out, "plugins"), beside)
     # A new file rather than new contents: the old one may be running.
-    shutil.copy(os.path.join(target, "release", exe), os.path.join(out, exe + ".new"))
+    shutil.copy(os.path.join(built, "pparse" + suffix), os.path.join(out, exe + ".new"))
     os.replace(os.path.join(out, exe + ".new"), os.path.join(out, exe))
 
     size = os.path.getsize(os.path.join(out, exe)) / 2**20
     print("\n%s  (%.1f MiB)" % (os.path.join(out, exe), size))
     if beside:
-        print("Its plugins are beside it: pparse parse FILE --plugins %s" % os.path.join(out, "plugins"))
+        print("Its plugins are beside it: " + p.name + " parse FILE --plugins %s" % os.path.join(out, "plugins"))
 
 
 def presets():
@@ -468,7 +498,7 @@ def presets():
 def main():
     p = argparse.ArgumentParser(usage="%(prog)s COMMAND [NAME] [--with DIR] [--config FILE] [--out DIR]", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["menuconfig", "guiconfig", "defconfig", "show", "build", "fetch"])
-    p.add_argument("preset", nargs="?", help="for defconfig")
+    p.add_argument("preset", nargs="?", help="for defconfig, show and build")
     p.add_argument("--with", metavar="DIR", dest="packages", action="append", default=[], help="another package with plugins")
     p.add_argument("--config", metavar="FILE", help="instead of .config in the folder of the package")
     p.add_argument("--out", metavar="DIR", help="instead of outputs/configured there")
@@ -477,20 +507,20 @@ def main():
     PACKAGES.extend(os.path.abspath(d) for d in args.packages)
     CONFIG = os.path.abspath(args.config or os.path.join(PACKAGES[-1], ".config"))
     WORK = os.path.abspath(args.out or os.path.join(PACKAGES[-1], "outputs", "configured"))
-    if args.preset and args.command != "defconfig":
-        p.error("only defconfig takes a name")
+    if args.preset and args.command not in ("defconfig", "show", "build"):
+        p.error("only defconfig, show and build take a name")
 
     if args.command == "fetch":
         fetch(sys.executable)
         return 0
-    if args.command == "defconfig" and args.preset not in presets():
+    if (args.command == "defconfig" or args.preset) and args.preset not in presets():
         for name, file in presets().items():
             with open(file) as f:
                 print("%-12s %s" % (name, f.readline().lstrip("# ").rstrip()))
         if args.preset:
             raise Problem("no preset " + args.preset)
         return 0
-    if args.command == "build" and not os.path.exists(CONFIG):
+    if args.command == "build" and not args.preset and not os.path.exists(CONFIG):
         print("No .config: a plain release build. `just menuconfig` chooses what is in it.", flush=True)
         return next((r for p in PACKAGES if (r := subprocess.run([*CARGO, "build", "--release"], cwd=os.path.join(p, "rust")).returncode)), 0)
 
@@ -507,7 +537,9 @@ def main():
         save_config(kconf)
         print("%s is the preset %s. Change it with `just menuconfig`, build it with `just build`." % (os.path.relpath(CONFIG), args.preset))
         return 0
-    if os.path.exists(CONFIG):
+    if args.preset:
+        read_config(kconf, presets()[args.preset])
+    elif os.path.exists(CONFIG):
         read_config(kconf, CONFIG)
     else:
         print("No .config: these are the defaults.")

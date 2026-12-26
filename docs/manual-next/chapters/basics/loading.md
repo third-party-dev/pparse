@@ -55,7 +55,7 @@ $ pparse parse jar.pkl | sed -n '/^  value/,$p'
         array = "call"
           global = 40003([["module", "__builtin__"], ["name", "print"]])
           array = "tuple"
-            string = "Hello! This file is now running code."
+            string @1:80+37 = "Hello! This file is now running code."
 ```
 
 There's the dictionary, there are the two weights, and there is the surprise: something that would be a `call` of `print`

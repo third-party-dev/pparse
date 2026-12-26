@@ -4,7 +4,7 @@ From 1908 until the early 1940s, you could order a house from the Sears catalog.
 
 The catalog was where the decisions were made. By the time the train arrived, it was carpentry.
 
-pparse has a catalog too. It comes in some 80 pieces, and you can build it with all of them or with four. But the first time, order the standard house.
+pparse has a catalog too. Together with pparse-models, the package with the formats of models, it comes in more than 80 pieces, and you can build it with all of them or with four. But the first time, order the standard house.
 
 > **The question.** You have the source code. How do you get a program that runs? And how do you get one that has just the parts you need, in one file that you can take along?
 
@@ -23,7 +23,7 @@ You don't have to choose a version of Rust. The file `rust/rust-toolchain.toml` 
 The program that builds Rust code is called `cargo`. A library in Rust is a **crate**, and pparse needs very few from outside: `wasmi`, which runs WebAssembly plugins, and the handful that `wasmi` needs itself. They aren't in the source tree, so a new computer has to fetch them once:
 
 ```text
-cd packages/ppnxt/rust
+cd packages/pparse/rust
 cargo fetch --locked
 ```
 
@@ -38,7 +38,7 @@ It looks as if something had been removed from the internet. All it means is tha
 
 ## The standard house
 
-From `packages/ppnxt/rust`:
+From `packages/pparse/rust`:
 
 ```text
 cargo build --release
@@ -55,6 +55,13 @@ cargo build --release --target wasm32v1-none \
 
 The second line turns the names of the folders into a list of crates. The result is in `target/wasm32v1-none/release`.
 
+That's pparse with the general formats: archives, JSON, pickle, HDF5 and so on. The formats of models are in the folder beside it. This builds both, with the WebAssembly, and puts everything in one place:
+
+```text
+cd packages/pparse-models
+tools/build.sh
+```
+
 **Say `--release`.** Without it, cargo makes a build for debugging in `target/debug`. It's slower, and the Python tests don't look there. They load the libraries in `target/release`, even if those are a week old.
 
 ## Telling it where the plugins are
@@ -66,10 +73,10 @@ $ env -u PPARSE_PLUGINS pparse plugins
 pparse: no plugin directory: use --plugins DIR or set PPARSE_PLUGINS
 ```
 
-(`env -u` runs a command without a variable, as on a computer where you haven't set it yet.) The program and its plugins are separate files, and it doesn't guess. Name two folders, the libraries and the schema bundles:
+(`env -u` runs a command without a variable, as on a computer where you haven't set it yet.) The program and its plugins are separate files, and it doesn't guess. Name two folders, the libraries and the schema bundles. In `packages/pparse-models`, after `tools/build.sh`, they are:
 
 ```text
-export PPARSE_PLUGINS=$PWD/target/release:$PWD/../bundles
+export PPARSE_PLUGINS=$PWD/outputs/stage/plugins:$PWD/outputs/stage/bundles
 ```
 
 If you forget the second one, most things work, which makes it worse. ONNX and TensorFlow Lite don't, because they're schemas and not plugins. When pparse says that it doesn't know a file that it should know, look at this variable first:
@@ -82,13 +89,13 @@ pparse: no plugin identifies model.safetensors; name one with --parser
 
 ## Choosing the parts
 
-Suppose you want to look into models on a server where you may copy one file and no more. Or you want a pparse that reads two formats and has no code for any other. Then you need the catalog. From the top of the repository:
+Suppose you want to look into models on a server where you may copy one file and no more. Or you want a pparse that reads two formats and has no code for any other. Then you need the catalog. In `packages/pparse-models`:
 
 ```text
-just menuconfig
+../../do menuconfig
 ```
 
-(`just` runs the commands in a file called `Justfile`. If you don't have it, run `packages/ppnxt/buildconfig/buildconfig.py menuconfig`.) The first time, this fetches a small Python package for the menu. Then you see something like this:
+(`do` runs the commands in a file called `Justfile`, like the program `just`, and needs only Python.) In `packages/pparse`, the same command offers only the parts of pparse itself. The first time, this fetches a small Python package for the menu. Then you see something like this:
 
 ```text
 (Top) → Plugins and bundles → Parsers
@@ -115,7 +122,7 @@ If you've ever built a Linux kernel, you know this screen. Each part is in one o
 
 The space bar changes a line, `?` explains it, and `Q` leaves. Curly brackets, as in `{M}`, mean that some other part needs this one, so you can't leave it out.
 
-Your choices go into a file, `packages/ppnxt/.config`. It has only what differs from the standard, so it stays short, and you can write one by hand:
+Your choices go into a file, `.config`. It has only what differs from the standard, so it stays short, and you can write one by hand:
 
 ```console
 $ printf 'CONFIG_%s\n' DEFAULT_NONE=y PLUGIN_SAFETENSORS=y PLUGIN_PYTORCH=m > my.config
@@ -128,7 +135,7 @@ CONFIG_PLUGIN_PYTORCH=m
 In words: nothing, except safetensors inside the program and PyTorch beside it. `show` tells you what would be built, without building it:
 
 ```console
-$ python3 $PPNXT/buildconfig/buildconfig.py show --config my.config --out .
+$ python3 $PPNXT/buildconfig/buildconfig.py show --with $PPNXT/../pparse-models --config my.config --out .
   features                        wasm-wasmi plugin-signatures static-plugins
   profile                         opt-level z, strip true
   plugins inside, native       2  json safetensors
@@ -141,7 +148,7 @@ You can insist. There's an option for people who know that their files never use
 
 ```console
 $ echo '# CONFIG_PLUGIN_DEPS is not set' >> my.config
-$ python3 $PPNXT/buildconfig/buildconfig.py show --config my.config --out .
+$ python3 $PPNXT/buildconfig/buildconfig.py show --with $PPNXT/../pparse-models --config my.config --out .
   features                        wasm-wasmi plugin-signatures static-plugins
   profile                         opt-level z, strip true
   plugins inside, native       1  safetensors
@@ -152,9 +159,9 @@ $ python3 $PPNXT/buildconfig/buildconfig.py show --config my.config --out .
 
 Then you get what you asked for, and a note about what it can't do. (The line begins with `#`, and still counts. The format comes from the kernel, and so does this oddity.)
 
-## Four houses that are ready to order
+## Five houses that are ready to order
 
-Once there's a `.config`, `just pparse-build` builds what's in it. Without one, it builds the standard house. You don't have to start from an empty form: `just defconfig NAME` fills it in.
+Once there's a `.config`, `../../do configured` builds what's in it. You don't have to start from an empty form: `../../do defconfig NAME` fills it in.
 
 | Name | What you get | Size of `pparse` |
 | --- | --- | --- |
@@ -162,25 +169,61 @@ Once there's a `.config`, `just pparse-build` builds what's in it. Without one, 
 | `small` | one file that reads safetensors and GGUF | 2.6 MiB |
 | `standalone` | one file with everything, as native code | 30 MiB |
 | `sandboxed` | one file with everything, as WebAssembly | 12 MiB |
+| `full` | `pparse-full`: one file with everything, as native code, that needs nothing from the system | 16 MiB |
 
 *Why is the small one larger than the first?* Because in the first, the plugins aren't counted. Each native plugin brings its own copy of the parts of Rust that it uses, a few hundred kilobytes. That's the price for being able to load any of them alone. As WebAssembly they need far less, and 80 of them fit into 10 MiB.
 
 For the server where you may copy one file, take `standalone`, or `sandboxed` if you'd rather not trust the parsers with the server. Linking native plugins into the program works on Linux only so far. WebAssembly works everywhere.
 
-The result is in `packages/ppnxt/outputs/configured/out`. That's not `target/release`, and it's on purpose. The tests load what's in `target/release`, and they'd be quite confused by a pparse that knows two formats.
+**The last one is for places where there's nothing.** An ordinary program expects some libraries on the computer, above all libc, with which programs in C talk to the system. A `standalone` pparse expects them too, and on a server with an older Linux it may refuse to start. `pparse-full` brings its own. In `packages/pparse-models`, one command builds it:
+
+```text
+$ ../../do full
+$ ldd outputs/full/out/pparse-full
+	statically linked
+```
+
+It runs in a container that holds no other file. It also has everything in it that `standalone` has, in half the space, because its plugins do without the standard library of Rust: they share what the host has. This works on Linux with an x86-64 processor only so far.
+
+*Can it still load a plugin from a file?* Yes. WebAssembly and plugins in their own process work as always. A native library has to be one that doesn't need libc either, which is an option in the menu: "Native plugins without libc". Any other library is refused with the name of what it misses, unless the system has the same libc that `pparse-full` was built with.
+
+The result is in `outputs/configured/out`, or in `outputs/full/out` for `pparse-full`. That's not `target/release`, and it's on purpose. The tests load what's in `target/release`, and they'd be quite confused by a pparse that knows two formats.
+
+## A part that nobody gets by default
+
+Not every option takes something away. `Hunt for formats in unknown bytes` adds a command that is in none of the five, because it's young. In a file of your own it's one line:
+
+```console
+$ echo CONFIG_HUNT=y > hunt.config
+$ python3 $PPNXT/buildconfig/buildconfig.py show --with $PPNXT/../pparse-models --config hunt.config --out . | head -1
+  features                        wasm-wasmi plugin-signatures hunt
+```
+
+`pparse parse` asks what a file is. `pparse hunt` asks where in it something could begin. Here is a file with 5,000 bytes of `ff`, a tiny safetensors model, and 3,000 bytes of `ff` again:
+
+```text
+$ pparse hunt firmware.bin
+# raw hits, not judged: offset, format, tag, checks
+5008	safetensors	header	++
+# 1 hits in 8096 bytes
+```
+
+The place is 5,008 and not 5,000, since the mark of safetensors is its ninth byte: the `{"` after the length. The two `+` are checks that this place passed: the length before the mark makes sense, and that many bytes are there.
+
+*So it found a model?* It found a place to look at. Nothing has opened it yet, and in ordinary files most hits are nothing. A pparse without the option knows the command, and says that it was built without it. The rest of the code isn't there: with it, `pparse` is 32 KB larger.
 
 ## Is it the same program?
 
 A build with other options is another program, and you're entitled to some suspicion. The remedy is in [the chapter on testing](pparse-testing.md): send the same file through both, and compare.
 
 ```text
-A=rust/target/release/pparse
+A=outputs/stage/target/release/pparse
 B=outputs/configured/out/pparse
 $A parse model.safetensors | sha256sum
 env -u PPARSE_PLUGINS $B parse model.safetensors | sha256sum
 ```
 
-When the menu was made, three of the four houses were compared in this way on 420 sample files. There was no difference. (The small one can't read most of them.)
+When the menu was made, three of the first four houses were compared in this way on 420 sample files. There was no difference. (The small one can't read most of them.) For `pparse-full` there's a test that does it with every sample.
 
 > **Rule.** What a program can do may depend on how it was built. What it answers may not.
 
@@ -195,11 +238,9 @@ When the menu was made, three of the four houses were compared in this way on 42
 | a test fails that has nothing to do with your change | an old build in `target/release`: build both kinds again |
 | Permission denied in `target` | somebody else built there: set `CARGO_TARGET_DIR` to a folder of your own |
 
-One more thing about old builds. There's a script in `rust/tools/static` that links plugins into the program, and it's older than the menu. It stumbles over plugins with an underscore in the name of their crate. Use the menu.
-
 ## Adding an option
 
-If you've written something that not everybody wants, make it an option. That takes two steps, both in `packages/ppnxt/buildconfig`:
+If you've written something that not everybody wants, make it an option. That takes two steps, both in `packages/pparse/buildconfig`:
 
 1. In `Kconfig`, describe it: a name, a line for the menu, a standard value, and a help text for the person who has never heard of it.
 2. In `buildconfig.py`, the function `plan` turns choices into what cargo understands. Add yours there.
@@ -208,7 +249,7 @@ For a new plugin there's nothing to do. It's in the menu because its folder is t
 
 ## Summary
 
-`cargo fetch --locked` once, then `cargo build --release`, and `PPARSE_PLUGINS` has to name the folder with the libraries and the one with the bundles. For anything else than the standard, `just menuconfig` has a line for each part, inside the program, beside it or left out, and it knows which parts need which. Whatever you leave out, what remains has to give the same answers.
+`cargo fetch --locked` once, then `cargo build --release`, and `PPARSE_PLUGINS` has to name the folder with the libraries and the one with the bundles. For anything else than the standard, `../../do menuconfig` has a line for each part, inside the program, beside it or left out, and it knows which parts need which. Whatever you leave out, what remains has to give the same answers.
 
 Now that it runs, we can look at what it's doing.
 

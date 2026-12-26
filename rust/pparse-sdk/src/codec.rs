@@ -299,6 +299,7 @@ pub fn manifest(id: &'static str, inputs: u64) -> Manifest<'static> {
             load_policy: LoadPolicy::Full,
             claims: vec![],
             container: None,
+            ..Default::default()
         },
         profiles: vec![],
         unipath_drivers: vec![],

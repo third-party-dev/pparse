@@ -15,7 +15,7 @@
 //!
 //! A format that is written in XML is a profile of a schema bundle, in a file of the format `value`: `{"root": name}`, and `"attribute"`, the
 //! name of one that the root element has.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -586,6 +586,9 @@ fn identification() -> Identification<'static> {
         load_policy: LoadPolicy::Full,
         claims: vec![],
         container: None,
+        // IANA has registered it.
+        mime: Some("application/xml"),
+        ..Default::default()
     }
 }
 

@@ -1,4 +1,4 @@
-//! WASM plugins on wasmi (build feature `wasm-wasmi`), configured to exactly the pparse WASM
+//! WASM plugins (build feature `wasm-wasmi`), on the engine of `pparse-wasm`, which is set to exactly the pparse WASM
 //! profile (spec/wasm-profile.md).
 //!
 //! Loading validates the module under the profile, rejects any import (so a plugin has no way out
@@ -10,10 +10,11 @@
 use pparse_cbor::Limits;
 use pparse_core::{Context, Plugins, Trap};
 use pparse_msg::Manifest;
+use pparse_wasm::{Bounds, Export, Instance, Kind, Module, Refused};
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
-use wasmi::{Config, Engine, Instance, Linker, Memory, Module, Store, StoreLimits, StoreLimitsBuilder, TypedFunc};
+use std::sync::Arc;
 
 /// Fuel a single step may burn (roughly instructions). A runaway loop traps instead of hanging
 /// the host; real budgets are the host's `substeps`/`ops`/`bytes`.
@@ -58,43 +59,22 @@ impl fmt::Display for WasmError {
 
 impl std::error::Error for WasmError {}
 
-/// The engine configured to exactly the profile: MVP plus mutable globals, sign extension,
-/// non-trapping float-to-int, bulk memory and multi-value. SIMD and memory64 are off by building
-/// wasmi without its `simd` and `memory64` features.
-fn engine() -> Engine {
-    let mut config = Config::default();
-    config
-        .wasm_mutable_global(true)
-        .wasm_sign_extension(true)
-        .wasm_saturating_float_to_int(true)
-        .wasm_multi_value(true)
-        .wasm_bulk_memory(true)
-        .wasm_reference_types(false)
-        .wasm_multi_memory(false)
-        .wasm_tail_call(false)
-        .wasm_extended_const(false)
-        .wasm_custom_page_sizes(false)
-        .wasm_wide_arithmetic(false)
-        .consume_fuel(true);
-    Engine::new(&config)
-}
+const BOUNDS: Bounds = Bounds { fuel: STEP_FUEL, memory: MAX_MEMORY, table: usize::MAX };
 
 /// A validated module with no imports and the required exports. Cheap to clone.
 #[derive(Clone)]
 pub struct WasmModule {
-    module: Module,
+    module: Arc<dyn Module>,
     id: String,
     version: String,
-    manifest: std::sync::Arc<[u8]>,
+    manifest: Arc<[u8]>,
 }
 
 struct Funcs {
-    new: TypedFunc<(), i32>,
-    free: TypedFunc<i32, ()>,
-    alloc: TypedFunc<(i32, i32), i32>,
-    step: TypedFunc<(i32, i32, i32), i64>,
-    manifest: TypedFunc<i32, i64>,
-    memory: Memory,
+    free: Export,
+    alloc: Export,
+    step: Export,
+    manifest: Export,
 }
 
 impl WasmModule {
@@ -116,14 +96,13 @@ impl WasmModule {
 
     /// Validate `bytes` and take the plugin id from its manifest (discovery).
     pub fn open(bytes: &[u8]) -> Result<WasmModule, WasmError> {
-        let module = Module::new(&engine(), bytes).map_err(|e| WasmError::Invalid(first_line(&e.to_string())))?;
-        let n = module.imports().count();
-        if n != 0 {
-            return Err(WasmError::Imports(n));
-        }
-        let m = WasmModule { module, id: String::new(), version: String::new(), manifest: std::sync::Arc::from(&[][..]) };
+        let module = pparse_wasm::engine().module(bytes).map_err(|e| match e {
+            Refused::Invalid(text) => WasmError::Invalid(text),
+            Refused::Imports { count, .. } => WasmError::Imports(count),
+        })?;
+        let m = WasmModule { module: module.into(), id: String::new(), version: String::new(), manifest: Arc::from(&[][..]) };
         let mut ctx = m.new_context_checked()?;
-        let packed = ctx.funcs.manifest.call(&mut ctx.store, ctx.handle).map_err(|_| WasmError::BadManifest)?;
+        let packed = ctx.instance.call(ctx.funcs.manifest, &[ctx.handle]).map_err(|_| WasmError::BadManifest)?;
         let manifest = ctx.read(packed).ok_or(WasmError::BadManifest)?;
         let parsed = Manifest::decode(&manifest, &Limits::DEFAULT).map_err(|_| WasmError::BadManifest)?;
         if parsed.abi_version != 1 {
@@ -152,43 +131,34 @@ impl WasmModule {
     }
 
     fn new_context_checked(&self) -> Result<WasmContext, WasmError> {
-        let engine = self.module.engine();
-        let limits = StoreLimitsBuilder::new().memory_size(MAX_MEMORY).instances(1).memories(1).tables(1).trap_on_grow_failure(false).build();
-        let mut store = Store::new(engine, limits);
-        store.limiter(|l: &mut StoreLimits| l);
-        store.set_fuel(STEP_FUEL).map_err(|_| WasmError::Export("fuel"))?;
-        let instance: Instance =
-            Linker::<StoreLimits>::new(engine).instantiate_and_start(&mut store, &self.module).map_err(|e| WasmError::Invalid(first_line(&e.to_string())))?;
-        let memory = instance.get_memory(&store, "memory").ok_or(WasmError::Export("memory"))?;
-        let version: TypedFunc<(), i32> =
-            instance.get_typed_func(&store, "pparse_abi_version").map_err(|_| WasmError::Export("pparse_abi_version"))?;
+        let mut instance = self.module.instance(BOUNDS).map_err(|e| WasmError::Invalid(e.text))?;
+        if !instance.has_memory() {
+            return Err(WasmError::Export("memory"));
+        }
+        let mut export = |name, arguments, result| instance.export(name, arguments, result).ok_or(WasmError::Export(name));
+        let version = export("pparse_abi_version", 0, Kind::I32)?;
+        let new = export("pparse_new", 0, Kind::I32)?;
         let funcs = Funcs {
-            new: instance.get_typed_func(&store, "pparse_new").map_err(|_| WasmError::Export("pparse_new"))?,
-            free: instance.get_typed_func(&store, "pparse_free").map_err(|_| WasmError::Export("pparse_free"))?,
-            alloc: instance.get_typed_func(&store, "pparse_alloc").map_err(|_| WasmError::Export("pparse_alloc"))?,
-            step: instance.get_typed_func(&store, "pparse_step").map_err(|_| WasmError::Export("pparse_step"))?,
-            manifest: instance.get_typed_func(&store, "pparse_manifest").map_err(|_| WasmError::Export("pparse_manifest"))?,
-            memory,
+            free: export("pparse_free", 1, Kind::Nothing)?,
+            alloc: export("pparse_alloc", 2, Kind::I32)?,
+            step: export("pparse_step", 3, Kind::I64)?,
+            manifest: export("pparse_manifest", 1, Kind::I64)?,
         };
-        let v = version.call(&mut store, ()).map_err(|_| WasmError::AbiVersion(0))?;
+        let v = instance.call(version, &[]).map_err(|_| WasmError::AbiVersion(0))? as i32;
         if v != 1 {
             return Err(WasmError::AbiVersion(v));
         }
-        let handle = funcs.new.call(&mut store, ()).map_err(|_| WasmError::BadManifest)?;
+        let handle = instance.call(new, &[]).map_err(|_| WasmError::BadManifest)? as i32;
         if handle == 0 {
             return Err(WasmError::BadManifest);
         }
-        Ok(WasmContext { store, funcs, handle, dead: false })
+        Ok(WasmContext { instance, funcs, handle, dead: false })
     }
-}
-
-fn first_line(s: &str) -> String {
-    s.lines().next().unwrap_or("").to_string()
 }
 
 /// One wasm instance holding one plugin context.
 pub struct WasmContext {
-    store: Store<StoreLimits>,
+    instance: Box<dyn Instance>,
     funcs: Funcs,
     handle: i32,
     dead: bool,
@@ -196,29 +166,23 @@ pub struct WasmContext {
 
 impl WasmContext {
     /// Copy a packed `(offset << 32 | length)` result out of linear memory.
-    fn read(&mut self, packed: i64) -> Option<Vec<u8>> {
+    fn read(&self, packed: i64) -> Option<Vec<u8>> {
         let packed = packed as u64;
         if packed == 0 {
             return None;
         }
         let (off, len) = ((packed >> 32) as usize, (packed & 0xffff_ffff) as usize);
-        if off == 0 || len > (1 << 30) || off.checked_add(len)? > self.funcs.memory.data_size(&self.store) {
-            return None;
-        }
-        let mut out = vec![0u8; len];
-        self.funcs.memory.read(&self.store, off, &mut out).ok()?;
-        Some(out)
+        if off == 0 { None } else { self.instance.read(off, len) }
     }
 
     fn run(&mut self, input: &[u8]) -> Option<Vec<u8>> {
         let len = i32::try_from(input.len()).ok()?;
-        self.store.set_fuel(STEP_FUEL).ok()?;
-        let off = self.funcs.alloc.call(&mut self.store, (self.handle, len)).ok()?;
-        if off <= 0 {
+        self.instance.refuel();
+        let off = self.instance.call(self.funcs.alloc, &[self.handle, len]).ok()? as i32;
+        if off <= 0 || !self.instance.write(off as usize, input) {
             return None;
         }
-        self.funcs.memory.write(&mut self.store, off as usize, input).ok()?;
-        let packed = self.funcs.step.call(&mut self.store, (self.handle, off, len)).ok()?;
+        let packed = self.instance.call(self.funcs.step, &[self.handle, off, len]).ok()?;
         self.read(packed)
     }
 }
@@ -242,7 +206,7 @@ impl Context for WasmContext {
 impl Drop for WasmContext {
     fn drop(&mut self) {
         if !self.dead {
-            let _ = self.funcs.free.call(&mut self.store, self.handle);
+            let _ = self.instance.call(self.funcs.free, &[self.handle]);
         }
     }
 }

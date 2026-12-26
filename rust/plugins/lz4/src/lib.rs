@@ -1,5 +1,5 @@
 //! The lz4 codec plugin. Params: `{"format": "raw" | "framed"}`, raw by default (one block).
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;

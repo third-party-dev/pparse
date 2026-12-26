@@ -14,7 +14,7 @@
 //!   `truncated` (the member stays with the data decoded so far); a crc32 or isize mismatch is an
 //!   error on the member node and the walk goes on. Bytes after the last member that are not another
 //!   member become a `trailing` node.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -25,6 +25,7 @@ use pparse_digest::crc32;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::live::{Flow, Live, State};
 use pparse_sdk::msg::*;
+use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::{Plugin, export_plugin};
 
@@ -497,6 +498,13 @@ impl Plugin for Gzip {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                tags: Some(vec![
+                    // Known flags; what a compressor says about itself is mostly one of these.
+                    Tag::at("member", 0, &[0x1f, 0x8b, 0x08]).required(3, Number::U8, Test::Range(0, 31)).supporting(8, Number::U8, Test::In(vec![0, 2, 4])),
+                ]),
+                // IANA has registered it.
+                mime: Some("application/gzip"),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["dat+gzip"],

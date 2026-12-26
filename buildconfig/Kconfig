@@ -16,6 +16,9 @@ config MODULES
 config LINUX
 	def_bool $(PPARSE_ON_LINUX)
 
+config LINUX_X86_64
+	def_bool $(PPARSE_ON_LINUX_X86_64)
+
 menu "Host"
 
 config WASM
@@ -35,6 +38,14 @@ config PLUGIN_SIGNATURES
 	  pparse runs, and adds no crate.
 
 	  Cargo feature: plugin-signatures
+
+config HUNT
+	bool "Hunt for formats in unknown bytes"
+	help
+	  The command hunt: where in a file or an image something could begin that a plugin knows. It prints raw hits so far, which nothing
+	  has judged.
+
+	  Cargo feature: hunt
 
 endmenu
 
@@ -72,6 +83,20 @@ config STRIP
 	  Turn this off to see names of functions in a profiler or debugger.
 
 	  Cargo profile: strip
+
+config STATIC
+	bool "Static: needs no library of the system"
+	depends on LINUX
+	help
+	  libc is in the binary, too, so that it runs on any Linux of this processor, also in an empty container. It still loads plugins
+	  that are shared libraries: those that need no libc (below) anywhere, others only where the system has the glibc that this was
+	  built with.
+
+	  rustc: -C target-feature=+crt-static
+
+config NAME
+	string "Name of the binary"
+	default "pparse"
 
 endmenu
 
@@ -146,6 +171,16 @@ config SEPARATE_WASM
 	  The same files work on every platform.
 
 endchoice
+
+config BARE_PLUGINS
+	bool "Native plugins without libc"
+	depends on LINUX_X86_64
+	help
+	  Plugins in Rust are built without the standard library. Beside pparse they then need no other library, and load into any
+	  host, also a static one. Inside the binary they use the memory functions of the host. They are a third as large, and
+	  as fast. Linux on x86-64 only so far.
+
+	  rustc: --cfg pparse_bare (rust/pparse-sdk/src/bare.rs)
 
 source "$(PPARSE_GENERATED)"
 

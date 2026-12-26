@@ -94,7 +94,7 @@ These all have the same plan: a header, a description of inputs and outputs, and
 <figcaption>Hailo: a checksum covers everything after the header.</figcaption>
 </figure>
 
-**Cambricon**'s format is a small prank. It starts with `7f 4d 45 46`: `MEF` instead of `ELF`, with the same `7f` in front. If you only look at the first byte and an E, you'll be wrong.
+**Cambricon**'s format can fool you at first sight. It starts with `7f 4d 45 46`: `MEF` instead of `ELF`, with the same `7f` in front. If you only look at the first byte and an E, you'll be wrong.
 
 <figure>
 

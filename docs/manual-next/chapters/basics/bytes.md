@@ -5,7 +5,7 @@ in numbers greater than a 32-bit integer," the company wrote, "but that was befo
 video was *Gangnam Style*, and the number was 2,147,483,647.
 
 It made headlines around the world as the song that broke YouTube. It hadn't, really: the counter had been given more room months before,
-and the announcement was partly a joke. But the limit was real, and the number wasn't a round one that somebody had picked.
+and nothing had stopped working. But the limit was real, and the number wasn't a round one that somebody had picked.
 It fell out of how numbers are kept in a computer, and by the end of this chapter you'll be able to
 see why it's that one and no other.
 

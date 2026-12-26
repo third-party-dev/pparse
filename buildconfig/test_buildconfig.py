@@ -6,6 +6,7 @@ With PPARSE_WITH=DIR, for the plugins of that package, too (pparse-models, which
 """
 
 import os
+import platform
 import subprocess
 import sys
 import tempfile
@@ -49,6 +50,15 @@ class Inventory(unittest.TestCase):
         for id in PLUGINS:
             self.assertEqual(b.crate(id).replace("-", "_"), "pparse_plugin_" + id)
 
+    def test_the_link_script_builds_the_crate_of_the_manifest(self):
+        script = os.path.join(b.RUST, "tools", "static", "link.sh")
+        for id in [n for n in PLUGINS if "_" in n]:
+            with self.subTest(id), tempfile.TemporaryDirectory() as d:
+                # With echo as cargo nothing is built, so it stops after that.
+                r = subprocess.run(["sh", script, d, id], cwd=PLUGINS[id].rust, env={**os.environ, "PPARSE_CARGO": "echo", "CARGO_TARGET_DIR": d}, capture_output=True, text=True)
+                self.assertIn(" -p %s " % b.crate(id), r.stdout)
+                self.assertNotEqual(r.returncode, 0)
+
 
 class Config(unittest.TestCase):
     SMALL = ["3", "deflate", "json", "zip"]
@@ -76,6 +86,11 @@ class Config(unittest.TestCase):
         self.assertEqual(got["plugins beside, native"], [str(len(PLUGINS)), *sorted(PLUGINS)])
         self.assertNotIn("bundles inside", got)
 
+    def test_hunting_is_chosen(self):
+        self.assertEqual(self.lines("CONFIG_HUNT=y\n")["features"], ["wasm-wasmi", "plugin-signatures", "hunt"])
+        for name in b.presets():
+            self.assertNotIn("hunt", self.preset(name)["features"], name)
+
     def test_small(self):
         got = self.preset("small")
         self.assertEqual(got["features"], ["static-plugins"])
@@ -85,6 +100,26 @@ class Config(unittest.TestCase):
         for name, where in (("standalone", "plugins inside, native"), ("sandboxed", "plugins inside, WASM")):
             got = self.preset(name)
             self.assertEqual((got[where][0], got.get("bundles inside", ["0"])[0]), (str(len(PLUGINS)), str(len(BUNDLES))))
+
+    @unittest.skipUnless(sys.platform == "linux" and platform.machine() == "x86_64", "only for Linux on x86-64")
+    def test_full(self):
+        got = self.preset("full")
+        self.assertEqual((got["plugins inside, native"][0], got.get("bundles inside", ["0"])[0]), (str(len(PLUGINS)), str(len(BUNDLES))))
+        self.assertEqual(" ".join(got["libc"]), "the binary has its own, native plugins need none")
+        self.assertEqual(got["profile"][:2], ["opt-level", "2,"])
+
+    def test_a_preset_can_be_shown_without_taking_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            command = [sys.executable, os.path.join(HERE, "buildconfig.py"), "show", "small", "--config", os.path.join(d, "none"), "--out", d]
+            r = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual((r.returncode, r.stderr), (0, ""))
+            self.assertIn("static-plugins", r.stdout)
+            self.assertFalse(os.path.exists(os.path.join(d, "none")))
+            self.assertIn("no preset nope", subprocess.run([*command[:3], "nope", *command[4:]], capture_output=True, text=True).stderr)
+
+    def test_the_name_is_that_of_a_file(self):
+        code, _, err = self.show('CONFIG_NAME="../pparse"\n')
+        self.assertEqual((code, "is the name of a file" in err), (1, True), err)
 
     def test_every_preset_loads(self):
         for name in b.presets():

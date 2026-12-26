@@ -16,7 +16,7 @@
 //! * `entry` `{name}` with the value as its span, or `{name, file, base, offset, length}`. The name lacks what the trees above took off.
 //!
 //! `file` is from the folder of the manifest; its first `base` bytes are a folder for what is further down.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -278,6 +278,7 @@ impl Plugin for Ocdbt {
                 load_policy: LoadPolicy::Full,
                 claims: vec![Claim { anchor: "*.ocdbt", members: vec![("file", "*")], required: vec![], parts: None, tree: Some("tree") }],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+ocdbt"],

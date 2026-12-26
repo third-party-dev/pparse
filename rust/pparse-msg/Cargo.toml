@@ -8,3 +8,4 @@ pparse-cbor = { path = "../pparse-cbor" }
 
 [dev-dependencies]
 pparse-cbor = { path = "../pparse-cbor", features = ["diag"] }
+pparse-digest = { path = "../pparse-digest" }

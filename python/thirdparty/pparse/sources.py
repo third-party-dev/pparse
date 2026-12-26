@@ -15,11 +15,15 @@ class _File:
         self.fd = fd
         self.growing = growing
         self.sealed = False
+        self.expected: Optional[int] = None  # the length it will have, if it is not all there yet
 
     def size(self) -> int:
-        return os.fstat(self.fd).st_size
+        there = os.fstat(self.fd).st_size
+        return there if self.expected is None else min(there, self.expected)
 
     def end(self) -> tuple:
+        if self.expected is not None:
+            return final(self.expected)
         n = self.size()
         return pending(n) if self.growing and not self.sealed else final(n)
 
@@ -101,11 +105,13 @@ class SourceSet(Sources):
     def __init__(self):
         self._files: Dict[int, _File] = {}
 
-    def add_file(self, store: Store, path: str, growing: bool = False) -> int:
+    def add_file(self, store: Store, path: str, growing: bool = False, length: Optional[int] = None) -> int:
+        """``length``: what it will have when all of it is there. A parse stops where it needs what is not (stopped.py)."""
         if is_url(path):
             return self.add_url(store, path)
         fd = os.open(path, os.O_RDONLY)
         f = _File(fd, growing)
+        f.expected = length
         sid = store.source_add("file://" + os.path.realpath(path), "file", f.end())
         self._files[sid] = f
         return sid
@@ -117,6 +123,23 @@ class SourceSet(Sources):
         self._files[sid] = f
         return sid
 
+    def adopt_file(self, sid: int, path: str, length: int) -> int:
+        """The bytes of a source that is in the store already; how many the file has."""
+        f = self._files[sid] = _File(os.open(path, os.O_RDONLY), False)
+        there = f.size()
+        f.expected = length
+        return there
+
+    def there(self, sid: int) -> Optional[int]:
+        f = self._files.get(sid)
+        if not isinstance(f, _File) or f.expected is None or f.size() == f.expected:
+            return None
+        return f.size()
+
+    def missing(self, r: Extent) -> bool:
+        there = self.there(r.source)
+        return there is not None and r.length > 0 and there < min(r.offset + r.length, self._files[r.source].expected)
+
     def refresh(self, store: Store, sid: int) -> tuple:
         end = self._files[sid].end()
         store.source_set_end(sid, end)
@@ -127,7 +150,7 @@ class SourceSet(Sources):
         return self.refresh(store, sid)
 
     def length(self, sid: int) -> int:
-        return self._files[sid].size()
+        return self._files[sid].end()[1]
 
     def read(self, r: Extent) -> Optional[bytes]:
         f = self._files.get(r.source)

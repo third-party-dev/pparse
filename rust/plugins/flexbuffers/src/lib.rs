@@ -8,7 +8,7 @@
 //! `invalid` `{type, width}` with an error.
 //!
 //! Nothing at the beginning says that data are FlexBuffers: a path or a parent has to.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -321,6 +321,7 @@ impl Plugin for Flexbuffers {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+flexbuffers"],

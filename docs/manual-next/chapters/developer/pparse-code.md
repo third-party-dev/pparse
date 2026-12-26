@@ -10,7 +10,7 @@ Every large program has a staircase like that somewhere. The people who built it
 ## The five wings
 
 ```text
-packages/ppnxt/
+packages/pparse/
   spec/        what everyone agreed on: messages and rules
   rust/        the host, the plugins and the codecs in Rust
   python/      the second host, a kit for plugins, most tests
@@ -43,12 +43,14 @@ rust/
     wasm.rs            plugins as WebAssembly modules
     rpc.rs             plugins as processes
     discovery.rs       finding them
+  pparse-wasm/       the engine that runs WebAssembly; yannt uses it, too
   pparse-core/       everything that thinks
     driver.rs          the loop: run a step, check it, commit it
     driver/derive.rs     decoded data, checkpoints
     driver/deref.rs      looking things up in a finished tree
     driver/resolve.rs    following a unipath
     driver/identify.rs   letting plugins look inside a file
+    driver/stopped.rs    stopping when bytes are still to come, and going on
     store.rs           nodes, sources, overlays, errors
     values.rs          each different value, once
     scanner.rs         which plugin fits?
@@ -128,8 +130,9 @@ If you want to *understand* the machinery, read the Python side first. It says t
 | add any other format | a copy of `rust/plugins/example`, 49 lines |
 | know why a file is recognized as the wrong thing | the manifests, then `scanner.rs` |
 | make reading faster | `pparse-platform/src/lib.rs` |
+| try another WebAssembly engine | the traits in `pparse-wasm/src/lib.rs` |
 | read from a new kind of place | the trait `Sources` in `driver.rs`, implemented in the platform |
-| change what the command prints | `pparse-host/src/main.rs` |
+| change what the command prints | `pparse-host/src/lib.rs` |
 | find out why a step was refused | the function `plan` in `driver.rs`: the text of the error is there |
 
 The last one is a habit worth having. Error messages in pparse are short and fixed, so searching the source for the text takes you straight to the check that failed.
@@ -140,7 +143,8 @@ The last one is a habit worth having. Error messages in pparse are short and fix
 
 No plan is complete without the odd corners. A few that a visitor would trip over:
 
-- The package is called `ppnxt` in the source tree and `pparse` in print and on the command line. It's a newer generation, and an older package with the plain name still lies next to it.
+- The formats of models aren't here. They're in `packages/pparse-models`, which has the same folders for its own plugins, bundles and tests. Nothing in `packages/pparse` may need them, and a test sees to that.
+- There's an older generation of pparse in `legacy/`, with the same name in Python. Never install both in one environment.
 - `store.rs` knows a kind of source called `Http`. Nothing makes one. It's a door that was put in for a room that hasn't been built.
 - The plugin called `conformance` parses no format. It exists to misbehave in controlled ways, and it exists twice, in Rust and in Python. Both have to answer every test message with the same bytes.
 - `tests` is a word with two meanings. Tests of one crate sit next to the crate's code. Tests of everything together are in `python/tests/`, because it's easier to drive two hosts from there.

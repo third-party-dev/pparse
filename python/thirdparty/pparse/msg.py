@@ -175,6 +175,48 @@ class pair(Codec):
         self.b.enc(out, v[1])
 
 
+class num(Codec):
+    """A whole number from ``low`` to ``high``."""
+
+    def __init__(self, low, high):
+        self.low, self.high = low, high
+
+    def check(self, v):
+        if not isinstance(v, int) or isinstance(v, bool) or not self.low <= v <= self.high:
+            raise MessageError("a number is out of range")
+        return v
+
+    def dec(self, r):
+        major, _, arg = r.head()
+        if major not in (0, 1):
+            raise MessageError("expected a whole number")
+        return self.check(arg if major == 0 else -1 - arg)
+
+    def enc(self, out, v):
+        out += cbor.encode(self.check(v))
+
+
+class checked(Codec):
+    """``inner``, with a rule that a codec alone can't say: ``rule`` raises a MessageError. For reading and writing."""
+
+    def __init__(self, inner, rule):
+        self.inner, self.rule = inner, rule
+
+    def dec(self, r):
+        v = self.inner.dec(r)
+        self.rule(v)
+        return v
+
+    def enc(self, out, v):
+        self.rule(v)
+        self.inner.enc(out, v)
+
+
+def _need(ok, why):
+    if not ok:
+        raise MessageError(why)
+
+
 class Union(Codec):
     """``["name", ...]`` variants, each a dataclass whose fields follow the array."""
 
@@ -540,6 +582,76 @@ REPLY_RESULT.variant("digest", DigestReply, BYTES)
 REPLY_RESULT.variant("deref", DerefReply, DEREF_RESULT)
 REPLY_RESULT.variant("error", ErrorReply, ERROR)
 
+# ---------- hunting (spec/hunting.md) ----------
+
+MAX_HITS = 65536  # that a sweep can ask for
+MAX_JUDGED = 256  # hits in one judge request
+MAX_TAGS = 16  # of an entry
+MAX_CHECKS = 16  # of a tag
+_WORD = re.compile(r"[a-z0-9.-]{1,32}\Z")
+WORD = checked(TEXT, lambda v: _need(_WORD.match(v), "a word is 1 to 32 of a-z, 0-9, - and ."))
+
+
+@dataclass(frozen=True)
+class SweepHit:
+    entry: str
+    tag: str
+    offset: int
+    passed: int
+    unknown: int
+
+
+@dataclass(frozen=True)
+class SweepReply:
+    hits: list
+    next: Optional[int]
+
+
+VERDICT = Union()
+
+
+@dataclass(frozen=True)
+class No:
+    pass
+
+
+@dataclass(frozen=True)
+class Undecided:
+    reason: str
+
+
+@dataclass(frozen=True)
+class Candidate:
+    start: int
+    length: int
+    end: str
+    checked: int
+    part: bool
+    evidence: list
+    variant: Optional[str]
+
+
+VERDICT.variant("no", No)
+VERDICT.variant("undecided", Undecided, WORD)
+VERDICT.variant("candidate", Candidate, U64, U64, choice("exact", "claimed", "open"), U64, BOOL, checked(lst(WORD, nonempty=True), lambda v: _need(len(v) <= 16, "too much evidence")), opt(WORD))
+
+
+def _verdict_rule(v):
+    _need(not isinstance(v, Candidate) or v.checked <= v.length, "more is checked than there is")
+
+
+@dataclass(frozen=True)
+class JudgeReply:
+    verdicts: list
+
+
+@dataclass(frozen=True)
+class StatsReply:
+    counts: bytes
+    next: Optional[int]
+
+
+
 
 @dataclass(frozen=True)
 class Reply:
@@ -561,6 +673,11 @@ class _Fixed(Codec):
         out += head(4, len(self.codecs))
         for c, x in zip(self.codecs, vars_of(v)):
             c.enc(out, x)
+
+
+REPLY_RESULT.variant("sweep", SweepReply, lst(_Fixed(SweepHit, TEXT, TEXT, U64, U64, U64)), opt(U64))
+REPLY_RESULT.variant("judge", JudgeReply, lst(checked(VERDICT, _verdict_rule), nonempty=True))
+REPLY_RESULT.variant("stats", StatsReply, checked(BYTES, lambda v: _need(len(v) % 1024 == 0, "a block has 1024 bytes of counts")), opt(U64))
 
 
 @dataclass(frozen=True)
@@ -713,6 +830,44 @@ REQUEST.variant("skip", SkipReq, U64, RANGE)
 REQUEST.variant("scan", ScanReq, U64, BYTES, RANGE)
 REQUEST.variant("digest", DigestReq, U64, choice("crc32", "crc32c", "sha256"), RANGE)
 REQUEST.variant("identify", IdentifyReq, U64, TEXT, RANGE)
+
+
+@dataclass(frozen=True)
+class SweepReq:
+    """Where tags are in ``range``. ``tags``: (entry, tag) pairs, or None for all."""
+
+    id: int
+    range: Range
+    tags: Optional[list]
+    align: int
+    max: int
+
+
+@dataclass(frozen=True)
+class JudgeHit:
+    entry: str
+    tag: str
+    offset: int
+
+
+@dataclass(frozen=True)
+class JudgeReq:
+    id: int
+    range: Range
+    hits: list
+
+
+@dataclass(frozen=True)
+class StatsReq:
+    id: int
+    range: Range
+    block: int
+
+
+REQUEST.variant("sweep", SweepReq, U64, RANGE, opt(lst(pair(TEXT, TEXT), nonempty=True)), num(1, (1 << 64) - 1), num(1, MAX_HITS))
+REQUEST.variant("judge", JudgeReq, U64, RANGE, checked(lst(_Fixed(JudgeHit, TEXT, TEXT, U64), nonempty=True), lambda v: _need(len(v) <= MAX_JUDGED, "too many hits")))
+REQUEST.variant("stats", StatsReq, U64, RANGE, num(256, 1 << 24))
+HUNT_REQUESTS = (SweepReq, JudgeReq, StatsReq)
 
 
 def _dec_step(r):
@@ -960,6 +1115,62 @@ class Container:
 
 
 @dataclass(frozen=True)
+class RangeTest:
+    low: int
+    high: int
+
+
+@dataclass(frozen=True)
+class InTest:
+    numbers: list
+
+
+@dataclass(frozen=True)
+class MaskTest:
+    mask: int
+    value: int
+
+
+@dataclass(frozen=True)
+class MultipleTest:
+    of: int
+
+
+@dataclass(frozen=True)
+class SameTest:
+    at: int
+    type: str
+
+
+@dataclass(frozen=True)
+class FitsTest:
+    extra: int
+
+
+@dataclass(frozen=True)
+class Check:
+    """A number near a tag's pattern, and what it has to be."""
+
+    need: str  # "required" or "supporting"
+    at: int
+    type: str
+    test: Any
+
+
+@dataclass(frozen=True)
+class Tag:
+    """A small pattern that says where a format could be (spec/hunting.md, "Tags")."""
+
+    name: str
+    at: Optional[int]
+    bytes: Optional[bytes] = None
+    mask: Optional[bytes] = None
+    shape: Optional[str] = None
+    align: Optional[int] = None  # None is 1
+    checks: Optional[list] = None
+
+
+@dataclass(frozen=True)
 class Identification:
     extensions: list
     magic: list
@@ -968,6 +1179,13 @@ class Identification:
     load_policy: Any
     claims: list
     container: Optional[Container]
+    #: for hunting; None gives an entry the tags of its ``magic``, and [] none
+    tags: Optional[list] = None
+    #: who can judge a hit: "step", "probe" or None
+    judge: Optional[str] = None
+    #: older names that find the entry, too
+    aliases: Optional[list] = None
+    mime: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -1007,6 +1225,55 @@ CONTAINER = Message(
     Container,
     {"enumerates": ("enumerates", BOOL), "random-access": ("random_access", BOOL)},
 )
+NUMBER_TYPE = choice("u8", "u16le", "u16be", "u32le", "u32be", "u64le", "u64be")
+_NEAR = num(-4096, 4096)
+TEST = Union()
+TEST.variant("range", RangeTest, U64, U64)
+TEST.variant("in", InTest, checked(lst(U64, nonempty=True), lambda v: _need(len(v) <= 64, "too many numbers")))
+TEST.variant("mask", MaskTest, U64, U64)
+TEST.variant("multiple", MultipleTest, num(1, (1 << 64) - 1))
+TEST.variant("same", SameTest, _NEAR, NUMBER_TYPE)
+TEST.variant("fits", FitsTest, U64)
+
+
+def _check_rule(c):
+    _need(c.need != "required" or not isinstance(c.test, FitsTest), "fits is never required")
+
+
+def _tag_rule(t):
+    _need(1 <= len(t.name.encode()) <= 63, "a tag's name has 1 to 63 bytes")
+    if t.shape is not None:
+        _need(t.bytes is None and t.mask is None and t.checks is None and t.at == 0 and t.align == 4, "a shape has at 0, its align, and nothing else")
+        return
+    _need(t.bytes is not None and 2 <= len(t.bytes) <= 64, "a pattern has 2 to 64 bytes")
+    _need(t.mask is None or (len(t.mask) == len(t.bytes) and t.mask.count(255) >= 2), "a mask is as long as the pattern, with two bytes ff")
+    _need(t.at is not None or t.align is None, "align needs a start")
+    _need(t.checks is None or len(t.checks) <= MAX_CHECKS, "too many checks")
+
+
+def _tags_rule(tags):
+    _need(len(tags) <= MAX_TAGS, "too many tags")
+    _need(len({t.name for t in tags}) == len(tags), "two tags with one name")
+
+
+TAG = checked(
+    Message(
+        Tag,
+        {
+            "name": ("name", TEXT),
+            "at": ("at", opt(num(0, 65536))),
+            "bytes": ("bytes", BYTES),
+            "mask": ("mask", BYTES),
+            "shape": ("shape", choice("flatbuffer")),
+            "align": ("align", num(2, 65536)),
+            "checks": ("checks", lst(checked(_Fixed(Check, choice("required", "supporting"), _NEAR, NUMBER_TYPE, TEST), _check_rule), nonempty=True)),
+        },
+        optional=("bytes", "mask", "shape", "align", "checks"),
+    ),
+    _tag_rule,
+)
+_MIME = re.compile(r"[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+\Z")
+MIME = checked(TEXT, lambda v: _need(len(v) <= 127 and _MIME.match(v), "a MIME type is type/subtype"))
 IDENTIFICATION = Message(
     Identification,
     {
@@ -1017,7 +1284,12 @@ IDENTIFICATION = Message(
         "load-policy": ("load_policy", LOAD_POLICY),
         "claims": ("claims", lst(CLAIM)),
         "container": ("container", opt(CONTAINER)),
+        "tags": ("tags", checked(lst(TAG), _tags_rule)),
+        "judge": ("judge", choice("step", "probe")),
+        "aliases": ("aliases", lst(TEXT, nonempty=True)),
+        "mime": ("mime", MIME),
     },
+    optional=("tags", "judge", "aliases", "mime"),
 )
 PROFILE = Message(
     Profile,

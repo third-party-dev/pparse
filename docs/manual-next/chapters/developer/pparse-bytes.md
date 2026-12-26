@@ -32,16 +32,15 @@ You can see the effect in numbers. This file claims 200 billion bytes, and nearl
 ```console
 $ python3 reads.py huge.safetensors bert.safetensors bert.onnx yolo11n.pt
      in the file         read
- 200,000,000,088       65,798  huge.safetensors
-         520,212       65,798  bert.safetensors
-         449,599      866,692  bert.onnx
-       5,613,764    3,549,875  yolo11n.pt
+ 200,000,000,088       65,536  huge.safetensors
+         520,212       65,536  bert.safetensors
+         449,599      354,430  bert.onnx
+       5,613,764    1,767,853  yolo11n.pt
 ```
 
-Look at the first line: 200 GB, and one block and a bit was enough to list everything in it.
+Look at the first line: 200 GB, and one block was enough to list everything in it.
 
-Then look at the third. pparse read *more* than the file has. An ONNX file is a chain of messages that say how long they are. The parser asks for a stretch at the place where it is, finds out that the next message is a large one, jumps over it, and asks again for a stretch from there. In this file, it asked for 56 stretches with 795,111 bytes in all, and many of them
-overlap: only 325,704 are different ones. The other 123,895 bytes of the file, all of them weights, it never saw. For a file of this size, reading some of it twice is cheaper than being clever about it. For a file of ten gigabytes, what counts are the weights it skipped.
+Then look at the third. pparse read most of the file, though nobody asked for a single weight. An ONNX file is a chain of messages that say how long they are, and there's no list of them at the front. The parser asks for a stretch at the place where it is, finds out that the next message is a large one, jumps over it, and goes on from there. In a file as small as this, most weights are so short that they lie in the same block as the message after them, so they're read along. For a file of ten gigabytes, what counts are the large ones, and those are skipped.
 
 ## How long is it, really?
 
@@ -99,18 +98,17 @@ for at in (60, 20, 21, 63):
 ```console
 $ python3 rewind.py
 opened: 64 MiB decoded, 62 checkpoints
-at 60 MiB: 'n pd yvmzfr el', 60.0 MiB decoded, 0 restarts
+at 60 MiB: 'n pd yvmzfr el',  0.7 MiB decoded, 1 restarts
 at 20 MiB: 'zld jl rdwlonb',  0.6 MiB decoded, 1 restarts
-at 21 MiB: 'pvnvn ffwaj wq',  1.0 MiB decoded, 0 restarts
-at 63 MiB: 'oahakh eiokzg ', 42.0 MiB decoded, 0 restarts
+at 21 MiB: 'pvnvn ffwaj wq',  0.6 MiB decoded, 1 restarts
+at 63 MiB: 'oahakh eiokzg ',  0.6 MiB decoded, 1 restarts
 ```
 
 Opening the file decoded all of it once, because a gzip file ends with a checksum and somebody has to check it. In passing, that left 62 checkpoints. After that, the driver looked at the start again to find out what kind of data this is.
 
-Now the four reads. Take the second first: from 60 MiB back to 20. There was a restart, and 0.6 MiB had to be decoded. That's the checkpoint at work. The third read lies a little further on, so the decoder goes on for one mebibyte.
+Now the four reads. Each cost one restart and less than a mebibyte, wherever it was. Going back from 60 MiB to 20 works like that, and so does jumping forward from 21 to 63: if there's a checkpoint between the place where the decoder is and the place that's wanted, it starts from there. The first read is the best example. The decoder was at the start of the file, and without checkpoints it would have had to go through 60 MiB of random letters to fetch 14 of them.
 
-But look at the first and the last. They're jumps *forward*, and they cost 60 and 42 MiB. The driver uses checkpoints to go back. To go forward it goes on decoding, through everything in between, even where a checkpoint lies much closer to the goal. The result is correct and the work is wasted. Parsers seldom jump far ahead in
-packed data, which is why it hurts so little. If you're looking for a first change to make in the driver, here's one with a measurement ready to prove it.
+A driver that only went back to checkpoints, and decoded its way forward, would give the same letters. It would just take 60 times as long for the first read.
 
 > **Aside.** That is how most performance problems look from the inside. Nothing is broken, no test fails, and every line does what its comment says. You find them by counting, not by reading.
 
@@ -138,7 +136,7 @@ The last one matters more than it looks. A decoder that hits damage could fill t
 | files mapped into memory | `pparse-platform/src/mmap.rs` |
 | answering a request for bytes | `serve_bytes` in `driver.rs`: all the ranges of a request, or none |
 | running a codec | `derived_fill`, `derived_step` in `driver/derive.rs` |
-| going back | `derived_restart` in the same file |
+| going to a checkpoint, back or forward | `derived_restart` in the same file |
 | the frame that codecs are written in | `pparse-sdk/src/codec.rs` |
 
 ## Summary
@@ -149,6 +147,6 @@ All these bytes turn into facts sooner or later. The next chapter is about where
 
 ## Try it
 
-1. Change the places in `rewind.py` to `(20, 60)`. How much is decoded now, and why isn't it 80 MiB?
+1. Change the places in `rewind.py` to `(20, 22)`. How much is decoded for the second one, and why isn't it 2 MiB?
 2. A parser wants to read a table backward, entry by entry, in 40-byte pieces. Which of the three places does most of the work?
-3. What would you have to change in `derived_fill` to make jumps forward use a checkpoint? Try it in the Python host first. *(Ask whether there's a checkpoint between the place where the decoder is and the place that's wanted.)*
+3. The decoder is at 20.0 MiB, and you want a byte at 20.5. The next checkpoint is at 20.1. What should the driver do? *(Either way is right. Starting from a checkpoint means setting up the decoder again with its last 32 KiB, and that has a price, too. Look up in `derived_fill` where the line is drawn.)*

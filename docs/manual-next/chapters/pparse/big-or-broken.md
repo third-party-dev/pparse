@@ -19,7 +19,7 @@ Start with the big one. This file claims to be 200 GB long:
 $ stat -c '%s bytes' huge.safetensors
 200000000088 bytes
 $ pparse parse huge.safetensors --stats 2>&1 | grep -o 'bytes_read=[0-9]*'
-bytes_read=65798
+bytes_read=65536
 $ pparse parse huge.safetensors | tail -1 | cut -c1-90
   tensor @1:88+200000000000 = 40003([["name", "large"], ["dtype", "U8"], ["shape", [200000
 ```
@@ -82,7 +82,7 @@ The second model was nearly complete, so let's not give up on it either. Its ten
 
 ```console
 $ pparse get 'backup-cut.tar.gz#dat+gzip:/#ns+tar:/second.safetensors#ns+safetensors:/second' --bytes | wc -c
-pparse: only 3961 of 4000 bytes are there
+pparse: only 3961 of 4000 bytes are there: the input ends before the deflate stream does
 3961
 ```
 

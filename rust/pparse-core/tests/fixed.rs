@@ -33,6 +33,7 @@ impl Plugin for Schema {
                 load_policy: LoadPolicy::Identify,
                 claims: vec![],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec![],

@@ -14,7 +14,7 @@
 //!
 //! Attributes and types that a dialect writes in its own form are read for `builtin` and `vhlo`; others are `{number, dialect, form: "own"}`.
 //! `properties` are the attributes of an operation in a form that only its dialect knows, unless it is one of `properties.txt`.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -299,6 +299,7 @@ impl Plugin for Mlir {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+mlir"],

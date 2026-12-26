@@ -161,7 +161,7 @@ impl<P: Plugin> Context<P> {
 
     fn try_step(&mut self, off: u32, len: u32) -> Option<u64> {
         let bytes = self.arena.slice(off, len)?.to_vec();
-        let input = Input::decode(&bytes, &self.limits).ok()?;
+        let input = Input::decode_plain(&bytes, &self.limits).ok()?;
         let mut out = Vec::new();
         match self.check_fixed(&input) {
             Err(e) => Output { live: false, state: input.state.clone(), ops: Vec::new(), requests: Vec::new(), status: Status::Failed(e) }

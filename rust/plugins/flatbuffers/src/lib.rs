@@ -24,7 +24,7 @@
 //!
 //! Not shown: unknown fields (vtable slots past the schema's last id), unions that are not tables, fixed arrays of
 //! tables, 64-bit vectors of anything but scalars and nested flatbuffers (the profile code reads those through `child`).
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -958,6 +958,7 @@ impl Plugin for Flatbuffers {
                 // The weights of a TFLite tensor, in a file beside the model.
                 claims: vec![Claim { anchor: "*.tflite", members: vec![("location", "*")], required: vec![], parts: None, tree: None }],
                 container: Some(Container { enumerates: true, random_access: true }),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+flatbuffers"],

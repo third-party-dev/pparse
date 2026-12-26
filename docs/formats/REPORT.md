@@ -145,7 +145,7 @@ Weak `identified` entries (evidence thinner than the status suggests):
   (compression byte 1) and its blocks tile the file with no gaps.
 - sentencepiece: `.model` is a serialized `sentencepiece.ModelProto` (proto2, no magic); `.vocab` is a derived UTF-8 text export (`piece<TAB>score`), not binary;
   a newer separate `.spm.fb` FlatBuffers artifact (SentencePiece Lite) exists. The `.model` extension is shared with ~10 other formats in `ident/extensions.py`.
-- tnn = companion pair: `.tnnproto` is a quoted-CSV text graph (not protobuf text, so TASK-18.2 does not apply; header magic 4206624770 or 4206624772);
+- tnn = companion pair: `.tnnproto` is a quoted-CSV text graph (not protobuf text, so TASK-18.2 does not apply; header magic in ASCII digits, `"4206624770"` (0xFABC0002) or `"4206624772"` (0xFABC0004));
   `.tnnmodel` is binary per-layer resources (magic `0xFABC0002` or `0xFABC0004`) with no offset table. Layer type id in `.tnnmodel` is not authoritative:
   the loader replaces it with an id looked up from the type string (sample: Convolution has id 0; source enum says 1; Netron says 6). Netron's reader lacks `Const`, `Scale`
   and the int8 zero-point + scale layout.

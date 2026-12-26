@@ -35,7 +35,7 @@ There's a header of 32 bytes, with the total size and the version of TensorRT th
 
 The tags look like nonsense: `NGNE`, `THGW`, `NAEL`. Read them backwards. ENGN, WGHT, LEAN: the engine, the weights, and "lean". Somebody put four letters into a 32-bit number, and the small end came first. It's the same thing that turned CNTK's name around.
 
-The end mark is a joke that takes a moment. The last four bytes are `99 8b 8d 8b`. Take `ftrt`, which is `66 74 72 74`, and turn over every bit. It's the signature, as a negative.
+The end mark is related to the signature, but you can't see it right away. The last four bytes are `99 8b 8d 8b`. Take `ftrt`, which is `66 74 72 74`, and turn over every bit. It's the signature, as a negative.
 
 Of the ten published engines that were compared for this, two had a surprise in the `NAEL` section: a complete Windows library of 44 MB. It's a small TensorRT, packed along so that the engine also runs with other versions. So the file with a "model" in it can contain a program that the computer loads.
 

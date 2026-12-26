@@ -32,8 +32,22 @@ error-row = [node: noderef, ordinal: u64, error: error]
 ; Requests a node is waiting on; they survive unload, context replacement and saving.
 request-row = [node: noderef, request: request]
 
+; What a parse that has stopped needs to go on (store-dump.md).
+stopped-row = [config: [root: noderef, order: "breadth" / "depth", depth: u64 / null, substeps: u64],
+               given: [* [name: tstr, spans: [* span]]],
+               files: [+ [source: u64, there: u64, digests: [+ digest256]]],
+               plugins: [* [id: tstr, version: tstr]],
+               frames: [+ [node: noderef, depth: u64, after: "again" / "wait" / "done", queue: [* noderef]]],
+               runs: [+ stopped-run],
+               links: [* [child: noderef, parent: noderef, request: u64, want-value: bool]],
+               waits: [* [node: noderef, asker: noderef, request: u64]],
+               ready: [* noderef]]
+; An inbox item with null stands for the windows of that request. The output is an encoded `output`.
+stopped-run = [node: noderef, waiting: bool, lost: bool, restarted: bool, open: [* noderef],
+               inbox: [* (reply / [id: u64, windows: null])], unserved: [* u64], output: bstr / null]
+
 ; The id is the UUID of the parse (identity.md), 16 bytes; absent when the host gave it none.
 dump-record = ["header", version: 1, ? parse-id: bstr .size 16] / ["source", source-row] /
               ["node", node-row] / ["fixed", fixed-row] / ["thunk", thunk-row] /
               ["overlay", overlay-row] / ["error", error-row] /
-              ["request", request-row] / ["end"]
+              ["request", request-row] / ["stopped", stopped-row] / ["end"]

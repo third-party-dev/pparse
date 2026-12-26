@@ -99,9 +99,9 @@ Here are the last lines of one, for a small file:
 
 ```console
 $ pparse parse report.json --dump diag | grep '"int"\|"bool"' | cut -c1-75
-["node", [7, 0, 40004([6, 0]), 0, "int", 40002([1, 28, 1]), ["json", "0.2.0
-["node", [8, 0, 40004([6, 0]), 1, "int", 40002([1, 31, 1]), ["json", "0.2.0
-["node", [9, 0, 40004([6, 0]), 2, "int", 40002([1, 34, 1]), ["json", "0.2.0
+["node", [7, 0, 40004([6, 0]), 0, "int", 40002([1, 28, 1]), ["json", "0.3.0
+["node", [8, 0, 40004([6, 0]), 1, "int", 40002([1, 31, 1]), ["json", "0.3.0
+["node", [9, 0, 40004([6, 0]), 2, "int", 40002([1, 34, 1]), ["json", "0.3.0
 ["node", [11, 0, 40004([10, 0]), 0, "bool", 40002([1, 46, 4]), ["json", "0.
 ```
 
@@ -128,24 +128,73 @@ the last can be turned back into a dump.
 
 ```console
 $ for f in index values resume; do echo "$f $(pparse parse stories260K.gguf --dump xml --fidelity $f | wc -c)"; done
-index 237216
-values 259659
-resume 259707
+index 237277
+values 259720
+resume 259768
 ```
 
-## What works today
+## Going on tomorrow
 
-A dump contains all that's needed to pick up a parse on another machine, and that's what it was designed for. The `pparse` command can't do that part yet. It writes dumps and converts them. You can load one in Python and
-read everything in it. But to continue an interrupted parse, the host has to stay running, like `watch.py` does.
+`watch.py` had to keep running while it waited. A dump lifts that restriction, since all that's needed is in it. Take a model whose download broke off after 13,000 bytes. You know from the server how long it's going to be, and `--size` passes that on:
 
-For most purposes you won't miss it. The files that take long to *parse* are rare; the big ones are mostly weights, and those aren't read at all.
+```console
+$ head -c 13000 stories260K.gguf > model.gguf
+$ pparse parse model.gguf --size 1185376 --parse-id none --dump bin > stopped.bin; echo "exit code $?"
+pparse: the parse is waiting for more of the source
+exit code 3
+$ wc -c < stopped.bin
+1101
+```
+
+The command says that it's waiting for more, and ends with exit code 3. The bookmark is about a kilobyte. Here's how far it came:
+
+```console
+$ pparse parse model.gguf --size 1185376 | cut -c1-72
+pparse: the parse is waiting for more of the source
+node @1:0+1185376 = 40003([["version", 3], ["byte_order", "little"], ["t
+  array = "metadata"
+    metadata @1:69+6401 = 40003([["name", "tokenizer.ggml.tokens"], ["ty
+      array @1:69+6401
+    metadata @1:6515+2048 = 40003([["name", "tokenizer.ggml.scores"], ["
+```
+
+It was in the middle of the tokenizer's long lists. Now the rest arrives, perhaps the next day. `--resume` takes the dump, and goes on from there:
+
+```console
+$ cp stories260K.gguf model.gguf
+$ pparse parse model.gguf --resume stopped.bin --dump bin > resumed.bin
+$ pparse parse model.gguf --parse-id none --dump bin > whole.bin
+$ cmp resumed.bin whole.bin && echo identical
+identical
+```
+
+Interrupted or not, the result is the same to the last byte. (`--parse-id none` leaves out the random name that every parse gets, which would differ.)
+
+*What if the file isn't the same any more?* Then the bookmark is in the wrong book. The dump holds checksums of what was there, and the command compares before it goes on:
+
+```console
+$ printf 'X' | dd of=model.gguf bs=1 seek=5000 conv=notrunc status=none
+$ pparse parse model.gguf --resume stopped.bin
+pparse: stopped.bin: model.gguf has changed: what was there of it is not the same
+```
+
+It refuses a different version of a plugin for the same reason: half a parse by one and half by another would be the work of neither. There's one gap that you should know. If more
+than 1 MiB was there, only 16 stretches of 64 KiB, spread over the file, are compared. A change between them isn't noticed.
+
+You may not need this often. A model file has its table of contents in front, and the weights behind it aren't read. With the first half of this file there, the parse is complete:
+
+```console
+$ head -c 600000 stories260K.gguf > half.gguf
+$ pparse parse half.gguf --size 1185376 --dump bin > half.bin; echo "exit code $?"
+exit code 0
+```
 
 > **Rule.** Keep the place, not the pages. A result that says where it found everything can be small, and can be checked against the file later.
 
 ## Summary
 
 To go on later, a parse needs its nodes, its plugins' notes, what they're waiting for and where the bytes came from. It doesn't need the bytes. A dump holds just that, in four forms with the same content.
-From XML you can come back without losing a bit.
+From XML you can come back without losing a bit, and from the dump of a parse that stopped, `--resume` goes on, provided that the file and the plugins are still the same.
 
 That's the machinery: small steps, sources made from sources, paths, a host, plugins and a bookmark. It was described with whatever file was at hand. In the next part the files themselves
 take the stage.

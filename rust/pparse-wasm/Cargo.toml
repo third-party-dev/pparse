@@ -1,0 +1,16 @@
+[package]
+name = "pparse-wasm"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies.wasmi]
+version = "=2.0.6"
+optional = true
+default-features = false
+# portable-dispatch: the default relies on the compiler to turn the call from each instruction to the next into a jump. Where it
+# does not (a debug build, some settings of a release build), a step that only takes long overflows the host's stack.
+features = ["std", "validate", "portable-dispatch"]
+
+[features]
+# The engines, one feature for each.
+wasmi = ["dep:wasmi"]

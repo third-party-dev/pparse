@@ -15,7 +15,7 @@
 //!   the walk as `malformed` (or `unsupported` for the first block); the archive ending inside a header
 //!   or inside a member's data is `truncated` and the partial entry is kept. The end marker is two
 //!   zero blocks; zero padding after it is not part of the archive.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -497,6 +497,9 @@ impl Plugin for Tar {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                // Not registered, but in wide use: in Debian's media-types and in shared-mime-info.
+                mime: Some("application/x-tar"),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+tar"],

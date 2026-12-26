@@ -72,6 +72,40 @@ pub(super) struct DerivedRun {
     /// codec's own end is only a consequence, so this is the error the run ends with.
     input_error: Option<(ErrorCode, String)>,
     stats: DerivedStats,
+    /// An encoded output whose requests need bytes that are not there yet.
+    unserved: Option<Vec<u8>>,
+}
+
+impl DerivedRun {
+    pub(super) fn codec(&self) -> &str {
+        &self.codec
+    }
+
+    fn new(codec: &str, version: String, fixed: Digest, fixed_enc: Vec<u8>, inputs: &[Extent], depth: usize) -> Option<Self> {
+        let (input, more) = inputs.split_first()?;
+        Some(DerivedRun {
+            codec: codec.into(),
+            version,
+            fixed,
+            fixed_enc,
+            input: *input,
+            more: more.to_vec(),
+            depth,
+            state_enc: enc(&Value::Null),
+            live: None,
+            restarted: false,
+            in_off: input.offset,
+            cache_start: 0,
+            cache: Vec::new(),
+            out_pos: 0,
+            inbox: Vec::new(),
+            pass_done: false,
+            end: None,
+            input_error: None,
+            stats: DerivedStats::default(),
+            unserved: None,
+        })
+    }
 }
 
 impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
@@ -135,31 +169,58 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         let id = self.store.source_add(&unipath, SourceKind::Derived, EndState::Unknown);
         self.store.source_set_derivation(id, Some(Derivation { codec: codec.into(), params: pid, inputs: inputs.to_vec() })).map_err(|_| String::from("store"))?;
         self.derived_from.entry(place).or_default().push(id);
-        self.derived.insert(
-            id,
-            DerivedRun {
-                codec: codec.into(),
-                version,
-                fixed: digest,
-                fixed_enc: enc(params),
-                input: *input,
-                more: inputs[1..].to_vec(),
-                depth,
-                state_enc: enc(&Value::Null),
-                live: None,
-                restarted: false,
-                in_off: input.offset,
-                cache_start: 0,
-                cache: Vec::new(),
-                out_pos: 0,
-                inbox: Vec::new(),
-                pass_done: false,
-                end: None,
-                input_error: None,
-                stats: DerivedStats::default(),
-            },
-        );
+        if let Some(run) = DerivedRun::new(codec, version, digest, enc(params), inputs, depth) {
+            self.derived.insert(id, run);
+        }
         Ok(id)
+    }
+
+    /// Know the derived sources of a store that comes from a dump. What was decoded of them is decoded again when it is
+    /// read, from the nearest checkpoint. False if one cannot be right.
+    pub(super) fn adopt_sources(&mut self) -> bool {
+        let rows: Vec<(u64, SourceKind, EndState, Option<Derivation>)> = self.store.sources().map(|s| (s.id, s.kind, s.end, s.derivation.clone())).collect();
+        rows.into_iter().all(|(id, kind, end, derivation)| match (kind, derivation) {
+            (SourceKind::File, None) => true,
+            (SourceKind::Derived, Some(d)) => self.adopt(id, end, d).is_some(),
+            _ => false,
+        })
+    }
+
+    fn adopt(&mut self, id: u64, end: EndState, d: Derivation) -> Option<()> {
+        if d.inputs.iter().any(|i| i.source >= id || self.store.source(i.source).is_err()) {
+            return None;
+        }
+        let params = enc(&self.store.arena_value(d.params));
+        if d.codec == FILL {
+            let Value::List(l) = dec(&params) else { return None };
+            let ([Value::Bytes(value), Value::Int(length)], EndState::Final(n)) = (&l[..], end) else { return None };
+            if !d.inputs.is_empty() || value.is_empty() || i128::from(n) != i128::from(*length) {
+                return None;
+            }
+            self.filled.insert(id, value.to_vec());
+            self.derived_from.entry((0, 0, n)).or_default().push(id);
+            return Some(());
+        }
+        let first = *d.inputs.first()?;
+        let depth = 1 + d.inputs.iter().map(|i| self.derived_depth(i.source)).max().unwrap_or(0);
+        if depth > self.config.derived_depth {
+            return None;
+        }
+        self.derived_from.entry((first.source, first.offset, first.length)).or_default().push(id);
+        if d.codec == JOIN {
+            let mut length = 0u64;
+            let mut pieces = Vec::with_capacity(d.inputs.len());
+            for i in &d.inputs {
+                pieces.push((length, *i));
+                length = length.checked_add(i.length)?;
+            }
+            self.joined.insert(id, Joined { pieces, depth });
+            return (end == EndState::Final(length)).then_some(());
+        }
+        let version = self.plugins.version(&d.codec)?;
+        let digest = self.store.fixed_put(&dec(&params)).ok()?;
+        self.derived.insert(id, DerivedRun::new(&d.codec, version, digest, params, &d.inputs, depth)?);
+        Some(())
     }
 
     fn join(&mut self, unipath: &str, inputs: &[Extent], params: crate::values::ValueId, place: (u64, u64, u64), depth: usize) -> core::result::Result<u64, String> {
@@ -276,6 +337,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             return value.iter().copied().cycle().skip((range.offset % value.len() as u64) as usize).take(n).collect();
         }
         if !self.derived.contains_key(&range.source) {
+            self.look(range);
             return self.sources.read_up_to(range);
         }
         let want = self.derived_available(range);
@@ -325,6 +387,9 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         while !run.pass_done && run.out_pos < upto {
             let before = run.out_pos;
             self.derived_step(source, &mut run);
+            if run.unserved.is_some() {
+                break; // its input is not all there yet
+            }
             idle = if run.out_pos == before { idle + 1 } else { 0 };
             if idle > 100_000 {
                 self.derived_finish_pass(source, &mut run, None, Some((ErrorCode::Internal, String::from("codec makes no progress"))));
@@ -373,6 +438,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         self.codec_sessions.retain(|s| *s != source);
         run.cache.clear();
         run.inbox.clear();
+        run.unserved = None;
         run.pass_done = false;
         run.stats.resumes += 1;
     }
@@ -442,7 +508,12 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     fn derived_step(&mut self, source: u64, run: &mut DerivedRun) {
         let limits = self.config.limits;
-        let budget = self.config.budget;
+        if let Some(bytes) = run.unserved.take() {
+            if let Ok(out) = msg::Output::decode(&bytes, &limits) {
+                self.derived_requests(source, run, &out, &bytes);
+            }
+            return;
+        }
         let key: CtxKey = (run.codec.clone(), run.version.clone(), run.fixed);
         let out_bytes = {
             let parts = self.derived_input(source, run, false);
@@ -501,8 +572,14 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         } else if run.live.take().is_some() {
             self.codec_sessions.retain(|s| *s != source);
         }
+        self.derived_requests(source, run, &out, &out_bytes);
+    }
+
+    /// The rest of a codec's step: its requests and its status.
+    fn derived_requests(&mut self, source: u64, run: &mut DerivedRun, out: &msg::Output, out_bytes: &[u8]) {
         let mut served = false;
-        let mut room = budget.bytes;
+        let mut room = self.config.budget.bytes;
+        let cause = run.input_error.clone();
         for req in &out.requests {
             if let Request::Bytes { id, ranges } = req {
                 for r in ranges {
@@ -520,6 +597,11 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                     served = true;
                 }
             }
+        }
+        if self.short && served {
+            (run.unserved, run.input_error) = (Some(out_bytes.to_vec()), cause);
+            run.inbox.clear();
+            return;
         }
         match &out.status {
             Status::Again => {}

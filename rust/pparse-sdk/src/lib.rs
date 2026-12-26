@@ -3,7 +3,7 @@
 //! and the exports for shared libraries and wasm32.
 //!
 //! A plugin implements [`Plugin`] and calls [`export_plugin!`]. All unsafe code lives in
-//! the [`glue`] module (exported symbols, the context table, the wasm allocator); the rest
+//! the [`glue`] module (exported symbols, the context table, the wasm allocator) and in `bare` (a native plugin without libc); the rest
 //! of this crate is safe. Plugin crates that use the macro must use `#![deny(unsafe_code)]`
 //! rather than `forbid`, because the expansion carries `#[allow(unsafe_code)]` for its
 //! exported functions; the plugin's own code stays unsafe-free.
@@ -11,8 +11,14 @@
 #![deny(unsafe_code)]
 
 extern crate alloc;
+// A native plugin has its allocator and its panic handler from here, so that plugins can be `no_std` everywhere. Built with
+// `--cfg pparse_bare` it has them from `bare`.
+#[cfg(any(test, not(any(target_arch = "wasm32", pparse_bare))))]
+extern crate std;
 
 pub mod archive;
+#[cfg(pparse_bare)]
+pub mod bare;
 pub mod codec;
 mod context;
 pub mod dtype;

@@ -4,6 +4,22 @@ use crate::{Error, Result};
 use alloc::vec::Vec;
 use pparse_cbor::{Decoder, Value, encode_value, write_bytes, write_head, write_text};
 
+/// An enum whose values are text.
+macro_rules! names {
+    ($name:ident, $table:ident, [$($v:ident = $s:literal),+]) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum $name { $($v),+ }
+        const $table: &[&str] = &[$($s),+];
+        impl $name {
+            pub fn name(self) -> &'static str { $table[self as usize] }
+            pub(crate) fn read(d: &mut Decoder) -> Result<Self> {
+                Ok([$(Self::$v),+][choice(d, $table)?])
+            }
+        }
+    };
+}
+pub(crate) use names;
+
 /// A span or an untagged source range: `[source, offset, length]`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Extent {
@@ -80,6 +96,50 @@ pub(crate) fn key(d: &mut Decoder, name: &str) -> Result<()> {
     if d.text().map_err(|_| Error::Field)? == name { Ok(()) } else { Err(Error::Field) }
 }
 
+/// A map whose members can be left out: ask for the keys in canonical order.
+pub(crate) struct Keys<'a> {
+    left: u64,
+    next: Option<&'a str>,
+}
+
+impl<'a> Keys<'a> {
+    /// A map with at least `least` and at most `most` members.
+    pub(crate) fn open(d: &mut Decoder, least: u64, most: u64) -> Result<Self> {
+        let h = d.head()?;
+        if h.major != 5 {
+            return Err(Error::Type);
+        }
+        if (least..=most).contains(&h.arg) { Ok(Keys { left: h.arg, next: None }) } else { Err(Error::Field) }
+    }
+
+    /// If `name` is the next key; then its value comes next.
+    pub(crate) fn has(&mut self, d: &mut Decoder<'a>, name: &str) -> Result<bool> {
+        if self.next.is_none() && self.left > 0 {
+            self.left -= 1;
+            self.next = Some(d.text().map_err(|_| Error::Field)?);
+        }
+        let here = self.next == Some(name);
+        if here {
+            self.next = None;
+        }
+        Ok(here)
+    }
+
+    pub(crate) fn need(&mut self, d: &mut Decoder<'a>, name: &str) -> Result<()> {
+        if self.has(d, name)? { Ok(()) } else { Err(Error::Field) }
+    }
+
+    pub(crate) fn end(self) -> Result<()> {
+        if self.left == 0 && self.next.is_none() { Ok(()) } else { Err(Error::Field) }
+    }
+}
+
+/// A number from `low` to `high`.
+pub(crate) fn within(d: &mut Decoder, low: u64, high: u64) -> Result<u64> {
+    let n = u64_(d)?;
+    if (low..=high).contains(&n) { Ok(n) } else { Err(Error::Value) }
+}
+
 pub(crate) fn u64_(d: &mut Decoder) -> Result<u64> {
     Ok(d.uint()?)
 }
@@ -150,6 +210,10 @@ pub(crate) fn w_key(out: &mut Vec<u8>, k: &str) {
 
 pub(crate) fn w_u64(out: &mut Vec<u8>, n: u64) {
     write_head(out, 0, n);
+}
+
+pub(crate) fn w_i64(out: &mut Vec<u8>, n: i64) {
+    if n < 0 { write_head(out, 1, !(n as u64)) } else { write_head(out, 0, n as u64) }
 }
 
 pub(crate) fn w_bool(out: &mut Vec<u8>, b: bool) {

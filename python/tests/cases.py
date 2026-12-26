@@ -197,6 +197,19 @@ FIXTURE_PARSERS = {
     "flax/orbax/_METADATA": "json",
 }
 
+#: test_tags: {(file, format): {tag: offsets}}, and the files that no tag finds although their format has some.
+TAG_HITS = {
+    ("stored.zip", "zip"): {"local": [0], "end": [99]}, ("descriptor.zip", "zip"): {"local": [0], "end": [120]}, ("zip64.zip", "zip"): {"local": [0], "end": [221]},
+    ("sample-p2.pkl", "pickle"): {"proto2": [0]}, ("sample-p4.pkl", "pickle"): {"framed": [0]}, ("sample-p5.pkl", "pickle"): {"framed": [0]},
+    # Two texts in the graph look like the beginning of a model, too.
+    ("plain.onnx", "onnx"): {"producer": [0, 4697, 4723]}, ("external.onnx", "onnx"): {"producer": [0]},
+    ("elf/gpu.so", "elf"): {"ident": [0, 144]}, ("pe/tiny.dll", "pe"): {"header": [128]}, ("macho/universal.dylib", "macho"): {"universal": [0], "little": [1024, 2048]},
+    ("single.gz", "gzip"): {"member": [0]}, ("dot/grammar.dot", "dot"): {"strict": [69], "digraph": [76]},
+    ("text.bz2", "stream"): {"bzip2": [0]}, ("text.lz4", "stream"): {"lz4": [0]}, ("text.sz", "stream"): {"snappy": [0]}, ("text.xz", "stream"): {"xz": [0]},
+}
+#: No mark at all, one that is not where the file starts, or a comment first.
+UNTAGGED = {"sample-p0.pkl", "userblock.h5", "dot/grammar.dot", "dot/undirected.gv"}
+
 #: test_http, test_scan and test_sources: files of formats of every kind.
 HTTP = ["mixed.json", "hdf5/external.h5", "matrix.npy", "weights.tar"]
 SCAN = ["mixed.json", "matrix.npy", "stored.zip", "weka/logistic.model", "new-latest.h5", "hdf5/filters.h5", "sklearn/pipeline-p4.pkl"]

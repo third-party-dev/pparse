@@ -3,9 +3,14 @@ name = "pparse-core"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+# Answers `sweep` in a hunt (spec/hunting.md). Without it, those requests are always refused.
+hunt = ["dep:pparse-hunt"]
+
 [dependencies]
 pparse-cbor = { path = "../pparse-cbor" }
 pparse-digest = { path = "../pparse-digest" }
+pparse-hunt = { path = "../pparse-hunt", optional = true }
 pparse-msg = { path = "../pparse-msg" }
 
 [dev-dependencies]

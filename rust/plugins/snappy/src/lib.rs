@@ -1,5 +1,5 @@
 //! The snappy codec plugin. Params: `{"format": "raw" | "framed"}`, raw by default (one block, as in a table of LevelDB).
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;

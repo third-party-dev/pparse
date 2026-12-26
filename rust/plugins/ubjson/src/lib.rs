@@ -7,7 +7,7 @@
 //!
 //! An array of numbers that lie side by side is an `array` too; over 1 KiB it is a `packed` leaf `{dtype, count}`, whose span is the numbers, big endian. One of a
 //! type that takes no bytes is a `repeat` leaf `{type, count}`.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -370,6 +370,7 @@ impl Plugin for Ubjson {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+ubjson"],

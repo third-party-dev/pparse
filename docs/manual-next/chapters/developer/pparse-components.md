@@ -59,11 +59,11 @@ pparse has no built-in list of formats. When it starts, it looks through folders
 
 ```console
 $ pparse plugins | head -5
+barracuda 0.1.0 native
+bigdl_weights 0.1.0 native
+bson 0.1.0 native
+bytes 0.1.0 native
 bzip2 0.1.0 native
-conformance 0.1.0 native
-deepcabac 0.1.0 native
-deflate 0.1.0 native
-example 0.1.0 native
 ```
 
 The answer is the plugin's **manifest**: its name, its version, the endings and signatures of its files, and what it promises to be able to do. Asking dozens of plugins on each start would be slow, so the manifest is remembered along with a checksum of the plugin file. If the file changes, the memory of it is worthless and the plugin is asked again.

@@ -8,18 +8,13 @@ pparse-core = { path = "../pparse-core" }
 pparse-cbor = { path = "../pparse-cbor" }
 pparse-msg = { path = "../pparse-msg" }
 pparse-digest = { path = "../pparse-digest" }
-
-[dependencies.wasmi]
-version = "=2.0.6"
-optional = true
-default-features = false
-# portable-dispatch: the default relies on the compiler to turn the call from each instruction to the next into a jump. Where it
-# does not (a debug build, some settings of a release build), a step that only takes long overflows the host's stack.
-features = ["std", "validate", "portable-dispatch"]
+pparse-wasm = { path = "../pparse-wasm", optional = true }
 
 [features]
+# The tags of formats, and `sweep` (spec/hunting.md).
+hunt = ["pparse-core/hunt"]
 # WASM plugins on wasmi, configured to the pparse profile (spec/wasm-profile.md).
-wasm-wasmi = ["dep:wasmi"]
+wasm-wasmi = ["dep:pparse-wasm", "pparse-wasm/wasmi"]
 # Plugins linked into the host (plan 8.8): discovery walks the section pparse_plugins.
 static-plugins = []
 # Signatures of plugin files, verified by `ssh-keygen` (signature.rs). Without it there is no such code.

@@ -15,7 +15,7 @@
 //! little endian and in C order. The name is the keys that lead there, with `/` between them. An array over 1 GiB is written in
 //! pieces: its `tensor` has `chunks`, their names in order, and there is a `chunk` for each with the same fields as a `tensor`.
 //! The elements of the chunks after each other are those of the array.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -496,6 +496,9 @@ impl Plugin for Msgpack {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                // IANA has registered it.
+                mime: Some("application/vnd.msgpack"),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+msgpack"],

@@ -105,6 +105,18 @@ class Registry:
         self._profiles: Dict[str, ProfileInfo] = {}
         self.bundles: List[BundleInfo] = []
         self.skipped: List[Skipped] = []
+        self._names: set = set()  # of plugins and profiles, and their aliases
+
+    def _take(self, *entries) -> Optional[Tuple[str, str]]:
+        """Reserve the names of these (name, identification). If one is taken, none is, and it comes back as (name of the entry, taken name)."""
+        new = set()
+        for name, i in entries:
+            for n in [name] + (i.aliases or []):
+                if n in self._names or n in new:
+                    return name, n
+                new.add(n)
+        self._names |= new
+        return None
 
     def plugin(self, id: str) -> Optional[PluginInfo]:
         return self._plugins.get(id)
@@ -123,7 +135,7 @@ class Registry:
         profiles of verified bundles (opened with the bundle file's name as a bundle file)."""
         s = Scanner()
         for p in self.plugins():
-            s.add_manifest(p.manifest())
+            s.add_manifest(p.manifest(), lambda name, id=p.id: name in self._profiles and self._profiles[name].plugin == id)
         for b in self.bundles:
             bundle = b.bundle()
             for p in bundle.profiles:
@@ -475,9 +487,15 @@ def _add_plugin(reg: Registry, path: str, f: _Found) -> None:
     if prev is not None:
         reg.skipped.append(Skipped(path, "duplicate plugin id %s (already provided by %s)" % (m.id, prev.path)))
         return
+    taken = reg._take((m.id, m.identification))
+    if taken is not None:
+        reg.skipped.append(Skipped(path, "name %s of plugin %s is already taken" % (taken[1], m.id)))
+        return
     for p in m.profiles:
-        if p.name in reg._profiles:
-            reg.skipped.append(Skipped(path, "profile %s of plugin %s is already defined" % (p.name, m.id)))
+        taken = reg._take((p.name, p.identification))
+        if taken is not None:
+            what = "profile %s of plugin %s is already defined" % (p.name, m.id) if taken[1] == p.name else "name %s of profile %s of plugin %s is already taken" % (taken[1], p.name, m.id)
+            reg.skipped.append(Skipped(path, what))
             continue
         fixed = None if p.fixed is None else cbor.encode(p.fixed)
         reg._profiles[p.name] = ProfileInfo(p.name, m.id, ("manifest", None), fixed, p.bundle_file, None)
@@ -522,8 +540,9 @@ def _add_bundle(reg: Registry, path: str, data: Optional[bytes] = None, embedded
     for p in b.profiles:
         if p.file not in resolved:
             raise _Unusable("profile %s names %s, which the bundle does not list" % (p.name, p.file))
-        if p.name in reg._profiles:
-            raise _Unusable("profile %s is already defined" % p.name)
+    taken = reg._take(*((p.name, p.identification) for p in b.profiles))
+    if taken is not None:
+        raise _Unusable("profile %s is already defined" % taken[0] if taken[0] == taken[1] else "name %s of profile %s is already taken" % (taken[1], taken[0]))
     for p in b.profiles:
         r = resolved[p.file]
         if embedded is not None:

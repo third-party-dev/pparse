@@ -4,7 +4,7 @@
 //! * `raw`: an LZMA stream with `props`, the five bytes that describe it, and `size`, how long the text is (or a mark ends it).
 //!   `raw2`: an LZMA2 stream with `props`, the byte that says how large its dictionary is.
 //! * `filter`: data that is not compressed but went through a filter, with `filter`, its number in xz, and `props`, the bytes about it.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;

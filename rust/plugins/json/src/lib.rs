@@ -26,7 +26,7 @@
 //!
 //! A format that is written in JSON is a profile of a schema bundle, in a file of the format `value`: `{"keys": [[key, ...], ...]}`. A
 //! document is in the format if its beginning is an object and has every key of one of the lists: the text of the key, before a quote.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -514,6 +514,9 @@ impl Plugin for Json {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                // IANA has registered it.
+                mime: Some("application/json"),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+json"],

@@ -10,7 +10,7 @@
 //! * `"symbols"`: `symbol` `{name, type, section, description, address}`. The file does not say how long what a symbol stands for is: its span goes to the end of the section;
 //! * `"exports"`: `export` `{name, kind, flags, …}`, of the tree for the dynamic linker: `address` for the kinds `regular`, `thread_local` and `absolute`, `ordinal` and `import` for `reexport`, `value` and `resolver` for
 //!   `stub_and_resolver`. A regular one has a span as symbols do.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -20,6 +20,7 @@ use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::live::State;
 use pparse_sdk::msg::*;
+use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::walk::*;
 use pparse_sdk::{Plugin, Probe, export_plugin};
@@ -449,6 +450,13 @@ impl Plugin for Macho {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                tags: Some(vec![
+                    // 32 and 64 bits differ in one bit. Then the type of the file, or the number of parts: Java's classes have a version of 45 or more there.
+                    Tag::at("little", 0, &[0xce, 0xfa, 0xed, 0xfe]).mask(&[0xfe, 0xff, 0xff, 0xff]).required(12, Number::U32Le, Test::Range(1, 15)),
+                    Tag::at("big", 0, &[0xfe, 0xed, 0xfa, 0xce]).mask(&[0xff, 0xff, 0xff, 0xfe]).required(12, Number::U32Be, Test::Range(1, 15)),
+                    Tag::at("universal", 0, &[0xca, 0xfe, 0xba, 0xbe]).mask(&[0xff, 0xff, 0xff, 0xfe]).required(4, Number::U32Be, Test::Range(1, 30)),
+                ]),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+macho"],

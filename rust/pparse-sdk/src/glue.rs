@@ -260,6 +260,8 @@ macro_rules! export_plugin {
             #[unsafe(link_section = "pparse_plugins")]
             static PPARSE_STATIC_ENTRY: extern "C" fn() -> *const $crate::glue::TableV1 = $symbol;
 
+            $crate::bare_runtime!();
+
             #[cfg(target_arch = "wasm32")]
             #[global_allocator]
             static ALLOC: $crate::glue::WasmAlloc = $crate::glue::WasmAlloc::new();
@@ -319,4 +321,28 @@ macro_rules! export_plugin {
             }
         };
     };
+}
+
+/// The allocator and the panic handler of a native plugin without the standard library ([`crate::bare`]).
+#[cfg(pparse_bare)]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! bare_runtime {
+    () => {
+        #[global_allocator]
+        static BARE_ALLOC: $crate::bare::Alloc = $crate::bare::Alloc::new();
+
+        #[panic_handler]
+        fn bare_panic(info: &core::panic::PanicInfo) -> ! {
+            $crate::bare::panic(info)
+        }
+    };
+}
+
+/// Otherwise the standard library has them, or a module its own.
+#[cfg(not(pparse_bare))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! bare_runtime {
+    () => {};
 }

@@ -30,6 +30,15 @@ else
     (cd rust && cargo test --offline --workspace -- --skip every_prefix_of_every_fixture)
 fi
 
+step "native plugins without libc"
+./tools/bare.sh
+if [ "$(uname -sm)" = "Linux x86_64" ]; then
+    (cd rust && CARGO_TARGET_DIR=target/bare RUSTFLAGS="--cfg pparse_bare --cfg pparse_alone" cargo test --offline -p pparse-sdk --lib bare)
+fi
+
+step "hunting, an option of the build"
+(cd rust && CARGO_TARGET_DIR=target/hunt cargo test --offline -p pparse-core -p pparse-host --features hunt --test hunt)
+
 step "the XML schema is what the CDDL says"
 python3 tools/xsd/make_xsd.py --check
 

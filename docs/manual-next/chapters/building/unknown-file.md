@@ -28,17 +28,21 @@ And from now on we work on a copy.
 ## First look
 
 ```console
-$ pparse parse update.bin; echo "exit $?"
-pparse: no plugin identifies update.bin; name one with --parser
-exit 2
+$ pparse parse update.bin | cut -c1-96
+node @1:0+2840 = 40003([["bits", 64], ["order", "little"], ["type", "EXEC"], ["machine", "AArch6
+  array = "segments"
+    segment @1:0+512 = 40003([["type", "LOAD"], ["flags", 5], ["address", 4194304], ["physical",
+  array = "sections"
 $ xxd update.bin | head -2
 00000000: 7f45 4c46 0201 0100 0000 0000 0000 0000  .ELF............
 00000010: 0200 b700 0100 0000 7800 4000 0000 0000  ........x.@.....
 ```
 
-pparse doesn't know it. But the first four bytes do say something: `7f 45 4c 46` is an ELF file, a program for Linux. Bytes 18 and 19 say for which processor. `b7` is 64-bit Arm, which fits a small machine at a conveyor belt.
+It's an ELF file, a program for Linux. The machine is `AArch64`, 64-bit Arm, which fits a small computer at a conveyor belt. The dump agrees: the first four bytes are the signature, `7f 45 4c 46`, and `b7` in the second line is the number for this processor.
 
 So it's a program. We won't start it. Everything we want to know can be had by reading.
+
+There's something else in that tree. The program has a single segment, the part that Linux loads into memory, and it's 512 bytes long. The file has 2,840. An ELF file doesn't have to explain what comes after its last segment, and this one doesn't.
 
 *What does it talk about?* `strings` prints everything that looks like text:
 

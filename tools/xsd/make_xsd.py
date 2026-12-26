@@ -311,6 +311,8 @@ class Generator(Schema):
             if tag in ("header", "end"):
                 ends.append(tag)
                 continue
+            if tag == "stopped":
+                continue  # a parse that has stopped has no XML form
             if not self.said(SECTIONS, tag):
                 raise Unmapped("there is no section for the records %s" % tag)
             section, row = SECTIONS[tag]

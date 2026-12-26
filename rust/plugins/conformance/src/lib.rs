@@ -1,7 +1,7 @@
 //! The conformance parser, Rust SDK version (the Python RPC version is
 //! `thirdparty.pparse.examples.conformance`; the two must produce identical Output bytes).
 //! See that module's docstring for the record format and what each record kind exercises.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -88,6 +88,7 @@ impl Plugin for Conformance {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec![],

@@ -6,6 +6,7 @@
 extern crate alloc;
 
 mod codec;
+pub mod hunt;
 mod manifest;
 mod step;
 

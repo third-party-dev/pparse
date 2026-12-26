@@ -60,7 +60,7 @@ Our toy claims to have seen 64,000. In a real file, this number tells you how lo
 
 ## ncnn and TNN: in the order of appearance
 
-Both come from Tencent and are made for phones. ncnn's text begins with the number 7767517, which marks it as an ncnn file. Then there's a line with two counts, and a line for each layer.
+Both come from Tencent and are made for phones. ncnn's text begins with the seven characters `7767517` on a line of their own, and they mark it as an ncnn file. (There's also a binary form of the text. It holds the same number in four bytes, `dd 85 76 00`.) Then there's a line with two counts, and a line for each layer.
 
 <figure>
 

@@ -22,6 +22,7 @@ from .cbor import CborError, NodeRef, PairMap, Span
 from .deref import DerefFailed, DerefMixin, DerefOwned  # noqa: F401
 from .derive import DeriveMixin, DerivedEnd, DerivedStats  # noqa: F401
 from .identify import IdentifyMixin
+from .stopped import StoppedMixin
 from .store import (
     DEFAULT_KIND, Store, StoreError, edit_value, null_digest,
 )
@@ -79,6 +80,14 @@ class Sources:
 
     def prefetch(self, ranges: List[Extent]) -> None:
         pass
+
+    def missing(self, r: Extent) -> bool:
+        """Whether some bytes of the range are still to come: they belong to the source, and are not there yet."""
+        return False
+
+    def there(self, source: int) -> Optional[int]:
+        """How many bytes of such a source are there; ``None`` if all are."""
+        return None
 
 
 class NoSources(Sources):
@@ -202,7 +211,7 @@ _STORED, _LOST = "stored", "lost"
 
 
 class _Run:
-    __slots__ = ("state", "inbox", "error", "session", "refs", "open", "restarted", "last", "idle")
+    __slots__ = ("state", "inbox", "error", "session", "refs", "open", "restarted", "last", "idle", "unserved", "output")
 
     def __init__(self):
         self.state = IDLE
@@ -214,6 +223,8 @@ class _Run:
         self.restarted = False  # started again after its live state was lost
         self.last: Any = None  # what the last step was given, to see a step that gets nowhere (rule 11a)
         self.idle = 0
+        self.unserved: List[int] = []  # requests that need bytes that are not there yet, and those after them
+        self.output: Optional[bytes] = None  # an output that cannot be checked before such bytes are there
 
 
 @dataclass(frozen=True)
@@ -335,7 +346,7 @@ class _Ctx:
         self.node, self.span, self.parser, self.given, self.outstanding = node, span, parser, given, outstanding
 
 
-class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
+class Driver(DerefMixin, DeriveMixin, IdentifyMixin, StoppedMixin):
     def __init__(self, store: Store, plugins: Plugins, sources: Sources, policy: Policy, config: Config = Config()):
         self.store = store
         self.plugins = plugins
@@ -362,8 +373,12 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
         #: derived sources whose codec has the state, the least recently used first
         self._codec_sessions: List[int] = []
         self._scanner = None
+        #: the stack of a parse that has stopped, and whether bytes that are not there yet were asked for (stopped.py)
+        self._stopped: Optional[List[_Frame]] = None
+        self._short = False
         self._init_views()
         self._window_cls = _Window
+        self._deref_owned = lambda r: DerefOwned(r.id, r.node, list(r.path), r.op, r.load)
         self._msg_end_of = _msg_end
 
     # ---------- setup and answers ----------
@@ -468,6 +483,8 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
         (rules 5 to 10), until the node is done, failed or waiting. Returns the node's state."""
         self._store_call(self.store.node, root)
         state = self.run_state(root)
+        if self.stopped:
+            return state
         if state == ACTIVE:
             raise DriverError(DriverError.BUSY)
         if state in (DONE, FAILED):
@@ -488,7 +505,7 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
         ``Config.order`` (host-semantics rule 41): the nodes steps left as thunks and the optional children
         the policy skipped on the way. Each runs its own requested children by rule 6."""
         state = self.load(root)
-        while self._load_pass(root):
+        while not self.stopped and self._load_pass(root):
             pass
         return state
 
@@ -503,7 +520,7 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
             depth, n = todo.popleft()
             if n != root and self._wants_load(n, depth):
                 self.load(n)
-                if self.run_state(n) == IDLE:  # a load that leaves the node idle would be tried forever
+                if self.stopped or self.run_state(n) == IDLE:  # a load that leaves the node idle would be tried forever
                     return False
                 any_ = True
             try:
@@ -545,7 +562,19 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
         """Run the nodes that became deliverable since the last call (for example after ``source_changed``)."""
         self._drive([])
 
+    def _frame(self, node: NodeRef, depth: int, queue, after: str) -> _Frame:
+        return _Frame(node, depth, False, queue, after)
+
+    def _link(self, child: NodeRef, parent: NodeRef, request: int, want_value: bool) -> None:
+        self._links[child.id] = _Link(parent, request, want_value)
+
+    @staticmethod
+    def _reply_in(run: _Run, rid: int, result) -> None:
+        run.inbox.append(_Reply(rid, result))
+
     def _drive(self, stack: List[_Frame]) -> None:
+        if self.stopped:  # nothing goes on before the place where it stopped does
+            return
         while True:
             if self._pending_loads:
                 # A deref asked for these: they load on the frame that is running, before its next step.
@@ -567,6 +596,9 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
             node = f.node
             if f.step_pending:
                 end, children = self._run_step(node)
+                if end == "stopped":
+                    self._stopped = stack
+                    return
                 f.step_pending = False
                 if end == "failed":
                     stack.pop()
@@ -574,6 +606,9 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
                 else:
                     f.queue.extend(children)
                     f.after = {"again": "again", "wait": "park"}.get(end, "done")
+                    if self._run(node).unserved:
+                        self._stopped = stack
+                        return
                 continue
             if f.queue:
                 child = f.queue.popleft()
@@ -869,10 +904,15 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
             given |= self._run(node).refs
 
         key = (parser.id, parser.version, parser.fixed)
-        try:
-            out_bytes, serial = self._call(key, node, span, parser.fixed, fixed_value, state, inbox, ends, budget, live=live)
-        except _Lost:
-            return self._restart(node)
+        run = self._run(node)
+        held, run.output = run.output, None
+        if held is not None:
+            out_bytes, serial = held, session
+        else:
+            try:
+                out_bytes, serial = self._call(key, node, span, parser.fixed, fixed_value, state, inbox, ends, budget, live=live)
+            except _Lost:
+                return self._restart(node)
         try:
             out = msg.decode_output(out_bytes, limits)
         except CborError:
@@ -882,14 +922,24 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
         if out.live and (out.state is not None or isinstance(out.status, (msg.Done, msg.Failed))):
             raise _internal("live output with a state or an end")
 
-        self._check_progress(node, live, (span, state, init, inbox, ends), out)
+        if held is None:
+            self._check_progress(node, live, (span, state, init, inbox, ends), out)
         delivered = {i.id for i in inbox}
         try:
             outstanding = {rid for rid, _ in self.store.requests(node) if rid not in delivered}
         except StoreError:
             raise _internal("stale node") from None
         ctx = _Ctx(node, span, parser, given, outstanding)
-        plan = self._plan(ctx, out)
+        self._short = False
+        try:
+            plan = self._plan(ctx, out)
+        except Invalid:
+            if not self._short:
+                raise
+            # A fixed state whose bytes are not there yet: the output is checked again when they are.
+            run = self._run(node)
+            run.output, run.refs = out_bytes, given
+            return "stopped", []
         if len(out.ops) > budget.ops:
             raise Invalid("limit", "more operations than the budget allows")
         result = self._commit(ctx, out, plan, delivered, inbox)
@@ -1196,6 +1246,8 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
                 for r in req.ranges:
                     self._source_known(r.source, "range names an unknown source")
                 requests.append(("plain", req))
+            elif isinstance(req, msg.HUNT_REQUESTS):  # spec/hunting.md; this host cannot hunt
+                raise Invalid("unsupported", "sweep, judge and stats are only for a hunt")
             else:  # Skip, Scan, Digest, Identify
                 self._source_known(req.range.source, "range names an unknown source")
                 requests.append(("plain", req))
@@ -1335,6 +1387,7 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
             self._fail_open(node)
             self._drop_requests(node, lambda v: not _is_child_request(v))
             self._run(node).error = (e.code, e.message)
+            self._run(node).unserved = []
             children = []
             self._pending_loads = []
             end = "failed"
@@ -1381,13 +1434,26 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin):
                 if n != piece.length:
                     break
             return have
+        self._look(r)
         if end[0] in ("final", "pending"):
             return min(max(end[1] - r.offset, 0), r.length)
         return len(self.read_range(r))
 
     def _serve(self, node: NodeRef, req) -> None:
         """Answer a request the host can answer itself. Requests it cannot answer yet (bytes beyond a
-        pending end) stay outstanding."""
+        pending end) stay outstanding. One that needs bytes which are still to come stops the parse: what
+        was found without them is thrown away, and it and the requests after it are answered by ``go_on``."""
+        run = self._run(node)
+        if not run.unserved:
+            have = len(run.inbox)
+            self._short = False
+            self._answer(node, req)
+            if not self._short:
+                return
+            del run.inbox[have:]
+        run.unserved.append(req.id)
+
+    def _answer(self, node: NodeRef, req) -> None:
         if isinstance(req, msg.NodeValueReq):
             self._answer_node_value(node, req.id, req.node)
         elif isinstance(req, msg.BytesReq):

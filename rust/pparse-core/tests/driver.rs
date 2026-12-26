@@ -977,6 +977,59 @@ fn rule_19_a_failed_child_does_not_fail_the_parent() {
     assert!(d.store.requests(root).unwrap().is_empty());
 }
 
+/// Candidates of a hunt: ranges that cross, lie inside another, or are the same. Each is a node of its own that loads alone, a
+/// failed one leaves the others alone, and the dump keeps them all.
+#[test]
+fn siblings_may_overlap() {
+    const SPANS: [(u64, u64); 5] = [(0, 60), (30, 60), (40, 10), (30, 60), (90, 30)]; // the last claims more than is there
+    let mock = Mock::default();
+    mock.parser("hunt", |_| {
+        let ops = SPANS.iter().enumerate().map(|(n, &(offset, length))| Op::Thunk {
+            local: n as u64,
+            parent: NodeTarget::SelfNode,
+            parser: "part",
+            fixed: msg::FixedSource::Empty,
+            init_state: i(n as i128),
+            span: Extent { source: 1, offset, length },
+            required: false,
+            kind: Some("candidate"),
+        });
+        out(Value::Null, ops.collect(), vec![], Status::Done(100))
+    });
+    mock.parser("part", |inp| {
+        if inp.state == Value::Int(1) {
+            return out(Value::Null, vec![], vec![], Status::Failed(msg::StepError { code: ErrorCode::Malformed, message: "no" }));
+        }
+        match inp.windows.first() {
+            Some(w) => out(Value::Null, vec![Op::Set { node: NodeTarget::SelfNode, path: vec![], value: Value::Bytes(w.data) }], vec![], Status::Done(4)),
+            None => {
+                let first = Extent { source: 1, offset: inp.span.offset, length: 4 };
+                out(inp.state.clone(), vec![], vec![Request::Bytes { id: 1, ranges: vec![first] }], Status::Wait)
+            }
+        }
+    });
+    let doc: Vec<u8> = (0..100).collect();
+    let (mut d, root) = start_with(&mock, Unlimited, Config::default(), "hunt", &Value::Null, &Value::Null, &doc);
+    assert_eq!(d.load(root).unwrap(), RunState::Done);
+    let kids: Vec<_> = d.store.children(root).unwrap().collect();
+    let cut = |d: &TestDriver<Unlimited>| kids.iter().map(|k| d.store.node(*k).unwrap().truncated).collect::<Vec<_>>();
+    assert_eq!(cut(&d), [false, false, false, false, true]);
+    for k in kids.iter().rev() {
+        d.load(*k).unwrap();
+    }
+    let states: Vec<_> = kids.iter().map(|k| d.run_state(*k)).collect();
+    assert_eq!(states, [RunState::Done, RunState::Failed, RunState::Done, RunState::Done, RunState::Done]);
+    for (n, k) in kids.iter().enumerate() {
+        let v = d.store.node(*k).unwrap();
+        let at = SPANS[n].0 as usize;
+        assert_eq!(v.value, if n == 1 { Value::Null } else { Value::Bytes(&doc[at..at + 4]) });
+    }
+    assert!(!cut(&d)[4], "it said that it ends earlier");
+    assert!(!d.store.node(root).unwrap().failed);
+    let dump = d.store.dump();
+    assert_eq!(Store::import(&dump).unwrap().dump(), dump);
+}
+
 // ---------- rule 20: the pparse-1 load-order oracle ----------
 
 /// The toy script parser of pparse-1's tests (toy_script_parser.py) as a v1 plugin. `(..)` queues
@@ -1466,4 +1519,25 @@ fn rule_23_a_span_past_a_final_end_is_marked_truncated() {
     );
     assert_eq!(kids[0].2, Some(Extent { source: 1, offset: 4, length: 100 }), "the requested extent is kept");
     assert!(!d.store.node(root).unwrap().truncated);
+}
+
+/// spec/hunting.md: only a hunt may ask for these. The first such output ends the parse, like any other invalid one.
+#[test]
+fn the_requests_of_a_hunt_are_refused() {
+    let range = Extent { source: 1, offset: 0, length: 9 };
+    for n in 0..3 {
+        let mock = Mock::default();
+        mock.parser("p", move |_| {
+            let request = match n {
+                0 => Request::Sweep { id: 1, range, tags: None, align: 1, max: 1 },
+                1 => Request::Judge { id: 1, range, hits: vec![msg::hunt::JudgeHit { entry: "zip", tag: "end", offset: 0 }] },
+                _ => Request::Stats { id: 1, range, block: 256 },
+            };
+            out(Value::Null, vec![], vec![request], Status::Wait)
+        });
+        let (mut d, root) = start(&mock, "p", &Value::Null);
+        assert_eq!(d.load(root).unwrap(), RunState::Failed);
+        let e = d.store.errors(root).unwrap().first().map(|(_, e)| (e.code.clone(), e.message.to_string()));
+        assert_eq!(e, Some(("unsupported".to_string(), "sweep, judge and stats are only for a hunt".to_string())));
+    }
 }

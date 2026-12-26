@@ -20,10 +20,15 @@ use pparse_msg::{ErrorCode, NodeTarget, Op, Request, Status};
 
 mod deref;
 mod derive;
+#[cfg(feature = "hunt")]
+mod hunt;
 mod identify;
 mod resolve;
+pub mod stopped;
 pub use derive::{DerivedEnd, DerivedStats};
 pub use deref::DerefOwned;
+#[cfg(feature = "hunt")]
+pub use hunt::Swept;
 pub use resolve::{At, OpenFile, Place, Resolver};
 
 /// A plugin context trapped or crashed. The host drops the context and retries once on a fresh one.
@@ -77,6 +82,16 @@ pub trait Sources {
 
     /// A hint that these ranges are about to be read, so a source can fetch them in batches.
     fn prefetch(&mut self, _ranges: &[Extent]) {}
+
+    /// Whether some bytes of the range are still to come: they belong to the source, and are not there yet.
+    fn missing(&self, _range: Extent) -> bool {
+        false
+    }
+
+    /// How many bytes of such a source are there; `None` if all are.
+    fn there(&self, _source: u64) -> Option<u64> {
+        None
+    }
 }
 
 /// No sources: every read fails.
@@ -143,6 +158,9 @@ pub struct Config {
     pub derived_keep: usize,
     /// How many derived sources can be made from one another (host-semantics rule 53).
     pub derived_depth: usize,
+    /// This parse is a hunt: its plugin may send `sweep`, `judge` and `stats` (spec/hunting.md).
+    #[cfg(feature = "hunt")]
+    pub hunt: bool,
 }
 
 impl Default for Config {
@@ -155,6 +173,8 @@ impl Default for Config {
             max_fixed_bytes: 1 << 24,
             derived_keep: 1 << 24,
             derived_depth: 16,
+            #[cfg(feature = "hunt")]
+            hunt: false,
         }
     }
 }
@@ -217,7 +237,37 @@ enum OwnedReply {
     Skipped(u64),
     Scan(Option<u64>),
     Digest(Vec<u8>),
+    /// An encoded reply of a hunt.
+    Hunt(Vec<u8>),
     Error(ErrorCode, String),
+}
+
+impl OwnedReply {
+    fn result(&self) -> msg::ReplyResult<'_> {
+        match self {
+            OwnedReply::Child { node, value, consumed } => msg::ReplyResult::Child {
+                node: *node,
+                value: value.as_deref().map(dec),
+                consumed: *consumed,
+            },
+            OwnedReply::Deref(b) => match msg::DerefResult::decode(b, &Limits::DEFAULT) {
+                Ok(r) => msg::ReplyResult::Deref(r),
+                Err(_) => msg::ReplyResult::Deref(msg::DerefResult::Missing),
+            },
+            OwnedReply::Value(v) => msg::ReplyResult::Value(dec(v)),
+            OwnedReply::Source(s) => msg::ReplyResult::Source(*s),
+            OwnedReply::Derived { length, consumed, error } => msg::ReplyResult::Derived {
+                length: *length,
+                consumed: *consumed,
+                error: error.as_ref().map(|(code, message)| msg::StepError { code: *code, message }),
+            },
+            OwnedReply::Skipped(n) => msg::ReplyResult::Skipped(*n),
+            OwnedReply::Scan(o) => msg::ReplyResult::Scan(*o),
+            OwnedReply::Digest(d) => msg::ReplyResult::Digest(d),
+            OwnedReply::Hunt(b) => msg::Reply::decode(b, &Limits::DEFAULT).map_or(msg::ReplyResult::Error(msg::StepError { code: ErrorCode::Internal, message: "the reply was lost" }), |r| r.result),
+            OwnedReply::Error(code, message) => msg::ReplyResult::Error(msg::StepError { code: *code, message }),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -262,6 +312,10 @@ struct Run {
     /// were given the same and added nothing.
     last: Option<[u8; 32]>,
     idle: u64,
+    /// Requests that need bytes which are not there yet, and those after them.
+    unserved: Vec<u64>,
+    /// An output that cannot be checked before such bytes are there.
+    output: Option<Vec<u8>>,
 }
 
 /// Rule 11a: how many steps in a row may be given the same and add nothing, with the state in the store (where the
@@ -386,6 +440,8 @@ enum StepEnd {
     Wait,
     Done,
     Failed,
+    /// The output is kept until more of the file is there.
+    Stopped,
 }
 
 struct StepResult {
@@ -426,10 +482,16 @@ pub struct Driver<P: Plugins, S: Sources, L: Policy> {
     /// Resolved views of large objects, rebuilt when they may have changed.
     views: core::cell::RefCell<deref::Views>,
     /// The plugins' identification table, once asked for.
+    /// All tags of the table, once something has asked for them.
+    #[cfg(feature = "hunt")]
+    matcher: Option<Rc<pparse_hunt::Matcher>>,
     scanner: Option<Rc<Scanner>>,
     /// Nodes a deref asked to load, to be queued on the frame that loads them.
     pending_loads: Vec<NodeRef>,
     ready: VecDeque<NodeRef>,
+    /// The stack of a parse that has stopped, and whether bytes that are not there yet were asked for (stopped.rs).
+    stopped: Option<Vec<Frame>>,
+    short: bool,
     derived: BTreeMap<u64, derive::DerivedRun>,
     /// Sources that are the bytes of others one after the other.
     joined: BTreeMap<u64, derive::Joined>,
@@ -510,8 +572,12 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             deref_waiters: BTreeMap::new(),
             views: Default::default(),
             scanner: None,
+            #[cfg(feature = "hunt")]
+            matcher: None,
             pending_loads: Vec::new(),
             ready: VecDeque::new(),
+            stopped: None,
+            short: false,
             derived: BTreeMap::new(),
             joined: BTreeMap::new(),
             filled: BTreeMap::new(),
@@ -634,6 +700,9 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     /// (rules 5 to 10), until the node is done, failed or waiting. Returns the node's state.
     pub fn load(&mut self, root: NodeRef) -> core::result::Result<RunState, DriverError> {
         self.store.node(root)?;
+        if self.stopped() {
+            return Ok(self.state_of(root));
+        }
         match self.state_of(root) {
             RunState::Active => return Err(DriverError::Busy),
             s @ (RunState::Done | RunState::Failed) => return Ok(s),
@@ -655,7 +724,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     /// rule 6. A node that waits is parked and the next one loads (rule 44).
     pub fn load_all(&mut self, root: NodeRef) -> core::result::Result<RunState, DriverError> {
         let state = self.load(root)?;
-        while self.load_pass(root)? {}
+        while !self.stopped() && self.load_pass(root)? {}
         Ok(state)
     }
 
@@ -669,7 +738,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             if n != root && self.wants_load(n, depth) {
                 self.load(n)?;
                 // A load that leaves the node idle would be tried forever.
-                if self.state_of(n) == RunState::Idle {
+                if self.stopped() || self.state_of(n) == RunState::Idle {
                     return Ok(false);
                 }
                 any = true;
@@ -702,6 +771,9 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     }
 
     fn drive(&mut self, mut stack: Vec<Frame>) -> core::result::Result<(), DriverError> {
+        if self.stopped() {
+            return Ok(()); // nothing goes on before the place where it stopped does
+        }
         loop {
             if !self.pending_loads.is_empty() {
                 // A deref asked for these: they load on the frame that is running, before its next step.
@@ -729,6 +801,10 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             let node = stack[i].node;
             if stack[i].step_pending {
                 let res = self.run_step(node);
+                if res.end == StepEnd::Stopped {
+                    self.stopped = Some(stack);
+                    return Ok(());
+                }
                 let f = &mut stack[i];
                 f.step_pending = false;
                 match res.end {
@@ -743,6 +819,10 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                             StepEnd::Wait => After::Park,
                             _ => After::Done,
                         };
+                        if self.runs.get(&node.id).is_some_and(|r| !r.unserved.is_empty()) {
+                            self.stopped = Some(stack);
+                            return Ok(());
+                        }
                     }
                 }
                 continue;
@@ -1094,22 +1174,29 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         };
         let seen = sha256(&[parts.encode(false).as_slice(), init_enc.as_deref().unwrap_or(&[])].concat());
         let key: CtxKey = (parser.id.clone(), parser.version.clone(), parser.fixed);
-        let (out_bytes, serial) = match self.call(&key, &parts, live) {
-            Ok(o) => o,
-            Err(CallError::Invalid(i)) => return Err(i),
-            Err(CallError::Lost) => return self.restart(node),
+        let held = self.runs.get_mut(&node.id).and_then(|r| r.output.take());
+        let checked = held.is_some();
+        let (out_bytes, session) = match held {
+            Some(o) => (o, self.session(node)),
+            None => match self.call(&key, &parts, live) {
+                Ok((o, serial)) => (o, Session::Live(serial)),
+                Err(CallError::Invalid(i)) => return Err(i),
+                Err(CallError::Lost) => return self.restart(node),
+            },
         };
         let out = msg::Output::decode(&out_bytes, &limits).map_err(|_| internal("malformed output"))?;
         // From here on a node that fails also ends the session this output began or kept.
-        self.runs.entry(node.id).or_default().session = if out.live { Session::Live(serial) } else { Session::Stored };
+        self.runs.entry(node.id).or_default().session = if out.live { session } else { Session::Stored };
         if out.live && (out.state != Value::Null || matches!(out.status, Status::Done(_) | Status::Failed(_))) {
             return Err(internal("live output with a state or an end"));
         }
         // Rule 11a: given what the step before was given, after a step that added nothing (no operation, no child).
         let added = !out.ops.is_empty() || out.requests.iter().any(|r| matches!(r, Request::Child { .. }));
         let run = self.runs.entry(node.id).or_default();
-        run.idle = if !added && run.last == Some(seen) { run.idle + 1 } else { 0 };
-        run.last = Some(seen);
+        if !checked {
+            run.idle = if !added && run.last == Some(seen) { run.idle + 1 } else { 0 };
+            run.last = Some(seen);
+        }
         if run.idle >= if live.is_none() { STUCK_STORED } else { STUCK_LIVE } {
             return Err(invalid(ErrorCode::Limit, "the parser is given the same again and gets nowhere"));
         }
@@ -1124,7 +1211,16 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             .filter(|id| !delivered.contains(id))
             .collect();
         let ctx = PlanCtx { node, span, parser: &parser, given: &given, outstanding: &outstanding };
-        let plan = self.plan(&ctx, &out)?;
+        self.short = false;
+        let plan = match self.plan(&ctx, &out) {
+            Err(_) if self.short => {
+                // A fixed state whose bytes are not there yet: the output is checked again when they are.
+                let run = self.runs.entry(node.id).or_default();
+                (run.refs, run.output) = (given, Some(out_bytes.clone()));
+                return Ok(StepResult { end: StepEnd::Stopped, children: Vec::new() });
+            }
+            plan => plan?,
+        };
         if out.ops.len() as u64 > budget.ops {
             return Err(invalid(ErrorCode::Limit, "more operations than the budget allows"));
         }
@@ -1450,6 +1546,17 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                     }
                     requests.push(PReq::Plain(req));
                 }
+                #[cfg(feature = "hunt")]
+                Request::Sweep { range, .. } | Request::Judge { range, .. } | Request::Stats { range, .. } if self.config.hunt => {
+                    self.store.source(range.source).map_err(|_| internal("range names an unknown source"))?;
+                    if matches!(req, Request::Sweep { .. }) && !hunt::inside(ctx.span, *range) {
+                        return Err(invalid(ErrorCode::Scope, "sweep of a range outside the node's span"));
+                    }
+                    requests.push(PReq::Plain(req));
+                }
+                Request::Sweep { .. } | Request::Judge { .. } | Request::Stats { .. } => {
+                    return Err(invalid(ErrorCode::Unsupported, "sweep, judge and stats are only for a hunt"));
+                }
                 Request::Skip { range, .. } | Request::Scan { range, .. } | Request::Digest { range, .. } | Request::Identify { range, .. } => {
                     self.store.source(range.source).map_err(|_| internal("range names an unknown source"))?;
                     requests.push(PReq::Plain(req));
@@ -1621,7 +1728,9 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 self.store.set_failed(node, true).map_err(s)?;
                 self.fail_open(node);
                 self.drop_requests(node, |e| !is_child_request(e));
-                self.runs.entry(node.id).or_default().error = Some((e.code, String::from(e.message)));
+                let run = self.runs.entry(node.id).or_default();
+                run.error = Some((e.code, String::from(e.message)));
+                run.unserved.clear();
                 children.clear();
                 self.pending_loads.clear();
                 StepEnd::Failed
@@ -1664,6 +1773,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             });
             return have;
         }
+        self.look(range);
         match self.store.source(range.source).map(|s| s.end) {
             Ok(EndState::Final(n) | EndState::Pending(n)) => n.saturating_sub(range.offset).min(range.length),
             Ok(EndState::Unknown) => self.read_range(range).len() as u64,
@@ -1672,8 +1782,23 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     }
 
     /// Answer a request the host can answer itself. Requests it cannot answer yet (bytes beyond a
-    /// pending end) stay outstanding.
+    /// pending end) stay outstanding. One that needs bytes which are still to come stops the parse: what was found
+    /// without them is thrown away, and it and the requests after it are answered by [`Driver::go_on`].
     fn serve(&mut self, node: NodeRef, req: &Request) {
+        let run = self.runs.entry(node.id).or_default();
+        if run.unserved.is_empty() {
+            let have = run.inbox.len();
+            self.short = false;
+            self.answer(node, req);
+            if !self.short {
+                return;
+            }
+            self.runs.entry(node.id).or_default().inbox.truncate(have);
+        }
+        self.runs.entry(node.id).or_default().unserved.push(req.id());
+    }
+
+    fn answer(&mut self, node: NodeRef, req: &Request) {
         match req {
             Request::NodeValue { id, node: target } => self.answer_node_value(node, *id, *target),
             Request::Bytes { id, ranges } => {
@@ -1731,6 +1856,18 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 let reply = OwnedReply::Value(enc(&Value::List(list.collect())));
                 self.deposit(node, *id, reply);
             }
+            #[cfg(feature = "hunt")]
+            Request::Sweep { id, range, tags, align, max } => {
+                let reply = self.sweep(node, *range, tags.as_deref(), *align, *max);
+                self.deposit(node, *id, reply);
+            }
+            #[cfg(feature = "hunt")]
+            Request::Judge { id, .. } | Request::Stats { id, .. } => {
+                self.deposit(node, *id, OwnedReply::Error(ErrorCode::Unsupported, String::from("this host does not answer judge and stats yet")));
+            }
+            // The plan refused them.
+            #[cfg(not(feature = "hunt"))]
+            Request::Sweep { .. } | Request::Judge { .. } | Request::Stats { .. } => {}
             Request::Child { .. } => {}
         }
     }
@@ -1923,28 +2060,7 @@ impl InputParts<'_> {
             match i {
                 Inbound::Window { id, range, data } => windows.push(msg::Window { request: *id, range: *range, data }),
                 Inbound::Reply { id, reply } => {
-                    let result = match reply {
-                        OwnedReply::Child { node, value, consumed } => msg::ReplyResult::Child {
-                            node: *node,
-                            value: value.as_deref().map(dec),
-                            consumed: *consumed,
-                        },
-                        OwnedReply::Deref(b) => match msg::DerefResult::decode(b, &Limits::DEFAULT) {
-                            Ok(r) => msg::ReplyResult::Deref(r),
-                            Err(_) => msg::ReplyResult::Deref(msg::DerefResult::Missing),
-                        },
-                        OwnedReply::Value(v) => msg::ReplyResult::Value(dec(v)),
-                        OwnedReply::Source(s) => msg::ReplyResult::Source(*s),
-                        OwnedReply::Derived { length, consumed, error } => msg::ReplyResult::Derived {
-                            length: *length,
-                            consumed: *consumed,
-                            error: error.as_ref().map(|(code, message)| msg::StepError { code: *code, message }),
-                        },
-                        OwnedReply::Skipped(n) => msg::ReplyResult::Skipped(*n),
-                        OwnedReply::Scan(o) => msg::ReplyResult::Scan(*o),
-                        OwnedReply::Digest(d) => msg::ReplyResult::Digest(d),
-                        OwnedReply::Error(code, message) => msg::ReplyResult::Error(msg::StepError { code: *code, message }),
-                    };
+                    let result = reply.result();
                     replies.push(msg::Reply { id: *id, result });
                 }
             }

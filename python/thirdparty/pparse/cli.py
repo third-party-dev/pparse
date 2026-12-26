@@ -5,6 +5,7 @@ codes as the Rust CLI (``pparse-host``)."""
 from __future__ import annotations
 
 import base64
+import hashlib
 import math
 import os
 import sys
@@ -20,14 +21,15 @@ from . import scan, xmlproj
 from .probe import PluginProber
 from .scanner import Sample, ScanPolicy
 from .objects import NATIVE
-from .sources import SourceSet
-from .store import Store
+from .sources import SourceSet, is_url
+from .stopped import DAMAGED, CannotGoOn, files, settings, stretches
+from .store import Store, StoreError
 from .unipath import Resolver, UnipathError
 
 USAGE = """\
 usage:
   pparse parse FILE [--plugins DIR]... [--parser NAME] [--dump diag|json|bin|xml] [--fidelity index|values|resume]
-                    [--budget N]
+                    [--budget N] [--size BYTES | --resume DUMP]
                     [--earlier UNIPATH]... [--shapes UNIPATH]
                     [--depth N] [--order breadth|depth] [--fresh-contexts] [--record DIR] [-v]
   pparse get UNIPATH... [--plugins DIR]... [--bytes | --id | --dump FORMAT] [the other options of parse]
@@ -47,7 +49,9 @@ its tree, loading only that object and what the path goes through. Several UNIPA
 --bytes writes the object's bytes instead, --id its UUIDs (spec/identity.md): of the path, of the node and of the data.
 --parse-id UUID gives the parse this UUID instead of a new random one; --parse-id none leaves it out of the dump.
 --earlier UNIPATH (once for each) names the updates that came before the file that is read, and --shapes UNIPATH the model whose
-tensors have the shapes that the file leaves out, for formats that need them (NNR). They are never guessed."""
+tensors have the shapes that the file leaves out, for formats that need them (NNR). They are never guessed.
+--size BYTES says how long the file will be when all of it has arrived. A parse that needs bytes which are not there yet stops, with exit
+code 3; --dump bin saves it. parse FILE --resume DUMP goes on from there, with what has arrived since."""
 
 
 class CliError(Exception):
@@ -77,6 +81,8 @@ class Options:
         self.bytes = False
         self.ids = False
         self.parse_id: Optional[str] = None
+        self.size: Optional[int] = None
+        self.resume: Optional[str] = None
         self.given: List[tuple] = []  # what the user gives beside the file: the option's name and a unipath
 
 
@@ -148,6 +154,10 @@ def parse_args(args: List[str], environ=None) -> Options:
             o.given.append(("earlier", value(a)))
         elif a == "--shapes":
             o.given = [g for g in o.given if g[0] != "shapes"] + [("shapes", value(a))]
+        elif a == "--size":
+            o.size = _number(a, value(a))
+        elif a == "--resume":
+            o.resume = value(a)
         elif a == "--parse-id":
             o.parse_id = value(a)
         elif a in ("-v", "--verbose"):
@@ -232,6 +242,8 @@ def _parse(o: Options, out) -> int:
     if len(o.positional) != 1:
         raise CliError("parse takes one FILE\n" + USAGE)
     file = o.positional[0]
+    if o.resume is not None:
+        return _resume(o, out, file)
     reg = _discover(o)
     scanner = reg.scanner()
 
@@ -240,13 +252,18 @@ def _parse(o: Options, out) -> int:
         print("plugin %s unavailable: %s" % (pid, why), file=sys.stderr)
     store = _new_store(o)
     sources = SourceSet()
+    if o.size is not None and is_url(file):
+        raise CliError("--size is for a file, not for a URL")
     try:
-        src = sources.add_file(store, file)
+        if o.size is not None and os.stat(file).st_size > o.size:
+            raise CliError("%s has %d bytes already, more than --size %d" % (file, os.stat(file).st_size, o.size))
+        src = sources.add_file(store, file, length=o.size)
     except OSError as e:
         raise CliError("%s: %s" % (file, e.strerror)) from None
     span = cbor.Span(src, 0, sources.length(src))
+    wanted = min(max(scanner.sample_len(), 16), 1 << 16, span.length)
     try:
-        head = sources.read_up_to(cbor.Span(src, 0, min(max(scanner.sample_len(), 16), 1 << 16, span.length)))
+        head = sources.read_up_to(cbor.Span(src, 0, wanted))
     except OSError as e:
         raise CliError("%s: %s" % (file, e.strerror)) from None
 
@@ -261,7 +278,16 @@ def _parse(o: Options, out) -> int:
         if chosen is None:
             raise CliError("no parser or profile named %s" % o.parser)
     else:
-        winners = scanner.identify(Sample(name, head), PluginProber(plugins, sources.read_up_to, span, bundle_file))
+        short = []
+
+        def read(r):
+            if sources.missing(r):
+                short.append(r)
+            return sources.read_up_to(r)
+
+        winners = scanner.identify(Sample(name, head), PluginProber(plugins, read, span, bundle_file))
+        if short or len(head) < wanted and sources.missing(cbor.Span(src, 0, wanted)):  # with more of it there, the answer could be another
+            raise CliError("too little of %s is there to say what it is; name its format with --parser, or wait for more" % name)
         if not winners:
             raise CliError("no plugin identifies %s; name one with --parser" % name)
         if len(winners) > 1:
@@ -285,13 +311,76 @@ def _parse(o: Options, out) -> int:
                 state = driver.load_all(root)
             except DriverError as e:
                 raise CliError("load failed: %s" % e) from None
-        if state == WAITING:
-            print("pparse: the parse is waiting for more of the source", file=sys.stderr)
-        _taken(driver, o)
+        state = _end(driver, root, state)
+        if not driver.stopped:
+            _taken(driver, o)
     finally:
         if o.record is not None:
             recording.close()
 
+    _show(o, out, store, root)
+    return 0 if state == DONE else 1 if state == FAILED else 3
+
+
+def _end(driver: Driver, root, state: str) -> str:
+    if driver.stopped or state == WAITING:
+        print("pparse: the parse is waiting for more of the source", file=sys.stderr)
+    driver.freeze(root)
+    return WAITING if driver.stopped else state
+
+
+def _resume(o: Options, out, file: str) -> int:
+    """Go on with a parse that has stopped, from its dump and what is there of the file now."""
+    other = [n for n, v in (("--size", o.size), ("--parser", o.parser), ("--depth", o.depth), ("--order", o.order), ("--budget", o.budget), ("--parse-id", o.parse_id), ("--%s" % (o.given or [("", "")])[0][0], o.given)) if v not in (None, [])]
+    if other:
+        raise CliError("--resume takes what %s says from the dump" % other[0])
+    if is_url(file):
+        raise CliError("--resume is for a file, not for a URL")
+    try:
+        with open(o.resume, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        raise CliError("%s: %s" % (o.resume, e.strerror)) from None
+    try:
+        store = Store.import_dump(data)
+    except StoreError:
+        raise CliError("%s: not a dump, or a damaged one" % o.resume) from None
+    del data
+    plugins, failed = _discover(o).plugin_set()
+    for pid, why in failed:
+        print("plugin %s unavailable: %s" % (pid, why), file=sys.stderr)
+    recording = plugins = _recorded(o, plugins)
+    sources = SourceSet()
+    try:
+        try:
+            root, o.order, o.depth, o.budget = settings(store)
+            for sid, unipath, length, before, digests in files(store):
+                path, file = file or unipath[len("file://"):], None
+                if not unipath.startswith("file://"):
+                    raise CannotGoOn("%s cannot be read again for it" % unipath)
+                try:
+                    there = sources.adopt_file(sid, path, length)
+                    size = os.stat(path).st_size
+                except OSError as e:
+                    raise CliError("%s: %s" % (path, e.strerror)) from None
+                if size > length:
+                    raise CannotGoOn("%s has %d bytes, and the dump says that it will have %d" % (path, size, length))
+                if there < before:
+                    raise CannotGoOn("%s has %d bytes, fewer than the %d that were there" % (path, there, before))
+                if [hashlib.sha256(sources.read_up_to(cbor.Span(sid, at, n))).digest() for at, n in stretches(before)] != digests:
+                    raise CannotGoOn("%s has changed: what was there of it is not the same" % path)
+            driver = Driver(store, plugins, sources, ScanPolicy(o.depth), _config(o))
+            root = driver.thaw()
+        except (CannotGoOn, cbor.CborError) as e:
+            raise CliError("%s: %s" % (o.resume, e if isinstance(e, CannotGoOn) else DAMAGED)) from None
+        try:
+            state = driver.load_all(root) if driver.go_on() else driver.run_state(root)
+        except DriverError as e:
+            raise CliError("load failed: %s" % e) from None
+        state = _end(driver, root, state)
+    finally:
+        if o.record is not None:
+            recording.close()
     _show(o, out, store, root)
     return 0 if state == DONE else 1 if state == FAILED else 3
 
@@ -425,6 +514,8 @@ def _unchecked(resolver: Resolver) -> None:
 
 
 def _show(o: Options, out, store: Store, root) -> None:
+    if store.stopped is not None and o.dump == "xml":
+        raise CliError("a parse that has stopped has no XML form: save it with --dump bin")
     if o.dump is None:
         _print_tree(out, store, root)
     else:
@@ -608,6 +699,8 @@ def main(argv: Optional[List[str]] = None, out=None) -> int:
             return 0
         command = o.positional.pop(0)
         commands = {"parse": _parse, "get": _get, "replay": _replay, "plugins": _plugins, "xml": _xml, "scan": _scan}
+        if command == "hunt":
+            raise CliError("hunt: this host cannot hunt; pparse in Rust can, if it was built with it (the feature hunt)")
         if command not in commands:
             raise CliError("unknown command %s\n%s" % (command, USAGE))
         code = commands[command](o, out)

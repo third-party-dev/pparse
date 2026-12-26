@@ -7,7 +7,7 @@
 //! (pattern and options), `dbpointer` (namespace and id), `javascript` and `symbol` (text), `undefined`, `minkey` and `maxkey` (null), and
 //! `binary` `{subtype}` for binary data that has a subtype. Code with its scope is an `object` with the value `"code_w_s"` and the members `code` and
 //! `scope`. Text and bytes over 1 KiB stay in the file: their value is a span. The span of a leaf is its data.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -363,6 +363,7 @@ impl Plugin for Bson {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+bson"],

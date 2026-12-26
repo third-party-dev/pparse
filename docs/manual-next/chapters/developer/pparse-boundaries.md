@@ -104,19 +104,20 @@ Here's the honest part. Some things aren't stopped, and you should know which.
 $ printf beyond > t.liar; pparse parse t.liar --plugins liar
 node @1:0+6
   fine @1:0+6 = "a perfectly good node"
-  far @1:0+1000000000000
+  far @1:0+1000000000000 [truncated]
 ```
 
-The file has six bytes, and there's a node that claims a trillion. The specification asks the host to mark such a node as cut off, and at the time of writing neither host does. It can't do damage, since a read is cut down to what exists. But it can mislead somebody.
+The file has six bytes, and there's a node that claims a trillion. The host keeps the claim, since that's what the plugin said, but marks the node as cut off: it reaches past the end of the file. It can't do damage, since a read is cut down to what exists. The mark is there so that it doesn't mislead somebody.
 
-**Being busy without getting anywhere.** Fuel and the 60 seconds are limits for one step. A plugin that asks for the same bytes again and again takes short, tidy steps, and there's no end to them. For codecs, the driver counts steps without progress and gives up. For parsers it doesn't, as of this writing:
+**Being busy without getting anywhere.** Fuel and the 60 seconds are limits for one step. A plugin that asks for the same bytes again and again takes short, tidy steps, and on their own those would never end. But a plugin may not keep secrets: given the same, it must answer the same. So when a step added nothing, and the next one is given exactly what that one was given, the host knows how this goes, and stops it:
 
 ```console
-$ printf endless > t.liar; timeout 5 pparse parse t.liar --plugins liar; echo "exit code $?"
-exit code 124
+$ printf endless > t.liar; pparse parse t.liar --plugins liar
+node @1:0+7 [failed]
+  ! limit: the parser is given the same again and gets nowhere
 ```
 
-Exit code 124 is from `timeout`, which had to end it from outside. If you run plugins you don't trust, or files you don't trust, on a machine that nobody's watching, do the same.
+A plugin that keeps its notes inside itself, where the host can't compare them, gets a long rope instead: 100,000 such steps in a row. Codecs have the same kind of count. Neither is a guarantee against a plugin that does something different each time without ever finishing. If you run plugins you don't trust, or files you don't trust, on a machine that nobody's watching, put a `timeout` around it as well.
 
 **The memory of the host.** A module can't use more than its 256 MiB. But it can report nodes, step after step, and those end up in the host's store. A limit for the whole program is something that the operating system does better: `ulimit`, a container, or `systemd-run`.
 
@@ -127,13 +128,13 @@ Exit code 124 is from `timeout`, which had to end it from outside. If you run pl
 | checks of an answer | `plan` in `pparse-core/src/driver.rs` |
 | limits on messages | `Limits` in `pparse-cbor/src/decode.rs` |
 | shared libraries | `pparse-platform/src/native.rs`, with a comment at every `unsafe` |
-| modules, fuel, memory | `pparse-platform/src/wasm.rs` |
+| modules, fuel, memory | `pparse-platform/src/wasm.rs`, and the engine in `pparse-wasm` |
 | processes, pipes, timeouts | `pparse-platform/src/rpc.rs` |
 | what a module may contain | `spec/wasm-profile.md` |
 
 ## Summary
 
-Every answer of a plugin is checked, and a bad one is thrown out as a whole. A process protects the host from crashes and endless steps, but not your files. A WebAssembly module can touch nothing but its own memory, and fuel ends its loops. What has crashed is replaced and never repaired. Plausible lies get through, and so does a parser that's busy forever.
+Every answer of a plugin is checked, and a bad one is thrown out as a whole. A process protects the host from crashes and endless steps, but not your files. A WebAssembly module can touch nothing but its own memory, and fuel ends its loops. What has crashed is replaced and never repaired. Plausible lies get through, and so does a parser that finds something new to do forever.
 
 If walls can't catch a wrong number, something else has to.
 

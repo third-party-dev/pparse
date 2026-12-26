@@ -18,8 +18,26 @@ identification = {
   "supersedes": [* tstr],
   "load-policy": load-policy,
   "claims": [* claim],
-  "container": container-behaviour / null
+  "container": container-behaviour / null,
+  ; For hunting (hunting.md). Identification of files does not look at them.
+  ? "tags": [* tag],                   ; at most 16
+  ? "judge": "step" / "probe",
+  ; Names (hunting.md, "What a format is called").
+  ? "aliases": [+ tstr],
+  ? "mime": tstr
 }
+tag = {
+  "name": tstr .size (1..63), "bytes": bstr .size (2..64), ? "mask": bstr .size (2..64),
+  "at": 0..65536 / null,
+  ? "align": 2..65536,                 ; 1 is not written
+  ? "checks": [+ check]                ; at most 16
+} / {"name": tstr .size (1..63), "shape": "flatbuffer", "at": 0, "align": 4}
+check = ["required", at: -4096..4096, number-type, required-test] /
+        ["supporting", at: -4096..4096, number-type, required-test / fits-test]
+number-type = "u8" / "u16le" / "u16be" / "u32le" / "u32be" / "u64le" / "u64be"
+required-test = ["range", low: u64, high: u64] / ["in", [+ u64]] / ["mask", mask: u64, value: u64] /
+                ["multiple", 1..18446744073709551615] / ["same", at: -4096..4096, number-type]
+fits-test = ["fits", extra: u64]
 load-policy = ["identify"] / ["lazy"] / ["depth", u64] / ["full"]
 ; `<stem>` in a pattern is what the `*` of the anchor stands for; `parts` is there only for files in numbered parts, and `tree`,
 ; a kind of node, for names in a tree of files (unipath.md).

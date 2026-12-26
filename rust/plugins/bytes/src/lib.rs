@@ -1,6 +1,6 @@
 //! Bytes that say nothing by themselves, such as the weights of ncnn, which another file describes: `tiny.bin#ns+bytes:` is one node with all of them as its span and the
 //! value `{nbytes}`. It lets an analytic read such a file. No file is recognized as one.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -53,6 +53,7 @@ impl Plugin for Bytes {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+bytes"],

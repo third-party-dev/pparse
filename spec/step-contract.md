@@ -29,7 +29,7 @@ A node's step state is a Value, and there are two places for it between steps.
 
 The state of a node's first step is the `init_state` of the request that made it, or null. One form is reserved:
 `["probe", name]` starts a probe, which asks whether a file is in the plugin's format and has no node
-([identification.md](identification.md), "The probe step").
+([identification.md](identification.md), "The probe step"). So is `["judge", tag, offset]`, which asks the same about a place in a hunt ([hunting.md](hunting.md)).
 
 An output decides for itself, so a plugin may return live outputs for some nodes only. `done` and `failed`
 end the state: such an output is never live, and its `state` is null unless there is something to keep.
@@ -91,6 +91,8 @@ unknown or out-of-scope ids as an invalid output.
 | `identify(id, name, range)` | `["value", [[parser, profile or null], ...]]`: what opens the range, by the rules a file is identified with ([identification.md](identification.md), "Inside containers"). `name` is the entry's name or path, empty if it has none |
 | `child_at(id, ordinal)` | `["value", noderef]` of the asking node's own child with that ordinal (0, 1, 2, ... in creation order), or `["error", ["scope", ...]]`. Lets a plugin name a node it added in an earlier step, for an overlay or a `deref` |
 | `deref(id, ref, path, op, load)` | `["deref", result]`: part of a committed tree (see "Reading trees" below). Answered at once from the store, except that `load: true` on an unloaded node answers after that node has loaded |
+
+Three more, `sweep`, `judge` and `stats`, are only for a hunt ([hunting.md](hunting.md)). In any other parse they are an invalid output.
 
 Any request may instead be answered with `["error", error]`, for example a
 child that failed or a range past a final end.

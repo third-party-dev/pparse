@@ -8,8 +8,8 @@ from pathlib import Path
 
 if len(sys.argv) != 2:
     sys.exit(__doc__)
-repo = next(p for p in Path(__file__).resolve().parents if (p / "packages/ppnxt").is_dir())
-model = (repo / "packages/ppnxt/fixtures/tiny.tflite").read_bytes()
+package = next(p for p in Path(__file__).resolve().parents if (p / "fixtures/tiny.tflite").is_file())
+model = (package / "fixtures/tiny.tflite").read_bytes()
 elf = b"\x7fELF\x02\x01\x01" + bytes(9) + struct.pack("<HHIQQQIHHHHHH", 2, 183, 1, 0x400078, 64, 0, 0, 64, 56, 1, 0, 0, 0)
 elf += struct.pack("<IIQQQQQQ", 1, 5, 0, 0x400000, 0x400000, 0x200, 0x200, 0x1000)
 words = b"\0".join([b"sorter 2.1", b"usage: sorter --camera N", b"cannot open camera", b"loading network", b"belt stopped", b""])

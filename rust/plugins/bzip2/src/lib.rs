@@ -1,5 +1,5 @@
 //! The bzip2 codec plugin. It has no parameters.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;

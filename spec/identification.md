@@ -15,6 +15,8 @@ named by the profile name, parsed by its plugin with the profile's fixed state.
   signatures are alternatives: any one is enough. A signature beyond the sampled bytes cannot match;
   hosts sample at least the largest `offset + length`.
 
+`tags`, `judge` and `mime` are for a hunt and for other programs ([hunting.md](hunting.md)), and change nothing here. An entry's `aliases` find it like its name.
+
 **Confidence.** A name hit is `extension`, a signature hit is `magic`, and a plugin whose `rank` is
 `structure` can raise a hit to `structure` when its probe step confirms the content, or drop the hit
 when the probe refuses it. No answer keeps the hit at its lower confidence. An entry's

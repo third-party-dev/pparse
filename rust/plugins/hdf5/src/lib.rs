@@ -36,7 +36,7 @@
 //!   one that is missing is an error (HDF5 gives the fill value).
 //!
 //! Not read: virtual datasets whose sources have numbers in their names (`%b`), tables of shared messages, compressed heaps, layouts of versions 1 and 2.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -708,6 +708,7 @@ impl Plugin for Hdf5 {
                 // What an external link leads to.
                 claims: vec![Claim { anchor: "*.h5", members: vec![("file", "*")], required: vec![], parts: None, tree: None }],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+hdf5"],

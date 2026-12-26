@@ -15,7 +15,7 @@
 //! * An `object`, the tree of the document, with the attributes.
 //!
 //! An array that uses something else has an error that says what. What the codecs do is up to the reader of the chunks.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -373,6 +373,7 @@ impl Plugin for Zarr {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+zarr"],

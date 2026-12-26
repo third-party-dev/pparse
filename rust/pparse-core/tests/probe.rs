@@ -74,6 +74,9 @@ fn ask(outputs: Vec<Reply>) -> (Option<bool>, Scripted) {
         load_policy: LoadPolicy::Full,
         companions: vec![],
         drivers: vec![],
+        aliases: vec![],
+        #[cfg(feature = "hunt")]
+        tags: vec![],
         parts: None,
         tree: None,
     };

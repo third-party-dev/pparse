@@ -69,7 +69,7 @@ The first few bytes are two places in the file, each as an offset and a length. 
 
 At the very end is the signature.
 
-> **Story. Where do magic numbers come from?** Some are initials, and some are jokes. This one comes from a machine. The authors of LevelDB took the address of their website, computed a checksum of it, and used the first half. They wrote that down in a comment, so you can do it yourself:
+> **Story. Where do magic numbers come from?** Some are initials, and some are words that can be spelled with the digits of hex, such as `ca fe ba be`. This one comes from a machine. The authors of LevelDB took the address of their website, computed a checksum of it, and used the first half. They wrote that down in a comment, so you can do it yourself:
 >
 > `echo http://code.google.com/p/leveldb/ | sha1sum`
 >

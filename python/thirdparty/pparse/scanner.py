@@ -107,12 +107,13 @@ class Entry:
     drivers: tuple = ()  # the unipath drivers of the plugin ("ns+tar"), in the plugin's own entry
     parts: Optional[Parts] = None  # how the files of something in numbered parts are called
     tree: Optional[str] = None  # the kind of the nodes that lead to more names in another file
+    aliases: tuple = ()  # older names that find it, too
 
     @classmethod
     def of(cls, name: str, plugin: str, fixed: FixedChoice, i: msg.Identification, drivers=()) -> "Entry":
         companions = tuple(Companion(role, c.anchor if pattern.startswith("<stem>") else None) for c in i.claims for role, pattern in c.members)
         parts = next(filter(None, (Parts.of(c.parts) for c in i.claims if c.parts is not None)), None)
-        return cls(name, plugin, fixed, tuple(i.extensions), tuple((o, bytes(b)) for o, b in i.magic), i.rank, tuple(i.supersedes), i.load_policy, companions, tuple(drivers), parts, next((c.tree for c in i.claims if c.tree is not None), None))
+        return cls(name, plugin, fixed, tuple(i.extensions), tuple((o, bytes(b)) for o, b in i.magic), i.rank, tuple(i.supersedes), i.load_policy, companions, tuple(drivers), parts, next((c.tree for c in i.claims if c.tree is not None), None), tuple(i.aliases or ()))
 
 
 @dataclass(frozen=True)
@@ -149,11 +150,13 @@ class Scanner:
     def __init__(self):
         self.entries: List[Entry] = []
 
-    def add_manifest(self, m: msg.Manifest) -> None:
-        """Add a plugin and its manifest profiles. A profile with a ``bundle-file`` opens with that file;
-        one with an inline ``fixed`` opens with it."""
+    def add_manifest(self, m: msg.Manifest, keep=None) -> None:
+        """Add a plugin and those of its manifest profiles whose names ``keep`` accepts (all, without it). A profile with a
+        ``bundle-file`` opens with that file; one with an inline ``fixed`` opens with it."""
         self.entries.append(Entry.of(m.id, m.id, FixedChoice.none(), m.identification, m.unipath_drivers))
-        for p in m.profiles:
+        for n, p in enumerate(m.profiles):
+            if (keep is not None and not keep(p.name)) or any(q.name == p.name for q in m.profiles[:n]):
+                continue
             if p.bundle_file is not None:
                 fixed = FixedChoice.bundle_file(p.bundle_file)
             elif p.fixed is None:
@@ -167,7 +170,8 @@ class Scanner:
         self.entries.append(Entry.of(name, plugin, FixedChoice.bundle_file(file), i))
 
     def entry(self, name: str) -> Optional[Entry]:
-        return next((e for e in self.entries if e.name == name), None)
+        """An entry by its name, or by an alias."""
+        return next((e for e in self.entries if e.name == name), None) or next((e for e in self.entries if name in e.aliases), None)
 
     def driver(self, type: str, name: str) -> Optional[Entry]:
         """What opens a unipath part ``type+name:``: the plugin that declares it, or for ``ns`` a profile."""
@@ -175,7 +179,12 @@ class Scanner:
         for e in self.entries:
             if want in e.drivers:
                 return e
-        return next((e for e in self.entries if type == "ns" and e.name == name and e.name != e.plugin), None)
+        e = self.entry(name)
+        if e is None:
+            return None
+        if type == "ns" and e.name != e.plugin:
+            return e
+        return e if e.name != name and "%s+%s" % (type, e.name) in e.drivers else None  # by an alias
 
     def retain_plugins(self, ids) -> None:
         """Drop the entries of plugins that are not in ``ids``."""
@@ -183,10 +192,8 @@ class Scanner:
 
     def match_for(self, name: str) -> Optional[Match]:
         """An entry by name as a match, for a user who names the parser instead of identifying it."""
-        for e in self.entries:
-            if e.name == name:
-                return Match(e.name, e.plugin, EXTENSION, e.fixed, e.load_policy, e.supersedes)
-        return None
+        e = self.entry(name)
+        return Match(e.name, e.plugin, EXTENSION, e.fixed, e.load_policy, e.supersedes) if e is not None else None
 
     def sample_len(self) -> int:
         """How many bytes of the head any magic signature needs; sample at least this much."""

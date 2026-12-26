@@ -1,5 +1,5 @@
 //! The zstd codec plugin. Params: `{"dictionary": bytes}` for data that needs one.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;

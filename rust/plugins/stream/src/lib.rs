@@ -9,7 +9,7 @@
 //!   The data of the stream is those of the blocks joined, so reading a part of it decodes only the blocks that it is in.
 //! * zlib and `.lzma` files begin with nothing that is only theirs. They need the right extension.
 //! * If the file is damaged, `data` is what could be decoded, and it and the stream have the error.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -21,6 +21,7 @@ use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::msg::*;
+use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::{Plugin, Probe, export_plugin};
 
@@ -278,6 +279,17 @@ impl Plugin for Stream {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                tags: Some(vec![
+                    Tag::at("snappy", 0, b"\xff\x06\x00\x00sNaPpY"),
+                    Tag::at("zstd", 0, b"\x28\xb5\x2f\xfd").required(4, Number::U8, Test::Mask { mask: 8, value: 0 }),
+                    // The level, then the first block or the end.
+                    Tag::at("bzip2", 0, b"BZh01AY&SY").mask(b"\xff\xff\xff\0\xff\xff\xff\xff\xff\xff").required(3, Number::U8, Test::Range(0x31, 0x39)),
+                    Tag::at("bzip2-empty", 0, b"BZh0\x17\x72\x45\x38\x50\x90").mask(b"\xff\xff\xff\0\xff\xff\xff\xff\xff\xff").required(3, Number::U8, Test::Range(0x31, 0x39)),
+                    Tag::at("lz4", 0, b"\x04\x22\x4d\x18").required(4, Number::U8, Test::Mask { mask: 0xc0, value: 0x40 }),
+                    Tag::at("lz4-legacy", 0, b"\x02\x21\x4c\x18"),
+                    Tag::at("xz", 0, b"\xfd7zXZ\0"),
+                ]),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["dat+snappy", "dat+zstd", "dat+bzip2", "dat+lz4", "dat+xz", "dat+zlib", "dat+lzma"],

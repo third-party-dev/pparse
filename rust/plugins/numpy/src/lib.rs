@@ -14,7 +14,7 @@
 //!
 //! What follows the array belongs to no node, and the root ends before it: several arrays can be saved to one file.
 //! Not done: only the first of those is read.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -278,6 +278,7 @@ impl Plugin for Numpy {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+numpy"],

@@ -15,7 +15,7 @@ Its Python package has the name of the first pparse's (`thirdparty-pparse`): nev
 - `docs/processes/` holds what is known of native plugins on Windows and macOS.
 - `web/` holds the browser embedder and demo.
 
-Run these here (`just` or, where that is not installed, the script that the recipe names), or from the top of yannt as `./do run pparse RECIPE`:
+Run these here. `just X` is `../../do X` where `just` is not installed (`do` is in yannt-ws). From the top of yannt-ws it's `./do run pparse X`:
 
 - `just build` and `just test`: the Cargo workspace;
 - `just validate`: CDDL validation of every spec example (container, see `spec/README.md`);
@@ -33,12 +33,24 @@ just fuzz inflate 60
 While working on a parser, `tools/quick.py NAME` is enough; without a name it takes the plugins that changed since their tests passed, and
 `host` stands for the tests of the hosts. Run all tests when the work is done. A new plugin or profile whose name is not that of its tests has to be in the lists at the top of it.
 
-The first two are `tools/test.sh [--full]`. Requirements: cargo (offline vendored crates), the
-`wasm32v1-none` target (`rustup target add wasm32v1-none`), python3, `xmllint` (schema checks; skipped without
-it), nightly cargo-fuzz for the fuzz targets. wasmtime-py is optional: without it the Python host skips WASM
-plugins (the Rust host runs them with wasmi). Python tests load the *release* plugins, so rebuild them
-(`tools/build.sh`) after changing a plugin; stale `.so` files
-give confusing failures. Do not run two test runs at once: they rebuild and overwrite the same libraries.
+The first two are `tools/test.sh [--full]`. They need cargo with the crates in its cache (`./do cache fill` in the workspace, or `cargo fetch
+--locked` in `rust` with a network), the `wasm32v1-none` target (`rustup target add wasm32v1-none`), python3, `xmllint` (schema checks;
+skipped without it), and nightly cargo-fuzz for the fuzz targets. wasmtime-py is optional: without it the Python host skips WASM plugins (the
+Rust host runs them with wasmi). The tests take it from the wheel in the workspace's cache if it is not installed. Each skipped test is
+named with its reason at the end. Python tests load the *release* plugins, so rebuild them (`tools/build.sh`) after changing a plugin; stale
+`.so` files give confusing failures. Do not run two test runs at once: they rebuild and overwrite the same libraries.
+
+Before a change of a host that should not change any answer, save what parse and scan print for all fixtures, and compare afterwards (half a
+minute each, both hosts, with those of pparse-models if they are built):
+
+```sh
+python3 tools/baseline.py save outputs/baseline.json
+python3 tools/baseline.py check outputs/baseline.json --keep outputs/different
+```
+
+`pparse hunt FILE` lists the places in a file where a format could begin (spec/hunting.md). It is only there in a Rust host that was built with the
+cargo feature `hunt` of `pparse-host` (`HUNT` in the build menu), and prints raw hits that nothing has judged. What it looks for are the `tags` of plugins and
+profiles; those without the field get them from `magic`. `python/tests/test_tags.py` finds them in the fixtures (`TAG_HITS` and `UNTAGGED` in `cases.py`), and `tools/hunt_speed.py` of pparse-models measures how fast it is.
 
 A format built on another one is recognised by its own look at the file (`npz` over `zip`:
 spec/identification.md, "The probe step"). A format that is JSON, XML, a protobuf message or a flatbuffer needs no parser, only a schema

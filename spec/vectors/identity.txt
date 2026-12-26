@@ -16,6 +16,7 @@ locator	/m#ns+gguf:/	file:///m#ns+gguf:/	7e5ae34d-3bd4-50cf-904e-4a5d29aa56d9
 locator	http://Example.COM:80/m.gguf?v=1#ns+gguf:/x	http://example.com/m.gguf?v=1#ns+gguf:/x	f4f70072-6bbc-56c3-9340-fb1e25b42050
 locator	https://example.com	https://example.com/	44d0ede6-98b7-5c5f-bc4e-ede238b80e85
 locator	HTTPS.gguf	file:///work/HTTPS.gguf	bdf5ac7b-ec8f-557b-bc0d-2fbab0d85f1c
+locator	/disk.img#dat+slice:/?offset=1000&length=348#ns+pickle:/?is.variant=protocol-4&hint.by=opcode-walk&hint.end=claimed	file:///disk.img#dat+slice:/?length=348&offset=1000#ns+pickle:/	f39638bf-16b9-56ee-bb28-583d71fe3d0c
 data		e1db352d-d5de-5d4e-8688-d78f87b3f2ae
 data	616263	4dca18b2-0783-5566-92a2-1e3cad222e8c
 data	000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f	b80bd71a-f605-553b-ae5e-eca3da7004e1

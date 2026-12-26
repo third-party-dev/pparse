@@ -18,6 +18,8 @@ from thirdparty.pparse.loaders import LoadError, NativeLibrary, PluginSet, RpcCo
 from thirdparty.pparse.store import Store, final
 
 SO = next((p for p in (os.path.join(TARGET, d, "libpparse_plugin_conformance.so") for d in ("release", "debug")) if os.path.exists(p)), None)
+#: Without libc: tools/bare.sh.
+BARE = os.path.join(TARGET, "bare", "release", "libpparse_plugin_conformance.so")
 WASM = os.path.join(TARGET, "wasm32v1-none", "release", "pparse_plugin_conformance.wasm")
 
 try:
@@ -44,6 +46,8 @@ def plugin_set(way):
         ps.add_rpc(conformance_rpc(), "conformance")
     elif way == "native":
         ps.add_native(SO, "conformance")
+    elif way == "bare":
+        ps.add_native(BARE, "conformance")
     elif way == "wasm":
         ps.add_wasm(WASM)
     return ps
@@ -53,6 +57,8 @@ def ways():
     out = ["python", "rpc"]
     if SO:
         out.append("native")
+    if os.path.exists(BARE):
+        out.append("bare")
     if HAVE_WASMTIME and os.path.exists(WASM):
         out.append("wasm")
     return out

@@ -38,7 +38,8 @@ error-code = "unsupported" / "malformed" / "truncated" / "limit" / "scope" / "in
 fixed-source = ["inherit"] / ["empty"] / ["value", value] / ["span", span] / ["node", noderef] / ["profile", tstr]
 
 request = bytes-request / child-request / derive-request / derived-request / child-at-request / node-value-request /
-          skip-request / scan-request / digest-request / deref-request / identify-request
+          skip-request / scan-request / digest-request / deref-request / identify-request /
+          sweep-request / judge-request / stats-request
 bytes-request = ["bytes", id: u64, ranges: [+ source-range]]
 ; kind names the child's node kind before its first step; null gives "node".
 child-request = ["child", id: u64, parser: tstr, fixed: fixed-source,
@@ -70,6 +71,18 @@ deref-item = ["scalar", value] /
              ["array", len: u64, ref: noderef, complete: bool, value: value] /
              ["object", len: u64, ref: noderef, complete: bool, value: value] /
              ["unloaded", ref: noderef, kind: tstr]
+; Only in a hunt (hunting.md). tags null: all tags that the host has. align: of the start of a format, from the start of the asking node's span.
+sweep-request = ["sweep", id: u64, range: source-range, tags: null / [+ [entry: tstr, tag: tstr]],
+                 align: 1..18446744073709551615, max: 1..65536]
+judge-request = ["judge", id: u64, range: source-range, hits: [+ [entry: tstr, tag: tstr, offset: u64]]]
+stats-request = ["stats", id: u64, range: source-range, block: 256..16777216]
+; passed, unknown: a bit for each check of the tag. next: where to go on, null if the range is done.
+sweep-hit = [entry: tstr, tag: tstr, offset: u64, passed: u64, unknown: u64]
+; Also the state of a judge step's done.
+verdict = ["no"] / ["undecided", reason: word] /
+          ["candidate", start: u64, length: u64, end: "exact" / "claimed" / "open", checked: u64,
+           part: bool, evidence: [+ word], variant: word / null]
+word = tstr .regexp "[a-z0-9.-]{1,32}"
 deref-result = deref-item /
                ["len", u64, complete: bool] /
                ["list", [* deref-item]] /
@@ -80,7 +93,9 @@ reply = [id: u64, result: reply-result]
 reply-result = ["child", noderef, value / null, consumed: u64] / ["value", value] /
                ["source", u64] / ["derived", length: u64, consumed: u64 / null, error: error / null] /
                ["skipped", available: u64] / ["scan", u64 / null] /
-               ["digest", bstr] / ["deref", deref-result] / ["error", error]
+               ["digest", bstr] / ["deref", deref-result] / ["error", error] /
+               ["sweep", hits: [* sweep-hit], next: u64 / null] / ["judge", [+ verdict]] /
+               ["stats", counts: bstr, next: u64 / null]
 
 ; ["self"] is the step's own node; ["local", n] a node added earlier in this output.
 node-target = noderef / ["self"] / ["local", u64]

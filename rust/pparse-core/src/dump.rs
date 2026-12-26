@@ -115,6 +115,9 @@ impl Store {
             let Ok(req) = pparse_cbor::decode_value(enc, &Limits::DEFAULT) else { continue };
             rec("request", Some(list(alloc::vec![ref_v(r), req])));
         }
+        if let Some(Ok(v)) = self.stopped.as_deref().map(|e| pparse_cbor::decode_value(e, &Limits::DEFAULT)) {
+            rec("stopped", Some(v));
+        }
         rec("end", None);
     }
 
@@ -163,8 +166,8 @@ impl Store {
             recs.push(d.value()?);
             pos += d.position();
         }
-        const TABLES: [&str; 9] = ["header", "source", "node", "fixed", "thunk", "overlay", "error", "request", "end"];
-        let mut tables: [Vec<&Value>; 9] = Default::default();
+        const TABLES: [&str; 10] = ["header", "source", "node", "fixed", "thunk", "overlay", "error", "request", "stopped", "end"];
+        let mut tables: [Vec<&Value>; 10] = Default::default();
         let mut last_table = 0;
         for (i, r) in recs.iter().enumerate() {
             let items = items(r)?;
@@ -172,7 +175,7 @@ impl Store {
             let ti = TABLES.iter().position(|n| *n == tag).ok_or(Error::Dump)?;
             let len_ok = match ti {
                 0 => matches!(items.len(), 2 | 3),
-                8 => items.len() == 1,
+                9 => items.len() == 1,
                 _ => items.len() == 2,
             };
             if !len_ok || ti < last_table || (i == 0) != (ti == 0) {
@@ -181,7 +184,7 @@ impl Store {
             last_table = ti;
             tables[ti].push(r);
         }
-        if tables[0].len() != 1 || tables[8].len() != 1 || recs.len() < 2 {
+        if tables[0].len() != 1 || tables[8].len() > 1 || tables[9].len() != 1 || recs.len() < 2 {
             return Err(Error::Dump);
         }
         if recs.last().map(|r| items(r).ok().and_then(|i| i.first().and_then(|t| text(t).ok()))) != Some(Some("end")) {
@@ -371,6 +374,11 @@ impl Store {
             let mut enc = Vec::new();
             encode_value(&mut enc, &f[1]);
             s.requests.insert(key, enc);
+        }
+        for row in body(8)? {
+            let mut enc = Vec::new();
+            encode_value(&mut enc, row);
+            s.stopped = Some(enc);
         }
         Ok(s)
     }

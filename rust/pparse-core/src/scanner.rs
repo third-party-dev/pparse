@@ -128,6 +128,11 @@ pub struct Entry {
     pub tree: Option<String>,
     /// The unipath drivers of the plugin (`ns+tar`), in the plugin's own entry.
     pub drivers: Vec<String>,
+    /// Older names that find it, too.
+    pub aliases: Vec<String>,
+    /// Where it could be in unknown bytes. Identification does not look at them.
+    #[cfg(feature = "hunt")]
+    pub tags: Vec<pparse_hunt::OwnTag>,
 }
 
 impl Entry {
@@ -150,6 +155,9 @@ impl Entry {
             parts: i.claims.iter().find_map(|c| Parts::new(&c.parts?)),
             tree: i.claims.iter().find_map(|c| c.tree).map(str::to_string),
             drivers: Vec::new(),
+            aliases: i.aliases.iter().map(|a| a.to_string()).collect(),
+            #[cfg(feature = "hunt")]
+            tags: pparse_hunt::tags_of(i),
         }
     }
 }
@@ -208,10 +216,18 @@ impl Scanner {
     /// Add a plugin and its manifest profiles. A profile with a `bundle-file` opens with that
     /// file; one with an inline `fixed` opens with it.
     pub fn add_manifest(&mut self, m: &Manifest) {
+        self.add_manifest_with(m, |_| true);
+    }
+
+    /// The same with only the profiles whose names `keep` accepts.
+    pub fn add_manifest_with(&mut self, m: &Manifest, keep: impl Fn(&str) -> bool) {
         let mut own = Entry::new(m.id, m.id, FixedChoice::None, &m.identification);
         own.drivers = m.unipath_drivers.iter().map(|d| d.to_string()).collect();
         self.entries.push(own);
-        for p in &m.profiles {
+        for (n, p) in m.profiles.iter().enumerate() {
+            if !keep(p.name) || m.profiles[..n].iter().any(|q| q.name == p.name) {
+                continue;
+            }
             let fixed = match (p.bundle_file, &p.fixed) {
                 (Some(file), _) => FixedChoice::BundleFile(file.to_string()),
                 (None, Value::Null) => FixedChoice::None,
@@ -248,16 +264,19 @@ impl Scanner {
         self.entries.retain(|e| keep(&e.plugin));
     }
 
-    /// An entry by name.
+    /// An entry by its name, or by an alias.
     pub fn entry(&self, name: &str) -> Option<&Entry> {
-        self.entries.iter().find(|e| e.name == name)
+        self.entries.iter().find(|e| e.name == name).or_else(|| self.entries.iter().find(|e| e.aliases.iter().any(|a| a == name)))
     }
 
     /// What opens a unipath part `kind+name:`: the plugin that declares it, or for `ns` a profile.
     pub fn driver(&self, kind: &str, name: &str) -> Option<&Entry> {
-        let declared = |d: &String| d.split_once('+') == Some((kind, name));
-        let profile = |e: &&Entry| kind == "ns" && e.name == name && e.name != e.plugin;
-        self.entries.iter().find(|e| e.drivers.iter().any(declared)).or_else(|| self.entries.iter().find(profile))
+        let declares = |e: &Entry, name: &str| e.drivers.iter().any(|d| d.split_once('+') == Some((kind, name)));
+        if let Some(e) = self.entries.iter().find(|e| declares(e, name)) {
+            return Some(e);
+        }
+        // A profile, or a plugin by an alias.
+        self.entry(name).filter(|e| if e.name != e.plugin { kind == "ns" } else { e.name != name && declares(e, &e.name) })
     }
 
     /// How many bytes of the head any magic signature needs; sample at least this much.

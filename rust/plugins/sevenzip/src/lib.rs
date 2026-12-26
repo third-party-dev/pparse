@@ -8,7 +8,7 @@
 //!   decoded twice. Coders: Copy, LZMA, LZMA2, PPMd, Deflate, BZip2, Delta and the branch filters. Files that need another (BCJ2,
 //!   Deflate64, AES) are there without data and with an `unsupported` error.
 //! * The fixed state is as that of zip: `{verify: false, identify: false}` leaves the data of the files unread.
-#![cfg_attr(target_arch = "wasm32", no_std)]
+#![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
@@ -363,6 +363,9 @@ impl Plugin for SevenZip {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: true }),
+                // Not registered, but in wide use: in Debian's media-types and in shared-mime-info.
+                mime: Some("application/x-7z-compressed"),
+                ..Default::default()
             },
             profiles: vec![],
             unipath_drivers: vec!["ns+7z"],

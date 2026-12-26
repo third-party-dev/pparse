@@ -13,6 +13,7 @@ order, `<sources>`, `<nodes>`, `<fixed>`, `<thunks>`, `<overlays>`,
 `<errors>` and `<requests>`, each holding one element per row in dump order
 (`source`, `node`, `fixed-state`, `thunk`, `overlay`, `error`, `request`).
 Empty sections are written as empty elements.
+A dump of a parse that has stopped ([store-dump.md](store-dump.md)) has no XML form: a writer refuses it.
 
 ## Characters
 

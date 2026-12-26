@@ -132,12 +132,12 @@ The whole set of tests takes minutes, and few people run something that takes mi
 python3 tools/quick.py zip     one plugin, in under a minute
 python3 tools/quick.py         every plugin that you've changed
 python3 tools/quick.py host    after a change in the host
-just pparse-test-full          everything, before you call it done
+../../do test-full             everything, before you call it done
 ```
 
 Two warnings from the project's own notes. The Python tests use the *built* plugins, so an old build gives results that make no sense. And two test runs at the same time overwrite each other's files.
 
-If you add a format, you get most of these tests for free. Put a small sample into `fixtures/`, add one line to the list in `test_two_host.py` and one to the list in `test_truncation.py`. From then on, your parser goes down every road and is cut at every byte.
+If you add a format, you get most of these tests for free. Put a small sample into `fixtures/`, add one line to `python/tests/cases.py` and one to the truncation test in Rust. From then on, your parser goes down every road and is cut at every byte.
 
 ## What tests like these can't do
 
