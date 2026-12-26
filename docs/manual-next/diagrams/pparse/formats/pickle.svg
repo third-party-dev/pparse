@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 653" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Python pickle (.pkl, data.pkl): file layout</title>
+  <desc>Python pickle (.pkl, data.pkl). A program for a tiny stack machine: one-byte opcodes that push values, build objects and store them, ending with STOP. From start to end: PROTO, FRAME, GLOBAL, values, REDUCE, BINBYTES, STOP.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="653.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="348.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="398.8" y="118.0" width="218.9" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="316.3" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="366.3" y="154.0" width="186.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="592.8,280.0 762.1,280.0 920.0,356.0 40.0,356.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-header" x="40.0" y="224.0" width="79.0" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-header" x="119.0" y="224.0" width="101.5" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="220.5" y="224.0" width="135.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-meta" x="355.9" y="224.0" width="135.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p4-meta" x="491.3" y="224.0" width="101.5" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p5-data" x="592.8" y="224.0" width="169.2" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p6-more" x="762.1" y="224.0" width="90.3" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s0-p7-header" x="852.3" y="224.0" width="67.7" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p0-header" x="40.0" y="360.0" width="160.0" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p1-header" x="200.0" y="360.0" width="160.0" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p2-data" x="360.0" y="360.0" width="560.0" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="538.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="318.4" y="538.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="98.0" y="568.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+    <rect x="391.5" y="568.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">Python pickle (.pkl, data.pkl)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A program for a tiny stack machine: one-byte opcodes that push values, build objects and store them,</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">ending with STOP.</text>
+    <text x="214.4" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Protocol 2+ starts with 80 and a version</text>
+    <text x="508.2" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Opcodes are single bytes</text>
+    <text x="198.2" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Protocol 4+ groups opcodes in frames</text>
+    <text x="459.5" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">pparse never runs it</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="85.0" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">data.pkl</text>
+    <text x="153.0" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="79.5" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">PROTO</text>
+    <text x="79.5" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">80 04</text>
+    <text x="169.7" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">FRAME</text>
+    <text x="169.7" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">length</text>
+    <text x="288.2" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">GLOBAL</text>
+    <text x="288.2" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">class name</text>
+    <text x="423.6" y="255.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">values</text>
+    <text x="542.1" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">REDUCE</text>
+    <text x="542.1" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">call</text>
+    <text x="677.4" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">BINBYTES</text>
+    <text x="677.4" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">raw bytes</text>
+    <text x="807.2" y="257.5" font-size="18" font-weight="bold" fill="#5a5a5a" text-anchor="middle">…</text>
+    <text x="886.2" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">STOP</text>
+    <text x="886.2" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">.</text>
+    <rect x="383.4" y="330.0" width="193.3" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="347.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">An opcode with data</text>
+    <text x="120.0" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">opcode</text>
+    <text x="120.0" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">1 byte</text>
+    <text x="280.0" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">length</text>
+    <text x="280.0" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">4 or 8 bytes</text>
+    <text x="640.0" y="389.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">payload</text>
+    <text x="40.0" y="440.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="470.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">values: ints, strings, tuples</text>
+    <text x="72.0" y="505.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">more opcodes</text>
+    <text x="40.0" y="552.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="553.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="356.4" y="553.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="136.0" y="583.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="429.5" y="583.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="40.0" y="620.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">pparse replays the opcodes in its own safe machine: classes are recorded by name and never imported.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="478.3" cy="279.0" r="10" fill="#1c1c1c"/><text x="478.3" y="284.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="807.2" cy="278.0" r="11" fill="#1c1c1c"/><text x="807.2" y="283.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="52.0" cy="464.0" r="12" fill="#1c1c1c"/><text x="52.0" y="469.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="52.0" cy="499.0" r="12" fill="#1c1c1c"/><text x="52.0" y="504.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+  </g>
+</svg>

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 840" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>TensorFlow Lite model (.tflite): file layout</title>
+  <desc>TensorFlow Lite model (.tflite). A FlatBuffer: a pointer to the root table, the 4 letters TFL3, then tables and buffers reached by offsets. Large models put weights after it; some append a zip. From start to end: root offset, TFL3, model tables, buffers, external buffers, zip.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="840.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="227.0" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="277.0" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="416.6" y="118.0" width="348.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="775.4" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="174.7,244.0 444.1,244.0 920.0,350.0 40.0,350.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="200.0,402.0 466.7,402.0 920.0,478.0 40.0,478.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-index" x="40.0" y="188.0" width="71.8" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p1-magic" x="111.8" y="188.0" width="62.9" height="56.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="174.7" y="188.0" width="269.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-data" x="444.1" y="188.0" width="224.5" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p4-data" x="668.6" y="188.0" width="134.7" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p5-nested" x="803.3" y="188.0" width="116.7" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect x="811.3" y="195.5" width="20" height="13" rx="2" fill="#fff" stroke="#5a5a5a" stroke-width="1.8"/><polyline points="811.3,195.5 821.3,203.0 831.3,195.5" fill="none" stroke="#5a5a5a" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect id="s1-p0-meta" x="40.0" y="354.0" width="160.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="200.0" y="354.0" width="266.7" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-index" x="466.7" y="354.0" width="173.3" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p3-meta" x="640.0" y="354.0" width="146.7" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p4-meta" x="786.7" y="354.0" width="133.3" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p0-meta" x="40.0" y="482.0" width="151.7" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p1-meta" x="191.7" y="482.0" width="151.7" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p2-meta" x="343.4" y="482.0" width="151.7" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p3-index" x="495.2" y="482.0" width="197.2" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s2-p4-meta" x="692.4" y="482.0" width="227.6" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect x="98.0" y="695.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+    <rect x="367.1" y="695.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="98.0" y="725.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="725.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+    <rect x="98.0" y="755.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8"/>
+    <rect x="104.0" y="759.0" width="18" height="12" rx="2" fill="#fff" stroke="#5a5a5a" stroke-width="1.8"/><polyline points="104.0,759.0 113.0,766.0 122.0,759.0" fill="none" stroke="#5a5a5a" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">TensorFlow Lite model (.tflite)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A FlatBuffer: a pointer to the root table, the 4 letters TFL3, then tables and buffers reached by</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">offsets. Large models put weights after it; some append a zip.</text>
+    <text x="153.5" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Identifier TFL3 at byte 4</text>
+    <text x="341.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="591.0" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Everything is found by following offsets</text>
+    <text x="840.1" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">No end marker</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="121.4" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.tflite</text>
+    <text x="189.4" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <rect x="48.7" y="197.0" width="54.5" height="36.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="75.9" y="213.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">root</text>
+    <text x="75.9" y="230.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">offset</text>
+    <text x="143.3" y="219.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">TFL3</text>
+    <text x="309.4" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">model tables</text>
+    <text x="309.4" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">subgraphs, tensors, ops</text>
+    <text x="556.3" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">buffers</text>
+    <text x="556.3" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">weights, 16-byte aligned</text>
+    <text x="735.9" y="219.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">external buffers</text>
+    <text x="874.6" y="219.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">zip</text>
+    <line x1="40.0" y1="244.0" x2="40.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="111.8" y1="244.0" x2="111.8" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="111.8" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">4</text>
+    <line x1="174.7" y1="244.0" x2="174.7" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="174.7" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">8</text>
+    <rect x="397.0" y="324.0" width="165.9" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="341.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">The model tables</text>
+    <text x="120.0" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">operator codes</text>
+    <text x="120.0" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">CONV_2D, ADD, ...</text>
+    <text x="333.3" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">subgraphs</text>
+    <text x="333.3" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">tensors, operators</text>
+    <rect x="473.1" y="356.0" width="160.4" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="553.3" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">buffer list</text>
+    <text x="553.3" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">where each weight is</text>
+    <text x="713.3" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">signatures</text>
+    <text x="853.3" y="383.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">metadata</text>
+    <rect x="360.6" y="452.0" width="238.9" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="469.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One tensor in a subgraph</text>
+    <text x="115.9" y="511.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">name</text>
+    <text x="267.6" y="511.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">shape</text>
+    <text x="419.3" y="503.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">type</text>
+    <text x="419.3" y="521.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">FLOAT32, INT8, ...</text>
+    <rect x="509.9" y="484.0" width="167.8" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="593.8" y="503.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">buffer number</text>
+    <text x="593.8" y="521.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">points to its weights</text>
+    <text x="806.2" y="503.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">quantization</text>
+    <text x="806.2" y="521.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">scale, zero point</text>
+    <text x="40.0" y="562.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="592.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">root offset: 4 bytes</text>
+    <text x="72.0" y="627.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">TFL3: 4 bytes</text>
+    <text x="72.0" y="662.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">external buffers: optional</text>
+    <text x="512.0" y="592.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">zip: optional extras</text>
+    <text x="512.0" y="627.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">signatures: named inputs, outputs</text>
+    <text x="40.0" y="709.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="710.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="405.1" y="710.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="136.0" y="740.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="740.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="136.0" y="770.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">a complete file inside</text>
+    <text x="40.0" y="807.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">The appended zip holds associated files such as label lists; pparse opens it as a zip inside the model.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="98.8" cy="243.0" r="10" fill="#1c1c1c"/><text x="98.8" y="248.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="161.7" cy="243.0" r="10" fill="#1c1c1c"/><text x="161.7" y="248.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="790.3" cy="243.0" r="10" fill="#1c1c1c"/><text x="790.3" y="248.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+    <circle cx="907.0" cy="243.0" r="10" fill="#1c1c1c"/><text x="907.0" y="248.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+    <circle cx="773.7" cy="401.0" r="10" fill="#1c1c1c"/><text x="773.7" y="406.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+    <circle cx="52.0" cy="586.0" r="12" fill="#1c1c1c"/><text x="52.0" y="591.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="52.0" cy="621.0" r="12" fill="#1c1c1c"/><text x="52.0" y="626.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="52.0" cy="656.0" r="12" fill="#1c1c1c"/><text x="52.0" y="661.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+    <circle cx="492.0" cy="586.0" r="12" fill="#1c1c1c"/><text x="492.0" y="591.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+    <circle cx="492.0" cy="621.0" r="12" fill="#1c1c1c"/><text x="492.0" y="626.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+  </g>
+</svg>

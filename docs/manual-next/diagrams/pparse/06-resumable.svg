@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 700" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Resumable parsing: not enough data yet is not a failure</title>
+  <desc>A parser step that needs more bytes than are available raises 'not yet' before consuming anything. Everything parsed so far is kept and the position does not move. When more data arrives the same step runs again from the same spot. A step can also answer keep going, step finished, node complete, or not mine.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect id="page" x="0.0" y="0.0" width="960.0" height="700.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <polygon id="rowA-0-ok" points="40.0,126.0 128.0,126.0 128.0,172.0 40.0,172.0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="rowA-1-ok" points="128.0,126.0 339.2,126.0 339.2,172.0 128.0,172.0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="rowA-2-ok" points="339.2,126.0 550.4,126.0 550.4,172.0 339.2,172.0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="rowA-3-part" points="550.4,126.0 585.6,126.0 591.6,135.2 585.6,144.4 591.6,153.6 585.6,162.8 591.6,172.0 550.4,172.0" fill="url(#hatch-part)" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="rowA-4-lost" points="585.6,126.0 920.0,126.0 920.0,172.0 591.6,172.0 585.6,162.8 591.6,153.6 585.6,144.4 591.6,135.2" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+    <polygon id="rowB-0-ok" points="40.0,410.0 128.0,410.0 128.0,456.0 40.0,456.0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="rowB-1-ok" points="128.0,410.0 339.2,410.0 339.2,456.0 128.0,456.0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="rowB-2-ok" points="339.2,410.0 550.4,410.0 550.4,456.0 339.2,456.0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="rowB-3-ok" points="550.4,410.0 744.0,410.0 750.0,419.2 744.0,428.4 750.0,437.6 744.0,446.8 750.0,456.0 550.4,456.0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="rowB-4-lost" points="744.0,410.0 920.0,410.0 920.0,456.0 750.0,456.0 744.0,446.8 750.0,437.6 744.0,428.4 750.0,419.2" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <line x1="550.4" y1="214.0" x2="550.4" y2="175.0" stroke="#1c1c1c" stroke-width="2.6" marker-end="url(#arrow-ink)"/>
+    <line x1="60.0" y1="314.0" x2="60.0" y2="366.0" stroke="#1c1c1c" stroke-width="3" marker-end="url(#arrow-ink)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="480.0" y="44.0" font-size="24" font-weight="700" fill="#1c1c1c" text-anchor="middle">Stop, wait, continue</text>
+    <text x="480.0" y="70.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle">When the data runs out mid-step, pparse puts the work down exactly where it was.</text>
+    <text x="40.0" y="112.0" font-size="19" font-weight="700" fill="#1c1c1c" text-anchor="start">1. The data ends in the middle of a step</text>
+    <text x="84.0" y="154.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">header</text>
+    <text x="233.6" y="154.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">entry 1</text>
+    <text x="444.8" y="154.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">entry 2</text>
+    <text x="755.8" y="154.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">the rest has not arrived</text>
+    <text x="562.4" y="196.0" font-size="14" font-weight="700" fill="#1c1c1c" text-anchor="start">the position stays here</text>
+    <text x="80.0" y="338.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">More data arrives</text>
+    <text x="80.0" y="358.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">(a download finishes, a decompressor produces more…)</text>
+    <text x="40.0" y="396.0" font-size="19" font-weight="700" fill="#1c1c1c" text-anchor="start">2. The same step runs again, from the same spot</text>
+    <text x="84.0" y="438.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">header</text>
+    <text x="233.6" y="438.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">entry 1</text>
+    <text x="444.8" y="438.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">entry 2</text>
+    <text x="647.2" y="438.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">entry 3</text>
+    <text x="835.0" y="438.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">parsing carries on</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <rect x="40.0" y="214.0" width="580.0" height="84.0" rx="10" fill="#fff8dc" stroke="#a67c00" stroke-width="2"/>
+    <text x="56.0" y="240.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">The step reading entry 3's header needs 40 bytes.</text>
+    <text x="56.0" y="262.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">Only 12 are here, so it says “not yet” before taking anything.</text>
+    <text x="56.0" y="282.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">Nothing was consumed, so the position has not moved.</text>
+    <rect x="640.0" y="214.0" width="280.0" height="84.0" rx="10" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <circle cx="664" cy="240" r="11" fill="#2e7d45"/><polyline points="658.5,240.6 662.7,244.6 670.0,235.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="684.0" y="246.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Everything so far is kept</text>
+    <text x="660.0" y="270.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header, entry 1 and entry 2 are</text>
+    <text x="660.0" y="288.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">finished results you can use.</text>
+    <circle cx="56" cy="486" r="11" fill="#2e7d45"/><polyline points="50.5,486.6 54.7,490.6 62.0,481.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="76.0" y="492.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">This time 40 bytes are there, so the step succeeds and parsing carries on.</text>
+    <line x1="40.0" y1="516.0" x2="920.0" y2="516.0" stroke="#dcdcdc" stroke-width="1.5"/>
+    <text x="40.0" y="546.0" font-size="19" font-weight="700" fill="#1c1c1c" text-anchor="start">How a step can answer</text>
+    <rect x="40.0" y="562.0" width="170.0" height="108.0" rx="10" fill="#eceff3" stroke="#3d4856" stroke-width="1.8"/>
+    <text x="52.0" y="586.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Keep going</text>
+    <text x="52.0" y="604.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">AGAIN</text>
+    <text x="52.0" y="626.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">Run a step again,</text>
+    <text x="52.0" y="643.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">usually the next one.</text>
+    <rect x="217.5" y="562.0" width="170.0" height="108.0" rx="10" fill="#eceff3" stroke="#3d4856" stroke-width="1.8"/>
+    <text x="229.5" y="586.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Step finished</text>
+    <text x="229.5" y="604.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">NEXT</text>
+    <text x="229.5" y="626.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">Drop this step and</text>
+    <text x="229.5" y="643.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">run the one under it.</text>
+    <rect x="395.0" y="562.0" width="170.0" height="108.0" rx="10" fill="#eceff3" stroke="#3d4856" stroke-width="1.8"/>
+    <text x="407.0" y="586.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Node complete</text>
+    <text x="407.0" y="604.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">ASCEND</text>
+    <text x="407.0" y="626.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">Everything this node</text>
+    <text x="407.0" y="643.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">needs has been read.</text>
+    <rect x="572.5" y="562.0" width="170.0" height="108.0" rx="10" fill="#fff8dc" stroke="#a67c00" stroke-width="3.2"/>
+    <text x="584.5" y="586.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Not yet</text>
+    <text x="584.5" y="604.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">EndOfData</text>
+    <text x="584.5" y="626.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">Not enough data</text>
+    <text x="584.5" y="643.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">right now. Nothing</text>
+    <text x="584.5" y="660.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">consumed. Try again.</text>
+    <rect x="750.0" y="562.0" width="170.0" height="108.0" rx="10" fill="#fbe3e0" stroke="#c0392b" stroke-width="1.8"/>
+    <text x="762.0" y="586.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Not mine</text>
+    <text x="762.0" y="604.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">UnsupportedFormat</text>
+    <text x="762.0" y="626.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">These bytes do not</text>
+    <text x="762.0" y="643.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">fit this format.</text>
+  </g>
+</svg>

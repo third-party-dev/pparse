@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 728" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>TensorStore OCDBT database (Orbax checkpoints): file layout</title>
+  <desc>TensorStore OCDBT database (Orbax checkpoints). A key-value store in files: a manifest points to the latest version's root, whose B+tree nodes point to the values in data files. From start to end: envelope header, config, file table, versions, CRC.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="728.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="373.2" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="423.2" y="118.0" width="283.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="267.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="317.6" y="154.0" width="267.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="510.3,408.0 813.8,408.0 920.0,514.0 40.0,514.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-header" x="40.0" y="224.0" width="161.3" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="201.3" y="224.0" width="176.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-index" x="377.3" y="224.0" width="220.0" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p3-index" x="597.3" y="224.0" width="220.0" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p4-header" x="817.3" y="224.0" width="102.7" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p0-data" x="40.0" y="352.0" width="303.4" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p1-header" x="343.4" y="352.0" width="166.9" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p2-index" x="510.3" y="352.0" width="303.4" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p3-header" x="813.8" y="352.0" width="106.2" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s2-p0-index" x="40.0" y="518.0" width="185.3" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s2-p1-meta" x="225.3" y="518.0" width="185.3" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p2-index" x="410.5" y="518.0" width="154.4" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s2-p3-index" x="564.9" y="518.0" width="200.7" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s2-p4-data" x="765.6" y="518.0" width="154.4" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="592.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="318.4" y="592.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="98.0" y="622.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+    <rect x="367.1" y="622.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">TensorStore OCDBT database (Orbax checkpoints)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A key-value store in files: a manifest points to the latest version's root, whose B+tree nodes point to</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">the values in data files.</text>
+    <text x="226.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Each file part: magic, length, body, CRC32C</text>
+    <text x="565.1" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Body may be Zstandard-compressed</text>
+    <text x="173.8" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Columns of numbers use varints</text>
+    <text x="451.4" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Values inline or in data files</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="139.7" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">manifest.ocdbt</text>
+    <text x="207.7" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="120.7" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">envelope header</text>
+    <text x="120.7" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">14 bytes</text>
+    <text x="289.3" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">config</text>
+    <text x="289.3" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">UUID, settings</text>
+    <rect x="435.7" y="240.0" width="103.2" height="24.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="487.3" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">file table</text>
+    <rect x="608.6" y="230.0" width="197.5" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="707.3" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">versions</text>
+    <text x="707.3" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">root file, offset, length</text>
+    <text x="868.7" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">CRC</text>
+    <line x1="40.0" y1="280.0" x2="40.0" y2="286.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="305.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="201.3" y1="280.0" x2="201.3" y2="286.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="201.3" y="305.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">14</text>
+    <line x1="377.3" y1="280.0" x2="377.3" y2="286.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="377.3" y="305.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">38</text>
+    <line x1="817.3" y1="280.0" x2="817.3" y2="286.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="817.3" y="305.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">130</text>
+    <line x1="920.0" y1="280.0" x2="920.0" y2="286.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="920.0" y="305.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="end">134</text>
+    <path d="M41,326.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,326.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="322.0" width="130.6" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="340.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">d/&lt;data file&gt;</text>
+    <text x="191.7" y="377.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">values</text>
+    <text x="191.7" y="395.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">stored indirectly</text>
+    <text x="426.9" y="385.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">envelope header</text>
+    <rect x="589.3" y="358.0" width="145.6" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="662.1" y="377.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">B+tree node</text>
+    <text x="662.1" y="395.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">keys, value places</text>
+    <text x="866.9" y="385.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">CRC</text>
+    <line x1="40.0" y1="408.0" x2="40.0" y2="414.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="433.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="343.4" y1="408.0" x2="343.4" y2="414.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="343.4" y="433.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">64</text>
+    <line x1="510.3" y1="408.0" x2="510.3" y2="414.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="510.3" y="433.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">78</text>
+    <line x1="813.8" y1="408.0" x2="813.8" y2="414.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="813.8" y="433.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">151</text>
+    <line x1="920.0" y1="408.0" x2="920.0" y2="414.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="920.0" y="433.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="end">155</text>
+    <rect x="319.5" y="488.0" width="321.0" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="505.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">A B+tree leaf (stored as columns)</text>
+    <rect x="45.0" y="520.0" width="175.2" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="132.6" y="539.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">key lengths</text>
+    <text x="132.6" y="557.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">shared prefix + suffix</text>
+    <text x="317.9" y="547.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">key bytes</text>
+    <rect x="414.9" y="520.0" width="145.6" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="487.7" y="539.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">value kinds</text>
+    <text x="487.7" y="557.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">inline or indirect</text>
+    <rect x="588.8" y="520.0" width="153.0" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="665.3" y="539.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">file id, offset</text>
+    <text x="665.3" y="557.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">for indirect values</text>
+    <text x="842.8" y="547.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">inline bytes</text>
+    <text x="40.0" y="606.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="607.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="356.4" y="607.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="136.0" y="637.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="405.1" y="637.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="674.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Ruler offsets come from a small raw specimen. Keys are rebuilt from the previous key's prefix plus a</text>
+    <text x="40.0" y="695.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">new suffix.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

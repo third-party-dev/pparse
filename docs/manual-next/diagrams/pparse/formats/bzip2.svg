@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 436" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>bzip2 file (.bz2): file layout</title>
+  <desc>bzip2 file (.bz2). BZh and a block-size digit, then compressed blocks that each start with a 48-bit marker, then an end marker and a checksum. From start to end: BZh9, block, block, end.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="436.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="218.9" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="268.9" y="118.0" width="259.5" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="538.4" y="118.0" width="243.2" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-magic" x="40.0" y="188.0" width="89.3" height="56.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-compressed" x="129.3" y="188.0" width="255.1" height="56.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="143.27536231884056" cy="202.0" r="5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="143.27536231884056" cy="202.0" r="2" fill="#b85c00"/><path d="M148.8,202.0 L151.8,202.0 M147.2,205.9 L149.3,208.0 M143.3,207.5 L143.3,210.5 M139.4,205.9 L137.3,208.0 M137.8,202.0 L134.8,202.0 M139.4,198.1 L137.3,196.0 M143.3,196.5 L143.3,193.5 M147.2,198.1 L149.3,196.0" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect id="s0-p2-compressed" x="384.3" y="188.0" width="255.1" height="56.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="398.3478260869565" cy="202.0" r="5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="398.3478260869565" cy="202.0" r="2" fill="#b85c00"/><path d="M403.8,202.0 L406.8,202.0 M402.2,205.9 L404.4,208.0 M398.3,207.5 L398.3,210.5 M394.5,205.9 L392.3,208.0 M392.8,202.0 L389.8,202.0 M394.5,198.1 L392.3,196.0 M398.3,196.5 L398.3,193.5 M402.2,198.1 L404.4,196.0" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect id="s0-p3-more" x="639.4" y="188.0" width="127.5" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s0-p4-header" x="767.0" y="188.0" width="153.0" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="98.0" y="300.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="342.8" y="300.0" width="30.0" height="20.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="1.8"/>
+    <circle cx="357.76" cy="310.0" r="4.5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="357.76" cy="310.0" r="2" fill="#b85c00"/><path d="M362.8,310.0 L365.8,310.0 M361.3,313.5 L363.4,315.7 M357.8,315.0 L357.8,318.0 M354.2,313.5 L352.1,315.7 M352.8,310.0 L349.8,310.0 M354.2,306.5 L352.1,304.3 M357.8,305.0 L357.8,302.0 M361.3,306.5 L363.4,304.3" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="644.4" y="300.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+    <rect x="98.0" y="330.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">bzip2 file (.bz2)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">BZh and a block-size digit, then compressed blocks that each start with a 48-bit marker, then an end</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">marker and a checksum.</text>
+    <text x="149.4" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Starts with BZh1 to BZh9</text>
+    <text x="398.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Block markers are bit-aligned</text>
+    <text x="660.0" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Blocks of up to 900 kB each</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="85.0" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">data.bz2</text>
+    <text x="153.0" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="84.6" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">BZh9</text>
+    <text x="267.8" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">block</text>
+    <text x="267.8" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">314159265359</text>
+    <text x="522.9" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">block</text>
+    <text x="703.2" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more blocks</text>
+    <text x="843.5" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">end</text>
+    <text x="843.5" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">177245385090 + CRC</text>
+    <line x1="40.0" y1="244.0" x2="40.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="129.3" y1="244.0" x2="129.3" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="129.3" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">4</text>
+    <text x="40.0" y="314.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="315.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="380.8" y="315.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">compressed (decoded on demand)</text>
+    <text x="682.4" y="315.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="136.0" y="345.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="40.0" y="382.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Markers are not on byte boundaries, so a block is found by scanning bits; each block can be decoded on</text>
+    <text x="40.0" y="403.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">its own.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

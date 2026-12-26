@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 611" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Caffe2 model (predict_net.pb + init_net.pb): file layout</title>
+  <desc>Caffe2 model (predict_net.pb + init_net.pb). Two protobuf files: predict_net lists the operators of the network; init_net is a list of fill operators that create the weights. From start to end: name, operators, external inputs, outputs.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="611.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="300.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="350.1" y="118.0" width="210.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="570.8" y="118.0" width="292.0" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="40.0,342.0 310.8,342.0 920.0,418.0 40.0,418.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-meta" x="40.0" y="188.0" width="62.9" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="102.9" y="188.0" width="502.9" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="605.7" y="188.0" width="188.6" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-meta" x="794.3" y="188.0" width="125.7" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p0-data" x="40.0" y="286.0" width="270.8" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p1-data" x="310.8" y="286.0" width="270.8" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p2-more" x="581.5" y="286.0" width="135.4" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s1-p3-meta" x="716.9" y="286.0" width="203.1" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p0-meta" x="40.0" y="422.0" width="170.3" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p1-meta" x="210.3" y="422.0" width="184.5" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p2-meta" x="394.8" y="422.0" width="170.3" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p3-data" x="565.2" y="422.0" width="354.8" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="496.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="496.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+    <rect x="98.0" y="526.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">Caffe2 model (predict_net.pb + init_net.pb)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">Two protobuf files: predict_net lists the operators of the network; init_net is a list of fill</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">operators that create the weights.</text>
+    <text x="190.0" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">No signature: protobuf from byte 0</text>
+    <text x="455.5" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Blobs connected by name</text>
+    <text x="716.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Weights are constants in init_net</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="139.7" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">predict_net.pb</text>
+    <text x="207.7" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="71.4" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">name</text>
+    <text x="354.3" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">operators</text>
+    <text x="354.3" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">Conv, Relu, ... in order</text>
+    <text x="700.0" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">external inputs</text>
+    <text x="700.0" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">data and weight names</text>
+    <text x="857.1" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">outputs</text>
+    <path d="M41,260.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,260.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="256.0" width="112.3" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="274.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">init_net.pb</text>
+    <text x="180.3" y="274.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(the weights)</text>
+    <text x="175.4" y="311.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">fill op</text>
+    <text x="175.4" y="329.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">conv1_w</text>
+    <text x="446.2" y="311.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">fill op</text>
+    <text x="446.2" y="329.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">conv1_b</text>
+    <text x="649.2" y="319.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more fill ops</text>
+    <text x="818.5" y="311.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">ConstantFill</text>
+    <text x="818.5" y="329.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the input 'data'</text>
+    <rect x="392.5" y="392.0" width="175.0" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="409.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One fill operator</text>
+    <text x="125.2" y="443.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">output</text>
+    <text x="125.2" y="461.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">blob name</text>
+    <text x="302.6" y="443.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">type</text>
+    <text x="302.6" y="461.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">GivenTensorFill</text>
+    <text x="480.0" y="443.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">shape</text>
+    <text x="480.0" y="461.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">argument</text>
+    <text x="742.6" y="443.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">values</text>
+    <text x="742.6" y="461.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">argument: floats</text>
+    <text x="40.0" y="510.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="511.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="511.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="136.0" y="541.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="40.0" y="578.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">A weight is matched to the network by the blob name its fill operator writes.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

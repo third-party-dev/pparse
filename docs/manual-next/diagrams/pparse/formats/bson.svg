@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 677" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>BSON documents (.bson): file layout</title>
+  <desc>BSON documents (.bson). One or more documents back to back. Each starts with its own total size and ends with a zero byte. From start to end: document 1, document 2.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="677.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="97.0" width="121.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="171.4" y="97.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="311.0" y="97.0" width="332.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="133.0" width="340.7" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="40.0,259.0 406.7,259.0 920.0,335.0 40.0,335.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="172.8,387.0 421.9,387.0 920.0,463.0 40.0,463.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-meta" x="40.0" y="203.0" width="366.7" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="406.7" y="203.0" width="366.7" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-more" x="773.3" y="203.0" width="146.7" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s1-p0-header" x="40.0" y="339.0" width="132.8" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="172.8" y="339.0" width="249.1" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-meta" x="421.9" y="339.0" width="249.1" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p3-more" x="670.9" y="339.0" width="166.0" height="48.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s1-p4-pad" x="837.0" y="339.0" width="83.0" height="48.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect id="s2-p0-header" x="40.0" y="467.0" width="146.7" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s2-p1-meta" x="186.7" y="467.0" width="275.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p2-data" x="461.7" y="467.0" width="458.3" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="541.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="541.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+    <rect x="628.1" y="541.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="98.0" y="571.0" width="30.0" height="20.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <rect x="342.8" y="571.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">BSON documents (.bson)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">One or more documents back to back. Each starts with its own total size and ends with a zero byte.</text>
+    <text x="100.7" y="116.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">No signature</text>
+    <text x="236.2" y="116.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="477.3" y="116.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Every value has a type byte and a name</text>
+    <text x="210.3" y="152.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Sizes let a reader skip whole documents</text>
+    <path d="M41,177.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,177.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="173.0" width="94.1" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="191.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">data.bson</text>
+    <text x="162.1" y="191.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="223.3" y="236.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">document 1</text>
+    <text x="590.0" y="236.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">document 2</text>
+    <text x="846.7" y="236.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more documents</text>
+    <rect x="392.5" y="309.0" width="175.0" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="326.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Inside a document</text>
+    <text x="106.4" y="360.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">size</text>
+    <text x="106.4" y="378.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">4 bytes</text>
+    <text x="297.4" y="368.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">element</text>
+    <text x="546.4" y="368.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">element</text>
+    <text x="754.0" y="368.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more elements</text>
+    <text x="878.5" y="360.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">00</text>
+    <text x="878.5" y="378.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">end</text>
+    <rect x="419.8" y="437.0" width="120.3" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="454.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One element</text>
+    <text x="113.3" y="488.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">type</text>
+    <text x="113.3" y="506.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">1 byte</text>
+    <text x="324.2" y="488.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">name</text>
+    <text x="324.2" y="506.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">text, ends in 00</text>
+    <text x="690.8" y="488.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">value</text>
+    <text x="690.8" y="506.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">number, text, binary, document, ...</text>
+    <text x="40.0" y="555.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="556.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="556.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="666.1" y="556.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="136.0" y="586.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">padding or unused space</text>
+    <text x="380.8" y="586.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="623.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">A value can itself be a document or an array, so a file is a tree; binary values carry their own</text>
+    <text x="40.0" y="644.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">length.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 690" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Recovering data from inside a truncated file</title>
+  <desc>A tar.gz file cut off part-way. pparse unpacks the gzip layer as far as the data goes, finds the entries in the tar, reads the zip inside it from the front without its index, and keeps the first part of the cut-off picture inside the zip.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect id="page" x="0.0" y="0.0" width="960.0" height="690.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <polygon id="strip1-0-raw" points="170.0,92.0 702.0,92.0 708.0,102.0 702.0,112.0 708.0,122.0 702.0,132.0 708.0,142.0 170.0,142.0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="strip1-1-lost" points="930.0,92.0 930.0,142.0 708.0,142.0 702.0,132.0 708.0,122.0 702.0,112.0 708.0,102.0 702.0,92.0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+    <polygon id="strip2-0-ok" points="170.0,218.0 306.8,218.0 306.8,268.0 170.0,268.0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="strip2-1-part" points="306.8,218.0 626.0,218.0 632.0,228.0 626.0,238.0 632.0,248.0 626.0,258.0 632.0,268.0 306.8,268.0" fill="url(#hatch-part)" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="strip2-2-lost" points="778.0,218.0 778.0,268.0 632.0,268.0 626.0,258.0 632.0,248.0 626.0,238.0 632.0,228.0 626.0,218.0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+    <polygon id="strip2-3-lost" points="778.0,218.0 930.0,218.0 930.0,268.0 778.0,268.0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+    <polygon id="strip3-0-ok" points="170.0,344.0 398.0,344.0 398.0,394.0 170.0,394.0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="strip3-1-part" points="398.0,344.0 684.5,344.0 690.5,354.0 684.5,364.0 690.5,374.0 684.5,384.0 690.5,394.0 398.0,394.0" fill="url(#hatch-part)" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="strip3-2-lost" points="778.0,344.0 778.0,394.0 690.5,394.0 684.5,384.0 690.5,374.0 684.5,364.0 690.5,354.0 684.5,344.0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+    <polygon id="strip3-3-lost" points="778.0,344.0 930.0,344.0 930.0,394.0 778.0,394.0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+    <polygon id="strip4-0-part" points="170.0,470.0 743.0,470.0 749.0,480.0 743.0,490.0 749.0,500.0 743.0,510.0 749.0,520.0 170.0,520.0" fill="url(#hatch-part)" stroke="#2e7d45" stroke-width="2" stroke-linejoin="round"/>
+    <polygon id="strip4-1-lost" points="930.0,470.0 930.0,520.0 749.0,520.0 743.0,510.0 749.0,500.0 743.0,490.0 749.0,480.0 743.0,470.0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <polygon id="link1" points="170.0,142.0 930.0,142.0 930.0,218.0 170.0,218.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+    <line x1="705.0" y1="142.0" x2="629.0" y2="218.0" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <rect id="pill1" x="415.4" y="166.0" width="237.6" height="28.0" rx="14" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="435.4" cy="180.0" r="7" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="435.4" cy="180.0" r="2" fill="#b85c00"/><path d="M442.9,180.0 L445.9,180.0 M440.7,185.3 L442.8,187.4 M435.4,187.5 L435.4,190.5 M430.1,185.3 L428.0,187.4 M427.9,180.0 L424.9,180.0 M430.1,174.7 L428.0,172.6 M435.4,172.5 L435.4,169.5 M440.7,174.7 L442.8,172.6" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <polygon id="link2" points="306.8,268.0 778.0,268.0 930.0,344.0 170.0,344.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+    <line x1="629.0" y1="268.0" x2="687.5" y2="344.0" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <rect id="pill2" x="376.3" y="292.0" width="268.0" height="28.0" rx="14" fill="#ffffff" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="388.26" y="301.0" width="20" height="10" fill="#fff" stroke="#2b5c9e" stroke-width="1.8"/><rect x="395.26" y="301.0" width="9" height="10" fill="#2b5c9e"/>
+    <polygon id="link3" points="398.0,394.0 778.0,394.0 930.0,470.0 170.0,470.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+    <line x1="687.5" y1="394.0" x2="746.0" y2="470.0" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <rect id="pill3" x="457.6" y="418.0" width="245.2" height="28.0" rx="14" fill="#ffffff" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="469.58" y="427.0" width="20" height="10" fill="#fff" stroke="#2b5c9e" stroke-width="1.8"/><rect x="476.58" y="427.0" width="9" height="10" fill="#2b5c9e"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="480.0" y="44.0" font-size="24" font-weight="700" fill="#1c1c1c" text-anchor="middle">A cut-off file still gives back everything before the cut</text>
+    <text x="436.0" y="114.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">photos.tar.gz</text>
+    <text x="436.0" y="132.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the only file we were given</text>
+    <text x="819.0" y="114.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">never</text>
+    <text x="819.0" y="132.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">arrived</text>
+    <text x="238.4" y="248.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">notes.txt</text>
+    <rect x="383.3" y="217.0" width="166.2" height="50.0" rx="6" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="466.4" y="240.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">photos.zip</text>
+    <text x="466.4" y="258.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">(first part only)</text>
+    <text x="705.0" y="240.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">rest of</text>
+    <text x="705.0" y="258.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">photos.zip</text>
+    <text x="854.0" y="240.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">anything after:</text>
+    <text x="854.0" y="258.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">unknown</text>
+    <text x="284.0" y="374.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">cat.jpg</text>
+    <rect x="458.2" y="343.0" width="166.2" height="50.0" rx="6" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="541.3" y="366.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dog.jpg</text>
+    <text x="541.3" y="384.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">(first part only)</text>
+    <text x="734.3" y="374.0" font-size="16" font-weight="600" fill="#5a5a5a" text-anchor="middle" font-style="italic">rest</text>
+    <text x="854.0" y="366.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">zip index</text>
+    <text x="854.0" y="384.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">(table of contents)</text>
+    <rect x="308.9" y="481.0" width="295.2" height="28.0" rx="6" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="456.5" y="500.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">the first part of dog.jpg's data</text>
+    <text x="839.5" y="500.0" font-size="16" font-weight="600" fill="#5a5a5a" text-anchor="middle" font-style="italic">lost</text>
+    <circle cx="34" cy="117.0" r="13" fill="#1c1c1c"/>
+    <text x="34.0" y="122.5" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    <text x="58.0" y="116.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">gzip</text>
+    <text x="58.0" y="134.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">compressed</text>
+    <circle cx="34" cy="243.0" r="13" fill="#1c1c1c"/>
+    <text x="34.0" y="248.5" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+    <text x="58.0" y="242.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">tar</text>
+    <text x="58.0" y="260.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">a bundle of files</text>
+    <circle cx="34" cy="369.0" r="13" fill="#1c1c1c"/>
+    <text x="34.0" y="374.5" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+    <text x="58.0" y="368.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">zip</text>
+    <text x="58.0" y="386.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">another bundle</text>
+    <circle cx="34" cy="495.0" r="13" fill="#1c1c1c"/>
+    <text x="34.0" y="500.5" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+    <text x="58.0" y="494.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">picture</text>
+    <text x="58.0" y="512.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">dog.jpg</text>
+    <text x="451.4" y="185.5" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">gzip: undo the compression</text>
+    <text x="412.3" y="311.5" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">slice out the photos.zip entry</text>
+    <text x="493.6" y="437.5" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">slice out the dog.jpg entry</text>
+    <text x="717.0" y="160.0" font-size="14" font-weight="700" fill="#c0392b" text-anchor="start">the cut</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <line x1="40.0" y1="534.0" x2="920.0" y2="534.0" stroke="#dcdcdc" stroke-width="1.5"/>
+    <circle cx="52" cy="564" r="11" fill="#2e7d45"/><polyline points="46.5,564.5 50.7,568.6 58.0,559.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="74.0" y="570.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Recovered whole</text>
+    <text x="74.0" y="592.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">notes.txt and cat.jpg,</text>
+    <text x="74.0" y="609.5" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">ready to open.</text>
+    <circle cx="362" cy="564" r="11" fill="#fff" stroke="#2e7d45" stroke-width="2"/><path d="M362,553 A11,11 0 0 0 362,575 z" fill="#2e7d45"/>
+    <text x="384.0" y="570.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Recovered in part</text>
+    <text x="384.0" y="592.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">photos.zip and dog.jpg:</text>
+    <text x="384.0" y="609.5" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">everything before the cut.</text>
+    <circle cx="672" cy="564" r="11" fill="#c0392b"/><path d="M667.6,559.6 L676.4,568.4 M676.4,559.6 L667.6,568.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="694.0" y="570.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Lost</text>
+    <text x="694.0" y="592.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">whatever came after the cut,</text>
+    <text x="694.0" y="609.5" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">and the zip's index.</text>
+    <text x="480.0" y="656.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle" font-style="italic">Most zip tools start from the index at the end of the file. pparse reads from the front, so it does not need it.</text>
+    <text x="480.0" y="678.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">Bar lengths are not to scale: each bar is drawn full width to show its own contents.</text>
+  </g>
+</svg>

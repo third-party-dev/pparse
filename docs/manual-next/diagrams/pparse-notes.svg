@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 640" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Whose notes are they?</title>
+  <desc>Two ways of keeping a parser's state between steps. On the left the state travels in every message and the host stores it. On the right the plugin keeps it between steps, and hands it over only when the host asks, before a pause.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="640.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="host-40" x="40.0" y="160.0" width="150.0" height="330.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="plugin-40" x="300.0" y="160.0" width="150.0" height="330.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="host-510" x="510.0" y="160.0" width="150.0" height="330.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="plugin-510" x="770.0" y="160.0" width="150.0" height="330.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect x="210.0" y="180.0" width="72.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="210.0" y="220.0" width="72.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="210.0" y="272.0" width="72.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="210.0" y="312.0" width="72.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="210.0" y="364.0" width="72.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="210.0" y="404.0" width="72.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="63.0" y="440.0" width="104.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="793.0" y="246.0" width="104.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="793.0" y="334.0" width="104.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="679.0" y="418.0" width="72.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="533.0" y="440.0" width="104.0" height="30.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <line x1="480.0" y1="100.0" x2="480.0" y2="580.0" stroke="#c4c4c4" stroke-width="2" stroke-dasharray="6 5"/>
+    <line x1="192.0" y1="214.0" x2="298.0" y2="214.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="300.0" y1="254.0" x2="194.0" y2="254.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="192.0" y1="306.0" x2="298.0" y2="306.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="300.0" y1="346.0" x2="194.0" y2="346.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="192.0" y1="398.0" x2="298.0" y2="398.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="300.0" y1="438.0" x2="194.0" y2="438.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="662.0" y1="210.0" x2="768.0" y2="210.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="770.0" y1="238.0" x2="664.0" y2="238.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="662.0" y1="298.0" x2="768.0" y2="298.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="770.0" y1="326.0" x2="664.0" y2="326.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="662.0" y1="400.0" x2="768.0" y2="400.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="770.0" y1="452.0" x2="664.0" y2="452.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="46.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">Whose notes are they?</text>
+    <text x="40.0" y="74.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">Both ways give the same result. One costs less while things go well, the other survives anything.</text>
+    <text x="40.0" y="118.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="start">The notes travel</text>
+    <text x="40.0" y="140.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">in every message, both ways</text>
+    <text x="115.0" y="186.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Host</text>
+    <text x="375.0" y="186.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Plugin</text>
+    <text x="510.0" y="118.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="start">The notes stay</text>
+    <text x="510.0" y="140.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">live state: with the plugin until asked for</text>
+    <text x="585.0" y="186.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Host</text>
+    <text x="845.0" y="186.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Plugin</text>
+    <text x="246.0" y="200.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes</text>
+    <text x="246.0" y="240.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes</text>
+    <text x="246.0" y="292.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes</text>
+    <text x="246.0" y="332.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes</text>
+    <text x="246.0" y="384.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes</text>
+    <text x="246.0" y="424.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes</text>
+    <text x="115.0" y="460.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes, saved</text>
+    <text x="715.0" y="202.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">bytes</text>
+    <text x="715.0" y="258.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">nodes</text>
+    <text x="715.0" y="290.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">bytes</text>
+    <text x="715.0" y="346.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">nodes</text>
+    <text x="845.0" y="266.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes</text>
+    <text x="845.0" y="354.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes</text>
+    <text x="715.0" y="392.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">“save”</text>
+    <text x="715.0" y="438.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes</text>
+    <text x="585.0" y="460.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">notes, saved</text>
+    <text x="40.0" y="520.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">Any step can be done by a new plugin,</text>
+    <text x="40.0" y="540.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">even one in another process.</text>
+    <text x="510.0" y="520.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">If the plugin is lost, so are its notes: the host</text>
+    <text x="510.0" y="540.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">clears the node and starts it again, once.</text>
+    <text x="480.0" y="612.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">Before a pause, and whenever the host says so, the right side turns into the left one.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

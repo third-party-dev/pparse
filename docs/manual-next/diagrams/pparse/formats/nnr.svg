@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 570" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>MPEG compressed neural network (NNR, ISO/IEC 15938-17): file layout</title>
+  <desc>MPEG compressed neural network (NNR, ISO/IEC 15938-17). A sequence of units, back to back. The first units describe the stream and the model; then one data unit per compressed tensor. From start to end: STR, MPS, LPS, TPL, NDU, NDU.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="570.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="121.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="171.4" y="118.0" width="340.7" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="522.1" y="118.0" width="267.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="227.0" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="383.4,280.0 598.0,280.0 920.0,356.0 40.0,356.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-header" x="40.0" y="224.0" width="107.3" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="147.3" y="224.0" width="128.8" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="276.1" y="224.0" width="107.3" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-compressed" x="383.4" y="224.0" width="214.6" height="56.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="397.4146341463415" cy="238.0" r="5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="397.4146341463415" cy="238.0" r="2" fill="#b85c00"/><path d="M402.9,238.0 L405.9,238.0 M401.3,241.9 L403.4,244.0 M397.4,243.5 L397.4,246.5 M393.5,241.9 L391.4,244.0 M391.9,238.0 L388.9,238.0 M393.5,234.1 L391.4,232.0 M397.4,232.5 L397.4,229.5 M401.3,234.1 L403.4,232.0" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect id="s0-p4-compressed" x="598.0" y="224.0" width="214.6" height="56.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="612.048780487805" cy="238.0" r="5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="612.048780487805" cy="238.0" r="2" fill="#b85c00"/><path d="M617.5,238.0 L620.5,238.0 M615.9,241.9 L618.1,244.0 M612.0,243.5 L612.0,246.5 M608.2,241.9 L606.0,244.0 M606.5,238.0 L603.5,238.0 M608.2,234.1 L606.0,232.0 M612.0,232.5 L612.0,229.5 M615.9,234.1 L618.1,232.0" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect id="s0-p5-more" x="812.7" y="224.0" width="107.3" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s1-p0-header" x="40.0" y="360.0" width="103.5" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p1-header" x="143.5" y="360.0" width="155.3" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p2-header" x="298.8" y="360.0" width="103.5" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p3-header" x="402.4" y="360.0" width="129.4" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p4-compressed" x="531.8" y="360.0" width="388.2" height="48.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="545.764705882353" cy="374.0" r="5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="545.764705882353" cy="374.0" r="2" fill="#b85c00"/><path d="M551.3,374.0 L554.3,374.0 M549.7,377.9 L551.8,380.0 M545.8,379.5 L545.8,382.5 M541.9,377.9 L539.8,380.0 M540.3,374.0 L537.3,374.0 M541.9,370.1 L539.8,368.0 M545.8,368.5 L545.8,365.5 M549.7,370.1 L551.8,368.0" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="98.0" y="434.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="318.4" y="434.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="98.0" y="464.0" width="30.0" height="20.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="1.8"/>
+    <circle cx="113" cy="474.0" r="4.5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="113" cy="474.0" r="2" fill="#b85c00"/><path d="M118.0,474.0 L121.0,474.0 M116.5,477.5 L118.7,479.7 M113.0,479.0 L113.0,482.0 M109.5,477.5 L107.3,479.7 M108.0,474.0 L105.0,474.0 M109.5,470.5 L107.3,468.3 M113.0,469.0 L113.0,466.0 M116.5,470.5 L118.7,468.3" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="399.6" y="464.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">MPEG compressed neural network (NNR, ISO/IEC 15938-17)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A sequence of units, back to back. The first units describe the stream and the model; then one data</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">unit per compressed tensor.</text>
+    <text x="100.7" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">No signature</text>
+    <text x="341.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Read bit by bit, most significant first</text>
+    <text x="655.9" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Each unit starts with its size</text>
+    <text x="153.5" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Tensors are entropy-coded</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="94.1" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.nnr</text>
+    <text x="162.1" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="93.7" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">STR</text>
+    <text x="93.7" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">start unit</text>
+    <text x="211.7" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">MPS</text>
+    <text x="211.7" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">model settings</text>
+    <text x="329.8" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">LPS, TPL</text>
+    <text x="329.8" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">optional</text>
+    <text x="501.7" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">NDU</text>
+    <text x="501.7" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">tensor 1</text>
+    <text x="716.4" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">NDU</text>
+    <text x="716.4" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">tensor 2</text>
+    <text x="866.3" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more units</text>
+    <rect x="433.5" y="330.0" width="93.0" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="347.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One unit</text>
+    <text x="91.8" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">size flag</text>
+    <text x="91.8" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">1 bit</text>
+    <text x="221.2" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">size</text>
+    <text x="221.2" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">15 or 31 bits</text>
+    <text x="350.6" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">type</text>
+    <text x="350.6" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">6 bits</text>
+    <text x="467.1" y="389.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">flags</text>
+    <text x="736.9" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">payload</text>
+    <text x="736.9" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">header, then coded values</text>
+    <text x="40.0" y="448.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="449.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="356.4" y="449.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="136.0" y="479.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">compressed (decoded on demand)</text>
+    <text x="437.6" y="479.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="40.0" y="516.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">A unit's size lets a reader skip it without decoding; decoding a tensor needs the settings from the</text>
+    <text x="40.0" y="537.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">units before it.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

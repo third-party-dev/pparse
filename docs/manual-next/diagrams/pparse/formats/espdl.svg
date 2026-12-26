@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 612" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>ESP-DL model (.espdl): file layout</title>
+  <desc>ESP-DL model (.espdl). A 16-byte header (EDL2, an encryption flag, a length) followed by the model as a FlatBuffer; packages (PDL3) bundle several models. From start to end: EDL2, encrypted, length, reserved, model, pad.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="612.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="202.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="252.6" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="392.2" y="118.0" width="235.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="637.3" y="118.0" width="218.9" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="365.9,244.0 854.8,244.0 920.0,350.0 40.0,350.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-magic" x="40.0" y="188.0" width="76.0" height="56.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-header" x="116.0" y="188.0" width="86.9" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p2-header" x="203.0" y="188.0" width="86.9" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p3-pad" x="289.9" y="188.0" width="76.0" height="56.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect id="s0-p4-meta" x="365.9" y="188.0" width="488.9" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p5-pad" x="854.8" y="188.0" width="65.2" height="56.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect id="s1-p0-meta" x="40.0" y="354.0" width="153.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="193.0" y="354.0" width="153.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-meta" x="346.1" y="354.0" width="318.8" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p3-data" x="664.9" y="354.0" width="255.1" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="497.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="342.8" y="497.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="563.2" y="497.0" width="30.0" height="20.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <rect x="98.0" y="527.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="527.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">ESP-DL model (.espdl)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A 16-byte header (EDL2, an encryption flag, a length) followed by the model as a FlatBuffer; packages</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">(PDL3) bundle several models.</text>
+    <text x="141.3" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Signature EDL2 or PDL3</text>
+    <text x="317.4" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="509.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Model may be AES-encrypted</text>
+    <text x="746.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">FlatBuffer close to ONNX</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="112.3" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.espdl</text>
+    <text x="180.3" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="78.0" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">EDL2</text>
+    <text x="159.5" y="219.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">encrypted</text>
+    <text x="246.4" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">length</text>
+    <text x="327.9" y="221.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">reserved</text>
+    <text x="610.4" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">model</text>
+    <text x="610.4" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">FlatBuffer (or ciphertext)</text>
+    <text x="887.4" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">pad</text>
+    <line x1="40.0" y1="244.0" x2="40.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="116.0" y1="244.0" x2="116.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="116.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">4</text>
+    <line x1="203.0" y1="244.0" x2="203.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="203.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">8</text>
+    <line x1="289.9" y1="244.0" x2="289.9" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="289.9" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">12</text>
+    <line x1="365.9" y1="244.0" x2="365.9" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="365.9" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">16</text>
+    <rect x="342.3" y="324.0" width="275.4" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="341.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">The model (shaped like ONNX)</text>
+    <text x="116.5" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">versions</text>
+    <text x="116.5" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">IR, opset</text>
+    <text x="269.6" y="383.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">producer</text>
+    <text x="505.5" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">graph</text>
+    <text x="505.5" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">nodes, inputs, outputs</text>
+    <text x="792.5" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">initializers</text>
+    <text x="792.5" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">weights</text>
+    <text x="40.0" y="434.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="464.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">encrypted: 0 or 1</text>
+    <text x="40.0" y="511.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="512.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="380.8" y="512.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="601.2" y="512.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">padding or unused space</text>
+    <text x="136.0" y="542.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="542.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="579.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Layout from the ESP-DL source code; not yet checked against a sample file.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="190.0" cy="243.0" r="10" fill="#1c1c1c"/><text x="190.0" y="248.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="52.0" cy="458.0" r="12" fill="#1c1c1c"/><text x="52.0" y="463.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+  </g>
+</svg>

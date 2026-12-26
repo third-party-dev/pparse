@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 760" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>The loop</title>
+  <desc>The driver's loop: take the node on top of the stack, run one step, check the output, commit it, answer its requests, then look at the node's queue of children. A child goes on top; an empty queue leads to another step, a pause or the end.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="760.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="frame-0" x="40.0" y="140.0" width="180.0" height="62.0" rx="8" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect id="frame-1" x="40.0" y="214.0" width="180.0" height="62.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect id="frame-2" x="40.0" y="288.0" width="180.0" height="62.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect id="work-0" x="300.0" y="110.0" width="270.0" height="70.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="work-1" x="300.0" y="214.0" width="270.0" height="70.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="work-2" x="300.0" y="318.0" width="270.0" height="70.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="work-3" x="300.0" y="422.0" width="270.0" height="70.0" rx="8" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="wrong" x="660.0" y="214.0" width="250.0" height="70.0" rx="8" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect id="question" x="215.0" y="526.0" width="440.0" height="58.0" rx="8" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect id="way-0" x="40.0" y="628.0" width="200.0" height="80.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect id="way-1" x="266.7" y="628.0" width="200.0" height="80.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect id="way-2" x="493.4" y="628.0" width="200.0" height="80.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect id="way-3" x="720.1" y="628.0" width="200.0" height="80.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <line x1="435.0" y1="180.0" x2="435.0" y2="210.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="435.0" y1="284.0" x2="435.0" y2="314.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="435.0" y1="388.0" x2="435.0" y2="418.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="220.0" y1="166.0" x2="296.0" y2="166.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="570.0" y1="249.0" x2="656.0" y2="249.0" stroke="#c0392b" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
+    <line x1="435.0" y1="492.0" x2="435.0" y2="522.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <path d="M 260 584 L 260 606 L 140 606 L 140 624" fill="none" stroke="#1c1c1c" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+    <line x1="366.7" y1="584.0" x2="366.7" y2="624.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="593.4" y1="584.0" x2="593.4" y2="624.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <path d="M 630 584 L 630 606 L 820 606 L 820 624" fill="none" stroke="#1c1c1c" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="46.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">The loop</text>
+    <text x="40.0" y="74.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A stack of nodes that are being worked on. The one on top gets the next step.</text>
+    <text x="130.0" y="118.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="middle">The stack</text>
+    <text x="130.0" y="166.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">json</text>
+    <text x="130.0" y="189.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">gets the next step</text>
+    <text x="130.0" y="240.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">safetensors</text>
+    <text x="130.0" y="263.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">waits for its child</text>
+    <text x="130.0" y="314.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">zip</text>
+    <text x="130.0" y="337.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">waits for its child</text>
+    <text x="130.0" y="386.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">as long as you like:</text>
+    <text x="130.0" y="405.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">it is a list, not a</text>
+    <text x="130.0" y="424.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">chain of function calls</text>
+    <text x="435.0" y="136.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Run one step</text>
+    <text x="435.0" y="159.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">notes and answers in, output out</text>
+    <text x="435.0" y="240.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Check all of it</text>
+    <text x="435.0" y="263.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">may it write there? ask for that?</text>
+    <text x="435.0" y="344.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Commit all of it</text>
+    <text x="435.0" y="367.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">nodes, notes and requests together</text>
+    <text x="435.0" y="448.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Answer its requests</text>
+    <text x="435.0" y="471.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">read bytes, look things up</text>
+    <text x="785.0" y="240.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">The output is wrong</text>
+    <text x="785.0" y="263.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">nothing is written, the node fails</text>
+    <text x="435.0" y="561.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Did it ask for children?</text>
+    <text x="140.0" y="654.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Yes</text>
+    <text x="140.0" y="677.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the next child goes</text>
+    <text x="140.0" y="696.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">on top of the stack</text>
+    <text x="366.7" y="654.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">No, “again”</text>
+    <text x="366.7" y="677.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the same node gets</text>
+    <text x="366.7" y="696.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">another step</text>
+    <text x="593.4" y="654.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">No, “wait”</text>
+    <text x="593.4" y="677.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the node is parked until</text>
+    <text x="593.4" y="696.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the bytes are there</text>
+    <text x="820.1" y="654.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">No, “done”</text>
+    <text x="820.1" y="677.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">off the stack; whoever</text>
+    <text x="820.1" y="696.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">asked for it is told</text>
+    <text x="480.0" y="742.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">Then it starts again at 1, with whatever is on top now.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="300.0" cy="110.0" r="13" fill="#1c1c1c"/><text x="300.0" y="115.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="300.0" cy="214.0" r="13" fill="#1c1c1c"/><text x="300.0" y="219.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="300.0" cy="318.0" r="13" fill="#1c1c1c"/><text x="300.0" y="323.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+    <circle cx="300.0" cy="422.0" r="13" fill="#1c1c1c"/><text x="300.0" y="427.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+    <circle cx="612" cy="249" r="11" fill="#c0392b"/><path d="M607.6,244.6 L616.4,253.4 M616.4,244.6 L607.6,253.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="215.0" cy="526.0" r="13" fill="#1c1c1c"/><text x="215.0" y="531.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+  </g>
+</svg>

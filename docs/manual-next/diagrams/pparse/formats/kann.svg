@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 543" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Kalray KaNN model: file layout</title>
+  <desc>Kalray KaNN model. A FlatBuffer with the identifier KaNN: graphs of nodes and arcs, where every attribute and parameter is a typed Data value. From start to end: root offset, KaNN, graph tables.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="543.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="227.0" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="277.0" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="416.6" y="118.0" width="235.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="661.7" y="118.0" width="210.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="243.1,244.0 920.0,244.0 920.0,350.0 40.0,350.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-index" x="40.0" y="188.0" width="108.3" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p1-magic" x="148.3" y="188.0" width="94.8" height="56.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="243.1" y="188.0" width="676.9" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p0-meta" x="40.0" y="354.0" width="176.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="216.0" y="354.0" width="228.8" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-meta" x="444.8" y="354.0" width="211.2" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p3-data" x="656.0" y="354.0" width="264.0" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="428.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+    <rect x="367.1" y="428.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="98.0" y="458.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="458.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">Kalray KaNN model</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A FlatBuffer with the identifier KaNN: graphs of nodes and arcs, where every attribute and parameter is</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">a typed Data value.</text>
+    <text x="153.5" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Identifier KaNN at byte 4</text>
+    <text x="341.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="534.1" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Found by following offsets</text>
+    <text x="767.1" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Outline from the schema</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="103.2" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.kann</text>
+    <text x="171.2" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <rect x="48.3" y="204.0" width="91.6" height="20.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="94.2" y="221.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">root offset</text>
+    <text x="195.7" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">KaNN</text>
+    <text x="581.5" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">graph tables</text>
+    <text x="581.5" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">arcs, nodes, inputs, outputs</text>
+    <line x1="40.0" y1="244.0" x2="40.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="148.3" y1="244.0" x2="148.3" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="148.3" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">4</text>
+    <line x1="243.1" y1="244.0" x2="243.1" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="243.1" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">8</text>
+    <rect x="433.5" y="324.0" width="93.0" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="341.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One node</text>
+    <text x="128.0" y="383.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">name, type</text>
+    <text x="330.4" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">inputs, outputs</text>
+    <text x="330.4" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">names</text>
+    <text x="550.4" y="383.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">attributes</text>
+    <text x="788.0" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">params</text>
+    <text x="788.0" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">shape, value, scale</text>
+    <text x="40.0" y="442.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="443.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="405.1" y="443.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="136.0" y="473.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="473.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="510.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Parameters carry their quantization scale and zero point next to the values.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

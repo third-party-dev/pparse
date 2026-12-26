@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 688" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>RAR archive (.rar): file layout</title>
+  <desc>RAR archive (.rar). An 8-byte signature, then blocks: the archive header, a file header followed by its data for each member, and an end-of-archive block. From start to end: Rar!, main header, file header, file data, file header, file data, end block.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="688.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="332.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="382.6" y="118.0" width="300.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="348.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="239.6,280.0 348.5,280.0 920.0,356.0 40.0,356.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-magic" x="40.0" y="224.0" width="90.7" height="56.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-header" x="130.7" y="224.0" width="108.9" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p2-header" x="239.6" y="224.0" width="108.9" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p3-compressed" x="348.5" y="224.0" width="181.4" height="56.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="362.4536082474227" cy="238.0" r="5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="362.4536082474227" cy="238.0" r="2" fill="#b85c00"/><path d="M368.0,238.0 L371.0,238.0 M366.3,241.9 L368.5,244.0 M362.5,243.5 L362.5,246.5 M358.6,241.9 L356.4,244.0 M357.0,238.0 L354.0,238.0 M358.6,234.1 L356.4,232.0 M362.5,232.5 L362.5,229.5 M366.3,234.1 L368.5,232.0" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect id="s0-p4-header" x="529.9" y="224.0" width="108.9" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p5-compressed" x="638.8" y="224.0" width="136.1" height="56.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="652.7628865979382" cy="238.0" r="5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="652.7628865979382" cy="238.0" r="2" fill="#b85c00"/><path d="M658.3,238.0 L661.3,238.0 M656.7,241.9 L658.8,244.0 M652.8,243.5 L652.8,246.5 M648.9,241.9 L646.8,244.0 M647.3,238.0 L644.3,238.0 M648.9,234.1 L646.8,232.0 M652.8,232.5 L652.8,229.5 M656.7,234.1 L658.8,232.0" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect id="s0-p6-more" x="774.8" y="224.0" width="72.6" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s0-p7-header" x="847.4" y="224.0" width="72.6" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p0-header" x="40.0" y="360.0" width="121.4" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p1-header" x="161.4" y="360.0" width="136.6" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p2-header" x="297.9" y="360.0" width="121.4" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p3-header" x="419.3" y="360.0" width="121.4" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p4-header" x="540.7" y="360.0" width="151.7" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p5-meta" x="692.4" y="360.0" width="227.6" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect x="98.0" y="573.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="342.8" y="573.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="563.2" y="573.0" width="30.0" height="20.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="1.8"/>
+    <circle cx="578.16" cy="583.0" r="4.5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="578.16" cy="583.0" r="2" fill="#b85c00"/><path d="M583.2,583.0 L586.2,583.0 M581.7,586.5 L583.8,588.7 M578.2,588.0 L578.2,591.0 M574.6,586.5 L572.5,588.7 M573.2,583.0 L570.2,583.0 M574.6,579.5 L572.5,577.3 M578.2,578.0 L578.2,575.0 M581.7,579.5 L583.8,577.3" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="98.0" y="603.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+    <rect x="285.9" y="603.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">RAR archive (.rar)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">An 8-byte signature, then blocks: the archive header, a file header followed by its data for each</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">member, and an end-of-archive block.</text>
+    <text x="206.3" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Signature Rar!\x1a\x07\x01\x00 (RAR 5)</text>
+    <text x="532.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Each block: CRC, size, type, flags</text>
+    <text x="214.4" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Data is compressed with RAR's own method</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="112.3" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">archive.rar</text>
+    <text x="180.3" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="85.4" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">Rar!</text>
+    <text x="85.4" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">8 bytes</text>
+    <text x="185.2" y="255.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">main header</text>
+    <text x="294.0" y="255.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">file header</text>
+    <text x="450.2" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">file data</text>
+    <text x="584.3" y="257.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">file header</text>
+    <text x="717.8" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">file data</text>
+    <text x="811.1" y="257.5" font-size="18" font-weight="bold" fill="#5a5a5a" text-anchor="middle">…</text>
+    <text x="883.7" y="249.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">end</text>
+    <text x="883.7" y="266.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">block</text>
+    <rect x="406.2" y="330.0" width="147.7" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="347.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">A block header</text>
+    <text x="100.7" y="389.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">CRC-32</text>
+    <text x="229.7" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">header size</text>
+    <text x="229.7" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">varint</text>
+    <text x="358.6" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">type</text>
+    <text x="358.6" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">2 = file</text>
+    <text x="480.0" y="389.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">flags</text>
+    <text x="616.6" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">data size</text>
+    <text x="616.6" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">varint</text>
+    <text x="806.2" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">fields</text>
+    <text x="806.2" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">name, time, attributes</text>
+    <text x="40.0" y="440.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="470.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">main header: archive flags</text>
+    <text x="72.0" y="505.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">file header: name, sizes</text>
+    <text x="72.0" y="540.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">more files</text>
+    <text x="40.0" y="587.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="588.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="380.8" y="588.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="601.2" y="588.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">compressed (decoded on demand)</text>
+    <text x="136.0" y="618.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="323.9" y="618.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="40.0" y="655.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">pparse lists members from the headers; the compressed data is kept as raw bytes.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="226.6" cy="279.0" r="10" fill="#1c1c1c"/><text x="226.6" y="284.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="335.5" cy="279.0" r="10" fill="#1c1c1c"/><text x="335.5" y="284.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="811.1" cy="278.0" r="11" fill="#1c1c1c"/><text x="811.1" y="283.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+    <circle cx="52.0" cy="464.0" r="12" fill="#1c1c1c"/><text x="52.0" y="469.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="52.0" cy="499.0" r="12" fill="#1c1c1c"/><text x="52.0" y="504.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="52.0" cy="534.0" r="12" fill="#1c1c1c"/><text x="52.0" y="539.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+  </g>
+</svg>

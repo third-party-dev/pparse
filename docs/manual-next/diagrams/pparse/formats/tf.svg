@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 737" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>TensorFlow SavedModel, checkpoints and frozen graphs: file layout</title>
+  <desc>TensorFlow SavedModel, checkpoints and frozen graphs. A SavedModel is a folder: the graph as protobuf, and the variables as an index table plus data shards holding the tensors back to back. From start to end: saved_model.pb, fingerprint.pb, variables.index, variables.data-00000-of-00001, assets/.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="737.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="218.9" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="268.9" y="118.0" width="259.5" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="538.4" y="118.0" width="202.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="308.2" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="40.0,378.0 333.3,378.0 920.0,454.0 40.0,454.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-meta" x="40.0" y="224.0" width="220.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="260.0" y="224.0" width="110.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-index" x="370.0" y="224.0" width="165.0" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p3-data" x="535.0" y="224.0" width="275.0" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p4-meta" x="810.0" y="224.0" width="110.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p0-data" x="40.0" y="322.0" width="293.3" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p1-data" x="333.3" y="322.0" width="146.7" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p2-data" x="480.0" y="322.0" width="293.3" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p3-more" x="773.3" y="322.0" width="146.7" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s2-p0-meta" x="40.0" y="458.0" width="146.7" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p1-meta" x="186.7" y="458.0" width="146.7" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p2-index" x="333.3" y="458.0" width="146.7" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s2-p3-index" x="480.0" y="458.0" width="146.7" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s2-p4-index" x="626.7" y="458.0" width="146.7" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s2-p5-header" x="773.3" y="458.0" width="146.7" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="98.0" y="601.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="601.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+    <rect x="98.0" y="631.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+    <rect x="391.5" y="631.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+    <rect x="579.4" y="631.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">TensorFlow SavedModel, checkpoints and frozen graphs</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A SavedModel is a folder: the graph as protobuf, and the variables as an index table plus data shards</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">holding the tensors back to back.</text>
+    <text x="149.4" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">saved_model.pb: protobuf</text>
+    <text x="398.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">variables.index: sorted table</text>
+    <text x="639.7" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">data shards: no header</text>
+    <text x="194.1" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Frozen .pb: weights are Const nodes</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="121.4" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">saved_model/</text>
+    <text x="189.4" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(folder contents)</text>
+    <text x="150.0" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">saved_model.pb</text>
+    <text x="150.0" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">graphs, signatures</text>
+    <rect x="378.1" y="230.0" width="148.8" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="452.5" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">variables.index</text>
+    <text x="452.5" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">name → where</text>
+    <text x="672.5" y="257.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">variables.data-00000-of-00001</text>
+    <text x="865.0" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">assets/</text>
+    <path d="M41,296.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,296.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="292.0" width="276.5" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="310.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">variables.data-00000-of-00001</text>
+    <text x="186.7" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dense/kernel</text>
+    <text x="406.7" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dense/bias</text>
+    <text x="626.7" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">conv/kernel</text>
+    <text x="846.7" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more tensors</text>
+    <rect x="305.8" y="428.0" width="348.3" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="445.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">What the index says about one tensor</text>
+    <text x="113.3" y="487.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dtype</text>
+    <text x="260.0" y="487.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">shape</text>
+    <rect x="364.2" y="470.0" width="85.0" height="24.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="406.7" y="487.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">shard id</text>
+    <rect x="520.0" y="470.0" width="66.7" height="24.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="553.3" y="487.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">offset</text>
+    <rect x="675.8" y="470.0" width="48.5" height="24.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="700.0" y="487.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">size</text>
+    <text x="846.7" y="487.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">CRC32C</text>
+    <text x="40.0" y="538.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="568.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">fingerprint.pb</text>
+    <text x="40.0" y="615.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="616.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="616.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="136.0" y="646.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="429.5" y="646.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="617.4" y="646.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="40.0" y="683.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Older frozen graphs (.pb) are one GraphDef message: each weight is a Const node whose value holds the</text>
+    <text x="40.0" y="704.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">tensor bytes.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="315.0" cy="252.0" r="12" fill="#1c1c1c"/><text x="315.0" y="257.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="52.0" cy="562.0" r="12" fill="#1c1c1c"/><text x="52.0" y="567.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+  </g>
+</svg>

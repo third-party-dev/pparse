@@ -1,0 +1,72 @@
+# The pparse book: `just docs` in this package. The books of yannt, and of all packages (docs/bible.yml in yannt-ws), use chapters of it.
+title: Inside the Model File
+subtitle: Reading AI models byte by byte with pparse
+version: "0.1 (draft)"
+output: outputs/manual
+toc_depth: 2
+number_depth: 1
+theme: theme/book.css
+print_theme: theme/print.css
+parts:
+  - {id: reading-this-book, type: md, src: chapters/front/reading-this-book.md, numbered: false}
+  - {id: part-basics, type: md, src: chapters/front/part-basics.md, numbered: false}
+  - {id: model-file, type: md, src: chapters/basics/model-file.md}
+  - {id: bytes, type: md, src: chapters/basics/bytes.md}
+  - {id: tensors-on-disk, type: md, src: chapters/basics/tensors.md}
+  - {id: loading, type: md, src: chapters/basics/loading.md}
+  - {id: part-pparse, type: md, src: chapters/front/part-pparse.md, numbered: false}
+  - {id: first-session, type: md, src: chapters/pparse/first-session.md}
+  - {id: big-or-broken, type: md, src: chapters/pparse/big-or-broken.md}
+  - {id: nesting, type: md, src: chapters/pparse/nesting.md}
+  - {id: unipaths, type: md, src: chapters/pparse/unipaths.md}
+  - {id: hosts-and-plugins, type: md, src: chapters/pparse/hosts-and-plugins.md}
+  - {id: saving, type: md, src: chapters/pparse/saving.md}
+  - {id: part-formats, type: md, src: chapters/front/part-formats.md, numbered: false}
+  - {id: safetensors, type: md, src: chapters/formats/safetensors.md}
+  - {id: gguf, type: md, src: chapters/formats/gguf.md}
+  - {id: numpy, type: md, src: chapters/formats/numpy.md}
+  - {id: list-relatives, type: md, src: chapters/formats/list-relatives.md}
+  - {id: openvino, type: md, src: chapters/formats/openvino.md}
+  - {id: text-and-weights, type: md, src: chapters/formats/text-and-weights.md}
+  - {id: protobuf, type: md, src: chapters/formats/protobuf.md}
+  - {id: onnx, type: md, src: chapters/formats/onnx.md}
+  - {id: protobuf-relatives, type: md, src: chapters/formats/protobuf-relatives.md}
+  - {id: flatbuffers, type: md, src: chapters/formats/flatbuffers.md}
+  - {id: tflite, type: md, src: chapters/formats/tflite.md}
+  - {id: flatbuffers-relatives, type: md, src: chapters/formats/flatbuffers-relatives.md}
+  - {id: pickle, type: md, src: chapters/formats/pickle.md}
+  - {id: pytorch, type: md, src: chapters/formats/pytorch.md}
+  - {id: pickle-relatives, type: md, src: chapters/formats/pickle-relatives.md}
+  - {id: archives, type: md, src: chapters/formats/archives.md}
+  - {id: compression, type: md, src: chapters/formats/compression.md}
+  - {id: archive-relatives, type: md, src: chapters/formats/archive-relatives.md}
+  - {id: hdf5, type: md, src: chapters/formats/hdf5.md}
+  - {id: hdf5-relatives, type: md, src: chapters/formats/hdf5-relatives.md}
+  - {id: tensorflow-checkpoints, type: md, src: chapters/formats/tensorflow-checkpoints.md}
+  - {id: zarr, type: md, src: chapters/formats/zarr.md}
+  - {id: records, type: md, src: chapters/formats/records.md}
+  - {id: json, type: md, src: chapters/formats/json.md}
+  - {id: messagepack, type: md, src: chapters/formats/messagepack.md}
+  - {id: json-relatives, type: md, src: chapters/formats/json-relatives.md}
+  - {id: xgboost, type: md, src: chapters/formats/xgboost.md}
+  - {id: tree-relatives, type: md, src: chapters/formats/tree-relatives.md}
+  - {id: compiled, type: md, src: chapters/formats/compiled.md}
+  - {id: compiled-relatives, type: md, src: chapters/formats/compiled-relatives.md}
+  - {id: identification, type: md, src: chapters/formats/identification.md}
+  - {id: part-building, type: md, src: chapters/front/part-building.md, numbered: false}
+  - {id: unknown-file, type: md, src: chapters/building/unknown-file.md}
+  - {id: new-format, type: md, src: chapters/building/new-format.md}
+  - {id: parser, type: md, src: chapters/building/parser.md}
+  - {id: part-developer, type: md, src: chapters/front/part-developer.md, numbered: false}
+  - {id: dev-pparse-design, type: md, src: chapters/developer/pparse-design.md}
+  - {id: dev-pparse-components, type: md, src: chapters/developer/pparse-components.md}
+  - {id: dev-pparse-code, type: md, src: chapters/developer/pparse-code.md}
+  - {id: dev-pparse-building, type: md, src: chapters/developer/pparse-building.md}
+  - {id: dev-pparse-loop, type: md, src: chapters/developer/pparse-loop.md}
+  - {id: dev-pparse-bytes, type: md, src: chapters/developer/pparse-bytes.md}
+  - {id: dev-pparse-store, type: md, src: chapters/developer/pparse-store.md}
+  - {id: dev-pparse-parsers, type: md, src: chapters/developer/pparse-parsers.md}
+  - {id: dev-pparse-boundaries, type: md, src: chapters/developer/pparse-boundaries.md}
+  - {id: dev-pparse-testing, type: md, src: chapters/developer/pparse-testing.md}
+info:
+  - {name: pparse-book, include: all}

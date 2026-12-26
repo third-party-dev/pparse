@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 750" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>pparse: one host, many plugins</title>
+  <desc>The pparse host has a core with no IO (graph store, driver, scanner, encodings) and a platform layer (sources, plugin loaders, discovery). Parser and codec plugins are shared libraries, WASM modules or processes; they exchange step messages with the host.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="750.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="host" x="40.0" y="100.0" width="880.0" height="404.0" rx="14" fill="#ffffff" stroke="#1c1c1c" stroke-width="2"/>
+    <rect id="core" x="60.0" y="144.0" width="840.0" height="168.0" rx="8" fill="#fafafa" stroke="#c4c4c4" stroke-width="2"/>
+    <rect id="core-0" x="76.0" y="184.0" width="196.0" height="114.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="core-1" x="282.0" y="184.0" width="196.0" height="114.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="core-2" x="488.0" y="184.0" width="196.0" height="114.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="core-3" x="694.0" y="184.0" width="196.0" height="114.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="platform" x="60.0" y="324.0" width="840.0" height="166.0" rx="8" fill="#fafafa" stroke="#c4c4c4" stroke-width="2"/>
+    <rect id="plat-0" x="76.0" y="364.0" width="260.0" height="112.0" rx="8" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="plat-1" x="350.0" y="364.0" width="260.0" height="112.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="plat-2" x="624.0" y="364.0" width="260.0" height="112.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="plugin-0" x="96.0" y="584.0" width="236.0" height="98.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="plugin-1" x="362.0" y="584.0" width="236.0" height="98.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect id="plugin-2" x="628.0" y="584.0" width="236.0" height="98.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <line x1="480.0" y1="476.0" x2="480.0" y2="540.0" stroke="#1c1c1c" stroke-width="2.6"/>
+    <line x1="214.0" y1="540.0" x2="746.0" y2="540.0" stroke="#1c1c1c" stroke-width="2.6"/>
+    <line x1="214.0" y1="540.0" x2="214.0" y2="578.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="480.0" y1="540.0" x2="480.0" y2="578.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="746.0" y1="540.0" x2="746.0" y2="578.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="46.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">pparse: one host, many plugins</text>
+    <text x="40.0" y="74.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">The host owns all IO, the graph and the policy. Plugins only turn data into data.</text>
+    <text x="60.0" y="130.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="start">pparse host</text>
+    <text x="900.0" y="130.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="end">Rust or Python, same design</text>
+    <text x="76.0" y="170.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Core: no files, no threads, no clock</text>
+    <text x="174.0" y="210.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Store</text>
+    <text x="174.0" y="233.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">nodes, values, sources</text>
+    <text x="174.0" y="252.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">overlays, errors</text>
+    <text x="174.0" y="271.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">only the host writes</text>
+    <text x="380.0" y="210.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Driver</text>
+    <text x="380.0" y="233.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">runs the steps</text>
+    <text x="380.0" y="252.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">checks and commits</text>
+    <text x="380.0" y="271.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">answers requests</text>
+    <text x="586.0" y="210.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Scanner</text>
+    <text x="586.0" y="233.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">extensions, signatures</text>
+    <text x="586.0" y="252.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">a look inside</text>
+    <text x="586.0" y="271.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">which parser fits</text>
+    <text x="792.0" y="210.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Encodings</text>
+    <text x="792.0" y="233.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">messages (CBOR)</text>
+    <text x="792.0" y="252.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">saved parses, XML</text>
+    <text x="792.0" y="271.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">unipaths</text>
+    <text x="76.0" y="350.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Platform: everything that touches the computer</text>
+    <text x="206.0" y="390.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Sources</text>
+    <text x="206.0" y="413.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">files, memory maps</text>
+    <text x="206.0" y="432.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">small caches</text>
+    <text x="206.0" y="451.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">files that still grow</text>
+    <text x="480.0" y="390.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Loaders</text>
+    <text x="480.0" y="413.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">shared libraries</text>
+    <text x="480.0" y="432.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">WASM modules</text>
+    <text x="480.0" y="451.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">processes</text>
+    <text x="754.0" y="390.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Discovery</text>
+    <text x="754.0" y="413.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">folders with plugins</text>
+    <text x="754.0" y="432.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">schema bundles</text>
+    <text x="754.0" y="451.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">what each one says it is</text>
+    <text x="492.0" y="528.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">step messages, both ways</text>
+    <text x="214.0" y="610.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Shared library</text>
+    <text x="214.0" y="633.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">in the host's process</text>
+    <text x="214.0" y="652.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">full speed, no walls</text>
+    <text x="480.0" y="610.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">WASM module</text>
+    <text x="480.0" y="633.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">in the host's process</text>
+    <text x="480.0" y="652.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">in a sealed box</text>
+    <text x="746.0" y="610.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Process</text>
+    <text x="746.0" y="633.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">next to the host</text>
+    <text x="746.0" y="652.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">in any language</text>
+    <text x="480.0" y="722.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">Plugins never see files, sockets or the graph: only the bytes and notes they are handed.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <path d="M93,376 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M102,376 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+  </g>
+</svg>

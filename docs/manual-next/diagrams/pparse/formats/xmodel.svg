@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 549" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Vitis AI model (.xmodel): file layout</title>
+  <desc>Vitis AI model (.xmodel). One protobuf Graph message: a name, the operator nodes in order, a tree of subgraphs (one per device), graph settings, and operator definitions. From start to end: name, op nodes, subgraph tree, graph settings, op definitions.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="549.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="300.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="350.1" y="118.0" width="235.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="332.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="128.0,280.0 513.0,280.0 920.0,356.0 40.0,356.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-meta" x="40.0" y="224.0" width="88.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="128.0" y="224.0" width="385.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-code" x="513.0" y="224.0" width="165.0" height="56.0" rx="0" fill="#eee3cf" stroke="#7a5c2e" stroke-width="2"/>
+    <rect id="s0-p3-meta" x="678.0" y="224.0" width="110.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p4-meta" x="788.0" y="224.0" width="132.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p0-meta" x="40.0" y="360.0" width="154.4" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="194.4" y="360.0" width="154.4" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-meta" x="348.8" y="360.0" width="185.3" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p3-data" x="534.0" y="360.0" width="386.0" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="434.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="434.0" width="30.0" height="20.0" rx="0" fill="#eee3cf" stroke="#7a5c2e" stroke-width="1.8"/>
+    <rect x="98.0" y="464.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">Vitis AI model (.xmodel)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">One protobuf Graph message: a name, the operator nodes in order, a tree of subgraphs (one per device),</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">graph settings, and operator definitions.</text>
+    <text x="190.0" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">No signature: protobuf from byte 0</text>
+    <text x="467.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Nodes in topological order</text>
+    <text x="206.3" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Compiled code inside subgraph settings</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="121.4" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.xmodel</text>
+    <text x="189.4" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="84.0" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">name</text>
+    <text x="320.5" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">op nodes</text>
+    <text x="320.5" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">type, inputs, attributes</text>
+    <text x="595.5" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">subgraph tree</text>
+    <text x="595.5" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">per device</text>
+    <text x="733.0" y="249.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">graph</text>
+    <text x="733.0" y="266.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">settings</text>
+    <text x="854.0" y="257.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">op definitions</text>
+    <rect x="419.8" y="330.0" width="120.3" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="347.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One op node</text>
+    <text x="117.2" y="389.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">name</text>
+    <text x="271.6" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">type</text>
+    <text x="271.6" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">conv2d-fix</text>
+    <text x="441.4" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">inputs</text>
+    <text x="441.4" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">producer names</text>
+    <text x="727.0" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">attributes</text>
+    <text x="727.0" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">settings, constant weights</text>
+    <text x="40.0" y="448.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="449.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="449.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">compiled machine code</text>
+    <text x="136.0" y="479.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="516.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Weights are attributes of const operators; the DPU subgraph carries the compiled code.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

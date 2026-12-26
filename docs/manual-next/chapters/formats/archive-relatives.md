@@ -1,0 +1,193 @@
+# More models in archives
+
+Suppose you've invented a model format that needs three things: a description, a list of labels, and the weights. You could design a header, a table of contents and a signature. Or you could put three files into a ZIP and go to lunch.
+
+Many people have gone to lunch. In this chapter there are ten formats, and eight of them are an archive or a folder at heart. It's the shortest way to a format that works, and often it's a good one too: anyone can open it, look inside, and see files with sensible names.
+
+> **The question.** If a file starts with `PK`, how do you find out what it really is?
+
+You look at the names of the members. This is the list to compare with:
+
+| If you find | It's probably |
+| --- | --- |
+| `NAME/data.pkl` and `NAME/data/0` | PyTorch |
+| `config.json`, `metadata.json`, `model.weights.h5` | Keras |
+| `configuration.json`, `coefficients.bin` | Deeplearning4j |
+| `…/Model.key` | ML.NET |
+| `….tflite` members | MediaPipe |
+| `model`, `model.params`, `dlc.metadata` | Qualcomm DLC |
+| `nnp_version.txt`, `network.nntxt` | NNabla |
+| only `….npy` members | NumPy's `.npz` |
+| `word/document.xml` | somebody's thesis |
+
+## Keras
+
+**Keras** has two formats, and this is the newer one, `.keras`. It's an exemplary case. There's one file for each kind of thing:
+
+```console
+$ python3 -m zipfile -l seq.keras | cut -c1-20,67-
+File Name                    Size
+metadata.json                  64
+config.json                  2722
+model.weights.h5            18408
+$ unzip -p seq.keras 'meta*'
+{"keras_version": "3.16.0", "date_saved": "2026-12-15@22:17:59"}
+```
+
+`config.json` has the layers with all their settings. The weights are in `model.weights.h5`, which is an HDF5 file. That's a format with a chapter to itself, right after this one.
+
+<figure>
+
+![A Keras file: a ZIP with metadata, configuration and an HDF5 file with the weights](../../diagrams/pparse/formats/keras.svg)
+
+<figcaption>Keras: two texts and an HDF5 file in a ZIP.</figcaption>
+</figure>
+
+The members are stored and not deflated. So the HDF5 file is there in one piece, and pparse finds a tensor within a file within a file at its position in the outermost:
+
+```console
+$ pparse parse seq.keras | grep '"d1/' | cut -c1-150
+  tensor @1:12076+128 = 40003([["name", "d1/0"], ["path", "layers/dense/vars/0"], ["layer", "d1"], ["role", "weight"], ["dtype", "F32"], ["itemsize",
+  tensor @1:12804+16 = 40003([["name", "d1/1"], ["path", "layers/dense/vars/1"], ["layer", "d1"], ["role", "weight"], ["dtype", "F32"], ["itemsize", 4
+```
+
+A Keras model may contain a `Lambda` layer, which is a bit of Python written by the user. In the file, that's a piece of a program. Keras by default refuses to load it, for reasons you know from the chapter on pickles.
+
+## Deeplearning4j
+
+**Deeplearning4j** is for Java. The description is JSON, and the weights are *one single row* of numbers for the whole network, all layers one after another.
+
+<figure>
+
+![A Deeplearning4j ZIP: configuration as JSON and one long vector of parameters](../../diagrams/pparse/formats/dl4j.svg)
+
+<figcaption>Deeplearning4j: the file doesn't say where a layer's weights start. You work it out from the sizes in the JSON.</figcaption>
+</figure>
+
+It's as if a shop had sent you one long roll of cloth, with a list of the patterns. The numbers are big-endian, as is the custom with Java. Take that for a warning: with the wrong byte order, you'd get weights that look like noise, and no error.
+
+## ML.NET
+
+**ML.NET** is Microsoft's library for C#. A model is a chain of steps (clean this column, turn that one into numbers, then the trees), and each step has a folder of its own with a `Model.key`.
+
+<figure>
+
+![An ML.NET ZIP: a stream called Model.key for each step](../../diagrams/pparse/formats/mlnet.svg)
+
+<figcaption>ML.NET: the stream begins with ML MODEL and ends with LEDOM LM.</figcaption>
+</figure>
+
+Look at the end marker. It's the signature backwards. That's charming, and it's useful too: if the last bytes are right, nothing has been cut off.
+
+## MediaPipe
+
+A **MediaPipe** task bundle does a whole job, such as finding the points of a face in a picture. That takes more than one network: the first finds the face, the second the points. So a `.task` file is a ZIP of TensorFlow Lite models.
+
+<figure>
+
+![A MediaPipe task: a ZIP with several TFLite models](../../diagrams/pparse/formats/mediapipe.svg)
+
+<figcaption>MediaPipe: a bit of padding goes in front of each member, so that the model starts at an even address.</figcaption>
+</figure>
+
+## Qualcomm's DLC
+
+A **Deep Learning Container** is for the processors in many Android phones. It has a text about its origin, a FlatBuffers file for the graph, and another for the weights. There's no public description of the inside. What's known has been worked out by people who looked.
+
+<figure>
+
+![A DLC file: a ZIP with metadata, a model and its parameters](../../diagrams/pparse/formats/dlc.svg)
+
+<figcaption>DLC: both FlatBuffers members have eight bytes in front that aren't FlatBuffers.</figcaption>
+</figure>
+
+(Among biologists, DLC is short for DeepLabCut, a program that follows animals in videos. It has nothing to do with this file.)
+
+## Sony's NNabla
+
+**NNabla** gives you a choice. An `.nnp` file is a ZIP with the network as protobuf *text*, and the weights as protobuf or HDF5. For small devices there's `.nnb`, which has nothing to do with ZIP: five tables of numbers, packed as tightly as possible.
+
+<figure>
+
+![NNabla: a ZIP for people and a compact binary for devices](../../diagrams/pparse/formats/nnabla.svg)
+
+<figcaption>NNabla: the same model, once for people and once for a chip.</figcaption>
+</figure>
+
+## NNEF
+
+**NNEF** is from the Khronos Group, known for OpenGL. It's a folder. There's a text file with the graph that reads like a small program, and one `.dat` file for each tensor, with a header of 128 bytes.
+
+<figure>
+
+![NNEF: a folder with a graph as text and one file for each tensor](../../diagrams/pparse/formats/nnef.svg)
+
+<figcaption>NNEF: the name of a variable is the path of its file.</figcaption>
+</figure>
+
+It came out in 2018, with the same aim as ONNX. You know which of the two you've heard of. A good format isn't enough; the large frameworks need to write it.
+
+## NNR, or what the video people did
+
+And here's one that isn't an archive. The group that made MP3 and the video formats asked whether they could squeeze a neural network just as they squeeze a film. The result is a standard, ISO/IEC 15938-17.
+
+<figure>
+
+![An NNR stream: units, each with a size and a kind](../../diagrams/pparse/formats/nnr.svg)
+
+<figcaption>NNR: a stream of units like in a video. The weights are rounded and then coded as tightly as possible.</figcaption>
+</figure>
+
+It gets much smaller than gzip could, because it doesn't promise to give the same numbers back. It also can't be read by hand at all: its fields don't even start at whole bytes.
+
+## 7z and RAR
+
+These two aren't model formats, but models come in them.
+
+**7z** has a signature that starts with `7z`, followed by a pointer to the end, where the list is. Files that are alike are packed in one stream, which is good for the size and bad for getting at a single one. The list itself may be compressed too.
+
+<figure>
+
+![A 7z archive: a pointer at the front, streams, and the list at the end](../../diagrams/pparse/formats/sevenzip.svg)
+
+<figcaption>7z: 32 bytes at the front say where to find the list at the back.</figcaption>
+</figure>
+
+**RAR** starts with `Rar!`, and was made by Eugene Roshal. It's the *Roshal Archive*, hence R, A, R. It's a chain of blocks like tar. The method of compression isn't free, though the program for unpacking it is available.
+
+<figure>
+
+![A RAR archive: a signature and a chain of blocks](../../diagrams/pparse/formats/rar.svg)
+
+<figcaption>RAR: every block has a checksum, a size and a kind.</figcaption>
+</figure>
+
+Remember the two broken models at the beginning of the pickle chapter? They were PyTorch files, but packed as 7z and not as ZIP. PyTorch couldn't load them the normal way, and the scanner didn't look into them.
+
+> **Rule.** An unusual wrapper around a usual thing deserves a second look. Somebody went to some trouble.
+
+## Summary
+
+`PK` only tells you that it's a ZIP. The names of the members tell you the rest. Behind them you'll meet acquaintances: JSON for the settings, protobuf or FlatBuffers for the graph, HDF5 or plain rows of numbers for the weights. The format's own contribution is often no more than the choice of the names.
+
+One of these acquaintances we've put off twice already. It's time for HDF5.
+
+## Try it
+
+1. You get `face.task`, and you want to know what the second network in it does. What do you do? *(Unpack it, or have pparse open it. It's a TensorFlow Lite file like any other.)*
+2. In a Deeplearning4j file, the JSON says that layer 0 has 3 inputs and 4 outputs, with a bias. How many numbers of `coefficients.bin` belong to it? *(3 × 4 + 4 = 16.)*
+
+## Reference
+
+| Format | Extension | Is a | Weights |
+| --- | --- | --- | --- |
+| Keras 3 | `.keras` | ZIP | `model.weights.h5` |
+| Deeplearning4j | `.zip` | ZIP | `coefficients.bin`, large end first |
+| ML.NET | `.zip`, `.mlnet` | ZIP | in the `Model.key` streams |
+| MediaPipe | `.task` | ZIP | in the `.tflite` members |
+| DLC | `.dlc` | ZIP | `model.params` |
+| NNabla | `.nnp`, `.nnb` | ZIP; own format | `parameter.protobuf` or `.h5` |
+| NNEF | a folder, or `.tgz` | folder | `….dat`, starting with `4E EF` |
+| NNR | `.nnr`, `.nnc` | stream of units | coded units, kind 5 |
+| 7z | `.7z` | archive | starts with `37 7A BC AF 27 1C` |
+| RAR | `.rar` | archive | starts with `52 61 72 21 1A 07` |

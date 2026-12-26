@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 513" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>XGBoost model (.ubj, .json, legacy .bin): file layout</title>
+  <desc>XGBoost model (.ubj, .json, legacy .bin). Current models are one document (UBJSON or JSON): learner settings, then the booster with one entry per tree, each tree a set of parallel arrays. From start to end: {, attributes, features, gradient_booster, objective, version, }.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="513.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="283.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="333.8" y="118.0" width="210.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="554.6" y="118.0" width="267.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="231.3,244.0 661.7,244.0 920.0,320.0 40.0,320.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-header" x="40.0" y="188.0" width="47.8" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="87.8" y="188.0" width="143.5" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-data" x="231.3" y="188.0" width="430.4" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p3-meta" x="661.7" y="188.0" width="114.8" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p4-meta" x="776.5" y="188.0" width="95.7" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p5-header" x="872.2" y="188.0" width="47.8" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p0-meta" x="40.0" y="324.0" width="149.2" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-data" x="189.2" y="324.0" width="179.0" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p2-data" x="368.1" y="324.0" width="193.9" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p3-data" x="562.0" y="324.0" width="179.0" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p4-data" x="741.0" y="324.0" width="179.0" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="398.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="318.4" y="398.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="98.0" y="428.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">XGBoost model (.ubj, .json, legacy .bin)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">Current models are one document (UBJSON or JSON): learner settings, then the booster with one entry per</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">tree, each tree a set of parallel arrays.</text>
+    <text x="181.9" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">UBJSON: big-endian, typed arrays</text>
+    <text x="439.2" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">JSON: same keys as text</text>
+    <text x="688.4" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Legacy binary starts with binf</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="94.1" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.ubj</text>
+    <text x="162.1" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="63.9" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">{</text>
+    <text x="159.6" y="213.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">attributes,</text>
+    <text x="159.6" y="230.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">features</text>
+    <text x="446.5" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">gradient_booster</text>
+    <text x="446.5" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">trees</text>
+    <text x="719.1" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">objective</text>
+    <text x="824.3" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">version</text>
+    <text x="896.1" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">}</text>
+    <rect x="433.5" y="294.0" width="93.0" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="311.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One tree</text>
+    <text x="114.6" y="345.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">tree_param</text>
+    <text x="114.6" y="363.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">node count</text>
+    <text x="278.6" y="345.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">split_indices</text>
+    <text x="278.6" y="363.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">feature per node</text>
+    <text x="465.1" y="345.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">split_conditions</text>
+    <text x="465.1" y="363.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">thresholds</text>
+    <text x="651.5" y="353.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">left, right children</text>
+    <text x="830.5" y="345.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">base_weights</text>
+    <text x="830.5" y="363.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">leaf values</text>
+    <text x="40.0" y="412.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="413.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="356.4" y="413.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="136.0" y="443.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="480.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Each array has one value per node, so node k is read from position k of every array.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

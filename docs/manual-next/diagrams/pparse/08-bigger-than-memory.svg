@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 730" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Parsing a file bigger than memory</title>
+  <desc>A 200 GB model file on a 16 GB machine. Only the layout (names, sizes, byte positions) is kept in memory as a tree. Each large area is a placeholder that knows where it starts and how long it is. Asking for a slice reads just those bytes.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect id="page" x="0.0" y="0.0" width="960.0" height="730.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="seg-header" x="40.0" y="118.0" width="158.4" height="52.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="seg-embeddings" x="198.4" y="118.0" width="180.4" height="52.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="seg-layer-1" x="378.8" y="118.0" width="180.4" height="52.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="seg-layer-2" x="559.2" y="118.0" width="180.4" height="52.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="seg-output" x="739.6" y="118.0" width="180.4" height="52.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="requested-slice" x="379.8" y="118.0" width="12.0" height="52.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2.5"/>
+    <rect id="memory" x="40.0" y="286.0" width="880.0" height="250.0" rx="0" fill="#eceff3" stroke="#3d4856" stroke-width="2.5"/>
+    <rect id="node-layout" x="50.0" y="342.0" width="150.0" height="58.0" rx="10" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2.4"/>
+    <rect id="node-embeddings" x="213.6" y="342.0" width="150.0" height="58.0" rx="10" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2.4" stroke-dasharray="6 4"/>
+    <rect id="node-layer-1" x="394.0" y="342.0" width="150.0" height="58.0" rx="10" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2.4" stroke-dasharray="6 4"/>
+    <rect id="node-layer-2" x="574.4" y="342.0" width="150.0" height="58.0" rx="10" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2.4" stroke-dasharray="6 4"/>
+    <rect id="node-output" x="754.8" y="342.0" width="150.0" height="58.0" rx="10" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2.4" stroke-dasharray="6 4"/>
+    <rect id="loaded-slice" x="322.0" y="434.0" width="196.0" height="44.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2.4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <line x1="119.2" y1="170.0" x2="119.2" y2="342.0" stroke="#2e7d45" stroke-width="2.6"/>
+    <line x1="288.6" y1="170.0" x2="288.6" y2="342.0" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 5"/>
+    <line x1="469.0" y1="170.0" x2="469.0" y2="342.0" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 5"/>
+    <line x1="649.4" y1="170.0" x2="649.4" y2="342.0" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 5"/>
+    <line x1="829.8" y1="170.0" x2="829.8" y2="342.0" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 5"/>
+    <line x1="385.8" y1="173.0" x2="385.8" y2="431.0" stroke="#1c1c1c" stroke-width="3.2" marker-end="url(#arrow-ink)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="480.0" y="44.0" font-size="24" font-weight="700" fill="#1c1c1c" text-anchor="middle">A 200 GB file on a 16 GB machine</text>
+    <text x="480.0" y="70.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle">Keep the map in memory. Leave the pages on disk until someone asks.</text>
+    <text x="40.0" y="104.0" font-size="17" font-weight="700" fill="#1c1c1c" text-anchor="start">On disk: model.safetensors</text>
+    <text x="119.2" y="141.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="middle">header</text>
+    <text x="119.2" y="160.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">tiny</text>
+    <text x="288.6" y="141.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="middle">embeddings</text>
+    <text x="288.6" y="160.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">40 GB</text>
+    <text x="469.0" y="141.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="middle">layer 1</text>
+    <text x="469.0" y="160.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">60 GB</text>
+    <text x="649.4" y="141.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="middle">layer 2</text>
+    <text x="649.4" y="160.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">60 GB</text>
+    <text x="829.8" y="141.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="middle">output</text>
+    <text x="829.8" y="160.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">40 GB</text>
+    <text x="40.0" y="192.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">0</text>
+    <text x="920.0" y="192.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="end">200 GB</text>
+    <text x="560.0" y="192.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">(not to scale)</text>
+    <text x="134.0" y="314.0" font-size="19" font-weight="700" fill="#1c1c1c" text-anchor="start">Memory: 16 GB</text>
+    <text x="904.0" y="520.0" font-size="15" font-weight="700" fill="#1c1c1c" text-anchor="end">In use by this whole parse: a few MB</text>
+    <text x="62.0" y="365.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">Node · layout</text>
+    <text x="62.0" y="387.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">parsed in full</text>
+    <text x="225.6" y="365.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">embeddings</text>
+    <text x="225.6" y="387.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">not loaded · 40 GB</text>
+    <text x="406.0" y="365.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">layer 1</text>
+    <text x="406.0" y="387.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">not loaded · 60 GB</text>
+    <text x="586.4" y="365.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">layer 2</text>
+    <text x="586.4" y="387.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">not loaded · 60 GB</text>
+    <text x="766.8" y="365.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">output</text>
+    <text x="766.8" y="387.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">not loaded · 40 GB</text>
+    <text x="334.0" y="453.0" font-size="15" font-weight="700" fill="#1c1c1c" text-anchor="start">rows 0 to 3</text>
+    <text x="334.0" y="471.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">8 MB, in memory now</text>
+    <text x="534.0" y="452.0" font-size="14" font-weight="700" fill="#1c1c1c" text-anchor="start">You asked for these rows:</text>
+    <text x="534.0" y="470.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">only those bytes were read.</text>
+    <text x="56.0" y="512.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Each placeholder knows only where its bytes start and how long they are.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <text x="40.0" y="578.0" font-size="17" font-weight="700" fill="#1c1c1c" text-anchor="start">The layout stays</text>
+    <text x="40.0" y="602.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">Names, sizes and byte positions</text>
+    <text x="40.0" y="621.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">are tiny, so they are always</text>
+    <text x="40.0" y="640.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">kept. That is the whole tree.</text>
+    <text x="345.0" y="578.0" font-size="17" font-weight="700" fill="#1c1c1c" text-anchor="start">The bulk stays on disk</text>
+    <text x="345.0" y="602.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">Each big area is a placeholder</text>
+    <text x="345.0" y="621.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">that knows where it starts and</text>
+    <text x="345.0" y="640.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">how long it is. Nothing more.</text>
+    <text x="650.0" y="578.0" font-size="17" font-weight="700" fill="#1c1c1c" text-anchor="start">Pieces come on demand</text>
+    <text x="650.0" y="602.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">Ask for a slice and pparse reads</text>
+    <text x="650.0" y="621.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">just those bytes. Nothing else</text>
+    <text x="650.0" y="640.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">is touched.</text>
+    <line x1="40.0" y1="668.0" x2="920.0" y2="668.0" stroke="#dcdcdc" stroke-width="1.5"/>
+    <text x="480.0" y="694.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle" font-style="italic">If memory gets tight, pparse first unloads old results (they can be read again).</text>
+    <text x="480.0" y="714.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle" font-style="italic">Only if that is not enough does it refuse a read.</text>
+  </g>
+</svg>

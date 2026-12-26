@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 543" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Weka model (.model): file layout</title>
+  <desc>Weka model (.model). Java serialized objects: the classifier first (for example a J48 tree), optionally followed by the training data header. Often gzip-compressed. From start to end: AC ED 00 05, classifier, Instances.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="543.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="283.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="333.8" y="118.0" width="137.7" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="481.5" y="118.0" width="105.2" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="139.4,244.0 707.1,244.0 920.0,350.0 40.0,350.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-magic" x="40.0" y="188.0" width="99.4" height="56.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="139.4" y="188.0" width="567.7" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="707.1" y="188.0" width="212.9" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p0-meta" x="40.0" y="354.0" width="253.8" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="293.8" y="354.0" width="203.1" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-data" x="496.9" y="354.0" width="423.1" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="428.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="342.8" y="428.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="98.0" y="458.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">Weka model (.model)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">Java serialized objects: the classifier first (for example a J48 tree), optionally followed by the</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">training data header. Often gzip-compressed.</text>
+    <text x="181.9" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Java serialization (AC ED 00 05)</text>
+    <text x="402.7" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">May be gzipped</text>
+    <text x="534.1" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Big-endian</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="94.1" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">j48.model</text>
+    <text x="162.1" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="89.7" y="221.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">AC ED 00 05</text>
+    <text x="423.2" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">classifier</text>
+    <text x="423.2" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">J48: settings and tree</text>
+    <text x="813.5" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">Instances</text>
+    <text x="813.5" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">attribute names, classes</text>
+    <line x1="40.0" y1="244.0" x2="40.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="139.4" y1="244.0" x2="139.4" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="139.4" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">4</text>
+    <line x1="707.1" y1="244.0" x2="707.1" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="707.1" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">3,162</text>
+    <line x1="920.0" y1="244.0" x2="920.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="920.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="end">3,208</text>
+    <rect x="387.9" y="324.0" width="184.2" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="341.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">The J48 classifier</text>
+    <text x="166.9" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">class description</text>
+    <text x="166.9" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">name, fields</text>
+    <text x="395.4" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">settings</text>
+    <text x="395.4" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">confidence, min objects</text>
+    <text x="708.5" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">m_root</text>
+    <text x="708.5" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the decision tree</text>
+    <text x="40.0" y="442.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="443.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="380.8" y="443.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="136.0" y="473.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="510.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Ruler offsets come from a small generated model; the classifier part alone is a complete file too.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 758" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>MXNet model (-symbol.json + .params): file layout</title>
+  <desc>MXNet model (-symbol.json + .params). The graph is a JSON file of nodes; the .params file is a header, one record per array, then the list of array names. From start to end: nodes, arg_nodes, heads.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="758.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="227.0" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="277.0" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="416.6" y="118.0" width="292.0" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="259.5" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="291.4,378.0 462.9,378.0 920.0,484.0 40.0,484.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-meta" x="40.0" y="224.0" width="522.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="562.0" y="224.0" width="179.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="741.0" y="224.0" width="179.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p0-magic" x="40.0" y="322.0" width="91.4" height="56.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p1-pad" x="131.4" y="322.0" width="68.6" height="56.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect id="s1-p2-header" x="200.0" y="322.0" width="91.4" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p3-data" x="291.4" y="322.0" width="171.4" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p4-data" x="462.9" y="322.0" width="171.4" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p5-more" x="634.3" y="322.0" width="114.3" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s1-p6-meta" x="748.6" y="322.0" width="171.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p0-header" x="40.0" y="488.0" width="111.7" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s2-p1-header" x="151.7" y="488.0" width="139.7" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s2-p2-header" x="291.4" y="488.0" width="167.6" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s2-p3-header" x="459.0" y="488.0" width="111.7" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s2-p4-data" x="570.8" y="488.0" width="349.2" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="592.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="592.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="98.0" y="622.0" width="30.0" height="20.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <rect x="342.8" y="622.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="563.2" y="622.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+    <rect x="98.0" y="652.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">MXNet model (-symbol.json + .params)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">The graph is a JSON file of nodes; the .params file is a header, one record per array, then the list of</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">array names.</text>
+    <text x="153.5" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">.params starts with 0x112</text>
+    <text x="341.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="562.5" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Names are stored after the arrays</text>
+    <text x="169.7" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Names start with arg: or aux:</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="167.0" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model-symbol.json</text>
+    <text x="235.0" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(JSON text)</text>
+    <text x="301.0" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">nodes</text>
+    <text x="301.0" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">op, name, inputs</text>
+    <text x="651.5" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">arg_nodes</text>
+    <text x="830.5" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">heads</text>
+    <text x="830.5" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">outputs</text>
+    <path d="M41,296.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,296.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="292.0" width="167.0" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="310.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model-0000.params</text>
+    <text x="85.7" y="347.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">0x112</text>
+    <text x="85.7" y="365.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">8 bytes</text>
+    <text x="165.7" y="347.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">0</text>
+    <text x="165.7" y="365.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">8 bytes</text>
+    <text x="245.7" y="347.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">count N</text>
+    <text x="245.7" y="365.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">8 bytes</text>
+    <text x="377.1" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">array 1</text>
+    <text x="548.6" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">array 2</text>
+    <text x="691.4" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more arrays</text>
+    <text x="834.3" y="347.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">names</text>
+    <text x="834.3" y="365.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">count, then N names</text>
+    <line x1="40.0" y1="378.0" x2="40.0" y2="384.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="403.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="131.4" y1="378.0" x2="131.4" y2="384.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="131.4" y="403.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">8</text>
+    <line x1="200.0" y1="378.0" x2="200.0" y2="384.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="200.0" y="403.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">16</text>
+    <line x1="291.4" y1="378.0" x2="291.4" y2="384.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="291.4" y="403.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">24</text>
+    <line x1="462.9" y1="378.0" x2="462.9" y2="384.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="462.9" y="403.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">812</text>
+    <rect x="328.6" y="458.0" width="302.7" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="475.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One array record (older layout)</text>
+    <text x="95.9" y="509.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">ndim</text>
+    <text x="95.9" y="527.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">4 bytes</text>
+    <text x="221.6" y="509.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dims</text>
+    <text x="221.6" y="527.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">4 bytes each</text>
+    <text x="375.2" y="509.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">device</text>
+    <text x="375.2" y="527.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">type, id</text>
+    <text x="514.9" y="517.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dtype</text>
+    <text x="745.4" y="509.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">values</text>
+    <text x="745.4" y="527.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">dims × item size</text>
+    <line x1="40.0" y1="536.0" x2="40.0" y2="542.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="561.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">24</text>
+    <line x1="151.7" y1="536.0" x2="151.7" y2="542.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="151.7" y="561.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">28</text>
+    <line x1="291.4" y1="536.0" x2="291.4" y2="542.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="291.4" y="561.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">32</text>
+    <line x1="459.0" y1="536.0" x2="459.0" y2="542.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="459.0" y="561.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">40</text>
+    <line x1="570.8" y1="536.0" x2="570.8" y2="542.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="570.8" y="561.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">44</text>
+    <line x1="920.0" y1="536.0" x2="920.0" y2="542.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="920.0" y="561.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="end">812</text>
+    <text x="40.0" y="606.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="607.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="607.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="136.0" y="637.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">padding or unused space</text>
+    <text x="380.8" y="637.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="601.2" y="637.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="136.0" y="667.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="40.0" y="704.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">The arrays come before the names: the first name belongs to the first array. Ruler offsets come from a</text>
+    <text x="40.0" y="725.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">SqueezeNet sample.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

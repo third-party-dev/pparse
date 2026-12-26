@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 685" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Tengine model (.tmfile): file layout</title>
+  <desc>Tengine model (.tmfile). A tiny header pointing to the root; every other part (subgraphs, nodes, tensors, buffers, strings) is a C struct found by its offset. From start to end: header, model, subgraph, nodes, operators, tensors, buffers, strings.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="685.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="308.2" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="358.2" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="497.8" y="118.0" width="300.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="251.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="498.7,326.0 639.1,326.0 920.0,402.0 40.0,402.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-header" x="40.0" y="270.0" width="84.3" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="124.3" y="270.0" width="93.6" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="217.9" y="270.0" width="140.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-meta" x="358.3" y="270.0" width="140.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p4-meta" x="498.7" y="270.0" width="140.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p5-data" x="639.1" y="270.0" width="187.2" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p6-meta" x="826.4" y="270.0" width="93.6" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p0-header" x="40.0" y="406.0" width="113.5" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p1-index" x="153.5" y="406.0" width="141.9" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p2-index" x="295.5" y="406.0" width="141.9" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p3-index" x="437.4" y="406.0" width="141.9" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p4-index" x="579.4" y="406.0" width="170.3" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p5-header" x="749.7" y="406.0" width="170.3" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="98.0" y="549.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="318.4" y="549.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="98.0" y="579.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+    <rect x="391.5" y="579.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <path d="M92.1,268.0 C92.1,230.0 161.1,230.0 161.1,266.0" fill="none" stroke="#5a5a5a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M181.1,268.0 C181.1,230.0 278.1,230.0 278.1,266.0" fill="none" stroke="#5a5a5a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">Tengine model (.tmfile)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A tiny header pointing to the root; every other part (subgraphs, nodes, tensors, buffers, strings) is a</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">C struct found by its offset.</text>
+    <text x="194.1" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">No signature: starts with a version</text>
+    <text x="423.0" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="647.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Every reference is a 4-byte offset</text>
+    <text x="165.7" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Outline from the source code</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="121.4" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.tmfile</text>
+    <text x="189.4" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="82.1" y="301.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">header</text>
+    <text x="171.1" y="295.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">model</text>
+    <text x="171.1" y="313.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">root</text>
+    <text x="288.1" y="295.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">subgraph</text>
+    <text x="288.1" y="313.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">lists of offsets</text>
+    <text x="428.5" y="303.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">nodes, operators</text>
+    <text x="568.9" y="303.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">tensors</text>
+    <text x="732.8" y="295.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">buffers</text>
+    <text x="732.8" y="313.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">weights</text>
+    <text x="873.2" y="303.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">strings</text>
+    <rect x="424.4" y="376.0" width="111.2" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="393.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One tensor</text>
+    <text x="96.8" y="435.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">id</text>
+    <rect x="177.5" y="418.0" width="94.1" height="24.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="224.5" y="435.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">buffer id</text>
+    <rect x="338.2" y="408.0" width="56.5" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="366.5" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dims</text>
+    <text x="366.5" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">offset</text>
+    <rect x="480.1" y="408.0" width="56.5" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="508.4" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">name</text>
+    <text x="508.4" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">offset</text>
+    <rect x="603.8" y="408.0" width="121.4" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="664.5" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">quantization</text>
+    <text x="664.5" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">offset</text>
+    <text x="834.8" y="435.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">layout, type</text>
+    <text x="40.0" y="486.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="516.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: version, root</text>
+    <text x="40.0" y="563.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="564.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="356.4" y="564.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="136.0" y="594.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="429.5" y="594.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="40.0" y="631.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Offsets count from the start of the file; the writer orders parts as shown, but a reader only follows</text>
+    <text x="40.0" y="652.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">offsets.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="111.3" cy="325.0" r="10" fill="#1c1c1c"/><text x="111.3" y="330.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <rect x="105.8" y="226.0" width="41.7" height="19.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="126.6" y="240.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">root</text>
+    <circle cx="52.0" cy="510.0" r="12" fill="#1c1c1c"/><text x="52.0" y="515.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+  </g>
+</svg>

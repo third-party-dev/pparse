@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 884" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Checkpoints: jumping into the middle of a compressed stream</title>
+  <desc>Without bookmarks, reading 26 to 29 MB of decompressed data means decoding all 29 MB from the start. With a bookmark every 8 MB, pparse jumps to the bookmark at 24 MB and decodes 5 MB, of which 2 MB is catch-up overhead. A bookmark stores a compressed position, a decoded position, the 32 KB of context before it, and a fingerprint.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect id="page" x="0.0" y="0.0" width="960.0" height="884.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect x="150.0" y="138.0" width="720.0" height="28.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="150.0" y="192.0" width="390.0" height="28.0" rx="0" fill="url(#hatch-derived)" stroke="#b85c00" stroke-width="2"/>
+    <rect x="540.0" y="192.0" width="45.0" height="28.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="585.0" y="192.0" width="285.0" height="28.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="150.0" y="390.0" width="720.0" height="28.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="150.0" y="444.0" width="360.0" height="28.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="510.0" y="444.0" width="30.0" height="28.0" rx="0" fill="url(#hatch-derived)" stroke="#b85c00" stroke-width="2"/>
+    <rect x="540.0" y="444.0" width="45.0" height="28.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="585.0" y="444.0" width="285.0" height="28.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <circle cx="510.0" cy="418.0" r="5.5" fill="#1c1c1c"/>
+    <circle cx="510.0" cy="444" r="5.5" fill="#1c1c1c"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <line x1="152.0" y1="179.0" x2="536.0" y2="179.0" stroke="#b85c00" stroke-width="3.2" marker-end="url(#arrow-ink)"/>
+    <line x1="150.0" y1="418.0" x2="150.0" y2="444.0" stroke="#aab2bb" stroke-width="1.6"/>
+    <line x1="270.0" y1="418.0" x2="270.0" y2="444.0" stroke="#aab2bb" stroke-width="1.6"/>
+    <line x1="390.0" y1="418.0" x2="390.0" y2="444.0" stroke="#aab2bb" stroke-width="1.6"/>
+    <line x1="510.0" y1="418.0" x2="510.0" y2="444.0" stroke="#1c1c1c" stroke-width="3"/>
+    <line x1="630.0" y1="418.0" x2="630.0" y2="444.0" stroke="#aab2bb" stroke-width="1.6"/>
+    <line x1="750.0" y1="418.0" x2="750.0" y2="444.0" stroke="#aab2bb" stroke-width="1.6"/>
+    <path d="M510.0,480.0 v8 H540.0 v-8" fill="none" stroke="#b85c00" stroke-width="2.6" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="480.0" y="44.0" font-size="24" font-weight="700" fill="#1c1c1c" text-anchor="middle">Bookmarks: reading the middle of compressed data</text>
+    <text x="480.0" y="70.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle">You want 3 MB from the middle of a 48 MB decoded file. How much work is that?</text>
+    <text x="40.0" y="114.0" font-size="20" font-weight="700" fill="#1c1c1c" text-anchor="start">Without bookmarks</text>
+    <text x="40.0" y="157.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="start">compressed</text>
+    <text x="40.0" y="211.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="start">decoded</text>
+    <text x="878.0" y="157.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">16 MB</text>
+    <text x="878.0" y="211.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">48 MB</text>
+    <rect x="179.2" y="195.0" width="331.6" height="22.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="345.0" y="211.5" font-size="14" font-weight="600" fill="#1c1c1c" text-anchor="middle">every byte before it has to be decoded</text>
+    <text x="727.5" y="211.5" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">not needed</text>
+    <text x="546.0" y="260.0" font-size="14" font-weight="700" fill="#1c1c1c" text-anchor="start">the part I want</text>
+    <text x="546.0" y="278.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">26 to 29 MB</text>
+    <circle cx="164.0" cy="310.0" r="11" fill="#c0392b"/><path d="M159.6,305.6 L168.4,314.4 M168.4,305.6 L159.6,314.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="184.0" y="316.0" font-size="17" font-weight="700" fill="#1c1c1c" text-anchor="start">Work: decode 29 MB from the start to read 3 MB.</text>
+    <text x="40.0" y="366.0" font-size="20" font-weight="700" fill="#1c1c1c" text-anchor="start">With bookmarks (one every 8 MB)</text>
+    <text x="40.0" y="409.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="start">compressed</text>
+    <text x="40.0" y="463.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="start">decoded</text>
+    <text x="878.0" y="409.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">16 MB</text>
+    <text x="878.0" y="463.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">48 MB</text>
+    <text x="330.0" y="463.5" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">skipped, never decoded</text>
+    <text x="546.0" y="512.0" font-size="14" font-weight="700" fill="#1c1c1c" text-anchor="start">the part I want</text>
+    <text x="546.0" y="530.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">26 to 29 MB</text>
+    <text x="510.0" y="382.0" font-size="14" font-weight="700" fill="#1c1c1c" text-anchor="middle">the nearest bookmark: 24 MB</text>
+    <text x="536.0" y="512.0" font-size="14" font-weight="700" fill="#b85c00" text-anchor="end">overhead: 2 MB of catch-up</text>
+    <text x="536.0" y="530.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="end">decoded, then thrown away</text>
+    <circle cx="164.0" cy="562.0" r="11" fill="#2e7d45"/><polyline points="158.5,562.5 162.7,566.6 170.1,557.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="184.0" y="568.0" font-size="17" font-weight="700" fill="#1c1c1c" text-anchor="start">Work: decode 5 MB to read 3 MB (2 MB of it is the overhead).</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <line x1="40.0" y1="334.0" x2="920.0" y2="334.0" stroke="#dcdcdc" stroke-width="1.5"/>
+    <line x1="40.0" y1="602.0" x2="920.0" y2="602.0" stroke="#dcdcdc" stroke-width="1.5"/>
+    <text x="40.0" y="630.0" font-size="19" font-weight="700" fill="#1c1c1c" text-anchor="start">What one bookmark remembers</text>
+    <rect x="40.0" y="646.0" width="208.0" height="74.0" rx="10" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8"/>
+    <circle cx="60" cy="666" r="11" fill="#1c1c1c"/>
+    <text x="60.0" y="671.0" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    <text x="78.0" y="671.0" font-size="14" font-weight="600" fill="#1c1c1c" text-anchor="start">Where it is in the</text>
+    <text x="54.0" y="690.0" font-size="14" font-weight="600" fill="#1c1c1c" text-anchor="start">compressed file</text>
+    <text x="54.0" y="708.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">(a bit position)</text>
+    <rect x="263.0" y="646.0" width="208.0" height="74.0" rx="10" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8"/>
+    <circle cx="283" cy="666" r="11" fill="#1c1c1c"/>
+    <text x="283.0" y="671.0" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+    <text x="301.0" y="671.0" font-size="14" font-weight="600" fill="#1c1c1c" text-anchor="start">Where that lands in</text>
+    <text x="277.0" y="690.0" font-size="14" font-weight="600" fill="#1c1c1c" text-anchor="start">the decoded data</text>
+    <text x="277.0" y="708.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">(a byte count)</text>
+    <rect x="486.0" y="646.0" width="208.0" height="74.0" rx="10" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8"/>
+    <circle cx="506" cy="666" r="11" fill="#1c1c1c"/>
+    <text x="506.0" y="671.0" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+    <text x="524.0" y="671.0" font-size="14" font-weight="600" fill="#1c1c1c" text-anchor="start">The 32 KB of decoded</text>
+    <text x="500.0" y="690.0" font-size="14" font-weight="600" fill="#1c1c1c" text-anchor="start">data just before it</text>
+    <text x="500.0" y="708.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">(the decoder needs it)</text>
+    <rect x="709.0" y="646.0" width="208.0" height="74.0" rx="10" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8"/>
+    <circle cx="729" cy="666" r="11" fill="#1c1c1c"/>
+    <text x="729.0" y="671.0" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+    <text x="747.0" y="671.0" font-size="14" font-weight="600" fill="#1c1c1c" text-anchor="start">A fingerprint, to check</text>
+    <text x="723.0" y="690.0" font-size="14" font-weight="600" fill="#1c1c1c" text-anchor="start">the jump landed</text>
+    <text x="723.0" y="708.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">in the right place</text>
+    <text x="40.0" y="760.0" font-size="19" font-weight="700" fill="#1c1c1c" text-anchor="start">Where bookmarks come from</text>
+    <rect x="40.0" y="774.0" width="285.0" height="92.0" rx="10" fill="#eceff3" stroke="#3d4856" stroke-width="1.8"/>
+    <text x="54.0" y="798.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Kept in memory</text>
+    <text x="54.0" y="818.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">pparse copies the decoder every</text>
+    <text x="54.0" y="836.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">8 MB as it works. Fast, but they</text>
+    <text x="54.0" y="854.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">are gone when the program ends.</text>
+    <rect x="340.0" y="774.0" width="285.0" height="92.0" rx="10" fill="#eceff3" stroke="#3d4856" stroke-width="1.8"/>
+    <text x="354.0" y="798.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Saved with the case file</text>
+    <text x="354.0" y="818.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">For gzip, zlib and deflate. A later</text>
+    <text x="354.0" y="836.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">session can jump straight into</text>
+    <text x="354.0" y="854.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">the middle.</text>
+    <rect x="640.0" y="774.0" width="285.0" height="92.0" rx="10" fill="#eceff3" stroke="#3d4856" stroke-width="1.8"/>
+    <text x="654.0" y="798.0" font-size="16" font-weight="700" fill="#1c1c1c" text-anchor="start">Free: bzip2 and xz</text>
+    <text x="654.0" y="818.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">These decode block by block, so</text>
+    <text x="654.0" y="836.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">the start of every block is already</text>
+    <text x="654.0" y="854.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">a bookmark.</text>
+  </g>
+</svg>

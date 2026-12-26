@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 660" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>What stands between the host and a bad day</title>
+  <desc>A table: rows are accidents (endless loop, too much memory, crash, writes into foreign memory, wrong answer), columns are shared library, WASM module and process. The wrong answer is caught for all three; the others are caught only for WASM and process.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="660.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect x="245.0" y="164.0" width="212.0" height="54.0" rx="8" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="470.0" y="164.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="695.0" y="164.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="245.0" y="232.0" width="212.0" height="54.0" rx="8" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="470.0" y="232.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="695.0" y="232.0" width="212.0" height="54.0" rx="8" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="245.0" y="300.0" width="212.0" height="54.0" rx="8" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="470.0" y="300.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="695.0" y="300.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="245.0" y="368.0" width="212.0" height="54.0" rx="8" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="470.0" y="368.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="695.0" y="368.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="245.0" y="436.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="470.0" y="436.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="695.0" y="436.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="245.0" y="504.0" width="212.0" height="54.0" rx="8" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="470.0" y="504.0" width="212.0" height="54.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="695.0" y="504.0" width="212.0" height="54.0" rx="8" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="46.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">What stands between the host and a bad day</text>
+    <text x="40.0" y="74.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">The same accident, in three kinds of plugin.</text>
+    <text x="350.0" y="118.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Shared library</text>
+    <text x="350.0" y="140.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">in the house</text>
+    <text x="575.0" y="118.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="middle">WASM module</text>
+    <text x="575.0" y="140.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">in a sealed room</text>
+    <text x="800.0" y="118.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Process</text>
+    <text x="800.0" y="140.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">in the house next door</text>
+    <text x="40.0" y="198.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="start">It never comes back</text>
+    <text x="287.0" y="196.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">the host hangs</text>
+    <text x="512.0" y="196.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">fuel runs out</text>
+    <text x="737.0" y="196.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">killed after 60 s</text>
+    <text x="40.0" y="266.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="start">It wants all the memory</text>
+    <text x="287.0" y="264.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">the host may die</text>
+    <text x="512.0" y="264.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">stopped at 256 MiB</text>
+    <text x="737.0" y="264.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">not limited here</text>
+    <text x="40.0" y="334.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="start">It crashes</text>
+    <text x="287.0" y="332.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">the host dies</text>
+    <text x="512.0" y="332.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">a new one is made</text>
+    <text x="737.0" y="332.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">a new one is started</text>
+    <text x="40.0" y="392.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="start">It writes where it</text>
+    <text x="40.0" y="413.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="start">shouldn’t</text>
+    <text x="287.0" y="400.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">anything can happen</text>
+    <text x="512.0" y="400.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">impossible</text>
+    <text x="737.0" y="400.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">harms only itself</text>
+    <text x="40.0" y="470.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="start">It answers nonsense</text>
+    <text x="287.0" y="468.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">checked, refused</text>
+    <text x="512.0" y="468.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">checked, refused</text>
+    <text x="737.0" y="468.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">checked, refused</text>
+    <text x="40.0" y="538.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="start">It opens your files</text>
+    <text x="287.0" y="536.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">nothing stops it</text>
+    <text x="512.0" y="536.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">impossible</text>
+    <text x="737.0" y="536.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">nothing stops it</text>
+    <text x="480.0" y="594.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">The fifth row is the one that every plugin meets on every step.</text>
+    <text x="480.0" y="630.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">Speed for those you trust, walls for those you don’t, checks for everybody.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="267" cy="191" r="11" fill="#c0392b"/><path d="M262.6,186.6 L271.4,195.4 M271.4,186.6 L262.6,195.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="492" cy="191" r="11" fill="#2e7d45"/><polyline points="486.5,191.6 490.7,195.6 498.1,186.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="717" cy="191" r="11" fill="#2e7d45"/><polyline points="711.5,191.6 715.7,195.6 723.0,186.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="267" cy="259" r="11" fill="#c0392b"/><path d="M262.6,254.6 L271.4,263.4 M271.4,254.6 L262.6,263.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="492" cy="259" r="11" fill="#2e7d45"/><polyline points="486.5,259.6 490.7,263.6 498.1,254.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="717" cy="259" r="11" fill="#c0392b"/><path d="M712.6,254.6 L721.4,263.4 M721.4,254.6 L712.6,263.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="267" cy="327" r="11" fill="#c0392b"/><path d="M262.6,322.6 L271.4,331.4 M271.4,322.6 L262.6,331.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="492" cy="327" r="11" fill="#2e7d45"/><polyline points="486.5,327.6 490.7,331.6 498.1,322.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="717" cy="327" r="11" fill="#2e7d45"/><polyline points="711.5,327.6 715.7,331.6 723.0,322.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="267" cy="395" r="11" fill="#c0392b"/><path d="M262.6,390.6 L271.4,399.4 M271.4,390.6 L262.6,399.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="492" cy="395" r="11" fill="#2e7d45"/><polyline points="486.5,395.6 490.7,399.6 498.1,390.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="717" cy="395" r="11" fill="#2e7d45"/><polyline points="711.5,395.6 715.7,399.6 723.0,390.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="267" cy="463" r="11" fill="#2e7d45"/><polyline points="261.5,463.6 265.7,467.6 273.1,458.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="492" cy="463" r="11" fill="#2e7d45"/><polyline points="486.5,463.6 490.7,467.6 498.1,458.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="717" cy="463" r="11" fill="#2e7d45"/><polyline points="711.5,463.6 715.7,467.6 723.0,458.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="267" cy="531" r="11" fill="#c0392b"/><path d="M262.6,526.6 L271.4,535.4 M271.4,526.6 L262.6,535.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="492" cy="531" r="11" fill="#2e7d45"/><polyline points="486.5,531.5 490.7,535.6 498.1,526.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="717" cy="531" r="11" fill="#c0392b"/><path d="M712.6,526.6 L721.4,535.4 M721.4,526.6 L712.6,535.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

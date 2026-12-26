@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 668" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>ncnn model (.param + .bin): file layout</title>
+  <desc>ncnn model (.param + .bin). The .param file lists layers (as text or binary); the .bin file holds the weights of each layer that has any, in the same order, with no index. From start to end: 7767517, counts, layer line, layer line.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="668.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="235.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="285.1" y="118.0" width="275.7" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="570.8" y="118.0" width="202.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="300.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="40.0,378.0 306.7,378.0 920.0,454.0 40.0,454.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-magic" x="40.0" y="224.0" width="100.6" height="56.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-header" x="140.6" y="224.0" width="150.9" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="291.4" y="224.0" width="251.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-meta" x="542.9" y="224.0" width="251.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p4-more" x="794.3" y="224.0" width="125.7" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s1-p0-data" x="40.0" y="322.0" width="266.7" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p1-data" x="306.7" y="322.0" width="106.7" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p2-data" x="413.3" y="322.0" width="266.7" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p3-data" x="680.0" y="322.0" width="106.7" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p4-more" x="786.7" y="322.0" width="133.3" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s2-p0-header" x="40.0" y="458.0" width="203.1" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s2-p1-data" x="243.1" y="458.0" width="676.9" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="532.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="342.8" y="532.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="563.2" y="532.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="98.0" y="562.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+    <rect x="285.9" y="562.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">ncnn model (.param + .bin)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">The .param file lists layers (as text or binary); the .bin file holds the weights of each layer that</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">has any, in the same order, with no index.</text>
+    <text x="157.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">.param starts with 7767517</text>
+    <text x="423.0" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Binary fields are little-endian</text>
+    <text x="672.2" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Weights in layer order</text>
+    <text x="190.0" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Layer settings decide weight sizes</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="112.3" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.param</text>
+    <text x="180.3" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(text, one layer per line)</text>
+    <text x="90.3" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">7767517</text>
+    <text x="216.0" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">counts</text>
+    <text x="216.0" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">layers, blobs</text>
+    <text x="417.1" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">layer line</text>
+    <text x="417.1" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">type, name, in, out, settings</text>
+    <text x="668.6" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">layer line</text>
+    <text x="857.1" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more layers</text>
+    <path d="M41,296.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,296.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="292.0" width="94.1" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="310.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.bin</text>
+    <text x="162.1" y="310.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(weights only)</text>
+    <text x="173.3" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">conv1 weights</text>
+    <text x="360.0" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">bias</text>
+    <text x="546.7" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">conv2 weights</text>
+    <text x="733.3" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">bias</text>
+    <text x="853.3" y="355.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more layers</text>
+    <rect x="392.5" y="428.0" width="175.0" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="445.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One weight buffer</text>
+    <text x="141.5" y="479.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">type tag</text>
+    <text x="141.5" y="497.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">4 bytes, some layers</text>
+    <text x="581.5" y="479.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">values</text>
+    <text x="581.5" y="497.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">float32, float16 or int8</text>
+    <text x="40.0" y="546.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="547.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="380.8" y="547.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="601.2" y="547.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="136.0" y="577.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="323.9" y="577.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="614.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Without the .param file the .bin is a stream of numbers; each layer's settings say how many values it</text>
+    <text x="40.0" y="635.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">takes.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

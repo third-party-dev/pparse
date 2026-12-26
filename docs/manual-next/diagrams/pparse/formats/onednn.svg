@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 483" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>oneDNN graph dump (.json): file layout</title>
+  <desc>oneDNN graph dump (.json). A single JSON document: a few settings, the graph's input and output ports, then the list of operations. From start to end: version, engine_kind, fpmath_mode, ports, graph.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="483.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="105.2" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="155.2" y="118.0" width="105.2" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="270.4" y="118.0" width="227.0" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="544.4,244.0 920.0,244.0 920.0,320.0 40.0,320.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-meta" x="40.0" y="188.0" width="107.3" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="147.3" y="188.0" width="128.8" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="276.1" y="188.0" width="128.8" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-meta" x="404.9" y="188.0" width="139.5" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p4-meta" x="544.4" y="188.0" width="375.6" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p0-meta" x="40.0" y="324.0" width="104.4" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="144.4" y="324.0" width="149.2" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-meta" x="293.6" y="324.0" width="149.2" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p3-meta" x="442.7" y="324.0" width="179.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p4-meta" x="621.7" y="324.0" width="298.3" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect x="98.0" y="398.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">oneDNN graph dump (.json)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A single JSON document: a few settings, the graph's input and output ports, then the list of</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">operations.</text>
+    <text x="92.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Plain JSON</text>
+    <text x="207.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">No weights</text>
+    <text x="383.9" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Tensors connect ops by id</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="103.2" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">graph.json</text>
+    <text x="171.2" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="93.7" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">version</text>
+    <text x="211.7" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">engine_kind</text>
+    <text x="211.7" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">cpu or gpu</text>
+    <text x="340.5" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">fpmath_mode</text>
+    <text x="474.6" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">ports</text>
+    <text x="474.6" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">input, output ids</text>
+    <text x="732.2" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">graph</text>
+    <text x="732.2" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">list of ops</text>
+    <rect x="442.6" y="294.0" width="74.7" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="311.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One op</text>
+    <text x="92.2" y="353.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">id</text>
+    <text x="219.0" y="353.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">name</text>
+    <text x="368.1" y="345.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">kind</text>
+    <text x="368.1" y="363.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">AvgPool</text>
+    <text x="532.2" y="345.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">attrs</text>
+    <text x="532.2" y="363.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">type, value</text>
+    <text x="770.8" y="345.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">inputs, outputs</text>
+    <text x="770.8" y="363.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">tensor id, type, shape</text>
+    <text x="40.0" y="412.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="413.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="40.0" y="450.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Two ops are connected when one's output and the other's input carry the same tensor id.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

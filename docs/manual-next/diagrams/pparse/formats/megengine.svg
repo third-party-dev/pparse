@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 549" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>MegEngine model (.mge): file layout</title>
+  <desc>MegEngine model (.mge). Version 2: a size, then a FlatBuffer with the identifier mgv2 holding operators, tensors and their data. Optional test data may follow. From start to end: mgbtest0, size N, FlatBuffer model, test data.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="549.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="243.2" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="293.2" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="432.8" y="118.0" width="251.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="275.7" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="272.2,280.0 761.1,280.0 920.0,356.0 40.0,356.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-header" x="40.0" y="224.0" width="134.4" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-header" x="174.4" y="224.0" width="97.8" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="272.2" y="224.0" width="488.9" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-opaque" x="761.1" y="224.0" width="158.9" height="56.0" rx="0" fill="url(#hatch-opaque)" stroke="#8a8a8a" stroke-width="2"/>
+    <rect id="s1-p0-meta" x="40.0" y="360.0" width="110.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="150.0" y="360.0" width="275.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-meta" x="425.0" y="360.0" width="165.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p3-meta" x="590.0" y="360.0" width="165.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p4-meta" x="755.0" y="360.0" width="165.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect x="98.0" y="434.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="318.4" y="434.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="98.0" y="464.0" width="30.0" height="20.0" rx="0" fill="url(#hatch-opaque)" stroke="#8a8a8a" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">MegEngine model (.mge)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">Version 2: a size, then a FlatBuffer with the identifier mgv2 holding operators, tensors and their</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">data. Optional test data may follow.</text>
+    <text x="161.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Identifier mgv2 (version 2)</text>
+    <text x="358.0" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="558.5" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Weights inside the operators</text>
+    <text x="177.9" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Optional test inputs at the end</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="94.1" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.mge</text>
+    <text x="162.1" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="107.2" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">mgbtest0</text>
+    <text x="107.2" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">optional</text>
+    <text x="223.3" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">size N</text>
+    <text x="223.3" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">4 bytes</text>
+    <text x="516.7" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">FlatBuffer model</text>
+    <text x="516.7" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">identifier mgv2</text>
+    <rect x="793.5" y="230.0" width="94.1" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="840.6" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">test data</text>
+    <text x="840.6" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">optional</text>
+    <rect x="429.0" y="330.0" width="102.1" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="347.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">The model</text>
+    <text x="95.0" y="389.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">versions</text>
+    <text x="287.5" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">operators</text>
+    <text x="287.5" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">type, inputs, outputs, tensors</text>
+    <text x="507.5" y="389.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">middle tensors</text>
+    <text x="672.5" y="389.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">outputs</text>
+    <text x="837.5" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">metadata</text>
+    <text x="837.5" y="399.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">user info</text>
+    <text x="40.0" y="448.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="449.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="356.4" y="449.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="136.0" y="479.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">not decoded (kept as raw bytes)</text>
+    <text x="40.0" y="516.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Weights are tensors attached to operators (for example a convolution's filter), stored inline as bytes.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

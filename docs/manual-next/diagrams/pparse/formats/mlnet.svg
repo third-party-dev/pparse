@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 763" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>ML.NET model (.zip): file layout</title>
+  <desc>ML.NET model (.zip). A zip holding one Model.key stream per pipeline step. Each stream has a 256-byte header, the step's own data, a string table and an end marker. From start to end: version, Model.key, Model.key, schemas, zip directory.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="763.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="179.6" y="118.0" width="275.7" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="465.3" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="604.8" y="118.0" width="218.9" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="329.1,244.0 517.7,244.0 920.0,350.0 40.0,350.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-meta" x="40.0" y="188.0" width="100.6" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p1-nested" x="140.6" y="188.0" width="188.6" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect x="148.6" y="195.5" width="20" height="13" rx="2" fill="#fff" stroke="#5a5a5a" stroke-width="1.8"/><polyline points="148.6,195.5 158.6,203.0 168.6,195.5" fill="none" stroke="#5a5a5a" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect id="s0-p2-nested" x="329.1" y="188.0" width="188.6" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect x="337.1" y="195.5" width="20" height="13" rx="2" fill="#fff" stroke="#5a5a5a" stroke-width="1.8"/><polyline points="337.1,195.5 347.1,203.0 357.1,195.5" fill="none" stroke="#5a5a5a" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect id="s0-p3-more" x="517.7" y="188.0" width="125.7" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s0-p4-meta" x="643.4" y="188.0" width="125.7" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p5-index" x="769.1" y="188.0" width="150.9" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p0-magic" x="40.0" y="354.0" width="102.3" height="48.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p1-header" x="142.3" y="354.0" width="153.5" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p2-pad" x="295.8" y="354.0" width="71.6" height="48.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect id="s1-p3-data" x="367.4" y="354.0" width="255.8" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p4-index" x="623.3" y="354.0" width="102.3" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p5-meta" x="725.6" y="354.0" width="102.3" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p6-magic" x="827.9" y="354.0" width="92.1" height="48.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="98.0" y="597.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="597.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8"/>
+    <rect x="446.2" y="601.0" width="18" height="12" rx="2" fill="#fff" stroke="#5a5a5a" stroke-width="1.8"/><polyline points="446.2,601.0 455.2,608.0 464.2,601.0" fill="none" stroke="#5a5a5a" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect x="676.8" y="597.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+    <rect x="98.0" y="627.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+    <rect x="367.1" y="627.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="611.9" y="627.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="98.0" y="657.0" width="30.0" height="20.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <rect x="342.8" y="657.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">ML.NET model (.zip)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A zip holding one Model.key stream per pipeline step. Each stream has a 256-byte header, the step's own</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">data, a string table and an end marker.</text>
+    <text x="104.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">A zip archive</text>
+    <text x="317.4" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Model.key starts with ML\0MODEL</text>
+    <text x="530.1" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="714.3" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Strings stored as UTF-16</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="94.1" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.zip</text>
+    <text x="162.1" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="90.3" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">version</text>
+    <text x="90.3" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">producer</text>
+    <text x="247.9" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">Model.key</text>
+    <text x="247.9" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">a transform</text>
+    <text x="436.4" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">Model.key</text>
+    <text x="436.4" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the trainer</text>
+    <text x="580.6" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more streams</text>
+    <text x="706.3" y="213.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">schemas</text>
+    <text x="706.3" y="231.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">IDV</text>
+    <rect x="779.3" y="204.0" width="130.6" height="24.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="844.6" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">zip directory</text>
+    <line x1="40.0" y1="244.0" x2="40.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="769.1" y1="244.0" x2="769.1" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="769.1" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">3,337</text>
+    <line x1="920.0" y1="244.0" x2="920.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="920.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="end">4,513</text>
+    <rect x="378.8" y="324.0" width="202.4" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="341.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One Model.key stream</text>
+    <text x="91.2" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">ML\0MODEL</text>
+    <text x="91.2" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">8 bytes</text>
+    <text x="219.1" y="381.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">header</text>
+    <text x="331.6" y="383.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">reserved</text>
+    <text x="495.3" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">component data</text>
+    <text x="495.3" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">e.g. trees, weights</text>
+    <rect x="624.9" y="366.0" width="99.0" height="20.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="674.4" y="381.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">string table</text>
+    <text x="776.7" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">strings</text>
+    <text x="776.7" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">UTF-16</text>
+    <text x="874.0" y="381.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">LEDOM\0LM</text>
+    <line x1="40.0" y1="402.0" x2="40.0" y2="408.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="427.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="142.3" y1="402.0" x2="142.3" y2="408.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="142.3" y="427.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">8</text>
+    <line x1="367.4" y1="402.0" x2="367.4" y2="408.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="367.4" y="427.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">256</text>
+    <text x="40.0" y="464.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="494.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: versions, offsets, loader name</text>
+    <text x="72.0" y="529.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">string table: limits</text>
+    <text x="72.0" y="564.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">LEDOM\0LM: end</text>
+    <text x="40.0" y="611.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="612.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="612.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">a complete file inside</text>
+    <text x="714.8" y="612.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="136.0" y="642.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="405.1" y="642.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="649.9" y="642.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="136.0" y="672.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">padding or unused space</text>
+    <text x="380.8" y="672.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="709.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">The loader name in the header (for example a tree ensemble) says how to read the component data; pparse</text>
+    <text x="40.0" y="730.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">never runs the named code.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="282.8" cy="401.0" r="10" fill="#1c1c1c"/><text x="282.8" y="406.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="712.6" cy="401.0" r="10" fill="#1c1c1c"/><text x="712.6" y="406.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="907.0" cy="401.0" r="10" fill="#1c1c1c"/><text x="907.0" y="406.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+    <circle cx="52.0" cy="488.0" r="12" fill="#1c1c1c"/><text x="52.0" y="493.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="52.0" cy="523.0" r="12" fill="#1c1c1c"/><text x="52.0" y="528.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="52.0" cy="558.0" r="12" fill="#1c1c1c"/><text x="52.0" y="563.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+  </g>
+</svg>

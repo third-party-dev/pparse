@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 785" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>HDF5 file (.h5, .hdf5): file layout</title>
+  <desc>HDF5 file (.h5, .hdf5). A superblock near the start points to the root group; everything else is found by following addresses, in no fixed order. From start to end: user block, superblock, root group, B-tree, heap, dataset values, gap, object header, dataset values.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="785.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="243.2" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="293.2" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="432.8" y="118.0" width="251.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="259.5" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="601.7,326.0 704.7,326.0 920.0,402.0 40.0,402.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-opaque" x="40.0" y="270.0" width="74.9" height="56.0" rx="0" fill="url(#hatch-opaque)" stroke="#8a8a8a" stroke-width="2"/>
+    <rect id="s0-p1-header" x="114.9" y="270.0" width="103.0" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="217.9" y="270.0" width="112.3" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-index" x="330.2" y="270.0" width="84.3" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p4-data" x="414.5" y="270.0" width="140.4" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p5-pad" x="554.9" y="270.0" width="46.8" height="56.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect id="s0-p6-meta" x="601.7" y="270.0" width="103.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p7-data" x="704.7" y="270.0" width="140.4" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p8-more" x="845.1" y="270.0" width="74.9" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s1-p0-meta" x="40.0" y="406.0" width="166.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="206.0" y="406.0" width="166.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-index" x="372.1" y="406.0" width="199.2" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p3-meta" x="571.3" y="406.0" width="182.6" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p4-meta" x="754.0" y="406.0" width="166.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect x="98.0" y="619.0" width="30.0" height="20.0" rx="0" fill="url(#hatch-opaque)" stroke="#8a8a8a" stroke-width="1.8"/>
+    <rect x="407.7" y="619.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="98.0" y="649.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="649.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+    <rect x="98.0" y="679.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+    <rect x="391.5" y="679.0" width="30.0" height="20.0" rx="0" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <rect x="636.2" y="679.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <path d="M176.4,268.0 C176.4,230.0 264.0,230.0 264.0,266.0" fill="none" stroke="#5a5a5a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M284.0,268.0 C284.0,230.0 362.3,230.0 362.3,266.0" fill="none" stroke="#5a5a5a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">HDF5 file (.h5, .hdf5)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A superblock near the start points to the root group; everything else is found by following addresses,</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">in no fixed order.</text>
+    <text x="161.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Signature \x89HDF\r\n\x1a\n</text>
+    <text x="358.0" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="558.5" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">8-byte addresses in practice</text>
+    <text x="169.7" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Gaps of free space are normal</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="103.2" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">weights.h5</text>
+    <text x="171.2" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <rect x="53.9" y="279.0" width="47.1" height="36.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="77.4" y="295.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">user</text>
+    <text x="77.4" y="312.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">block</text>
+    <text x="166.4" y="301.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">superblock</text>
+    <text x="274.0" y="295.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">root group</text>
+    <text x="274.0" y="313.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">object header</text>
+    <rect x="341.4" y="279.0" width="61.9" height="36.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="372.3" y="295.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">B-tree,</text>
+    <text x="372.3" y="312.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">heap</text>
+    <text x="484.7" y="303.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dataset values</text>
+    <text x="578.3" y="303.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">gap</text>
+    <text x="653.2" y="295.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">object</text>
+    <text x="653.2" y="312.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">header</text>
+    <text x="774.9" y="303.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dataset values</text>
+    <text x="882.6" y="303.5" font-size="18" font-weight="bold" fill="#5a5a5a" text-anchor="middle">…</text>
+    <rect x="296.7" y="376.0" width="366.6" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="393.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">An object header is a list of messages</text>
+    <text x="123.0" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">dataspace</text>
+    <text x="123.0" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">shape</text>
+    <text x="289.1" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">datatype</text>
+    <text x="289.1" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">e.g. float32</text>
+    <rect x="415.5" y="408.0" width="112.3" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="471.7" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">data layout</text>
+    <text x="471.7" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">address, size</text>
+    <text x="662.6" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">filters</text>
+    <text x="662.6" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">e.g. gzip</text>
+    <text x="837.0" y="435.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">attributes</text>
+    <text x="40.0" y="486.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="516.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">user block: optional</text>
+    <text x="72.0" y="551.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">superblock: root address</text>
+    <text x="72.0" y="586.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">B-tree, heap: names</text>
+    <text x="512.0" y="516.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">object header: a dataset</text>
+    <text x="512.0" y="551.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">more objects</text>
+    <text x="40.0" y="633.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="634.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">not decoded (kept as raw bytes)</text>
+    <text x="445.7" y="634.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="136.0" y="664.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="664.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="136.0" y="694.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="429.5" y="694.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">padding or unused space</text>
+    <text x="674.2" y="694.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="40.0" y="731.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">A group lists its children by name; each child's object header says where its values are and how they</text>
+    <text x="40.0" y="752.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">are stored.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="101.9" cy="325.0" r="10" fill="#1c1c1c"/><text x="101.9" y="330.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="204.9" cy="325.0" r="10" fill="#1c1c1c"/><text x="204.9" y="330.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="401.5" cy="325.0" r="10" fill="#1c1c1c"/><text x="401.5" y="330.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+    <circle cx="691.7" cy="325.0" r="10" fill="#1c1c1c"/><text x="691.7" y="330.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+    <circle cx="882.6" cy="324.0" r="11" fill="#1c1c1c"/><text x="882.6" y="329.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+    <rect x="188.2" y="226.0" width="63.9" height="19.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="220.2" y="240.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">address</text>
+    <circle cx="52.0" cy="510.0" r="12" fill="#1c1c1c"/><text x="52.0" y="515.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="52.0" cy="545.0" r="12" fill="#1c1c1c"/><text x="52.0" y="550.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="52.0" cy="580.0" r="12" fill="#1c1c1c"/><text x="52.0" y="585.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+    <circle cx="492.0" cy="510.0" r="12" fill="#1c1c1c"/><text x="492.0" y="515.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+    <circle cx="492.0" cy="545.0" r="12" fill="#1c1c1c"/><text x="492.0" y="550.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+  </g>
+</svg>

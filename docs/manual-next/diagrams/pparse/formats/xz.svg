@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 621" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>xz file (.xz): file layout</title>
+  <desc>xz file (.xz). A 12-byte stream header, compressed blocks, an index listing each block's size, and a 12-byte footer that ends with YZ. From start to end: stream header, block, block, index, stream footer.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="621.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="259.5" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="309.5" y="118.0" width="121.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="440.9" y="118.0" width="275.7" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="726.6" y="118.0" width="186.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-header" x="40.0" y="234.0" width="125.7" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p1-compressed" x="165.7" y="234.0" width="209.5" height="56.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="179.71428571428572" cy="248.0" r="5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="179.71428571428572" cy="248.0" r="2" fill="#b85c00"/><path d="M185.2,248.0 L188.2,248.0 M183.6,251.9 L185.7,254.0 M179.7,253.5 L179.7,256.5 M175.8,251.9 L173.7,254.0 M174.2,248.0 L171.2,248.0 M175.8,244.1 L173.7,242.0 M179.7,242.5 L179.7,239.5 M183.6,244.1 L185.7,242.0" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect id="s0-p2-compressed" x="375.2" y="234.0" width="209.5" height="56.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <circle cx="389.23809523809524" cy="248.0" r="5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="389.23809523809524" cy="248.0" r="2" fill="#b85c00"/><path d="M394.7,248.0 L397.7,248.0 M393.1,251.9 L395.2,254.0 M389.2,253.5 L389.2,256.5 M385.3,251.9 L383.2,254.0 M383.7,248.0 L380.7,248.0 M385.3,244.1 L383.2,242.0 M389.2,242.5 L389.2,239.5 M393.1,244.1 L395.2,242.0" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect id="s0-p3-more" x="584.8" y="234.0" width="83.8" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s0-p4-index" x="668.6" y="234.0" width="125.7" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p5-header" x="794.3" y="234.0" width="125.7" height="56.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="98.0" y="485.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="318.4" y="485.0" width="30.0" height="20.0" rx="0" fill="#fde6c8" stroke="#b85c00" stroke-width="1.8"/>
+    <circle cx="333.4" cy="495.0" r="4.5" fill="none" stroke="#b85c00" stroke-width="2.2"/><circle cx="333.4" cy="495.0" r="2" fill="#b85c00"/><path d="M338.4,495.0 L341.4,495.0 M336.9,498.5 L339.1,500.7 M333.4,500.0 L333.4,503.0 M329.9,498.5 L327.7,500.7 M328.4,495.0 L325.4,495.0 M329.9,491.5 L327.7,489.3 M333.4,490.0 L333.4,487.0 M336.9,491.5 L339.1,489.3" stroke="#b85c00" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="620.0" y="485.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+    <rect x="98.0" y="515.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <path d="M847.1,232.0 C847.1,194.0 741.4,194.0 741.4,230.0" fill="none" stroke="#5a5a5a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">xz file (.xz)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A 12-byte stream header, compressed blocks, an index listing each block's size, and a 12-byte footer</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">that ends with YZ.</text>
+    <text x="169.7" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Starts with FD 37 7A 58 5A 00</text>
+    <text x="370.2" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Ends with YZ</text>
+    <text x="578.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Index allows jumping to a block</text>
+    <text x="819.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Usually LZMA2 inside</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="75.8" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">data.xz</text>
+    <text x="143.8" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="102.9" y="265.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">stream header</text>
+    <text x="281.5" y="267.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">block</text>
+    <text x="491.0" y="267.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">block</text>
+    <text x="626.7" y="267.5" font-size="18" font-weight="bold" fill="#5a5a5a" text-anchor="middle">…</text>
+    <rect x="684.6" y="240.0" width="93.6" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="731.4" y="259.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">index</text>
+    <text x="731.4" y="277.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">block sizes</text>
+    <text x="857.1" y="265.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">stream footer</text>
+    <line x1="40.0" y1="290.0" x2="40.0" y2="296.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="315.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="165.7" y1="290.0" x2="165.7" y2="296.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="165.7" y="315.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">12</text>
+    <line x1="920.0" y1="290.0" x2="920.0" y2="296.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="920.0" y="315.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="end">end</text>
+    <text x="40.0" y="352.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="382.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">stream header: magic, flags, CRC</text>
+    <text x="72.0" y="417.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">more blocks</text>
+    <text x="72.0" y="452.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">stream footer: CRC, size, YZ</text>
+    <text x="40.0" y="499.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="500.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="356.4" y="500.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">compressed (decoded on demand)</text>
+    <text x="658.0" y="500.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="136.0" y="530.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="40.0" y="567.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Reading the footer first gives the index; the index gives every block's position. Old .lzma files are</text>
+    <text x="40.0" y="588.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">handled with the bare streams.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="152.7" cy="289.0" r="10" fill="#1c1c1c"/><text x="152.7" y="294.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="626.7" cy="288.0" r="11" fill="#1c1c1c"/><text x="626.7" y="293.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="907.0" cy="289.0" r="10" fill="#1c1c1c"/><text x="907.0" y="294.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+    <rect x="740.1" y="190.0" width="108.5" height="19.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="794.3" y="204.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">backward size</text>
+    <circle cx="52.0" cy="376.0" r="12" fill="#1c1c1c"/><text x="52.0" y="381.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="52.0" cy="411.0" r="12" fill="#1c1c1c"/><text x="52.0" y="416.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="52.0" cy="446.0" r="12" fill="#1c1c1c"/><text x="52.0" y="451.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+  </g>
+</svg>

@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 700" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>A tree on the outside, columns on the inside</title>
+  <desc>On the left a small tree of nodes for a tensor header. In the middle the same nodes as columns: kind, parent, span, value number. On the right the list of distinct values, where the text dtype and the text F32 each appear once though several nodes point to them.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="700.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect x="40.0" y="140.0" width="190.0" height="40.0" rx="10" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="62.0" y="192.0" width="190.0" height="40.0" rx="10" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="84.0" y="244.0" width="190.0" height="40.0" rx="10" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="40.0" y="296.0" width="190.0" height="40.0" rx="10" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="62.0" y="348.0" width="190.0" height="40.0" rx="10" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="84.0" y="400.0" width="190.0" height="40.0" rx="10" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="320.0" y="152.0" width="44.0" height="288.0" rx="0" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect x="370.0" y="152.0" width="82.0" height="288.0" rx="0" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect x="458.0" y="152.0" width="66.0" height="288.0" rx="0" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect x="530.0" y="152.0" width="78.0" height="288.0" rx="0" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect x="614.0" y="152.0" width="60.0" height="288.0" rx="0" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect x="760.0" y="176.0" width="150.0" height="44.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="760.0" y="256.0" width="150.0" height="44.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect x="760.0" y="336.0" width="150.0" height="44.0" rx="0" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+    <rect id="use-0" x="40.0" y="562.0" width="280.0" height="82.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect id="use-1" x="340.0" y="562.0" width="280.0" height="82.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+    <rect id="use-2" x="640.0" y="562.0" width="280.0" height="82.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <line x1="676.0" y1="175.0" x2="756.0" y2="198.0" stroke="#c4c4c4" stroke-width="2"/>
+    <line x1="676.0" y1="313.0" x2="756.0" y2="198.0" stroke="#c4c4c4" stroke-width="2"/>
+    <line x1="676.0" y1="221.0" x2="756.0" y2="278.0" stroke="#c4c4c4" stroke-width="2"/>
+    <line x1="676.0" y1="359.0" x2="756.0" y2="278.0" stroke="#c4c4c4" stroke-width="2"/>
+    <line x1="676.0" y1="267.0" x2="756.0" y2="358.0" stroke="#c4c4c4" stroke-width="2"/>
+    <line x1="676.0" y1="405.0" x2="756.0" y2="358.0" stroke="#c4c4c4" stroke-width="2"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="46.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">A tree on the outside, columns on the inside</text>
+    <text x="40.0" y="74.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">Each property of the nodes has a list of its own. Values are kept once.</text>
+    <text x="40.0" y="118.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="start">What you see</text>
+    <text x="54.0" y="166.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">object</text>
+    <text x="76.0" y="218.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">member &quot;dtype&quot;</text>
+    <text x="98.0" y="270.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">string &quot;F32&quot;</text>
+    <text x="54.0" y="322.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">object</text>
+    <text x="76.0" y="374.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">member &quot;dtype&quot;</text>
+    <text x="98.0" y="426.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">string &quot;F32&quot;</text>
+    <text x="320.0" y="118.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="start">What is kept</text>
+    <text x="342.0" y="143.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">id</text>
+    <text x="342.0" y="180.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">7</text>
+    <text x="342.0" y="226.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">8</text>
+    <text x="342.0" y="272.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">9</text>
+    <text x="342.0" y="318.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">14</text>
+    <text x="342.0" y="364.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">15</text>
+    <text x="342.0" y="410.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">16</text>
+    <text x="411.0" y="143.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">kind</text>
+    <text x="411.0" y="180.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">object</text>
+    <text x="411.0" y="226.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">member</text>
+    <text x="411.0" y="272.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">string</text>
+    <text x="411.0" y="318.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">object</text>
+    <text x="411.0" y="364.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">member</text>
+    <text x="411.0" y="410.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">string</text>
+    <text x="491.0" y="143.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">parent</text>
+    <text x="491.0" y="180.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">6</text>
+    <text x="491.0" y="226.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">7</text>
+    <text x="491.0" y="272.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">8</text>
+    <text x="491.0" y="318.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">13</text>
+    <text x="491.0" y="364.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">14</text>
+    <text x="491.0" y="410.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">15</text>
+    <text x="569.0" y="143.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">place</text>
+    <text x="569.0" y="180.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">13+48</text>
+    <text x="569.0" y="226.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">14+13</text>
+    <text x="569.0" y="272.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">22+5</text>
+    <text x="569.0" y="318.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">65+47</text>
+    <text x="569.0" y="364.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">66+13</text>
+    <text x="569.0" y="410.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">74+4</text>
+    <text x="644.0" y="143.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">value</text>
+    <text x="644.0" y="180.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">0</text>
+    <text x="644.0" y="226.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">4</text>
+    <text x="644.0" y="272.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">5</text>
+    <text x="644.0" y="318.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">0</text>
+    <text x="644.0" y="364.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">4</text>
+    <text x="644.0" y="410.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">5</text>
+    <text x="730.0" y="118.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="start">Values, each once</text>
+    <text x="774.0" y="204.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <text x="850.0" y="204.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="middle">null</text>
+    <text x="774.0" y="284.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">4</text>
+    <text x="850.0" y="284.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="middle">&quot;dtype&quot;</text>
+    <text x="774.0" y="364.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">5</text>
+    <text x="850.0" y="364.0" font-size="16" font-weight="normal" fill="#1c1c1c" text-anchor="middle">&quot;F32&quot;</text>
+    <text x="40.0" y="478.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">A node is a row: the same position in every column. A node’s id is its position, so finding it takes no search.</text>
+    <text x="40.0" y="500.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">The ids and places are made up. Other columns are left out.</text>
+    <text x="40.0" y="548.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="start">Only what it needs</text>
+    <text x="180.0" y="588.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Walk the tree</text>
+    <text x="180.0" y="611.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">touches parents and</text>
+    <text x="180.0" y="630.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">children, not values</text>
+    <text x="480.0" y="588.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Compare two values</text>
+    <text x="480.0" y="611.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">compares two numbers,</text>
+    <text x="480.0" y="630.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">not two texts</text>
+    <text x="780.0" y="588.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">Add a node</text>
+    <text x="780.0" y="611.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">one entry at the end</text>
+    <text x="780.0" y="630.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">of each column</text>
+    <text x="480.0" y="678.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">In a small BERT, 1,249 nodes share 320 values.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

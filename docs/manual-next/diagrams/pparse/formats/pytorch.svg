@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 832" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>PyTorch checkpoint (.pt, .pth, .bin): file layout</title>
+  <desc>PyTorch checkpoint (.pt, .pth, .bin). Since PyTorch 1.6 a zip: a pickle describes the objects, and each tensor's values are a separate stored member. From start to end: entry, data.pkl, entry, data/0, entry, data/1, version, byteorder, zip directory.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="832.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="267.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="317.6" y="118.0" width="300.1" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="627.7" y="118.0" width="251.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="259.5" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="97.4,326.0 240.9,326.0 920.0,402.0 40.0,402.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-index" x="40.0" y="270.0" width="57.4" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p1-meta" x="97.4" y="270.0" width="143.5" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p2-index" x="240.9" y="270.0" width="57.4" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p3-data" x="298.3" y="270.0" width="143.5" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p4-index" x="441.7" y="270.0" width="57.4" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p5-data" x="499.1" y="270.0" width="143.5" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p6-more" x="642.6" y="270.0" width="76.5" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s0-p7-meta" x="719.1" y="270.0" width="95.7" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p8-index" x="814.8" y="270.0" width="105.2" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p0-index" x="40.0" y="406.0" width="195.6" height="48.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="235.6" y="406.0" width="195.6" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-meta" x="431.1" y="406.0" width="163.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p3-meta" x="594.1" y="406.0" width="163.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p4-meta" x="757.0" y="406.0" width="163.0" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p0-meta" x="40.0" y="496.0" width="117.3" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p1-meta" x="157.3" y="496.0" width="93.9" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p2-meta" x="251.2" y="496.0" width="129.1" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p3-meta" x="380.3" y="496.0" width="176.0" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s2-p4-index" x="556.3" y="496.0" width="129.1" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s2-p5-data" x="685.3" y="496.0" width="234.7" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="98.0" y="717.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+    <rect x="367.1" y="717.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="98.0" y="747.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+    <rect x="391.5" y="747.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <path d="M179.1,268.0 C179.1,230.0 360.0,230.0 360.0,266.0" fill="none" stroke="#5a5a5a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">PyTorch checkpoint (.pt, .pth, .bin)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">Since PyTorch 1.6 a zip: a pickle describes the objects, and each tensor's values are a separate stored</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">member.</text>
+    <text x="173.8" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">A zip archive (starts with PK)</text>
+    <text x="467.6" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Members are stored, not compressed</text>
+    <text x="753.4" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Pickle names storages by key</text>
+    <text x="169.7" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Older files: a run of pickles</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="85.0" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.pt</text>
+    <text x="153.0" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <rect x="45.1" y="286.0" width="47.1" height="20.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="68.7" y="301.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">entry</text>
+    <text x="169.1" y="301.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">data.pkl</text>
+    <rect x="246.0" y="286.0" width="47.1" height="20.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="269.6" y="303.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">entry</text>
+    <text x="370.0" y="295.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">data/0</text>
+    <text x="370.0" y="313.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">storage 0</text>
+    <rect x="446.9" y="286.0" width="47.1" height="20.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="470.4" y="303.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">entry</text>
+    <text x="570.9" y="295.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">data/1</text>
+    <text x="570.9" y="313.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">storage 1</text>
+    <text x="680.9" y="303.5" font-size="18" font-weight="bold" fill="#5a5a5a" text-anchor="middle">…</text>
+    <text x="767.0" y="295.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">version,</text>
+    <text x="767.0" y="312.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">byteorder</text>
+    <rect x="829.0" y="279.0" width="76.8" height="36.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="867.4" y="295.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">zip</text>
+    <text x="867.4" y="312.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">directory</text>
+    <rect x="301.3" y="376.0" width="357.4" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="393.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">What the pickle says about one tensor</text>
+    <rect x="61.3" y="408.0" width="153.0" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="137.8" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">storage key</text>
+    <text x="137.8" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">'0' = member data/0</text>
+    <text x="333.3" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">storage type</text>
+    <text x="333.3" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">FloatStorage</text>
+    <text x="512.6" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">offset</text>
+    <text x="512.6" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">into the storage</text>
+    <text x="675.6" y="427.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">size</text>
+    <text x="675.6" y="445.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">shape</text>
+    <text x="838.5" y="435.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">stride</text>
+    <path d="M41,470.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,470.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="466.0" width="276.5" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="484.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.pt (legacy, before 1.6)</text>
+    <text x="344.5" y="484.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(the older layout)</text>
+    <text x="98.7" y="521.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">pickle 1</text>
+    <text x="98.7" y="539.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">magic number</text>
+    <text x="204.3" y="521.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">pickle 2</text>
+    <text x="204.3" y="539.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">1001</text>
+    <text x="315.7" y="521.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">pickle 3</text>
+    <text x="315.7" y="539.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">system info</text>
+    <text x="468.3" y="521.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">pickle 4</text>
+    <text x="468.3" y="539.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the objects</text>
+    <rect x="570.3" y="502.0" width="101.0" height="44.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="620.8" y="521.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">pickle 5</text>
+    <text x="620.8" y="539.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">storage keys</text>
+    <text x="802.7" y="521.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">storages</text>
+    <text x="802.7" y="539.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">count, then values</text>
+    <text x="40.0" y="584.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">Key to the numbered regions</text>
+    <text x="72.0" y="614.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">entry: zip header</text>
+    <text x="72.0" y="649.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">data.pkl: the objects, as a pickle</text>
+    <text x="72.0" y="684.0" font-size="15" font-weight="normal" fill="#1c1c1c" text-anchor="start">more storages</text>
+    <text x="40.0" y="731.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="732.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="405.1" y="732.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="136.0" y="762.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="429.5" y="762.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="40.0" y="799.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">pparse reads data.pkl without running it, then points each tensor at its storage member.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+    <circle cx="84.4" cy="325.0" r="10" fill="#1c1c1c"/><text x="84.4" y="330.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="227.9" cy="325.0" r="10" fill="#1c1c1c"/><text x="227.9" y="330.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="680.9" cy="324.0" r="11" fill="#1c1c1c"/><text x="680.9" y="329.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+    <rect x="237.6" y="226.0" width="63.9" height="19.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="269.6" y="240.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">key '0'</text>
+    <circle cx="52.0" cy="608.0" r="12" fill="#1c1c1c"/><text x="52.0" y="613.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+    <circle cx="52.0" cy="643.0" r="12" fill="#1c1c1c"/><text x="52.0" y="648.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+    <circle cx="52.0" cy="678.0" r="12" fill="#1c1c1c"/><text x="52.0" y="683.5" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+  </g>
+</svg>

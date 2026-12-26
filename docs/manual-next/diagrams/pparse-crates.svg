@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 640" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Who may know about whom</title>
+  <desc>Layers of the Rust workspace. The command uses the platform crate, which uses the core. Plugins use the SDK and codec libraries. Both sides use the message and encoding crates at the bottom, and nothing else in common.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="640.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect x="70.0" y="132.0" width="360.0" height="72.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect x="70.0" y="240.0" width="360.0" height="90.0" rx="8" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="70.0" y="366.0" width="360.0" height="90.0" rx="8" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect x="530.0" y="132.0" width="360.0" height="72.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect x="530.0" y="240.0" width="170.0" height="90.0" rx="8" fill="#fde6c8" stroke="#b85c00" stroke-width="2"/>
+    <rect x="720.0" y="240.0" width="170.0" height="216.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/>
+    <rect x="70.0" y="512.0" width="820.0" height="72.0" rx="8" fill="#fff0b0" stroke="#a67c00" stroke-width="2"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <line x1="480.0" y1="100.0" x2="480.0" y2="455.0" stroke="#c4c4c4" stroke-width="2" stroke-dasharray="6 5"/>
+    <line x1="250.0" y1="204.0" x2="250.0" y2="236.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="250.0" y1="330.0" x2="250.0" y2="362.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="615.0" y1="204.0" x2="615.0" y2="236.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="805.0" y1="204.0" x2="805.0" y2="236.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="250.0" y1="456.0" x2="250.0" y2="508.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+    <line x1="805.0" y1="456.0" x2="805.0" y2="508.0" stroke="#1c1c1c" stroke-width="2.4" marker-end="url(#arrow-ink)"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="46.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">Who may know about whom</text>
+    <text x="40.0" y="74.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">An arrow means “uses”. Nothing in the core points to the platform, and no plugin points to a host.</text>
+    <text x="250.0" y="116.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="middle">The host</text>
+    <text x="710.0" y="116.0" font-size="19" font-weight="bold" fill="#1c1c1c" text-anchor="middle">The plugins</text>
+    <text x="250.0" y="158.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">pparse-host</text>
+    <text x="250.0" y="181.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the command: options, printing, exit codes</text>
+    <text x="250.0" y="266.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">pparse-platform</text>
+    <text x="250.0" y="289.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">files, libraries, WASM, processes</text>
+    <text x="250.0" y="308.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">all of the host's unsafe code</text>
+    <text x="250.0" y="392.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">pparse-core</text>
+    <text x="250.0" y="415.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">driver, store, scanner, unipaths</text>
+    <text x="250.0" y="434.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">no operating system, no unsafe code</text>
+    <text x="710.0" y="158.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">plugins/</text>
+    <text x="710.0" y="181.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">one small crate for each format and codec</text>
+    <text x="615.0" y="266.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">codecs/</text>
+    <text x="615.0" y="289.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the decoders,</text>
+    <text x="615.0" y="308.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">as plain libraries</text>
+    <text x="805.0" y="266.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">pparse-sdk</text>
+    <text x="805.0" y="289.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">memory, sessions,</text>
+    <text x="805.0" y="308.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">reads, exports:</text>
+    <text x="805.0" y="327.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">what every plugin</text>
+    <text x="805.0" y="346.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">would write again</text>
+    <text x="480.0" y="538.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">pparse-msg and pparse-cbor</text>
+    <text x="480.0" y="561.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">the messages, and how they are written as bytes: all that the two sides share</text>
+    <text x="480.0" y="490.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">a message is the only thing that crosses</text>
+    <text x="480.0" y="618.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">Take the dashed line away, and a parser could open a file. That is what it is for.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

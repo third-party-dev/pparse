@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 579" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>TOSA graph (.tosa): file layout</title>
+  <desc>TOSA graph (.tosa). A FlatBuffer rooted at TosaGraph: a version, then regions of basic blocks, each with operators and tensors; constant tensors hold their bytes. From start to end: root offset, identifier, version, regions.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="579.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="316.3" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="366.3" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="505.9" y="118.0" width="218.9" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="40.0" y="154.0" width="210.8" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="337.6,280.0 920.0,280.0 920.0,386.0 40.0,386.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-index" x="40.0" y="224.0" width="103.5" height="56.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="2"/>
+    <rect id="s0-p1-magic" x="143.5" y="224.0" width="90.6" height="56.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s0-p2-meta" x="234.1" y="224.0" width="103.5" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s0-p3-meta" x="337.6" y="224.0" width="582.4" height="56.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p0-meta" x="40.0" y="390.0" width="108.3" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p1-meta" x="148.3" y="390.0" width="270.8" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect id="s1-p2-data" x="419.1" y="390.0" width="338.5" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p3-meta" x="757.5" y="390.0" width="162.5" height="48.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="2"/>
+    <rect x="98.0" y="464.0" width="30.0" height="20.0" rx="0" fill="url(#dots-index)" stroke="#5b3e9e" stroke-width="1.8"/>
+    <rect x="367.1" y="464.0" width="30.0" height="20.0" rx="0" fill="#a9c8ee" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="98.0" y="494.0" width="30.0" height="20.0" rx="0" fill="#d5eef0" stroke="#1f6f78" stroke-width="1.8"/>
+    <rect x="440.2" y="494.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">TOSA graph (.tosa)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">A FlatBuffer rooted at TosaGraph: a version, then regions of basic blocks, each with operators and</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">tensors; constant tensors hold their bytes.</text>
+    <text x="198.2" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">FlatBuffer with identifier at byte 4</text>
+    <text x="431.1" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="615.3" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Tensor data aligned to 8</text>
+    <text x="145.4" y="173.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">A JSON form also exists</text>
+    <path d="M41,198.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,198.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="194.0" width="103.2" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="212.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">model.tosa</text>
+    <text x="171.2" y="212.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <rect x="46.0" y="240.0" width="91.6" height="20.0" rx="5" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="91.8" y="257.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">root offset</text>
+    <text x="188.8" y="257.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">identifier</text>
+    <text x="285.9" y="257.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">version</text>
+    <text x="628.8" y="249.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">regions</text>
+    <text x="628.8" y="267.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">blocks: operators, tensors</text>
+    <line x1="40.0" y1="280.0" x2="40.0" y2="286.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="305.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="143.5" y1="280.0" x2="143.5" y2="286.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="143.5" y="305.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">4</text>
+    <line x1="234.1" y1="280.0" x2="234.1" y2="286.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="234.1" y="305.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">8</text>
+    <rect x="401.6" y="360.0" width="156.8" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="377.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One basic block</text>
+    <text x="94.2" y="419.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">name</text>
+    <text x="283.7" y="411.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">operators</text>
+    <text x="283.7" y="429.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">op, attribute, in, out</text>
+    <text x="588.3" y="411.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">tensors</text>
+    <text x="588.3" y="429.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">name, shape, type, data</text>
+    <text x="838.8" y="419.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">inputs, outputs</text>
+    <text x="40.0" y="478.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="479.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">table of contents, offsets</text>
+    <text x="405.1" y="479.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">signature (magic bytes)</text>
+    <text x="136.0" y="509.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">description: graph, names, settings</text>
+    <text x="478.2" y="509.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="40.0" y="546.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">Operators connect by tensor name; a tensor with data is a constant such as a weight.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

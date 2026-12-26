@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 564" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>TFRecord file (.tfrecord): file layout</title>
+  <desc>TFRecord file (.tfrecord). Records back to back. Each has a length, a check of the length, the payload, and a check of the payload. No header, no index. From start to end: record 1, record 2.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="564.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <rect x="40.0" y="118.0" width="121.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="171.4" y="118.0" width="129.6" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="311.0" y="118.0" width="186.4" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <rect x="507.4" y="118.0" width="275.7" height="28.0" rx="14" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1.2"/>
+    <polygon points="40.0,244.0 392.0,244.0 920.0,350.0 40.0,350.0" fill="#f6f6f6" stroke="#c4c4c4" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <rect id="s0-p0-data" x="40.0" y="188.0" width="352.0" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p1-data" x="392.0" y="188.0" width="352.0" height="56.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s0-p2-more" x="744.0" y="188.0" width="176.0" height="56.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="2" stroke-dasharray="2 4"/>
+    <rect id="s1-p0-header" x="40.0" y="354.0" width="146.7" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p1-header" x="186.7" y="354.0" width="146.7" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect id="s1-p2-data" x="333.3" y="354.0" width="440.0" height="48.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="2"/>
+    <rect id="s1-p3-header" x="773.3" y="354.0" width="146.7" height="48.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="2"/>
+    <rect x="98.0" y="458.0" width="30.0" height="20.0" rx="0" fill="#c9ebd2" stroke="#2e7d45" stroke-width="1.8"/>
+    <rect x="391.5" y="458.0" width="30.0" height="20.0" rx="0" fill="#ffffff" stroke="#5a5a5a" stroke-width="1.8" stroke-dasharray="2 4"/>
+    <rect x="579.4" y="458.0" width="30.0" height="20.0" rx="0" fill="#cfe0f5" stroke="#2b5c9e" stroke-width="1.8"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="44.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">TFRecord file (.tfrecord)</text>
+    <text x="40.0" y="72.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">Records back to back. Each has a length, a check of the length, the payload, and a check of the</text>
+    <text x="40.0" y="93.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">payload. No header, no index.</text>
+    <text x="100.7" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">No signature</text>
+    <text x="236.2" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Little-endian</text>
+    <text x="404.2" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Masked CRC32C checks</text>
+    <text x="645.3" y="137.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">Payload is usually a tf.Example</text>
+    <path d="M41,162.0 h9 l6,6 v14 h-15 z" fill="#fff" stroke="#2b5c9e" stroke-width="2" stroke-linejoin="round"/><path d="M50,162.0 v6 h6" fill="none" stroke="#2b5c9e" stroke-width="1.8"/>
+    <rect x="62.0" y="158.0" width="130.6" height="22.0" rx="4" fill="#ffffff" stroke="none" stroke-width="0"/>
+    <text x="66.0" y="176.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="start">data.tfrecord</text>
+    <text x="198.6" y="176.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">(not to scale)</text>
+    <text x="216.0" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">record 1</text>
+    <text x="568.0" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">record 2</text>
+    <text x="832.0" y="221.5" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle" font-style="italic">more records</text>
+    <line x1="40.0" y1="244.0" x2="40.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="392.0" y1="244.0" x2="392.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="392.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">31</text>
+    <line x1="744.0" y1="244.0" x2="744.0" y2="250.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="744.0" y="269.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">63</text>
+    <rect x="424.4" y="324.0" width="111.2" height="24.0" rx="12" fill="#ffffff" stroke="#c4c4c4" stroke-width="1"/>
+    <text x="480.0" y="341.0" font-size="16" font-weight="bold" fill="#1c1c1c" text-anchor="middle">One record</text>
+    <text x="113.3" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">length n</text>
+    <text x="113.3" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">8 bytes</text>
+    <text x="260.0" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">length CRC</text>
+    <text x="260.0" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">4 bytes</text>
+    <text x="553.3" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">payload</text>
+    <text x="553.3" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">n bytes</text>
+    <text x="846.7" y="375.0" font-size="16" font-weight="600" fill="#1c1c1c" text-anchor="middle">payload CRC</text>
+    <text x="846.7" y="393.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle">4 bytes</text>
+    <line x1="40.0" y1="402.0" x2="40.0" y2="408.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="40.0" y="427.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="start">0</text>
+    <line x1="186.7" y1="402.0" x2="186.7" y2="408.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="186.7" y="427.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">8</text>
+    <line x1="333.3" y1="402.0" x2="333.3" y2="408.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="333.3" y="427.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">12</text>
+    <line x1="773.3" y1="402.0" x2="773.3" y2="408.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="773.3" y="427.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">12 + n</text>
+    <line x1="920.0" y1="402.0" x2="920.0" y2="408.0" stroke="#5a5a5a" stroke-width="1.5"/>
+    <text x="920.0" y="427.0" font-size="14" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="end">16 + n</text>
+    <text x="40.0" y="472.0" font-size="14" font-weight="bold" fill="#5a5a5a" text-anchor="start">Colors</text>
+    <text x="136.0" y="473.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">weights and other bulk values</text>
+    <text x="429.5" y="473.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">more of the same</text>
+    <text x="617.4" y="473.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="start">header: fixed fields</text>
+    <text x="40.0" y="510.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">The next record starts 16 bytes after the payload's length, so records can be skipped without reading</text>
+    <text x="40.0" y="531.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start" font-style="italic">them.</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>
