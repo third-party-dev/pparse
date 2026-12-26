@@ -148,6 +148,11 @@ XML: `pparse parse FILE --dump xml [--fidelity index|values|resume]`, `pparse xm
 `pparse xml DOC.xml` on both hosts; schema `spec/pparse-2.xsd`, generated from the CDDL by
 `python3 tools/xsd/make_xsd.py`.
 
+## The manual
+
+`docs/manual-next` has the pparse book. `just docs` here, or `./do run pparse docs` in yannt-ws, builds it into `outputs/manual` as PDF, EPUB and web pages.
+It needs Docker or podman, and docpub beside this package. More, with how to add a chapter, is in `docs/README.md` of yannt-ws.
+
 ## Plugin backends: throughput
 
 `tools/bench/backends.py` runs the same parses with the plugins built as native libraries and as WASM modules. It checks that every
