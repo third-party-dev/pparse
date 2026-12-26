@@ -1,11 +1,11 @@
 // The shell in VS Code: one panel for each view, all on one session. VS Code docks them.
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { basename, delimiter, join } from "node:path";
+import { basename, delimiter, dirname, join } from "node:path";
 import * as vscode from "vscode";
 import { SessionProcess } from "./process";
 
-const VIEWS = { tree: "Tree", bytes: "Bytes", map: "Map", details: "Details" } as const;
+const VIEWS = { tree: "Tree", bytes: "Bytes", map: "Map", details: "Details", notes: "Notes" } as const;
 type Kind = keyof typeof VIEWS;
 const type = (k: string) => `pparseView.${k}`;
 
@@ -45,6 +45,12 @@ class Parse {
     panel.onDidChangeViewState(() => { if (panel.active) active = this; });
     panel.webview.onDidReceiveMessage((m) => {
       if (m?.shell === "restart") this.restart();
+      else if (m?.shell === "copy") void vscode.env.clipboard.writeText(String(m.text));
+      else if (m?.shell === "save") void this.save(m, (text) => void panel.webview.postMessage({ shell: "said", text }));
+      // These name files, and that is for people and this shell to do.
+      else if (["open", "save", "export", "file"].includes(m?.ask)) return;
+      else if (m?.shell === "export") void this.export();
+      else if (m?.shell === "file") void this.bring(String(m.name), (text) => void panel.webview.postMessage({ shell: "said", text }));
       else this.process.ask(id, m);
     });
     panel.onDidDispose(() => {
@@ -59,13 +65,51 @@ class Parse {
     active = this;
   }
 
+  /** Bytes of a layer into a file that the person names. */
+  private async save(m: any, say: (text: string) => void) {
+    // A name out of the file: only its last part, and nothing that means something to a file system.
+    const name = String(m.name ?? "").split(/[\\/]/).at(-1)!.replace(/[^\p{L}\p{N} ._()-]/gu, "_").replace(/^\.+/, "").slice(0, 100) || "bytes.bin";
+    const to = await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.file(join(dirname(this.file), name)), title: "Save bytes" });
+    if (!to) return;
+    if (to.scheme !== "file") { say("It can only be saved on the disk of this machine"); return; }
+    const a = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "Saving bytes" }, () => this.process.query({ ask: "save", layer: m.layer, range: m.range, path: to.fsPath }));
+    say(a.ok ? `Saved ${a.ok.saved} bytes` : (a.error ?? "Stopped"));
+  }
+
+  /** The parse and its notes, for another analyst. What goes along is asked each time. */
+  async export() {
+    const bytes = { label: "The bytes that were looked at", description: "up to 64 MB; else the other analyst needs the file to see any", id: "bytes" };
+    const hash = { label: "The SHA-256 of the whole file", description: "takes a while for a large file; a quick check of samples is always in it", id: "hash", picked: true };
+    const pick = await vscode.window.showQuickPick([hash, bytes], { canPickMany: true, title: "Export for another analyst", placeHolder: "The tree and all notes are in it, but neither the file nor its folder. What else?" });
+    if (!pick) return;
+    const to = await vscode.window.showSaveDialog({ title: "Export", defaultUri: vscode.Uri.file(join(dirname(this.file), `${basename(this.file).replace(/\.pparse-session$/, "")}.pparse-session`)), filters: { "pparse session": ["pparse-session"] } });
+    if (!to) return;
+    if (to.scheme !== "file") { void vscode.window.showErrorMessage("It can only be saved on the disk of this machine."); return; }
+    const has = (id: string) => pick.some((p) => p.id === id);
+    const a = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Exporting", cancellable: true }, (_, stop) => {
+      const q = this.process.query({ ask: "export", path: to.fsPath, hash: has("hash"), bytes: has("bytes") });
+      stop.onCancellationRequested(() => q.cancel());
+      return q;
+    });
+    if (a.ok) void vscode.window.showInformationMessage(`Exported with ${a.ok.notes === 1 ? "1 note" : `${a.ok.notes} notes`}${has("bytes") ? ` and ${a.ok.bytes} bytes` : ", without bytes"}.`);
+    else if (!a.cancelled) void vscode.window.showErrorMessage(`The export failed: ${a.error}`);
+  }
+
+  /** The file of an export that came without it. */
+  private async bring(name: string, say: (text: string) => void) {
+    const from = (await vscode.window.showOpenDialog({ canSelectMany: false, title: `Where is ${name}?`, openLabel: "Use this file" }))?.[0];
+    if (!from) return;
+    const a = await this.process.query({ ask: "file", path: from.fsPath });
+    say(a.ok ? "" : (a.error ?? ""));
+  }
+
   /** Where the selection is, for the next start of VS Code. */
   private async remember(m: any) {
     const node = m?.json?.tell === "selection" && m.json.selection.node;
     if (!node) return;
     const a = await this.process.query({ ask: "path", node });
     if (!a.ok) return;
-    this.positions = a.ok.path.slice(1).map((r: any) => r.position);
+    this.positions = a.ok.positions as number[];
     await this.context.workspaceState.update(`at:${this.key}`, this.positions);
   }
 }
@@ -117,12 +161,14 @@ async function open(context: vscode.ExtensionContext, uri?: vscode.Uri) {
     await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 0.2 }, { size: 0.8, groups: [{ size: 0.3 }, { size: 0.46 }, { size: 0.24 }] }] });
     show(parse, "map", 1);
     show(parse, "bytes", 3);
+    show(parse, "notes", 4);
     show(parse, "details", 4);
     show(parse, "tree", 2, false);
   } else {
     // Somebody has an arrangement already. It is left as it is.
     const beside = vscode.window.tabGroups.all.length > 1 ? (vscode.window.tabGroups.all.find((g) => !g.isActive)?.viewColumn ?? vscode.ViewColumn.Beside) : vscode.ViewColumn.Beside;
     show(parse, "map", beside);
+    show(parse, "notes", beside);
     show(parse, "details", beside);
     show(parse, "bytes", beside);
     show(parse, "tree", vscode.ViewColumn.Active, false);
@@ -135,6 +181,12 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("pparseView.open", (uri?: vscode.Uri) => open(context, uri)),
     vscode.commands.registerCommand("pparseView.stepLeft", step(-1)),
     vscode.commands.registerCommand("pparseView.stepRight", step(1)),
+    vscode.commands.registerCommand("pparseView.export", () => active ? active.export() : vscode.window.showInformationMessage("Open a file with pparse first.")),
+    vscode.commands.registerCommand("pparseView.note", async () => {
+      const a = active && await active.process.query({ ask: "note" });
+      if (!a?.ok) void vscode.window.showInformationMessage(a?.error ?? "Open a file with pparse first.");
+      else vscode.window.setStatusBarMessage(`Bookmark ${a.ok.note.number} made`, 2000);
+    }),
     vscode.commands.registerCommand("pparseView.addView", async () => {
       if (!active) { void vscode.window.showInformationMessage("Open a file with pparse first."); return; }
       const pick = await vscode.window.showQuickPick((Object.keys(VIEWS) as Kind[]).map((view) => ({ label: VIEWS[view], view })), { placeHolder: `Another view of ${basename(active.file)}` });

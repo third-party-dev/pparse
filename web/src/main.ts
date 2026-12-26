@@ -1,12 +1,13 @@
 import { bytes } from "./bytes";
 import { details } from "./details";
 import { map } from "./map";
+import { notes } from "./notes";
 import { Attached, Cancelled, Host, Session, el } from "./session";
 import { tree } from "./tree";
 
 declare global { interface Window { pparseHost?: Host; acquireVsCodeApi?: () => { postMessage(m: unknown): void; getState(): any; setState(s: any): void } } }
 
-const VIEWS = { tree, bytes, map, details };
+const VIEWS = { tree, bytes, map, details, notes };
 const { view, id } = document.body.dataset as { view: keyof typeof VIEWS; id: string };
 
 function host(): Host {
@@ -39,7 +40,11 @@ async function attach(again = false) {
   const slow = window.setTimeout(() => working("Reading the file…"), 400);
   try {
     const a = await ask;
+    // It is read; what the view does now is no reason to say that it is not.
+    clearTimeout(slow);
+    waiting = null;
     if (!a.open) { say("No file is open.", true); return; }
+    banner(a);
     rest = a.unidentified && view === "tree" ? `Shown as plain bytes: ${a.unidentified}.` : "";
     say(rest);
     begin ??= VIEWS[view](s, root, a);
@@ -77,7 +82,35 @@ s.on("gone", (m) => {
   again.onclick = () => s.host.post({ shell: "restart" });
   say(m.why, true, again);
 });
+/** An export that is open without its file: say what is missing, and let it be given. */
+const strip = el("div", "banner");
+function banner(a: Attached) {
+  strip.remove();
+  if (view !== "tree" || !a.about) return;
+  const parts: (Node | string)[] = [];
+  if (a.away) {
+    const find = el("button", "small", "Choose the file…");
+    find.onclick = () => s.host.post({ shell: "file", name: a.about!.name });
+    parts.push(`An export, without ${a.about.name} itself. What was not opened or looked at is not in it. `, find);
+  } else parts.push("An export, with its file.");
+  if (a.about.others.length) parts.push(` Made with other parsers: ${a.about.others.slice(0, 5).join(", ")}${a.about.others.length > 5 ? "…" : ""}.`);
+  if (a.about.wrong) parts.push(` ${a.about.wrong} damaged notes were left out.`);
+  strip.replaceChildren(...parts);
+  root.before(strip);
+}
+s.on("refresh", () => void attach());
+if (view === "tree") s.on("said", (m) => { rest = m.text; say(rest); });
+
 window.addEventListener("keydown", (e) => {
+  const writing = (e.target as HTMLElement).closest?.("input, textarea");
+  if (e.key === "N" && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !writing) {
+    e.preventDefault();
+    e.stopPropagation();
+    s.ask("note").then((r) => { if (view !== "notes") { say(`Bookmark ${r.note.number} made`); clearTimeout(quiet); quiet = window.setTimeout(() => say(rest), 1500); } }).catch((x) => say(x.message, true));
+  }
+}, true);
+window.addEventListener("keydown", (e) => {
+  if ((e.target as HTMLElement).closest?.("input, textarea")) return;
   if (!e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
   e.preventDefault();
   s.ask("step", { by: e.key === "ArrowLeft" ? -1 : 1 }).catch(() => {});

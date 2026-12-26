@@ -1,4 +1,5 @@
 import { Attached, Cancelled, Selection, Session, Stop, bytesText, chip, count, el } from "./session";
+import { Note, pin, pins } from "./notes";
 import { Scroller } from "./scroller";
 
 const WIDE = 16;
@@ -35,6 +36,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
   const note = el("div", "note");
   root.append(el("div", "bar", title, el("span", "gap"), finish, go, lock), note, list.box, foot);
 
+  const marks = pins(s, () => list.redraw());
   const length = () => end ?? known;
 
   function resize() {
@@ -96,6 +98,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     const around = frames.filter((f) => f.range[0] !== at || f.range[1] !== len).at(-1)?.range;
     const digits = Math.max(6, length().toString(16).length);
     const [lo, hi] = from < 0 ? [0, -1] : [Math.min(from, to), Math.max(from, to)];
+    const noted: Note[] = marks.all.filter((x) => x.here?.layer === layer);
     const lines: HTMLElement[] = [];
     for (let r = first; r < first + n; r++) {
       const start = r * WIDE;
@@ -132,7 +135,12 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
         hex.append(h);
         text.append(a);
       }
-      line.append(bars, el("span", "offset", start.toString(16).padStart(digits, "0")), hex, text);
+      const here = noted.filter((x) => x.here!.range[0] >= start && x.here!.range[0] < start + WIDE);
+      line.append(bars, el("span", "offset", start.toString(16).padStart(digits, "0")), hex, text, ...here.map((x) => {
+        const p = pin(x);
+        p.onclick = () => s.ask("visit", { note: x.id }).catch((e) => { note.textContent = e.message; });
+        return p;
+      }));
       lines.push(line);
     }
     list.page.replaceChildren(...lines);
@@ -266,6 +274,8 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
   return async (a: Attached) => {
     latest = 0;
     layer = 0;
+    pages = new Map();
+    void marks.load().catch(() => {});
     setLock(false);
     if (a.selection) follow({ ...a.selection, by: "" });
     if (s.host.getState()?.bytes?.locked) setLock(true);

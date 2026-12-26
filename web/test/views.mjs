@@ -13,6 +13,9 @@ const at = (p) => new URL(p, import.meta.url).pathname;
 const tmp = mkdtempSync(join(tmpdir(), "pparse-view-test-"));
 await build({ entryPoints: [at("../../extension/src/process.ts")], outfile: join(tmp, "process.mjs"), bundle: true, format: "esm", platform: "node", logLevel: "warning" });
 const { SessionProcess } = await import(join(tmp, "process.mjs"));
+// Never the notes of whoever runs this; and each session has its own, but for a test that wants the same again.
+const data = (name) => { process.env.PPARSE_VIEW_DATA = join(tmp, "data", name); };
+let sessions = 0;
 const program = process.env.PPARSE_VIEW ?? at("../../rust/target/release/pparse-view");
 const plugins = ["pparse", "pparse-models"].map((p) => at(`../../../${p}/rust/target/release`)).filter(existsSync);
 const chrome = process.env.CHROME ?? ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(existsSync);
@@ -22,12 +25,13 @@ const browser = await chromium.launch({
   args: ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling"],
 });
 const running = [];
-const SIZES = { tree: [420, 560], bytes: [760, 560], map: [900, 130], details: [360, 560] };
+const SIZES = { tree: [420, 560], bytes: [760, 560], map: [900, 130], details: [360, 560], notes: [360, 560] };
 
 async function start(file, kinds = ["tree", "bytes", "map", "details"], options = {}) {
+  data(options.data ?? String(sessions++));
   let process = new SessionProcess(program, plugins, file);
   const contexts = [];
-  const views = {}, faults = [];
+  const views = {}, faults = [], shell = [];
   const states = options.states ?? {};
   for (const kind of kinds) {
     const context = await browser.newContext();
@@ -42,7 +46,7 @@ async function start(file, kinds = ["tree", "bytes", "map", "details"], options 
       window.postMessage({ ...m, bytes }, "*");
     }, { m: { ...m, bytes: undefined }, b: m.bytes ? Buffer.from(m.bytes).toString("base64") : null }).catch(() => {});
     process.add({ id: kind, post: deliver });
-    await page.exposeFunction("toShell", (m) => process.ask(kind, m));
+    await page.exposeFunction("toShell", (m) => { if (m.shell) shell.push(m); else process.ask(kind, m); });
     await page.exposeFunction("keepState", (s) => { states[kind] = s; });
     await page.setContent(`<!DOCTYPE html><html><body data-view="${kind}" data-id="${kind}"${options.dark ? ' class="dark"' : ""}></body></html>`);
     if (options.dark) await page.addStyleTag({ content: ":root{--vscode-editor-background:#1e1e1e;--vscode-editor-foreground:#ddd;--vscode-descriptionForeground:#aaa;--vscode-panel-border:#444;--vscode-errorForeground:#f48771}" });
@@ -51,7 +55,7 @@ async function start(file, kinds = ["tree", "bytes", "map", "details"], options 
     await page.addScriptTag({ path: at("../../extension/dist/web/view.js") });
     views[kind] = page;
   }
-  const all = { ...views, states, faults, get process() { return process; }, async end() { process.close(); await Promise.all(contexts.map((c) => c.close())); assert.deepEqual(faults, []); } };
+  const all = { ...views, states, faults, shell, get process() { return process; }, async end() { process.close(); await Promise.all(contexts.map((c) => c.close())); assert.deepEqual(faults, []); } };
   running.push(all);
   return all;
 }
@@ -121,11 +125,133 @@ const tests = {
     await soon(async () => assert.match(await v.details.locator("div.details").textContent(), /11 bytes at 600/));
     await v.end();
   },
+  async "a search goes through the tree and takes the other views along"() {
+    const v = await start(sample);
+    await soon(async () => assert.ok(await row(v.tree, "stats.npz").isVisible()));
+    await v.tree.keyboard.press("Control+f");
+    await v.tree.keyboard.type("weight");
+    await soon(async () => assert.match(await v.tree.locator(".says").textContent(), /No match · 3 closed nodes not searched/));
+    await v.tree.getByRole("button", { name: "search those too" }).click();
+    await soon(async () => assert.match(await v.tree.locator(".says").textContent(), /^\d+ matches$/));
+    const total = Number((await v.tree.locator(".says").textContent()).split(" ")[0]);
+    await v.tree.getByLabel("Find a name or value").focus();
+    const seen = [];
+    for (let i = 0; i < total; i++) {
+      await v.tree.keyboard.press("Enter");
+      await soon(async () => assert.match(await v.tree.locator(".says").textContent(), new RegExp(`^${i + 1} of`)));
+      await soon(async () => assert.match(await v.tree.locator(".row.selected").textContent(), /weight/));
+      const node = await soon(async () => { const n = await v.tree.locator(".row.selected").getAttribute("data-node"); assert.notEqual(n, seen.at(-1)); return n; });
+      seen.push(node);
+    }
+    assert.equal(new Set(seen).size, total);
+    await shot(v.tree, "search");
+    await soon(async () => assert.match(await v.details.locator("h2").textContent(), /weight/));
+    await soon(async () => assert.ok((await marked(v.bytes, "exact"))[0] > 0));
+    // Round to the first, and back over it to the last.
+    await v.tree.keyboard.press("Enter");
+    await soon(async () => assert.equal(await v.tree.locator(".row.selected").getAttribute("data-node"), seen[0]));
+    await v.tree.keyboard.press("Shift+Enter");
+    await soon(async () => assert.equal(await v.tree.locator(".row.selected").getAttribute("data-node"), seen.at(-1)));
+    await v.tree.keyboard.press("Escape");
+    await soon(async () => assert.equal(await v.tree.locator(".row.hit").count(), 0));
+    await v.end();
+  },
+  async "a bookmark is made with one key, seen everywhere, and gone back to"() {
+    const v = await start(sample, ["tree", "bytes", "map", "details", "notes"], { data: "bookmarks" });
+    await unfold(v.tree, "stats.npz");
+    await unfold(v.tree, "mean.npy");
+    await row(v.tree, "data").click();
+    await v.tree.keyboard.press("Shift+N");
+    await soon(async () => assert.equal(await row(v.tree, "data").locator(".pin").textContent(), "1"));
+    // One step to the encoded side, and a note with a text there.
+    await v.tree.keyboard.press("Alt+ArrowLeft");
+    await soon(async () => assert.equal((await marked(v.bytes, "encoded"))[1], 2598));
+    await v.notes.getByRole("button", { name: "+ Bookmark" }).click();
+    await v.notes.getByLabel("Title").fill("Compressed with an odd setting?");
+    await v.notes.getByLabel("Text").fill("Compare this stream\nwith one that numpy writes.");
+    await v.notes.getByLabel("Tags").fill("to-check, zip");
+    // Something from another view while one writes takes nothing away.
+    await row(v.tree, "config.json").click();
+    await v.tree.keyboard.press("Shift+N");
+    await soon(async () => assert.equal(await v.notes.locator("article").count(), 3));
+    assert.equal(await v.notes.getByLabel("Tags").inputValue(), "to-check, zip");
+    await v.notes.getByRole("button", { name: "Done" }).click();
+    const odd = v.notes.locator("article", { hasText: "odd setting" });
+    await soon(async () => assert.match(await odd.textContent(), /L1 2,598 to 2,691, 94 bytes · encoded side/));
+    await soon(async () => assert.equal(await odd.locator(".tag").count(), 2));
+    await v.bytes.locator(".scroller").click({ position: { x: 5, y: 5 } });
+    // Back to it: the layer, the side and the range.
+    await odd.getByRole("button", { name: "Go there" }).click();
+    await soon(async () => assert.deepEqual(await marked(v.bytes, "encoded"), [94, 2598, 2691]));
+    await soon(async () => assert.ok((await trail(v.map))[1].startsWith("L1*")));
+    await soon(async () => assert.equal(await v.bytes.locator(".line .pin").textContent(), "2"));
+    await soon(async () => assert.deepEqual(await v.map.locator(".pin").allTextContents(), ["2", "1"]));
+    for (const k of ["notes", "map", "bytes", "tree"]) await shot(v[k], `noted-${k}`);
+    // Deleting asks once more.
+    const second = v.notes.locator("article", { hasText: "config.json" });
+    await second.getByRole("button", { name: "Delete" }).click();
+    await second.getByRole("button", { name: "Really delete it?" }).click();
+    await soon(async () => assert.equal(await v.notes.locator("article").count(), 2));
+    await v.end();
+    // The next day.
+    const w = await start(sample, ["tree", "notes"], { data: "bookmarks" });
+    await soon(async () => assert.equal(await w.notes.locator("article").count(), 2));
+    await w.notes.locator("article", { hasText: "odd setting" }).getByRole("button", { name: "Go there" }).click();
+    await soon(async () => assert.equal(await row(w.tree, "data").getAttribute("aria-selected"), "true"));
+    await w.end();
+  },
+  async "an export opens for somebody who does not have the file"() {
+    const v = await start(sample, ["tree", "bytes"]);
+    await unfold(v.tree, "stats.npz");
+    await row(v.tree, "mean.npy").click();
+    await soon(async () => assert.match(await v.bytes.locator(".title").textContent(), /L2 320/));
+    await v.tree.keyboard.press("Shift+N");
+    await soon(async () => assert.equal(await v.tree.locator(".pin").count(), 1));
+    const to = join(tmp, "sent.pparse-session");
+    assert.ok((await v.process.query({ ask: "export", path: to })).ok);
+    await v.end();
+    const w = await start(to, ["tree", "bytes"]);
+    await soon(async () => assert.match(await w.tree.locator(".banner").textContent(), /An export, without run.tar.gz itself/));
+    await soon(async () => assert.equal(await row(w.tree, "mean.npy").locator(".pin").count(), 1));
+    await soon(async () => assert.equal(await w.bytes.locator(".hex .hole").count(), 320));
+    // What was not opened says why it cannot be.
+    await unfold(w.tree, "config.json");
+    await soon(async () => assert.match(await row(w.tree, "config.json").textContent(), /the file itself is not here/));
+    await shot(w.tree, "export-tree");
+    await w.tree.getByRole("button", { name: "Choose the file…" }).click();
+    await soon(() => assert.deepEqual(w.shell.at(-1), { shell: "file", name: "run.tar.gz" }));
+    assert.ok((await w.process.query({ ask: "file", path: sample })).ok);
+    await soon(async () => assert.match(await w.tree.locator(".banner").textContent(), /with its file/));
+    await soon(async () => assert.equal(await w.bytes.locator(".hex .hole").count(), 0));
+    await unfold(w.tree, "config.json");
+    await soon(async () => assert.ok(await row(w.tree, "model_type").isVisible()));
+    await w.end();
+  },
+  async "all nodes can be shown, and a path copied and bytes saved"() {
+    const v = await start(sample);
+    await unfold(v.tree, "stats.npz");
+    await row(v.tree, "mean.npy").click();
+    await soon(async () => assert.match(await v.details.locator("h2").textContent(), /mean.npy/));
+    await v.details.getByRole("button", { name: "Copy path" }).click();
+    await soon(() => assert.match(v.shell[0]?.text ?? "", /run.tar.gz#dat\+gzip:\/#ns\+tar:\/stats.npz#ns\+zip:\/mean.npy$/));
+    await v.details.getByRole("button", { name: "Save bytes" }).click();
+    await soon(() => assert.deepEqual(v.shell[1], { shell: "save", layer: 3, range: [0, 320], name: "mean.npy" }));
+    const before = await v.tree.locator(".row").count();
+    await v.tree.getByRole("button", { name: "all nodes" }).click();
+    await soon(async () => assert.equal(await v.tree.getByRole("button", { name: "all nodes" }).getAttribute("aria-pressed"), "true"));
+    await soon(async () => assert.match(await v.tree.locator(".row.selected").textContent(), /mean.npy/));
+    await soon(async () => assert.ok(await v.tree.locator(".row").count() > before));
+    await shot(v.tree, "all-nodes");
+    await v.tree.getByRole("button", { name: "all nodes" }).click();
+    await soon(async () => assert.equal(await v.tree.locator(".row").count(), before));
+    await v.end();
+  },
   async "nothing is drawn again when nothing happens"() {
     const v = await start(sample);
     await soon(async () => assert.ok(await row(v.tree, "config.json").isVisible()));
     await new Promise((r) => setTimeout(r, 500));
     for (const k of ["tree", "bytes", "map", "details"]) {
+      assert.equal(await v[k].locator(".status").textContent(), "", k);
       const [changes, frames] = await v[k].evaluate(() => new Promise((ok) => {
         let n = 0, f = 0;
         const o = new MutationObserver((l) => { n += l.length; });
@@ -233,7 +359,7 @@ const only = process.argv[2];
 let bad = 0;
 await Promise.all(Object.entries(tests).filter(([n]) => !only || n.includes(only)).map(async ([name, f]) => {
   const began = Date.now();
-  try { await f(); console.log(`ok    ${name} (${Date.now() - began} ms)`); } catch (e) { bad++; console.log(`FAIL  ${name}\n${e.stack.split("\n").slice(0, 14).join("\n")}`); }
+  try { await f(); console.log(`ok    ${name} (${Date.now() - began} ms)`); } catch (e) { bad++; console.log(`FAIL  ${name}\n${e.stack.split("\n").slice(0, 8).join("\n")}`); }
 }));
 if (bad && only) for (const v of running) for (const k of Object.keys(SIZES)) {
   // What the views showed when it went wrong: run one test by its name to see it.

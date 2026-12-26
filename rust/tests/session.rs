@@ -204,6 +204,25 @@ fn rules_that_hold_for_every_file() {
         let n = check(name, &mut s, 150);
         // The same questions get the same answers, here after the parse was saved and opened again.
         let (dump, before) = (s.s.dump().unwrap(), walk(&mut s, 150));
+        // Every row has a path, and with it pparse finds the same in a parse of its own.
+        let mut wrong = Vec::new();
+        let mut other = pparse_view::engine::Engine::open(&file, None, &discover(&plugins()), Default::default(), Rc::new(|_| {})).unwrap();
+        for row in &before {
+            let node = s.ask(json!({"ask": "node", "node": row["node"]}))["nodes"][0].clone();
+            let path = s.ask(json!({"ask": "address", "node": row["node"]}))["path"].as_str().unwrap().to_string();
+            match other.follow(&path) {
+                Ok((what, span)) => {
+                    let span = span.map(|e| json!([e.offset, e.length])).unwrap_or(Json::Null);
+                    let kind = node["kind"].as_str().unwrap();
+                    // A path of JSON names the value and not the member around it.
+                    if !(span == node["range"] && what.starts_with(&format!("{kind} ")) || kind == "member" || node["parser"][0] == "json" && span == row["range"]) {
+                        wrong.push(format!("{path}: {what} {span}, not {kind} {}", node["range"]));
+                    }
+                }
+                Err(e) => wrong.push(format!("{path}: {e}")),
+            }
+        }
+        assert!(wrong.is_empty(), "{name}: {} of {}: {:#?}", wrong.len(), before.len(), &wrong[..wrong.len().min(6)]);
         let mut again = session();
         again.s.reopen(&dump, file).unwrap_or_else(|e| panic!("{name}: {e:?}"));
         assert_eq!(walk(&mut again, 150), before, "{name}");
@@ -312,4 +331,342 @@ fn a_place_is_found_again_in_a_new_session() {
     assert_eq!((&sel["trail"][2]["range"], &sel["active"]), (&json!([128, 192]), &json!(2)));
     // A place that is not there leads to the last one that is.
     assert_eq!(new.ask(json!({"ask": "go", "positions": [0, 99]}))["trail"][1]["range"], json!([0, 10240]));
+}
+
+#[test]
+fn a_path_is_one_that_pparse_takes() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    let file = std::path::absolute(at("fixtures/run.tar.gz")).unwrap().to_string_lossy().into_owned();
+    for (names, path) in [
+        (&["(content)", "stats.npz", "mean.npy", "data"][..], "#dat+gzip:/#ns+tar:/stats.npz#ns+zip:/mean.npy#ns+numpy:/data"),
+        (&["(content)", "stats.npz"], "#dat+gzip:/#ns+tar:/stats.npz"),
+        (&["(content)", "config.json", "model_type"], "#dat+gzip:/#ns+tar:/config.json#ns+json:/model_type"),
+        (&["(content)"], "#dat+gzip:/"),
+    ] {
+        let row = s.go(names);
+        assert_eq!(s.ask(json!({"ask": "address", "node": row["node"]}))["path"], format!("{file}{path}"));
+    }
+}
+
+#[test]
+fn bytes_are_saved_whole_or_not_at_all() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    s.go(&["(content)", "stats.npz", "mean.npy", "data"]);
+    let dir = std::env::temp_dir().join(format!("pparse-view-save-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = dir.join("x.bin");
+    assert_eq!(s.ask(json!({"ask": "save", "layer": 3, "range": [0, 320], "path": to}))["saved"], 320);
+    let data = std::fs::read(&to).unwrap();
+    assert_eq!((data.len(), &data[..6]), (320, &b"\x93NUMPY"[..]));
+    let short = dir.join("short.bin");
+    let e = s.try_ask(json!({"ask": "save", "layer": 3, "range": [300, 100], "path": short})).unwrap_err();
+    assert!(e.contains("only 20 of 100"), "{e}");
+    assert!(s.try_ask(json!({"ask": "save", "layer": 1, "range": [0, 5], "path": at("fixtures/run.tar.gz")})).is_err());
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn nothing_is_folded_when_that_is_asked() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    let row = s.go(&["(content)", "stats.npz", "mean.npy", "data"]);
+    s.ask(json!({"ask": "select", "node": row["node"]}));
+    let before = s.ask(json!({"ask": "path", "node": row["node"]}));
+    s.ask(json!({"ask": "fold", "all": true}));
+    let now = s.ask(json!({"ask": "path", "node": row["node"]}));
+    assert!(now["path"].as_array().unwrap().len() > before["path"].as_array().unwrap().len());
+    // What another session needs to go there does not depend on it, nor does what is selected.
+    assert_eq!(now["positions"], before["positions"]);
+    assert_eq!(s.ask(json!({"ask": "attach"}))["selection"]["trail"][2]["range"], json!([128, 192]));
+    let again = s.ask(json!({"ask": "go", "positions": before["positions"]}));
+    assert_eq!(again["trail"][2]["range"], json!([128, 192]));
+    check("all nodes of the sample", &mut s, 100);
+}
+
+#[test]
+fn a_search_finds_what_is_open_and_says_what_is_not() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    s.go(&["(content)", "stats.npz"]);
+    let find = |s: &mut S, text: &str, open: bool| s.ask(json!({"ask": "find", "text": text, "open": open}));
+    let one = find(&mut s, "TINY", false);
+    assert_eq!((&one["total"], one["closed"].as_u64().unwrap() > 0), (&json!(0), true));
+    let all = find(&mut s, "TINY", true);
+    assert_eq!((&all["total"], &all["closed"]), (&json!(1), &json!(0)));
+    let row = s.ask(json!({"ask": "node", "node": all["found"][0]}))["row"].clone();
+    assert_eq!((&row["name"], &row["brief"]), (&json!("model_type"), &json!("\"tiny\"")));
+    // Names, formats, numbers; and how many come before the selection.
+    assert!(find(&mut s, "stats", false)["total"].as_u64().unwrap() >= 1);
+    assert_eq!(find(&mut s, "safetensors", false)["total"], 1);
+    let shape = s.go(&["(content)", "stats.npz", "mean.npy", "data"]);
+    s.ask(json!({"ask": "select", "node": shape["node"]}));
+    let weights = find(&mut s, "weight", false);
+    assert_eq!(weights["before"], weights["total"]);
+    assert_eq!(find(&mut s, "no such thing", false)["total"], 0);
+    assert!(s.try_ask(json!({"ask": "find", "text": ""})).is_err());
+    // Stopped: what was opened by then stays, and nothing is broken.
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    s.stop.store(true, SeqCst);
+    assert_eq!(s.try_ask(json!({"ask": "find", "text": "tiny", "open": true})), Err("Cancelled".into()));
+    s.stop.store(false, SeqCst);
+    assert_eq!(find(&mut s, "tiny", true)["total"], 1);
+}
+
+/// A folder that is gone at the end.
+struct Dir(PathBuf);
+impl Dir {
+    fn new(name: &str) -> Dir {
+        let d = std::env::temp_dir().join(format!("pparse-view-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        Dir(d)
+    }
+}
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn with_notes(file: &Path, data: &Path) -> S {
+    let mut s = session();
+    s.s = s.s.with_data(Some(data.to_path_buf()));
+    s.s.open_file(file, None).unwrap_or_else(|e| panic!("{}: {e:?}", file.display()));
+    s
+}
+
+fn notes(s: &mut S) -> Vec<Json> {
+    s.ask(json!({"ask": "notes"}))["notes"].as_array().unwrap().clone()
+}
+
+/// Three notes on the sample: a node, the encoded side of it, and bytes that somebody marked and no node has.
+fn three(s: &mut S) {
+    let row = s.go(&["(content)", "stats.npz", "mean.npy", "data"]);
+    s.ask(json!({"ask": "select", "node": row["node"]}));
+    s.ask(json!({"ask": "note"}));
+    s.ask(json!({"ask": "step", "by": -1}));
+    s.ask(json!({"ask": "note", "title": "Compressed with an odd setting?", "text": "Compare it.", "tags": ["to-check"]}));
+    s.ask(json!({"ask": "select", "layer": 2, "range": [1024, 20]}));
+    s.ask(json!({"ask": "note", "title": "The header"}));
+}
+
+#[test]
+fn a_note_keeps_its_place_and_a_copy_of_what_was_known() {
+    let dir = Dir::new("notes");
+    let mut s = with_notes(&at("fixtures/run.tar.gz"), &dir.0);
+    three(&mut s);
+    let all = notes(&mut s);
+    // In the order of the file.
+    assert_eq!(all.iter().map(|n| n["number"].as_u64().unwrap()).collect::<Vec<_>>(), [3, 1, 2]);
+    let odd = &all[2];
+    assert_eq!((&odd["here"]["layer"], &odd["here"]["range"], &odd["here"]["depth"]), (&json!(2), &json!([2598, 94]), &json!(1)));
+    assert_eq!((&odd["context"]["name"], &odd["context"]["brief"]), (&json!("data"), &json!("F32 6×8")));
+    assert_eq!(odd["context"]["path"], "run.tar.gz#dat+gzip:/#ns+tar:/stats.npz#ns+zip:/mean.npy#ns+numpy:/data");
+    assert_eq!(odd["anchor"]["sha256"].as_str().unwrap().len(), 64);
+
+    // Another session on the same file, elsewhere and with another name, has them. Nothing is opened for that, and going there opens it.
+    let copy = dir.0.join("other name");
+    std::fs::copy(at("fixtures/run.tar.gz"), &copy).unwrap();
+    let mut new = with_notes(&copy, &dir.0);
+    let there = notes(&mut new);
+    assert_eq!(there.iter().map(|n| n["state"].as_str().unwrap()).collect::<Vec<_>>(), ["here", "closed", "closed"]);
+    new.ask(json!({"ask": "visit", "note": odd["id"]}));
+    let sel = new.ask(json!({"ask": "attach"}))["selection"].clone();
+    assert_eq!((&sel["active"], &sel["link"], &sel["trail"][1]["range"], &sel["trail"][2]["range"]), (&json!(1), &json!("encoded"), &json!([2598, 94]), &json!([128, 192])));
+    new.ask(json!({"ask": "visit", "note": all[0]["id"]}));
+    let sel = new.ask(json!({"ask": "attach"}))["selection"].clone();
+    assert_eq!((&sel["active"], &sel["link"], &sel["trail"][1]["range"]), (&json!(1), &json!("range"), &json!([1024, 20])));
+
+    // Both sessions write, and neither loses what the other wrote.
+    new.ask(json!({"ask": "note", "note": all[1]["id"], "title": "From the second"}));
+    s.ask(json!({"ask": "note", "note": odd["id"], "title": "From the first"}));
+    s.ask(json!({"ask": "unnote", "note": all[0]["id"]}));
+    let last = notes(&mut with_notes(&copy, &dir.0));
+    assert_eq!(last.iter().map(|n| n["title"].as_str().unwrap()).collect::<Vec<_>>(), ["From the second", "From the first"]);
+
+    // Only the person can read them, and with the last note the file goes.
+    let files = || std::fs::read_dir(&dir.0).unwrap().filter(|f| f.as_ref().unwrap().path().extension().is_some_and(|e| e == "json")).count();
+    assert_eq!(files(), 1);
+    #[cfg(unix)]
+    for f in std::fs::read_dir(&dir.0).unwrap().map(|f| f.unwrap()).filter(|f| f.path().extension().is_some_and(|e| e == "json")) {
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&f.metadata().unwrap().permissions()) & 0o777, 0o600);
+    }
+    for n in last {
+        new.ask(json!({"ask": "unnote", "note": n["id"]}));
+    }
+    assert_eq!(files(), 0);
+}
+
+#[test]
+fn notes_that_cannot_be_read_are_left_alone() {
+    let dir = Dir::new("damaged-notes");
+    let mut s = with_notes(&at("fixtures/run.tar.gz"), &dir.0);
+    s.ask(json!({"ask": "note"}));
+    let file = std::fs::read_dir(&dir.0).unwrap().next().unwrap().unwrap().path();
+    std::fs::write(&file, "{\"notes\": [").unwrap();
+    let mut s = with_notes(&at("fixtures/run.tar.gz"), &dir.0);
+    assert!(s.ask(json!({"ask": "notes"}))["unsaved"].as_str().unwrap().contains("could not be read"));
+    s.ask(json!({"ask": "note"}));
+    assert_eq!(notes(&mut s).len(), 1);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{\"notes\": [");
+}
+
+#[test]
+fn a_note_of_another_parse_says_so() {
+    let dir = Dir::new("changed");
+    let mut s = with_notes(&at("fixtures/run.tar.gz"), &dir.0);
+    three(&mut s);
+    // As if a new version of a parser gave another place.
+    let file = std::fs::read_dir(&dir.0).unwrap().next().unwrap().unwrap().path();
+    let text = std::fs::read_to_string(&file).unwrap().replace("[128,192]", "[120,192]");
+    std::fs::write(&file, text).unwrap();
+    let mut s = with_notes(&at("fixtures/run.tar.gz"), &dir.0);
+    s.go(&["(content)", "stats.npz", "mean.npy", "data"]);
+    let all = notes(&mut s);
+    assert_eq!(all.iter().map(|n| n["state"].as_str().unwrap()).collect::<Vec<_>>(), ["here", "changed", "changed"]);
+    assert!(s.try_ask(json!({"ask": "visit", "note": all[1]["id"]})).unwrap_err().contains("something else"));
+}
+
+#[test]
+fn an_export_is_the_same_parse_for_somebody_else() {
+    let dir = Dir::new("handover");
+    // The first analyst has the file in a folder with a name that nobody else is to know.
+    let (home, sent, data) = (dir.0.join("home/secret-person/case-4711"), dir.0.join("sent"), dir.0.join("data"));
+    for d in [&home, &sent, &data] {
+        std::fs::create_dir_all(d).unwrap();
+    }
+    let file = home.join("run.tar.gz");
+    std::fs::copy(at("fixtures/run.tar.gz"), &file).unwrap();
+    let mut a = with_notes(&file, &data);
+    three(&mut a);
+    let b = a.ask(json!({"ask": "bytes", "layer": 3, "offset": 0, "length": 100}));
+    let to = sent.join("run.pparse-session");
+    let said = a.ask(json!({"ask": "export", "path": to, "hash": true, "bytes": true}));
+    assert_eq!((&said["notes"], &said["bytes"]), (&json!(3), &json!(100)));
+    let (first, first_notes) = (look(&mut a), notes(&mut a));
+
+    // Neither the folder nor the person is in any part of it.
+    let (parts, _) = pparse_view::export::read(&to).unwrap();
+    let mut all = parts.about.to_string().into_bytes();
+    all.extend(&parts.dump);
+    all.extend(pparse_view::notes::write(&parts.notes));
+    all.extend(parts.view.to_string().bytes());
+    all.extend(std::fs::read(&to).unwrap());
+    for word in ["secret-person", "case-4711", "home/", dir.0.file_name().unwrap().to_str().unwrap()] {
+        assert!(!all.windows(word.len()).any(|w| w == word.as_bytes()), "{word} is in the export");
+    }
+
+    // Without the file: the same tree and notes, and the bytes that were sent along.
+    let theirs = dir.0.join("data2");
+    let mut b2 = with_notes(&to, &theirs);
+    let attached = b2.ask(json!({"ask": "attach"}));
+    assert_eq!((&attached["away"], &attached["file"], &attached["about"]["length"], &attached["about"]["others"]), (&json!(true), &json!("run.tar.gz"), &json!(593), &json!([])));
+    assert_eq!(look(&mut b2), first);
+    assert_eq!(notes(&mut b2), first_notes);
+    assert_eq!(b2.ask(json!({"ask": "bytes", "layer": 3, "offset": 0, "length": 100}))["bytes"], b["bytes"]);
+    let part = b2.ask(json!({"ask": "bytes", "layer": 3, "offset": 90, "length": 40}));
+    assert_eq!((&part["holes"][0][0], &part["holes"][0][1]), (&json!(100), &json!(30)));
+    b2.ask(json!({"ask": "visit", "note": first_notes[2]["id"]}));
+
+    // Their changes are saved on their side, and the export stays as it was.
+    let before = std::fs::read(&to).unwrap();
+    b2.ask(json!({"ask": "note", "note": first_notes[0]["id"], "title": "Seen"}));
+    assert_eq!(std::fs::read(&to).unwrap(), before);
+    assert_eq!(notes(&mut with_notes(&to, &theirs))[0]["title"], "Seen");
+
+    // Another file is refused, whatever it is called; the right one makes all of it work.
+    let other = dir.0.join("run.tar.gz");
+    let mut wrong = std::fs::read(&file).unwrap();
+    wrong[300] ^= 1;
+    std::fs::write(&other, &wrong).unwrap();
+    assert!(b2.try_ask(json!({"ask": "file", "path": other})).unwrap_err().contains("another file"));
+    assert_eq!(b2.ask(json!({"ask": "attach"}))["away"], true);
+    b2.ask(json!({"ask": "file", "path": file}));
+    assert_eq!(b2.ask(json!({"ask": "attach"}))["away"], false);
+    assert_eq!(b2.ask(json!({"ask": "bytes", "layer": 3, "offset": 0, "length": 320}))["bytes"].as_str().unwrap().len(), 640);
+    assert_eq!(walk(&mut b2, 200).len(), walk(&mut a, 200).len());
+
+    // If it lies beside the export it is taken, but not if it is another one of the same name.
+    std::fs::write(sent.join("run.tar.gz"), &wrong).unwrap();
+    assert_eq!(with_notes(&to, &theirs).ask(json!({"ask": "attach"}))["away"], true);
+    std::fs::copy(&file, sent.join("run.tar.gz")).unwrap();
+    assert_eq!(with_notes(&to, &theirs).ask(json!({"ask": "attach"}))["away"], false);
+
+    // The export of an import, still without the file.
+    std::fs::remove_file(sent.join("run.tar.gz")).unwrap();
+    let mut c = with_notes(&to, &theirs);
+    let on = sent.join("on.pparse-session");
+    c.ask(json!({"ask": "export", "path": on, "bytes": true}));
+    let mut d = with_notes(&on, &dir.0.join("data3"));
+    assert_eq!((look(&mut d), notes(&mut d)[0]["title"].clone()), (first, json!("Seen")));
+    assert_eq!(d.ask(json!({"ask": "attach"}))["about"]["sha256"], said["sha256"]);
+}
+
+#[test]
+fn a_damaged_export_does_no_harm() {
+    let dir = Dir::new("hostile");
+    let mut a = with_notes(&at("fixtures/run.tar.gz"), &dir.0.join("data"));
+    three(&mut a);
+    let good = dir.0.join("good.pparse-session");
+    a.ask(json!({"ask": "export", "path": good}));
+    let whole = std::fs::read(&good).unwrap();
+    let (parts, _) = pparse_view::export::read(&good).unwrap();
+    let open = |name: String, bytes: &[u8]| {
+        let f = dir.0.join(format!("{name}.pparse-session"));
+        std::fs::write(&f, bytes).unwrap();
+        let mut s = session();
+        if s.s.open_file(&f, None).is_ok() && s.ask(json!({"ask": "attach"}))["about"].is_object() {
+            // What was opened answers.
+            for n in notes(&mut s) {
+                let _ = s.try_ask(json!({"ask": "visit", "note": n["id"]}));
+            }
+            walk_away(&mut s);
+        }
+        std::fs::remove_file(&f).unwrap();
+    };
+    let one = |i: usize| {
+        if i < 40 {
+            let at = whole.len() * i / 40;
+            open(format!("cut{i}"), &whole[..at]);
+            let mut d = whole.clone();
+            d[at] ^= 0xff;
+            open(format!("damaged{i}"), &d);
+        }
+        // Damage that the checksums of a zip do not show: made inside.
+        let mut e = pparse_view::export::Export { about: parts.about.clone(), dump: parts.dump.clone(), notes: parts.notes.clone(), view: parts.view.clone(), seen: vec![(1, u64::MAX, vec![1; 10]), (99, 0, vec![2; 10])] };
+        let at = e.dump.len() * i / 60;
+        e.dump[at] ^= 1 << (i % 8);
+        e.view = json!({"positions": [i, 0, u64::MAX], "active": u64::MAX});
+        e.about["name"] = json!("../../../etc/passwd");
+        for n in e.notes.values_mut() {
+            n["anchor"]["trail"][0]["range"] = json!([u64::MAX, u64::MAX]);
+            n["anchor"]["positions"] = json!([0, i]);
+        }
+        open(format!("inside{i}"), &pparse_view::export::to_vec(&e).unwrap());
+    };
+    std::thread::scope(|s| (0..6).for_each(|part| {
+        let one = &one;
+        std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(s, move || (part..60).step_by(6).for_each(one)).unwrap();
+    }));
+}
+
+/// All rows that are open.
+fn look(s: &mut S) -> Vec<Json> {
+    let mut all = Vec::new();
+    let mut todo = vec![s.ask(json!({"ask": "attach"}))["root"].clone()];
+    while let Some(r) = todo.pop() {
+        todo.extend(s.ask(json!({"ask": "rows", "node": r["node"]}))["rows"].as_array().unwrap().iter().rev().cloned());
+        all.push(r);
+    }
+    all
+}
+
+/// Look at all rows and some bytes, whatever they are.
+fn walk_away(s: &mut S) {
+    let mut todo = vec![s.ask(json!({"ask": "attach"}))["root"].clone()];
+    let mut seen = 0;
+    while let Some(r) = todo.pop().filter(|_| seen < 200) {
+        seen += 1;
+        todo.extend(s.ask(json!({"ask": "rows", "node": r["node"]}))["rows"].as_array().unwrap().iter().cloned());
+        let _ = s.try_ask(json!({"ask": "select", "node": r["node"]}));
+        let _ = s.try_ask(json!({"ask": "bytes", "layer": r["layer"], "offset": 0, "length": 100}));
+    }
 }

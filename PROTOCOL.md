@@ -21,12 +21,21 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 | `attach` | `again`: try once more to open the file | `protocol`, `file`, `root` (row), `selection`, `unidentified` (why it is shown as plain bytes), `kept` |
 | `open` | `path`, `parser` | as `attach`; only if no file is open |
 | `rows` | `node`, `start`, `count` (at most 1000) | `total`, `rows` |
-| `path` | `node` | the rows from the root to it, each with its `position` |
+| `path` | `node` | the rows from the root to it, each with its `position`; `positions` for `go` |
+| `address` | `node` | `path`: the unipath, which `pparse get` takes |
+| `find` | `text`, `open`: open closed nodes first | `found` (nodes, at most 10,000), `total`, `before` (those above the selection), `closed` (nodes that were not searched) |
+| `fold` | `all`: every node is a row | `all`; `folded` is told to all, and rows are to be asked for again |
+| `notes` | | `notes`, each with its `state` (`here`, `closed`: not opened yet, `changed`) and where it is `here`; `unsaved`: why notes are not saved |
+| `note` | `title`, `text`, `tags`; `note`: the id of one that is there | the note. Without `note`, a bookmark of what is selected |
+| `unnote`, `visit` | `note` | deletes it; selects the same layer, side and range as when it was made |
+| `export` | `path`, `hash`, `bytes` | for the shell only. `saved`, `notes`, `bytes`, `sha256` |
+| `file` | `path` | for the shell only: the file of an export that was opened without it. `refresh` is told to all |
+| `save` | `layer`, `range`, `path` | `saved`. For the shell only, which must not pass it on from a view |
 | `node` | `node` | `row`, `nodes` (all that are folded in it, with `fields`), `starts` (where it starts in each frame around it) |
 | `load` | `node` | `row`, when its parser has run |
 | `bytes` | `layer`, `offset`, `length` (at most 64 KiB) | bytes, with `end` (if known), `short`, `why`, `holes` |
 | `claims` | `layer`, `offset` | the rows that have this byte, narrowest first, and where the `next` one starts |
-| `select` | `node`; or `layer`, `offset`, `outward`; or `layer`, `range` | the selection |
+| `select` | `node`; or `layer`, `offset`, `outward`; or `layer`, `range` | the selection. With `follow` it is by nobody, so that the view that asks goes there, too |
 | `step` | `by` (-1 is towards the file) or `to` | the selection |
 | `go` | `positions` from the root | the selection; opens what is on the way |
 | `layers` | | all layers with their codecs and inputs |
@@ -36,7 +45,8 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 
 ## Told to all
 
-`{"tell": "selection", "selection": ...}`, `{"tell": "changed", "row": ...}`, `{"tell": "progress", "read": ...}` in long work, `{"tell": "opened"}` after another attempt to open.
+`{"tell": "selection", "selection": ...}`, `{"tell": "changed", "row": ...}`, `{"tell": "progress", "read": ...}` in long work, `{"tell": "opened"}` after another attempt to open,
+`{"tell": "notes", ...}` as the answer to `notes`, and `{"tell": "refresh"}`: attach again.
 
 The selection: `count` (goes up; drop an older one), `by` (the view), `node`, `at` (the byte that was clicked), `active` (which layer of the trail is shown), `trail` (from the
 file to the selected bytes: `layer`, `depth`, `range`, `end`, `codec`, `frames`), and `link`:
@@ -48,3 +58,11 @@ file to the selected bytes: `layer`, `depth`, `range`, `end`, `codec`, `frames`)
 | `encoded` | what the next layer was made from |
 | `range` | what somebody marked |
 | `none` | of the frame around a node without bytes |
+
+## Notes and exports
+
+Notes are saved in the person's data folder (`~/.local/share/pparse-view/notes`, or `$PPARSE_VIEW_DATA/notes`), under a name made from the file's length and samples of its
+bytes. So they are found again if the file is moved or renamed. Nothing is written beside the file.
+
+`NAME.pparse-session` is a zip: `about.json` (name, length, sample, perhaps SHA-256, versions of the parsers), `parse.cbor` (the dump, with the name in place of the path),
+`notes.json`, `views.json` (the selection), and `bytes/LAYER-OFFSET` if asked for. `serve` opens one like any file, with its file if that lies beside it.

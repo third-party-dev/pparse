@@ -6,10 +6,24 @@ use pparse_cbor::Value;
 use pparse_core::{Extent, NodeRef, SourceKind, Store};
 use serde_json::{Value as Json, json};
 
+/// The store, and whether every node is a row of its own.
+#[derive(Clone, Copy)]
+pub struct Tree<'a> {
+    pub store: &'a Store,
+    pub all: bool,
+}
+
+impl std::ops::Deref for Tree<'_> {
+    type Target = Store;
+    fn deref(&self) -> &Store {
+        self.store
+    }
+}
+
 const SCALARS: [&str; 12] = ["string", "int", "float", "bool", "null", "number", "bytes", "bigint", "integer", "text", "true", "false"];
 
 /// What a node is called by its parser, if it is.
-fn own_name(store: &Store, n: NodeRef) -> Option<String> {
+pub fn own_name(store: Tree<'_>, n: NodeRef) -> Option<String> {
     let v = store.node(n).ok()?;
     if v.kind == "member" {
         return Some(match &v.value {
@@ -23,13 +37,13 @@ fn own_name(store: &Store, n: NodeRef) -> Option<String> {
     }
 }
 
-fn layer(store: &Store, n: NodeRef) -> Option<u64> {
+fn layer(store: Tree<'_>, n: NodeRef) -> Option<u64> {
     store.node(n).ok()?.span.map(|s| s.source)
 }
 
 /// The node that is shown in one row with `n`, if there is one: its only child, which has no name of its own.
-pub fn folds_into(store: &Store, n: NodeRef) -> Option<NodeRef> {
-    if store.child_count(n).ok()? != 1 || store.kind_of(n).ok()? == "array" {
+pub fn folds_into(store: Tree<'_>, n: NodeRef) -> Option<NodeRef> {
+    if store.all || store.child_count(n).ok()? != 1 || store.kind_of(n).ok()? == "array" {
         return None;
     }
     let child = store.child_at(n, 0).ok()??;
@@ -42,7 +56,7 @@ pub fn folds_into(store: &Store, n: NodeRef) -> Option<NodeRef> {
 }
 
 /// Whether nothing beside `n` and above it was seen in the tree.
-fn only_child(store: &Store, mut n: NodeRef) -> bool {
+fn only_child(store: Tree<'_>, mut n: NodeRef) -> bool {
     while let Ok(Some(p)) = store.parent(n) {
         if store.child_count(p) != Ok(1) {
             return false;
@@ -53,7 +67,7 @@ fn only_child(store: &Store, mut n: NodeRef) -> bool {
 }
 
 /// The nodes of the row that begins with `first`.
-pub fn chain(store: &Store, first: NodeRef) -> Vec<NodeRef> {
+pub fn chain(store: Tree<'_>, first: NodeRef) -> Vec<NodeRef> {
     let mut all = vec![first];
     while let Some(next) = all.last().and_then(|n| folds_into(store, *n)) {
         all.push(next);
@@ -62,7 +76,7 @@ pub fn chain(store: &Store, first: NodeRef) -> Vec<NodeRef> {
 }
 
 /// The first node of the row that `n` is in.
-pub fn row_of(store: &Store, mut n: NodeRef) -> NodeRef {
+pub fn row_of(store: Tree<'_>, mut n: NodeRef) -> NodeRef {
     while let Ok(Some(p)) = store.parent(n) {
         if folds_into(store, p) != Some(n) {
             break;
@@ -73,7 +87,7 @@ pub fn row_of(store: &Store, mut n: NodeRef) -> NodeRef {
 }
 
 /// The rows from the root to that of `n`.
-pub fn path(store: &Store, n: NodeRef) -> Vec<NodeRef> {
+pub fn path(store: Tree<'_>, n: NodeRef) -> Vec<NodeRef> {
     let mut all = vec![row_of(store, n)];
     while let Some(Some(p)) = all.last().and_then(|n| store.parent(*n).ok()) {
         all.push(row_of(store, p));
@@ -83,7 +97,7 @@ pub fn path(store: &Store, n: NodeRef) -> Vec<NodeRef> {
 }
 
 /// How many decoders are between the file and a layer.
-pub fn depth(store: &Store, layer: u64) -> u64 {
+pub fn depth(store: Tree<'_>, layer: u64) -> u64 {
     let (mut depth, mut at) = (0, layer);
     while let Some(input) = made_from(store, at) {
         (depth, at) = (depth + 1, input.source);
@@ -92,7 +106,7 @@ pub fn depth(store: &Store, layer: u64) -> u64 {
 }
 
 /// Where the first input of a layer is.
-pub fn made_from(store: &Store, layer: u64) -> Option<Extent> {
+pub fn made_from(store: Tree<'_>, layer: u64) -> Option<Extent> {
     let row = store.source(layer).ok()?;
     if row.kind == SourceKind::File {
         return None;
@@ -102,13 +116,13 @@ pub fn made_from(store: &Store, layer: u64) -> Option<Extent> {
 }
 
 /// The bytes that a row stands for: of its nodes in the innermost layer, the first. So a member of a JSON object has its key, too.
-pub fn place(store: &Store, chain: &[NodeRef]) -> Option<Extent> {
+pub fn place(store: Tree<'_>, chain: &[NodeRef]) -> Option<Extent> {
     let spans: Vec<Extent> = chain.iter().filter_map(|n| store.node(*n).ok()?.span).collect();
     let inner = spans.iter().map(|s| (depth(store, s.source), s.source)).max()?.1;
     spans.into_iter().find(|s| s.source == inner)
 }
 
-pub fn title(store: &Store, first: NodeRef, file: &str) -> String {
+pub fn title(store: Tree<'_>, first: NodeRef, file: &str) -> String {
     if let Some(n) = own_name(store, first) {
         return n;
     }
@@ -130,7 +144,7 @@ pub fn title(store: &Store, first: NodeRef, file: &str) -> String {
 }
 
 /// The formats that were opened in a row, from the outside to the inside.
-fn formats(store: &Store, chain: &[NodeRef]) -> Vec<String> {
+fn formats(store: Tree<'_>, chain: &[NodeRef]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for n in chain {
         if let (Ok(Some(_)), Ok(v)) = (store.thunk(*n), store.node(*n)) {
@@ -142,7 +156,7 @@ fn formats(store: &Store, chain: &[NodeRef]) -> Vec<String> {
     out
 }
 
-fn children_line(store: &Store, n: NodeRef) -> Option<String> {
+fn children_line(store: Tree<'_>, n: NodeRef) -> Option<String> {
     let count = store.child_count(n).ok()?;
     if store.kind_of(n) != Ok("array") || count == 0 || count > 8 {
         return None;
@@ -158,7 +172,7 @@ fn children_line(store: &Store, n: NodeRef) -> Option<String> {
     Some(format!("[{}]", items.join(", ")))
 }
 
-fn brief(store: &Store, chain: &[NodeRef]) -> String {
+fn brief(store: Tree<'_>, chain: &[NodeRef]) -> String {
     let Some(v) = chain.last().and_then(|n| store.node(*n).ok()) else { return String::new() };
     if SCALARS.contains(&v.kind) && chain.len() > 1 || store.kind_of(chain[0]) != Ok("member") && !matches!(v.value, Value::Map(_) | Value::Null) {
         return line(&v.value, 120);
@@ -187,7 +201,7 @@ pub fn range(e: Extent) -> Json {
 }
 
 /// One row, as the views get it.
-pub fn row(store: &Store, first: NodeRef, file: &str) -> Json {
+pub fn row(store: Tree<'_>, first: NodeRef, file: &str) -> Json {
     let chain = chain(store, first);
     let last = *chain.last().unwrap_or(&first);
     let place = place(store, &chain);

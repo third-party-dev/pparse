@@ -14,6 +14,8 @@ fn start(file: Option<&str>) -> P {
     if let Some(f) = file {
         c.arg(format!("{root}/{f}"));
     }
+    // Never the notes of whoever runs this.
+    c.env("PPARSE_VIEW_DATA", concat!(env!("CARGO_TARGET_TMPDIR"), "/data"));
     let mut c = c.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
     let (i, o) = (c.stdin.take(), c.stdout.take().unwrap());
     P(c, i, o)

@@ -15,7 +15,8 @@ export interface Selection {
   count: number; by: string; node: Id | null; link: "exact" | "frame" | "encoded" | "range" | "none"; active: number; at: number | null; trail: Stop[];
 }
 export interface Attached {
-  open: boolean; file?: string; root?: Row; parse?: string; unidentified?: string | null; selection?: Selection; kept: any;
+  open: boolean; file?: string; root?: Row; parse?: string; unidentified?: string | null; selection?: Selection; kept: any; all?: boolean; away?: boolean;
+  about?: { name: string; length: number; sha256: string | null; others: string[]; wrong: number } | null;
 }
 export interface Host { post(message: unknown): void; getState(): any; setState(state: any): void }
 
@@ -57,7 +58,7 @@ export class Session {
     const id = this.next++;
     const p = new Promise<T>((ok, no) => this.waiting.set(id, { ok, no })) as Promise<T> & { cancel(): void };
     p.cancel = () => { if (this.waiting.has(id)) this.host.post({ ask: "cancel", request: id }); };
-    this.host.post({ id, ask, ...more });
+    this.host.post({ ...more, id, ask });
     return p;
   }
 }

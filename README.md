@@ -13,8 +13,14 @@ Install it with `code --install-extension FILE` and right-click a file: Open wit
 | Keys | |
 |---|---|
 | Alt+Left, Alt+Right | to the encoded bytes, and back to the decoded ones |
-| in the tree: arrows, Enter, letters | move, open and close, go to a name |
+| in the tree: arrows, Enter, letters | move, open and close, go to a name beside it |
+| Shift+N | bookmark what is selected; a title and text can be added in the Notes view |
+| Ctrl+F in the tree; then Enter, Shift+Enter (or F3) | search names, values and formats; the next, the one before |
 | in the bytes: arrows, Enter, g, l | move, select the byte (again: one frame further out), go to an offset, lock |
+
+**Notes** are saved by themselves in `~/.local/share/pparse-view/notes`, never beside the file. **Export** in the Notes view makes one file for another analyst, who opens it
+like any other file. It has the tree as far as it was opened and all notes, but not the file and not its folder. pparse reads no parse of more than 64 MB again (some 650,000 nodes), so a larger
+one is refused.
 
 Tests: `./build.sh test`, or one by one: `./run-tests.sh` (session), `npm test` (views in Chrome; `CHROME` names another one), `node extension/test/editor.mjs` (the extension in a real editor, without a window).
 Don't rebuild the plugins of pparse while they run.

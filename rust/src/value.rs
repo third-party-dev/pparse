@@ -111,3 +111,22 @@ pub fn get<'a, 'v>(v: &'v Value<'a>, key: &str) -> Option<&'v Value<'a>> {
     let Value::Map(m) = v else { return None };
     m.iter().find(|(k, _)| *k == Value::Text(key)).map(|(_, x)| x)
 }
+
+/// Whether a text (in small letters) is somewhere in a value: in its texts, numbers and bytes, but not in the keys of its maps, which are
+/// the same for all nodes of a kind.
+pub fn contains(v: &Value, text: &str) -> bool {
+    match v {
+        Value::Null | Value::Span { .. } | Value::NodeRef { .. } => false,
+        Value::Text(s) if s.is_ascii() && text.is_ascii() => {
+            // Most are short and most do not match: no copy of each is made.
+            let (s, t) = (s.as_bytes(), text.as_bytes());
+            s.len() >= t.len() && s.windows(t.len()).any(|w| w.eq_ignore_ascii_case(t))
+        }
+        Value::Text(s) => s.to_lowercase().contains(text),
+        Value::EncodedText { raw, .. } => String::from_utf8_lossy(raw).to_lowercase().contains(text),
+        Value::List(l) => l.iter().any(|x| contains(x, text)),
+        Value::Map(m) => m.iter().any(|(_, x)| contains(x, text)),
+        Value::Bytes(b) if b.len() > 64 => false,
+        x => line(x, 200).to_lowercase().contains(text),
+    }
+}

@@ -19,7 +19,7 @@ mkdirSync(folder);
 mkdirSync(join(user, "User"), { recursive: true });
 // PACKED names an unpacked VSIX (its folder "extension"): that is tested then, with the program and plugins that are in it.
 const packed = process.env.PACKED;
-for (const f of ["package.json", "dist", ...(packed ? ["bin"] : [])]) cpSync(packed ? join(packed, f) : at(`../${f}`), join(extensions, "yannt.pparse-view-0.1.0", f), { recursive: true });
+for (const f of ["package.json", "dist", ...(packed ? ["bin"] : [])]) cpSync(packed ? join(packed, f) : at(`../${f}`), join(extensions, "yannt.pparse-view-test", f), { recursive: true });
 cpSync(at("driver"), join(extensions, "yannt.pparse-view-test-driver-0.0.1"), { recursive: true });
 writeFileSync(join(user, "User", "settings.json"), JSON.stringify({
   ...(!packed && {
@@ -38,7 +38,7 @@ async function soon(f, ms = 12000) {
 async function editor(file, f) {
   const port = await new Promise((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
   // It gets no display, so whatever happens, nothing appears on the screen of whoever runs this.
-  const env = { ...process.env, ...(file && { PPARSE_VIEW_FILE: file }) };
+  const env = { ...process.env, PPARSE_VIEW_DATA: join(tmp, "data"), ...(file && { PPARSE_VIEW_FILE: file }) };
   for (const k of Object.keys(env)) if (/^(DISPLAY|WAYLAND_|VSCODE_|ELECTRON_|DBUS_SESSION)/.test(k)) delete env[k];
   const child = spawn(app, ["--user-data-dir", user, "--extensions-dir", extensions, "--skip-welcome", "--skip-release-notes", "--disable-gpu", "--ozone-platform=headless", `--remote-debugging-port=${port}`, folder],
     { env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -82,6 +82,8 @@ async function first(v) {
   await row("mean.npy").locator(".turn").click();
   await row("data").click();
   await atData(v);
+  await row("data").press("Shift+N").catch(() => page.keyboard.press("Shift+N"));
+  await soon(async () => assert.equal(await row("data").locator(".pin").count(), 1));
   await sleep(300);
   await shot(page, "editor");
   // How long the bytes take to follow a click in the tree: from one webview over the extension to the program and back to another.
@@ -105,6 +107,7 @@ async function second(v) {
   await atData(v);
   await soon(async () => assert.equal(await v.row("data").getAttribute("aria-selected"), "true"));
   await soon(async () => assert.match(await v.details.locator("h2").textContent(), /L2 data/));
+  await soon(async () => assert.equal(await v.row("data").locator(".pin").count(), 1));
   await shot(v.page, "editor-again");
   console.log("ok    the views come back after a restart, with the selection");
 }

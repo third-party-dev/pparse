@@ -1,10 +1,12 @@
-import { Attached, Selection, Session, bytesText, chip, el } from "./session";
+import { pin, pins } from "./notes";
+import { Attached, Selection, Session, bytesText, chip, el, same } from "./session";
 
 /** The layers from left to right, with the frames around the selection in each. A long chain scrolls sideways. */
 export function map(s: Session, root: HTMLElement, a: Attached) {
   let latest = 0;
   let file = a.file ?? "";
   let sel: Selection | undefined;
+  const marks = pins(s, () => draw());
   const strip = el("div", "strip");
   strip.tabIndex = 0;
   strip.setAttribute("aria-label", "Layers from the file to the selection");
@@ -31,7 +33,9 @@ export function map(s: Session, root: HTMLElement, a: Attached) {
         const b = el("button", `frame${j === t.frames.length - 1 ? ` last ${i < sel!.trail.length - 1 ? "encoded" : `is-${sel!.link}`}` : ""}`, f.name || "(no name)");
         b.title = `${f.name}\n${bytesText(f.range[1])} at ${f.range[0]}`;
         b.onclick = (e) => { e.stopPropagation(); f.node && !f.encoded ? s.ask("select", { node: f.node }).catch(() => {}) : step({ to: i }); };
-        frames.append(b);
+        const noted = marks.all.filter((n) => n.here?.layer === t.layer && n.here.range[0] === f.range[0] && n.here.range[1] === f.range[1]
+          && (n.here.node && f.node && !f.encoded ? same(n.here.node, f.node) : j === t.frames.length - 1));
+        frames.append(b, ...noted.map((n) => { const p = pin(n); p.onclick = (e) => { e.stopPropagation(); s.ask("visit", { note: n.id }).catch(() => {}); }; return p; }));
       });
       const size = t.end === null ? "size not known yet" : bytesText(t.end);
       box.append(el("div", "head", chip(t.depth), el("b", "", i ? "decoded" : file), el("span", "format", size), active && el("span", "shown", "shown")), frames);
@@ -69,5 +73,5 @@ export function map(s: Session, root: HTMLElement, a: Attached) {
 
   const follow = (x: Selection) => { if (x.count >= latest) { latest = x.count; sel = x; draw(); } };
   s.on("selection", ({ selection }) => follow(selection));
-  return async (b: Attached) => { file = b.file ?? ""; latest = 0; if (b.selection) follow(b.selection); };
+  return async (b: Attached) => { file = b.file ?? ""; latest = 0; void marks.load().catch(() => {}); if (b.selection) follow(b.selection); };
 }

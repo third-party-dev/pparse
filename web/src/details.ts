@@ -7,6 +7,20 @@ export function details(s: Session, root: HTMLElement, _a: Attached) {
   body.tabIndex = 0;
   root.append(body);
   const place = (n: number) => `${count(n)}  0x${n.toString(16)}`;
+  const button = (label: string, title: string, f: () => void) => {
+    const b = el("button", "small", label);
+    b.title = title;
+    b.onclick = f;
+    return b;
+  };
+  const said = el("span", "format");
+  said.setAttribute("role", "status");
+  s.on("said", (m) => { said.textContent = m.text; });
+  /** Save bytes of a layer: the shell asks where to. */
+  const save = (layer: number, range: [number, number], name: string) => button("Save bytes…", `${bytesText(range[1])} of this layer into a file`, () => {
+    said.textContent = "";
+    s.host.post({ shell: "save", layer, range, name });
+  });
   const line = (k: string, v: string | Node) => el("tr", "", el("th", "", k), el("td", "", v));
 
   async function follow(sel: Selection) {
@@ -18,6 +32,8 @@ export function details(s: Session, root: HTMLElement, _a: Attached) {
       shown = now;
       const t = sel.trail.at(-1);
       body.replaceChildren(el("p", "", t ? `${bytesText(t.range[1])} at ${place(t.range[0])} of L${t.depth}.` : "Nothing is selected."));
+      said.textContent = "";
+      if (t && t.range[1]) body.append(el("p", "buttons", save(t.layer, t.range, `bytes-${t.range[0]}.bin`), said));
       if (!sel.node) { body.append(el("p", "format", "No node has these bytes.")); return; }
     }
     try {
@@ -25,8 +41,15 @@ export function details(s: Session, root: HTMLElement, _a: Attached) {
       if (sel.count !== latest) return;
       shown = now;
       const parts: HTMLElement[] = [];
-      if (sel.link === "range") parts.push(...([...body.children] as HTMLElement[]).slice(0, 1), el("p", "format", "The node around them:"));
+      if (sel.link === "range") parts.push(...([...body.children] as HTMLElement[]).slice(0, 2), el("p", "format", "The node around them:"));
       parts.push(el("h2", "", chip(d.row.depth), ` ${d.row.name || "(no name)"}`));
+      const path = button("Copy path", "The path of this node that pparse takes: pparse get PATH", async () => {
+        try { s.host.post({ shell: "copy", text: (await s.ask("address", { node: d.row.node })).path }); said.textContent = "Copied"; }
+        catch (e) { said.textContent = (e as Error).message; }
+      });
+      const own = d.row.range && d.row.range[1] > 0 && sel.link !== "range";
+      if (sel.link !== "range") said.textContent = "";
+      parts.push(el("p", "buttons", path, own && save(d.row.layer, d.row.range, d.row.name), sel.link !== "range" && said));
       if (d.row.error) parts.push(el("p", "bad", d.row.error));
       for (const n of d.nodes) {
         const t = el("table", "", ...n.fields.map(([k, v]: [string, string]) => line(k, v)));

@@ -42,12 +42,14 @@ export class SessionProcess {
   }
 
   /** A question of the shell itself. */
-  query(q: object): Promise<any> {
-    return new Promise((ok) => {
-      const id = this.next++;
+  query(q: object): Promise<any> & { cancel(): void } {
+    const id = this.next++;
+    const p = new Promise((ok) => {
       this.asked.set(id, { view: "", id: 0, own: ok });
       this.send({ ...q, id, view: "" });
-    });
+    }) as Promise<any> & { cancel(): void };
+    p.cancel = () => this.send({ ask: "cancel", request: id });
+    return p;
   }
 
   private send(v: object) {

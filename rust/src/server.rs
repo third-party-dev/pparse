@@ -77,7 +77,7 @@ fn work(plugins: Vec<PathBuf>, file: Option<(PathBuf, Option<String>)>, shared: 
             s.tell(&json!({"tell": "progress", "id": id, "steps": steps, "read": pparse_platform::bytes_read()}));
         })
     };
-    let mut session = Session::new(discover(&plugins), stop.clone(), tick);
+    let mut session = Session::new(discover(&plugins), stop.clone(), tick).with_data(crate::notes::folder());
     // Why there is no parse. The file is opened again when somebody attaches with `again`.
     let mut failed = None;
     let open = |session: &mut Session| -> Option<String> {

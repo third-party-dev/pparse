@@ -1,4 +1,5 @@
 import { Attached, Cancelled, Row, Selection, Session, chip, count, el, key, same } from "./session";
+import { pin, pins } from "./notes";
 import { Scroller } from "./scroller";
 
 const PAGE = 200;
@@ -30,7 +31,122 @@ export function tree(s: Session, root: HTMLElement, attached: Attached) {
   list.box.tabIndex = 0;
   list.box.setAttribute("role", "tree");
   list.box.setAttribute("aria-label", "Tree of the file");
-  root.append(list.box);
+
+  let all = false;
+  const nodes = el("button", "small", "all nodes") as HTMLButtonElement;
+  nodes.title = "Show every node of the parse, also those that only hold another one and are folded into it";
+  nodes.onclick = () => s.ask("fold", { all: !all }).catch(() => {});
+
+  /** The search: a line above the tree. Ctrl+F goes there, Enter to the next one, Shift+Enter to the one before. */
+  function search() {
+    const input = document.createElement("input");
+    input.placeholder = "Find a name or value (Ctrl+F)";
+    input.setAttribute("aria-label", "Find a name or value");
+    const back = el("button", "small", "↑") as HTMLButtonElement, on = el("button", "small", "↓") as HTMLButtonElement;
+    back.title = "The one before (Shift+Enter)";
+    on.title = "The next one (Enter)";
+    const says = el("div", "says");
+    says.setAttribute("role", "status");
+    let found: Row["node"][] = [], hits = new Set<string>(), total = 0, closed = 0, now = -1, text = "";
+    let asking: { cancel(): void } | null = null;
+    /** What is loaded has changed since the list was made. */
+    let old = false;
+
+    function show(note = "") {
+      const parts: (Node | string)[] = [];
+      if (asking) {
+        const stop = el("button", "small", "stop");
+        stop.onclick = () => asking?.cancel();
+        parts.push(note || "Searching… ", stop);
+      } else if (text) {
+        parts.push(note || (total ? `${now + 1 ? `${count(now + 1)} of ` : ""}${total === 1 ? "1 match" : `${count(total)} matches`}` : "No match"));
+        if (found.length < total) parts.push(` (the first ${count(found.length)} can be visited)`);
+        if (closed) {
+          const more = el("button", "small", "search those too");
+          more.onclick = () => void run(0, true);
+          parts.push(` · ${closed === 1 ? "1 closed node" : `${count(closed)} closed nodes`} not searched `, more);
+        }
+      }
+      says.replaceChildren(...parts);
+      says.hidden = !parts.length;
+      back.disabled = on.disabled = !found.length;
+      input.classList.toggle("nothing", !!text && !asking && !total && !closed);
+    }
+
+    /** Search, and go to the first match from the selection on (by 1), the one before it (-1), or nowhere (0). */
+    async function run(by: number, open = false) {
+      asking?.cancel();
+      text = input.value;
+      if (!text) { found = []; hits = new Set(); total = closed = 0; now = -1; show(); list.redraw(); return; }
+      const mine = s.ask("find", { text, open });
+      asking = mine;
+      const slow = window.setTimeout(() => { if (asking === mine) show(open ? "Opening and searching… " : ""); }, 250);
+      let note = "";
+      try {
+        const r = await mine;
+        if (asking !== mine) return;
+        [found, total, closed, old] = [r.found, r.total, r.closed, false];
+        hits = new Set(found.map(key));
+        // `before` counts those above the selection. Going on begins at the next one, or at the selection if it is a match.
+        now = by === 0 ? -1 : by > 0 ? r.before : r.before - 1;
+        if (open) old = false;
+      } catch (e) {
+        if (asking !== mine) return;
+        note = e instanceof Cancelled ? "Stopped. " : (e as Error).message;
+        old = true;
+      }
+      clearTimeout(slow);
+      asking = null;
+      if (note || !by) show(note); else visit(now);
+      list.redraw();
+    }
+
+    function visit(to: number) {
+      if (!found.length) { show(); return; }
+      now = ((to % found.length) + found.length) % found.length;
+      show();
+      // Not by this view: it has to go there as the others do.
+      s.ask("select", { node: found[now], follow: true }).catch(() => { old = true; });
+    }
+
+    const go = (by: number) => {
+      if (input.value !== text || old) void run(by);
+      else if (found.length) visit(now < 0 && by < 0 ? found.length - 1 : now + by);
+    };
+    let typing = 0;
+    input.addEventListener("input", () => { clearTimeout(typing); typing = window.setTimeout(() => void run(0), 200); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { clearTimeout(typing); go(e.shiftKey ? -1 : 1); }
+      else if (e.key === "Escape") {
+        if (asking) asking.cancel();
+        else { clearTimeout(typing); input.value = ""; void run(0); list.box.focus(); }
+      } else return;
+      e.preventDefault();
+    });
+    back.onclick = () => go(-1);
+    on.onclick = () => go(1);
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f") { input.focus(); input.select(); e.preventDefault(); }
+      else if (e.key === "F3") { go(e.shiftKey ? -1 : 1); e.preventDefault(); }
+    });
+    show();
+    return {
+      box: el("div", "find", el("div", "bar", input, back, on, nodes), says),
+      isHit: (r: Row) => hits.has(key(r.node)),
+      stale: () => { old = true; },
+      reset: () => { found = []; hits = new Set(); old = true; now = -1; if (text) void run(0); },
+    };
+  }
+
+  const bar = search();
+  root.append(bar.box, list.box);
+
+  let noted = new Map<string, HTMLElement[]>();
+  const marks = pins(s, () => {
+    noted = new Map();
+    for (const n of marks.all) if (n.here?.node) noted.set(key(n.here.node), [...(noted.get(key(n.here.node)) ?? []), pin(n)]);
+    list.redraw();
+  });
 
   const resize = () => list.resize(top.size);
 
@@ -123,6 +239,8 @@ export function tree(s: Session, root: HTMLElement, attached: Attached) {
         open.push(path);
         openKids(i).forEach((k) => go(k, [...path, k.position]));
       };
+      // Positions are of folded rows: with all nodes shown they would lead elsewhere the next time.
+      if (all) return;
       go(top, []);
       s.host.setState({ ...s.host.getState(), tree: { open, top: list.top } });
     }, 200);
@@ -183,7 +301,7 @@ export function tree(s: Session, root: HTMLElement, attached: Attached) {
       const turn = el("span", `turn${can ? "" : " no"}`, can ? (it.open ? "▾" : "▸") : "");
       turn.onclick = (e) => { e.stopPropagation(); it.open ? fold(it) : void unfold(it); };
       const mine = same(selection?.node, r.node);
-      const e = el("div", `row${mine ? ` selected ${selection!.link}` : ""}${it === cursor ? " cursor" : ""}`,
+      const e = el("div", `row${mine ? ` selected ${selection!.link}` : ""}${it === cursor ? " cursor" : ""}${bar.isHit(r) ? " hit" : ""}`,
         chip(r.depth), turn, el("b", "name", r.name || "(no name)"),
         r.formats.length > 0 && el("span", "format", r.formats.join(" › ")),
         r.brief && el("span", "brief", r.brief),
@@ -194,6 +312,8 @@ export function tree(s: Session, root: HTMLElement, attached: Attached) {
         e.append(el("span", "format", "reading…"), stop);
       } else if (r.state === "failed" || r.error) e.append(el("span", "bad", r.error ?? "could not be read"));
       else if (r.state === "cut") e.append(el("span", "bad", "cut off"));
+      const pinned = noted.get(key(r.node));
+      if (pinned) e.append(el("span", "gap"), ...pinned);
       turn.style.marginLeft = `${it.level * 14}px`;
       e.title = [r.name, r.error].filter(Boolean).join("\n");
       e.setAttribute("role", "treeitem");
@@ -245,15 +365,20 @@ export function tree(s: Session, root: HTMLElement, attached: Attached) {
     for (const k of i.kids.values()) { const f = find(k, node); if (f) return f; }
     return null;
   }
-  s.on("changed", ({ row }) => { const i = find(top, row.node); if (i) { i.row = row; list.redraw(); } });
+  s.on("changed", ({ row }) => { const i = find(top, row.node); if (i) { i.row = row; list.redraw(); } bar.stale(); });
+  s.on("folded", () => void s.ask("attach").then(begin).catch(() => {}));
   s.on("selection", ({ selection }) => void follow(selection));
 
-  return async (a: Attached) => {
+  async function begin(a: Attached) {
     latest = 0;
+    all = !!a.all;
+    nodes.setAttribute("aria-pressed", String(all));
+    bar.reset();
+    void marks.load().catch(() => {});
     top = new Item(a.root!, null, 0, 0);
     cursor = top;
     resize();
-    const kept = s.host.getState()?.tree;
+    const kept = all ? null : s.host.getState()?.tree;
     if (kept?.open?.length) {
       for (const path of kept.open as number[][]) {
         let item: Item | undefined = top;
@@ -268,5 +393,6 @@ export function tree(s: Session, root: HTMLElement, attached: Attached) {
       if (only) await unfold(only);
     }
     if (a.selection) await follow(a.selection);
-  };
+  }
+  return begin;
 }
