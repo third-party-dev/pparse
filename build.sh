@@ -3,13 +3,14 @@
 #
 #   ./build.sh           the same as vsix
 #   ./build.sh vsix      the VS Code extension, with the program and all plugins and bundles of pparse in it
+#   ./build.sh app       the native app and the views for a terminal, in a .tar.gz to unpack anywhere (Linux; needs docker)
 #   ./build.sh dev       only what "code --extensionDevelopmentPath=extension" needs
-#   ./build.sh test      build, and run all tests (they need Chrome, and an editor for the last one)
-#   ./build.sh clean     remove what the builds made here (not the VSIX)
+#   ./build.sh test      build, and run all tests (they need Chrome, tmux, docker for the app, and an editor)
+#   ./build.sh clean     remove what the builds made here (not the packages)
 #
 # Options:
 #   --plugins    build the plugins of pparse and pparse-models first (slow); else those that are there are taken
-#   --out DIR    where the VSIX goes, instead of dist/ at the top of the repository (or DIST)
+#   --out DIR    where the package goes, instead of dist/ at the top of the repository (or DIST)
 set -euo pipefail
 CALLER=$PWD
 cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
@@ -23,7 +24,7 @@ while [ $# -gt 0 ]; do
         -h | --help) usage; exit 0 ;;
         --plugins) plugins=yes ;;
         --out) [ -n "${2:-}" ] || die "--out needs a directory"; out=$2; shift ;;
-        vsix | dev | test | clean) [ -z "$what" ] || die "one thing at a time"; what=$1 ;;
+        vsix | app | dev | test | clean) [ -z "$what" ] || die "one thing at a time"; what=$1 ;;
         *) die "unknown argument: $1 (see --help)" ;;
     esac
     shift
@@ -34,7 +35,7 @@ out=${out:-${DIST:-$PWD/../../dist}}
 case "$out" in /*) ;; *) out=$CALLER/$out ;; esac
 
 if [ "$what" = clean ]; then
-    rm -rf rust/target extension/dist outputs
+    rm -rf rust/target app/target app/dist extension/dist outputs
     exit 0
 fi
 
@@ -73,11 +74,56 @@ rm -rf extension/dist
 npm run -s check
 npm run -s build
 
+if [ "$what" = test ] || [ "$what" = app ]; then
+    if command -v docker >/dev/null && [ "$target" = linux-x64 ]; then
+        echo "==> app"
+        app/run.sh build
+    elif [ "$what" = app ]; then
+        die "the app is built with docker, on Linux on x86-64 only as yet"
+    fi
+fi
 if [ "$what" = test ]; then
     echo "==> tests"
     ./run-tests.sh
     npm test --silent
+    if [ -x app/target/release/pparse-view-app ] && command -v docker >/dev/null; then app/run.sh test; else echo "SKIPPED: the native app (no docker)"; fi
     node extension/test/editor.mjs
+fi
+
+# The program and all plugins into a folder.
+fill() {
+    mkdir -p "$1/plugins"
+    cp -L rust/target/release/pparse-view "$1/"
+    for p in pparse pparse-models; do
+        for f in "../$p/rust/target/release/libpparse_plugin_"*."$so"; do
+            # These two are for the tests of pparse.
+            case "$f" in *_conformance.* | *_example.*) ;; *) cp -L "$f" "$1/plugins/" ;; esac
+        done
+        # A bundle is more than one file: the schemas lie beside it, and without them it is left out.
+        [ ! -d "../$p/bundles" ] || cp -L "../$p/bundles/"* "$1/plugins/"
+    done
+    # What goes into the package has to run: with nothing but its own plugins it opens a zip in a tar in a gzip.
+    printf '%s\n' '{"ask":"go","positions":[0,2,0,0]}' |
+        env -u PPARSE_PLUGINS "$1/pparse-view" ask fixtures/run.tar.gz |
+        grep -q '"codec":"zip"' || die "the packed program does not read the sample"
+    # And all plugins and bundles have to load, one of a schema among them.
+    local said; said=$(echo '{"ask":"attach"}' | env -u PPARSE_PLUGINS "$1/pparse-view" ask ../pparse/fixtures/plain.onnx)
+    case "$said" in *'"skipped":[]'*) ;; *) die "plugins of the package do not load: $said" ;; esac
+    case "$said" in *'"formats":["onnx"'*) ;; *) die "the packed program does not read ONNX: $said" ;; esac
+}
+version=$(node -p 'require("./extension/package.json").version')
+
+if [ "$what" = app ]; then
+    echo "==> package"
+    stage=$PWD/outputs/app/pparse-view
+    rm -rf "$stage"
+    fill "$stage"
+    cp -L app/target/release/pparse-view-app README.md "$stage/"
+    cp node_modules/dockview-core/LICENCE.md "$stage/LICENSE-dockview.md"
+    mkdir -p "$out"
+    file=$(realpath "$out")/pparse-view-$version-$target.tar.gz
+    tar -C outputs/app --owner=0 --group=0 --numeric-owner -czf "$file" pparse-view
+    echo "$file"
 fi
 [ "$what" = vsix ] || exit 0
 
@@ -85,23 +131,11 @@ echo "==> vsix"
 # Put together in a folder of its own, so that nothing old gets in, and the extension in development goes on using the builds.
 stage=$PWD/outputs/vsix
 rm -rf "$stage"
-mkdir -p "$stage/bin/plugins" "$out"
+mkdir -p "$stage" "$out"
 cp -R extension/package.json extension/README.md extension/dist "$stage/"
-cp -L rust/target/release/pparse-view "$stage/bin/"
 echo '*.vsix' > "$stage/.vscodeignore"
-for p in pparse pparse-models; do
-    for f in "../$p/rust/target/release/libpparse_plugin_"*."$so"; do
-        # These two are for the tests of pparse.
-        case "$f" in *_conformance.* | *_example.*) ;; *) cp -L "$f" "$stage/bin/plugins/" ;; esac
-    done
-    [ ! -d "../$p/bundles" ] || find "../$p/bundles" -name '*.pparse-bundle' -exec cp -L {} "$stage/bin/plugins/" \;
-done
-# What goes into the package has to run: with nothing but its own plugins it opens a zip in a tar in a gzip.
-printf '%s\n' '{"ask":"go","positions":[0,2,0,0]}' |
-    env -u PPARSE_PLUGINS "$stage/bin/pparse-view" ask fixtures/run.tar.gz --plugins "$stage/bin/plugins" |
-    grep -q '"codec":"zip"' || die "the packed program does not read the sample"
+fill "$stage/bin"
 
-version=$(node -p 'require("./extension/package.json").version')
 vsix=$out/pparse-view-$version-$target.vsix
 (cd "$stage" && "$OLDPWD/node_modules/.bin/vsce" package --no-dependencies --allow-missing-repository --skip-license --target "$target" --out "$vsix")
 if [ "$so" = so ] && command -v objdump >/dev/null; then

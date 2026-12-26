@@ -99,6 +99,8 @@ fn work(plugins: Vec<PathBuf>, file: Option<(PathBuf, Option<String>)>, shared: 
     }
     for request in from {
         let (conn, q) = match request {
+            // Of one that is gone, which is not told anything.
+            Request::Ask(conn, _) if !lock(&shared).out.contains_key(&conn) => continue,
             Request::Ask(conn, q) => (conn, q),
             Request::End(conn) => {
                 let mut s = lock(&shared);
@@ -155,8 +157,17 @@ fn text(e: Fail) -> String {
 }
 
 impl Hub {
-    /// Serve one connection until it ends. Its answers are written by another thread.
-    pub fn serve(&self, conn: u64, mut input: impl Read, mut output: impl Write + Send + 'static) {
+    /// Serve one connection until it asks nothing more, and answer all that it asked.
+    pub fn serve(&self, conn: u64, input: impl Read, output: impl Write + Send + 'static) {
+        self.run(conn, input, output, false);
+    }
+
+    /// Serve one connection until the other side is gone. What it still waited for is given up.
+    pub fn serve_until_gone(&self, conn: u64, input: impl Read, output: impl Write + Send + 'static) {
+        self.run(conn, input, output, true);
+    }
+
+    fn run(&self, conn: u64, mut input: impl Read, mut output: impl Write + Send + 'static, give_up: bool) {
         let (out, frames_) = sync_channel::<Vec<u8>>(BEHIND);
         lock(&self.shared).out.insert(conn, out);
         let writer = std::thread::spawn(move || {
@@ -179,6 +190,14 @@ impl Hub {
                 }
             } else if self.to.send(Request::Ask(conn, q)).is_err() {
                 break;
+            }
+        }
+        if give_up {
+            let mut s = lock(&self.shared);
+            s.out.remove(&conn);
+            // Opening goes on: another one can be waiting for it, or come soon.
+            if s.now.is_some_and(|(c, _)| c == conn) {
+                self.stop.store(true, SeqCst);
             }
         }
         // What was asked before the end is still answered, and then the writer ends.

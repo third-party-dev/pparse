@@ -38,7 +38,7 @@ async function soon(f, ms = 12000) {
 async function editor(file, f) {
   const port = await new Promise((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
   // It gets no display, so whatever happens, nothing appears on the screen of whoever runs this.
-  const env = { ...process.env, PPARSE_VIEW_DATA: join(tmp, "data"), ...(file && { PPARSE_VIEW_FILE: file }) };
+  const env = { ...process.env, PPARSE_VIEW_DATA: join(tmp, "data"), PPARSE_VIEW_RUN: join(tmp, "run"), PPARSE_VIEW_GRACE: "100", ...(file && { PPARSE_VIEW_FILE: file }) };
   for (const k of Object.keys(env)) if (/^(DISPLAY|WAYLAND_|VSCODE_|ELECTRON_|DBUS_SESSION)/.test(k)) delete env[k];
   const child = spawn(app, ["--user-data-dir", user, "--extensions-dir", extensions, "--skip-welcome", "--skip-release-notes", "--disable-gpu", "--ozone-platform=headless", `--remote-debugging-port=${port}`, folder],
     { env, detached: true, stdio: ["ignore", "pipe", "pipe"] });

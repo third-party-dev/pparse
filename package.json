@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit -p web && tsc --noEmit -p extension",
+    "check": "tsc --noEmit -p web && tsc --noEmit -p extension && tsc --noEmit -p app/web",
     "build": "node build.mjs",
     "test": "node web/test/views.mjs"
   },
@@ -11,6 +11,7 @@
     "@types/node": "^22.0.0",
     "@types/vscode": "1.90.0",
     "@vscode/vsce": "^3.7.0",
+    "dockview-core": "^8.11.1",
     "esbuild": "^0.25.0",
     "playwright-core": "^1.50.0",
     "typescript": "^5.7.0"

@@ -1,7 +1,8 @@
 # pparse-view
 
 Looks into a file as pparse sees it: the tree of its nodes, the bytes of every layer, and the way between them. One **session** (a program, `rust/`) holds one parse.
-The **views** (`web/`) are pages of their own that hang on it, and a shell shows them: the VS Code extension (`extension/`) today, a native app and a TUI later.
+The **views** (`web/`) are pages of their own that hang on it, and a shell shows them: the VS Code extension (`extension/`) or the native app (`app/`). The views for a terminal
+(`rust/src/tui/`) are programs of their own. All that show the same file share its session, so they move together.
 Design and plan: [docs/notes/gui-design](../../docs/notes/gui-design/README.md). Messages: [PROTOCOL.md](PROTOCOL.md).
 
 `./build.sh` makes the VSIX, in `dist/` at the top of the workspace, with the program and the plugins in it (`--plugins` builds those first; `--help` tells the rest).
@@ -10,17 +11,28 @@ Install it with `code --install-extension FILE` and right-click a file: Open wit
     ./build.sh dev
     code --extensionDevelopmentPath="$PWD/extension"
 
+**Native app** (Linux): `./build.sh app` makes a `.tar.gz` to unpack anywhere. It needs docker to be built, and WebKitGTK 4.1 to run (Debian, Ubuntu: `libwebkit2gtk-4.1-0`).
+`pparse-view-app FILE` opens a window; tabs are dragged to where one wants them, and the layout is kept.
+
+**Terminal**, from the same package: `pparse-view tui FILE` opens all views in a window of tmux, `pparse-view tui VIEW FILE` one of them (`tree`, `bytes`, `map`, `details`,
+`notes`) in any terminal. `?` shows the keys of a view, `[` and `]` go along the layers, `q` closes a view and `Q` all. A view that was closed comes back as it was if it is
+started again while another one is open, or within 20 seconds. Clicks work in tmux with `set -g mouse on`. The bar at the right of the tree and the bytes shows where one is
+and can be pulled; it is dotted while the end of a layer is not known (`m` finds it).
+
+In VS Code and the app:
+
 | Keys | |
 |---|---|
 | Alt+Left, Alt+Right | to the encoded bytes, and back to the decoded ones |
 | in the tree: arrows, Enter, letters | move, open and close, go to a name beside it |
 | Shift+N | bookmark what is selected; a title and text can be added in the Notes view |
 | Ctrl+F in the tree; then Enter, Shift+Enter (or F3) | search names, values and formats; the next, the one before |
-| in the bytes: arrows, Enter, g, l | move, select the byte (again: one frame further out), go to an offset, lock |
+| in the bytes: arrows, Enter, g, l | move, select the byte (again: one frame further out, and after the file itself the innermost again), go to an offset, lock |
 
 **Notes** are saved by themselves in `~/.local/share/pparse-view/notes`, never beside the file. **Export** in the Notes view makes one file for another analyst, who opens it
 like any other file. It has the tree as far as it was opened and all notes, but not the file and not its folder. pparse reads no parse of more than 64 MB again (some 650,000 nodes), so a larger
 one is refused.
 
-Tests: `./build.sh test`, or one by one: `./run-tests.sh` (session), `npm test` (views in Chrome; `CHROME` names another one), `node extension/test/editor.mjs` (the extension in a real editor, without a window).
+Tests: `./build.sh test`, or one by one: `./run-tests.sh` (session and terminal), `npm test` (views in Chrome; `CHROME` names another one), `app/run.sh test` (the
+app in containers), `node extension/test/editor.mjs` (the extension in a real editor, without a window).
 Don't rebuild the plugins of pparse while they run.

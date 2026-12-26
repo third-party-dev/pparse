@@ -129,7 +129,7 @@ function programs(context: vscode.ExtensionContext): [string, string[]] {
   const fromEnv = (process.env.PPARSE_PLUGINS ?? "").split(delimiter).filter(Boolean);
   if (fromEnv.length) return [program, fromEnv];
   const packed = join(here, "bin", "plugins");
-  const built = ["pparse", "pparse-models"].map((p) => join(here, "..", "..", p, "rust", "target", "release"));
+  const built = ["pparse", "pparse-models"].flatMap((p) => [join(here, "..", "..", p, "rust", "target", "release"), join(here, "..", "..", p, "bundles")]);
   return [program, existsSync(packed) ? [packed] : built.filter((p) => existsSync(p))];
 }
 

@@ -1,6 +1,9 @@
 # The protocol of a session (version 1)
 
-One session holds one parse. A shell starts `pparse-view serve FILE` and speaks over its stdin and stdout; the end of the input ends it. `pparse-view ask FILE` takes the
+One session holds one parse. A shell starts `pparse-view connect FILE` and speaks over its stdin and stdout; the end of the input ends the connection. All connections to the
+same file have the same session: a process behind a socket in `$XDG_RUNTIME_DIR/pparse-view` (or `$PPARSE_VIEW_RUN`), a folder that only the person can open. The first one
+starts it, and it ends 20 seconds after the last one has gone. A file that has changed since, or another `--parser`, has a session of its own. `pparse-view serve FILE` is a
+session that nobody else can join; it ends with its input. `pparse-view ask FILE` takes the
 same requests as lines of JSON, to try them. The code is the reference: `rust/src/{frames,server,session,rows}.rs`.
 
 ## Frames
@@ -18,7 +21,7 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 
 | `ask` | With | Answer |
 |---|---|---|
-| `attach` | `again`: try once more to open the file | `protocol`, `file`, `root` (row), `selection`, `unidentified` (why it is shown as plain bytes), `kept` |
+| `attach` | `again`: try once more to open the file | `protocol`, `file`, `root` (row), `selection`, `unidentified` (why it is shown as plain bytes), `skipped` (plugins and bundles that do not load), `kept` |
 | `open` | `path`, `parser` | as `attach`; only if no file is open |
 | `rows` | `node`, `start`, `count` (at most 1000) | `total`, `rows` |
 | `path` | `node` | the rows from the root to it, each with its `position`; `positions` for `go` |
@@ -35,12 +38,12 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 | `load` | `node` | `row`, when its parser has run |
 | `bytes` | `layer`, `offset`, `length` (at most 64 KiB) | bytes, with `end` (if known), `short`, `why`, `holes` |
 | `claims` | `layer`, `offset` | the rows that have this byte, narrowest first, and where the `next` one starts |
-| `select` | `node`; or `layer`, `offset`, `outward`; or `layer`, `range` | the selection. With `follow` it is by nobody, so that the view that asks goes there, too |
+| `select` | `node`; or `layer`, `offset`, `outward` (so many rows further out; after the outermost the innermost comes again); or `layer`, `range` | the selection. With `follow` it is by nobody, so that the view that asks goes there, too |
 | `step` | `by` (-1 is towards the file) or `to` | the selection |
 | `go` | `positions` from the root | the selection; opens what is on the way |
 | `layers` | | all layers with their codecs and inputs |
 | `measure` | `layer` | `end`, after decoding all of it |
-| `keep` | `data` (at most 64 KiB) | `attach` of the same view gives it back |
+| `keep` | `data` (at most 64 KiB; the views in a terminal use it) | `attach` of the same view gives it back |
 | `cancel` | `request` | none. It overtakes the others. While the file is opened, it stops that for all |
 
 ## Told to all

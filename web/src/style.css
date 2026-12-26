@@ -47,8 +47,8 @@ main.map { flex-direction: row; } .strip { flex: 1; display: flex; align-items: 
 .layer.active { box-shadow: 0 0 0 2px var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
 .head { display: flex; gap: 7px; align-items: center; white-space: pre; margin-bottom: 6px; } .shown { color: var(--c); font-size: 12px; }
 .head b { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
-.frames { display: flex; gap: 4px; align-items: center; min-height: 22px; } .frame { background: var(--bg); border-color: var(--c); padding: 1px 7px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
-.frame.last.is-exact, .frame.last.is-range { background: color-mix(in srgb, var(--pick) 40%, var(--bg)); } .frame.last.encoded, .frame.last.is-frame, .frame.last.is-none { border-style: dashed; }
+.frames { display: flex; gap: 4px; align-items: center; min-height: 22px; } button.frame { background: var(--bg); border-color: var(--c); padding: 1px 7px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+button.frame.last.is-exact, button.frame.last.is-range { background: color-mix(in srgb, var(--pick) 40%, var(--bg)); } button.frame.last.encoded, button.frame.last.is-frame, button.frame.last.is-none { border-style: dashed; }
 .codec { flex: none; display: flex; flex-direction: column; align-items: center; padding: 0 10px; color: var(--dim); } .arrow { font-size: 18px; line-height: 18px; color: var(--fg); }
 .edge { position: absolute; z-index: 1; top: 50%; transform: translateY(-50%); background: var(--bg); padding: 4px 8px; } .edge.left { left: 2px; } .edge.right { right: 2px; }
 .details { overflow: auto; flex: 1; padding: 4px 12px 12px; } .details h2 { font-size: 14px; margin: 8px 0; overflow-wrap: anywhere; } .details h3 { font-size: 13px; margin: 14px 0 4px; }

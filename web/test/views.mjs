@@ -15,6 +15,9 @@ await build({ entryPoints: [at("../../extension/src/process.ts")], outfile: join
 const { SessionProcess } = await import(join(tmp, "process.mjs"));
 // Never the notes of whoever runs this; and each session has its own, but for a test that wants the same again.
 const data = (name) => { process.env.PPARSE_VIEW_DATA = join(tmp, "data", name); };
+// Nor their sessions; and those of a test end soon after it.
+process.env.PPARSE_VIEW_RUN = join(tmp, "run");
+process.env.PPARSE_VIEW_GRACE = "100";
 let sessions = 0;
 const program = process.env.PPARSE_VIEW ?? at("../../rust/target/release/pparse-view");
 const plugins = ["pparse", "pparse-models"].map((p) => at(`../../../${p}/rust/target/release`)).filter(existsSync);
@@ -113,6 +116,14 @@ const tests = {
     await v.bytes.locator('.hex .b[data-o="528"]').click();
     await v.bytes.locator('.hex .b[data-o="528"]').click();
     await soon(async () => assert.equal(await row(v.tree, "config.json").getAttribute("aria-selected"), "true"));
+    // And on, over the outermost row, to the innermost again.
+    let round = 1;
+    for (; round < 12 && await row(v.tree, "model_type").getAttribute("aria-selected") !== "true"; round++) {
+      const before = await v.tree.locator('[aria-selected="true"]').textContent();
+      await v.bytes.locator('.hex .b[data-o="528"]').click();
+      await soon(async () => assert.notEqual(await v.tree.locator('[aria-selected="true"]').textContent(), before));
+    }
+    assert.ok(round > 2 && round < 12, `${round} clicks`);
     // A byte that only the frame around it has is marked in another way.
     await v.bytes.locator('.hex .b[data-o="620"]').click();
     await soon(async () => assert.match(await v.bytes.locator(".foot").textContent(), /around the byte/));
@@ -154,6 +165,22 @@ const tests = {
     await soon(async () => assert.equal(await v.tree.locator(".row.selected").getAttribute("data-node"), seen.at(-1)));
     await v.tree.keyboard.press("Escape");
     await soon(async () => assert.equal(await v.tree.locator(".row.hit").count(), 0));
+    await v.end();
+  },
+  async "a byte is as wide as any other, however it is marked"() {
+    const v = await start(sample, ["tree", "bytes", "map"]);
+    const size = (c) => v.bytes.evaluate((c) => [".hex", ".text"].map((p) => { const r = document.querySelector(`.line ${p} .b${c}`)?.getBoundingClientRect(); return r && [r.width, r.height].map((n) => Math.round(n * 100) / 100); }), c);
+    const plain = await soon(async () => { const x = await size(":not(.exact):not(.frame)").then((x) => x[0] ? x : size("")); assert.ok(x[0]); return x; });
+    const mark = async (c, f) => { await f(); await soon(async () => { const x = await size(`.${c}`); assert.ok(x[0], c); assert.deepEqual(x, plain, c); }); };
+    await mark("frame", () => v.bytes.locator(".hex .b").nth(37).click());
+    await shot(v.bytes, "bytes-frame");
+    await mark("drag", async () => { await v.bytes.locator(".hex .b").nth(3).hover(); await v.bytes.mouse.down(); await v.bytes.locator(".hex .b").nth(40).hover(); });
+    await v.bytes.mouse.up();
+    await mark("exact", async () => {});
+    await unfold(v.tree, "stats.npz");
+    await unfold(v.tree, "mean.npy");
+    await row(v.tree, "data").click();
+    await mark("encoded", () => v.tree.keyboard.press("Alt+ArrowLeft"));
     await v.end();
   },
   async "a bookmark is made with one key, seen everywhere, and gone back to"() {
@@ -316,9 +343,10 @@ const tests = {
     const file = join(tmp, "long.gz");
     // Long enough that nobody gets to its end here; text that hardly repeats takes longest.
     const part = gzipSync(randomBytes(9e6).toString("base64"), { level: 1 });
-    writeFileSync(file, Buffer.concat(Array(20).fill(part)));
+    writeFileSync(file, Buffer.concat(Array(40).fill(part)));
     const v = await start(file, ["tree", "bytes"]);
-    await v.tree.getByRole("button", { name: "stop" }).click();
+    // At once: a real click first waits until nothing moves, and a quick decoder can be done by then.
+    await v.tree.getByRole("button", { name: "stop" }).dispatchEvent("click");
     await soon(async () => assert.match(await v.tree.locator(".status").textContent(), /was stopped/));
     await soon(async () => assert.match(await v.bytes.locator(".status").textContent(), /was stopped/));
     // It is another file by now, and a short one: it is read from the start.

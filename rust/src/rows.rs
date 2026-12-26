@@ -3,7 +3,7 @@
 
 use crate::value::{cut, get, line, name, num};
 use pparse_cbor::Value;
-use pparse_core::{Extent, NodeRef, SourceKind, Store};
+use pparse_core::{Digest, Extent, NodeRef, ParserIdentity, SourceKind, Store, fixed_digest};
 use serde_json::{Value as Json, json};
 
 /// The store, and whether every node is a row of its own.
@@ -11,6 +11,33 @@ use serde_json::{Value as Json, json};
 pub struct Tree<'a> {
     pub store: &'a Store,
     pub all: bool,
+    pub formats: &'a Formats,
+}
+
+/// The names of the formats that a parser reads with something fixed, as ONNX is protobuf with its schema: by the parser and the digest of that.
+#[derive(Default)]
+pub struct Formats(std::collections::HashMap<(String, Digest), Option<String>>);
+
+impl Formats {
+    pub fn new(registry: &pparse_platform::Registry) -> Formats {
+        let mut all = Formats::default();
+        for p in registry.profiles() {
+            let digest = match (p.data(), &p.fixed) {
+                (Some(data), _) => fixed_digest(&Value::Bytes(&data)),
+                (None, Some(fixed)) => match pparse_cbor::decode_value(fixed, &pparse_cbor::Limits::DEFAULT) {
+                    Ok(v) => fixed_digest(&v),
+                    Err(_) => continue,
+                },
+                (None, None) => continue,
+            };
+            // Two with the same: neither can be told from the other.
+            all.0.entry((p.plugin.clone(), digest)).and_modify(|n| *n = None).or_insert_with(|| Some(p.name.clone()));
+        }
+        all
+    }
+    pub fn name(&self, p: &ParserIdentity) -> String {
+        self.0.get(&(p.id.to_string(), p.fixed)).cloned().flatten().unwrap_or_else(|| p.id.to_string())
+    }
 }
 
 impl std::ops::Deref for Tree<'_> {
@@ -138,6 +165,8 @@ pub fn title(store: Tree<'_>, first: NodeRef, file: &str) -> String {
     }
     match store.kind_of(first) {
         Ok("node") => store.node(first).map(|v| v.parser.id.to_string()).unwrap_or_default(),
+        // A list with a title, as the tensors of a model.
+        Ok("array") => heading(store, first).unwrap_or_else(|| "array".into()),
         Ok(kind) => kind.to_string(),
         Err(_) => String::new(),
     }
@@ -148,8 +177,9 @@ fn formats(store: Tree<'_>, chain: &[NodeRef]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for n in chain {
         if let (Ok(Some(_)), Ok(v)) = (store.thunk(*n), store.node(*n)) {
-            if out.last().is_none_or(|last| last != v.parser.id) {
-                out.push(v.parser.id.to_string());
+            let name = store.formats.name(&v.parser);
+            if out.last().is_none_or(|last| *last != name) {
+                out.push(name);
             }
         }
     }
@@ -172,7 +202,39 @@ fn children_line(store: Tree<'_>, n: NodeRef) -> Option<String> {
     Some(format!("[{}]", items.join(", ")))
 }
 
+/// The text of an array that is no member of anything: what it is a list of.
+fn heading(store: Tree<'_>, n: NodeRef) -> Option<String> {
+    match store.node(n).ok()?.value {
+        t @ (Value::Text(_) | Value::EncodedText { .. }) => Some(name(&t, 300)).filter(|n| !n.is_empty()),
+        _ => None,
+    }
+}
+
+/// What an object that has only a number in a list says of itself: `MatMul mul` for an operator.
+fn says(store: Tree<'_>, n: NodeRef) -> Option<String> {
+    const MEMBERS: usize = 32;
+    let mut found = [None, None, None];
+    for m in store.children(n).ok()?.take(MEMBERS) {
+        let Some(at) = own_name(store, m).and_then(|k| ["op_type", "name", "key"].iter().position(|w| *w == k)) else { continue };
+        if let Ok(Some(c)) = store.child_at(m, 0) {
+            let v = store.node(c).ok()?;
+            if let (0, t @ (Value::Text(_) | Value::EncodedText { .. })) = (store.child_count(c).ok()?, &v.value) {
+                found[at] = Some(name(t, 120)).filter(|s| !s.is_empty());
+            }
+        }
+    }
+    let [kind, name, key] = found;
+    let parts: Vec<String> = kind.into_iter().chain(name.or(key)).collect();
+    (!parts.is_empty()).then(|| parts.join("  "))
+}
+
 fn brief(store: Tree<'_>, chain: &[NodeRef]) -> String {
+    if chain.len() == 1 && store.kind_of(chain[0]) == Ok("array") && heading(store, chain[0]).is_some() {
+        return String::new();
+    }
+    if let Some(s) = chain.last().filter(|n| store.kind_of(**n) == Ok("object") && own_name(store, chain[0]).is_none()).and_then(|n| says(store, *n)) {
+        return cut(&s, 120);
+    }
     let Some(v) = chain.last().and_then(|n| store.node(*n).ok()) else { return String::new() };
     if SCALARS.contains(&v.kind) && chain.len() > 1 || store.kind_of(chain[0]) != Ok("member") && !matches!(v.value, Value::Map(_) | Value::Null) {
         return line(&v.value, 120);

@@ -4,7 +4,7 @@ use crate::engine::{Engine, Fail, Stop, Tick};
 use crate::export::{self, Export};
 use crate::notes::{self, Notes};
 use crate::places::Places;
-use crate::rows::{self, Tree, node_id, range};
+use crate::rows::{self, Formats, Tree, node_id, range};
 use crate::value::{self, num};
 use pparse_core::{Extent, NodeRef, Store};
 use pparse_platform::Registry;
@@ -46,6 +46,7 @@ pub enum Answer {
 
 pub struct Session {
     registry: Registry,
+    formats: Formats,
     stop: Stop,
     tick: Tick,
     engine: Option<Engine>,
@@ -92,7 +93,7 @@ fn pair(q: &Json, key: &str) -> Res<(u64, u64)> {
 
 impl Session {
     pub fn new(registry: Registry, stop: Stop, tick: Tick) -> Self {
-        Session { registry, stop, tick, engine: None, places: None, selection: None, count: 0, all: false, kept: Default::default(), notes: Notes::default(), unsaved: None, data: None, about: None, seen: Default::default(), news: Vec::new() }
+        Session { formats: Formats::new(&registry), registry, stop, tick, engine: None, places: None, selection: None, count: 0, all: false, kept: Default::default(), notes: Notes::default(), unsaved: None, data: None, about: None, seen: Default::default(), news: Vec::new() }
     }
 
     /// Save notes in this folder. Without it they last as long as the session.
@@ -106,7 +107,7 @@ impl Session {
     }
 
     fn store(&self) -> Res<Tree<'_>> {
-        Ok(Tree { store: self.engine.as_ref().ok_or_else(|| bad("no file is open"))?.store(), all: self.all })
+        Ok(Tree { store: self.engine.as_ref().ok_or_else(|| bad("no file is open"))?.store(), all: self.all, formats: &self.formats })
     }
 
     fn node(&self, q: &Json, key: &str) -> Res<NodeRef> {
@@ -200,6 +201,7 @@ impl Session {
             out["away"] = json!(e.away.is_some());
             out["about"] = self.about.as_ref().map(|a| json!({"name": a["name"], "length": a["length"], "sha256": a["sha256"], "others": self.other_parsers(a), "wrong": a["wrong"]})).unwrap_or_default();
             out["unidentified"] = json!(e.unidentified);
+            out["skipped"] = self.registry.skipped().iter().filter(|s| crate::engine::matters(s)).take(100).filter_map(|s| s.path.file_name()).map(|n| json!(n.to_string_lossy())).collect();
             out["selection"] = self.selection()?;
         }
         Ok(out)
@@ -350,7 +352,7 @@ impl Session {
         Ok(json!({"claims": rows_, "next": next}))
     }
 
-    /// `{node}`, or `{layer, offset}` for the node at a byte, `outward` rows further out, or `{layer, range}` for bytes that somebody marked.
+    /// `{node}`, or `{layer, offset}` for the node at a byte, `outward` rows further out (after the outermost it begins again), or `{layer, range}` for bytes that somebody marked.
     fn select(&mut self, view: &str, q: &Json) -> Res<Json> {
         // A view that wants to be taken there, too, as after a search.
         let view = if q["follow"] == true { "" } else { view };
@@ -369,7 +371,9 @@ impl Session {
             // Only rows whose own bytes are in this layer: a row can go on into the next one.
             let mut rows_: Vec<(NodeRef, NodeRef)> = found.iter().map(|n| (rows::row_of(store, *n), *n)).collect();
             rows_.dedup_by_key(|r| r.0);
-            match rows_.get((uint(&q["outward"]).unwrap_or(0) as usize).min(rows_.len().saturating_sub(1))) {
+            // After the outermost row comes the innermost again.
+            let outward = uint(&q["outward"]).unwrap_or(0) % rows_.len().max(1) as u64;
+            match rows_.get(outward as usize) {
                 Some((row, node)) => {
                     let here = store.node(*node).ok().and_then(|v| v.span);
                     let wide = store.child_count(*node).unwrap_or(0) > 0;
@@ -381,7 +385,7 @@ impl Session {
                         let trail = self.trail(here)?;
                         self.set(view, Some(row), "exact", trail, Some(offset));
                     }
-                    if wide && uint(&q["outward"]).unwrap_or(0) == 0 {
+                    if wide && outward == 0 {
                         if let Some(s) = &mut self.selection {
                             s.link = "frame";
                         }
@@ -866,7 +870,7 @@ impl Session {
             }
             let Ok(v) = store.node(n) else { return true };
             closed += usize::from(!v.loaded && !v.failed);
-            let format = || matches!(store.thunk(n), Ok(Some(_))) && v.parser.id.to_lowercase().contains(&text);
+            let format = || matches!(store.thunk(n), Ok(Some(_))) && (v.parser.id.to_lowercase().contains(&text) || store.formats.name(&v.parser).to_lowercase().contains(&text));
             let hit = value::contains(&v.value, &text) || format() || n == engine.root && file.to_lowercase().contains(&text);
             passed = passed || here == Some(n);
             if hit {

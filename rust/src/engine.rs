@@ -107,6 +107,11 @@ fn said(e: std::io::Error) -> String {
     s.split(" (os error").next().unwrap_or(&s).to_string()
 }
 
+/// Whether something is missing because of it. In the folders of cargo each plugin lies twice, beside libraries that are none.
+pub fn matters(s: &pparse_platform::Skipped) -> bool {
+    !(s.reason.starts_with("duplicate plugin id") || s.reason.starts_with("exports no pparse_plugin"))
+}
+
 pub fn discover(dirs: &[PathBuf]) -> Registry {
     let mut d = Discovery::new();
     for dir in dirs {
@@ -163,7 +168,15 @@ impl Engine {
                     1 => found.remove(0),
                     n => {
                         let names: Vec<&str> = found.iter().map(|m| m.name.as_str()).collect();
-                        unidentified = Some(if n == 0 { "no parser knows this file".into() } else { format!("several parsers know this file: {}", names.join(", ")) });
+                        unidentified = Some(if n == 0 {
+                            // It can be that the one for it is there and does not work.
+                            let lost: Vec<_> = reg.skipped().iter().filter(|s| matters(s)).collect();
+                            let name = |s: &pparse_platform::Skipped| s.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                            match lost.first() {
+                                None => "no parser knows this file".into(),
+                                Some(s) => format!("no parser knows this file, but {} could not be loaded, as {} ({})", if lost.len() == 1 { "1 plugin or bundle".into() } else { format!("{} plugins or bundles", lost.len()) }, name(s), s.reason),
+                            }
+                        } else { format!("several parsers know this file: {}", names.join(", ")) });
                         scanner.match_for("bytes").ok_or("no parser knows this file, and the parser bytes is not there")
                             .map_err(|e| Fail::Message(e.into()))?
                     }

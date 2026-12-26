@@ -18,7 +18,8 @@ export class SessionProcess {
   onEnd: (why: string) => void = () => {};
 
   constructor(program: string, plugins: string[], file: string) {
-    this.child = spawn(program, ["serve", ...plugins.flatMap((p) => ["--plugins", p]), file], { stdio: ["pipe", "pipe", "pipe"] });
+    // The session is shared with the terminal views and the native app, if they show the same file.
+    this.child = spawn(program, ["connect", ...plugins.flatMap((p) => ["--plugins", p]), file], { stdio: ["pipe", "pipe", "pipe"] });
     this.child.stdout!.on("data", (d: Buffer) => this.take(d));
     this.child.stderr!.on("data", (d: Buffer) => { this.errors = (this.errors + d).slice(-2000); });
     this.child.stdin!.on("error", () => {});

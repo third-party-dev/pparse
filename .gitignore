@@ -4,3 +4,4 @@ node_modules/
 __pycache__/
 *.vsix
 /outputs/
+/app/dist/

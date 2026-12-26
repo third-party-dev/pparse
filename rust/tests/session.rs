@@ -670,3 +670,52 @@ fn walk_away(s: &mut S) {
         let _ = s.try_ask(json!({"ask": "bytes", "layer": r["layer"], "offset": 0, "length": 100}));
     }
 }
+
+#[test]
+fn a_format_that_is_a_schema_opens_and_a_bundle_without_its_schema_is_said() {
+    let mut dirs = plugins();
+    let bundles = at("../pparse-models/bundles");
+    dirs.push(bundles.clone());
+    let new = |r| Session::new(r, Default::default(), Rc::new(|_| {}));
+    let mut s = session();
+    s.s = new(discover(&dirs));
+    s.s.open_file(&at("../pparse/fixtures/plain.onnx"), None).unwrap();
+    let a = s.ask(json!({"ask": "attach"}));
+    assert_eq!((&a["skipped"], &a["unidentified"]), (&json!([]), &Json::Null));
+    assert_eq!(a["root"]["formats"], json!(["onnx"]));
+    let rows = |s: &mut S, n: &Json| s.ask(json!({"ask": "rows", "node": n}))["rows"].as_array().unwrap().clone();
+    // What a list is of is known when it is opened.
+    let list = rows(&mut s, &a["root"]["node"])[1]["node"].clone();
+    s.ask(json!({"ask": "load", "node": list}));
+    let top = rows(&mut s, &a["root"]["node"]);
+    assert_eq!(top.iter().map(|r| r["name"].as_str().unwrap()).collect::<Vec<_>>(), ["object", "tensors"]);
+    // The operators say what they are.
+    let node = s.go(&["object", "graph", "node"]);
+    let ops = rows(&mut s, &node["node"]);
+    assert_eq!((&ops[0]["name"], &ops[0]["brief"]), (&json!("0"), &json!("MatMul  mul")));
+    assert!(walk(&mut s, 200).len() > 20);
+
+    // Only the description of the bundle, as in the packages up to 0.3.1.
+    let dir = Dir::new("bundle");
+    std::fs::copy(bundles.join("onnx.pparse-bundle"), dir.0.join("onnx.pparse-bundle")).unwrap();
+    *dirs.last_mut().unwrap() = dir.0.clone();
+    s.s = new(discover(&dirs));
+    s.s.open_file(&at("../pparse/fixtures/plain.onnx"), None).unwrap();
+    let a = s.ask(json!({"ask": "attach"}));
+    assert_eq!(a["skipped"], json!(["onnx.pparse-bundle"]));
+    assert!(a["unidentified"].as_str().unwrap().contains("1 plugin or bundle could not be loaded, as onnx.pparse-bundle"), "{a}");
+}
+
+#[test]
+fn clicks_on_one_byte_go_outward_and_begin_again_at_the_leaf() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    walk(&mut s, 200);
+    let mut seen: Vec<(Json, Json)> = Vec::new();
+    for outward in 0..40 {
+        let a = s.ask(json!({"ask": "select", "layer": 2, "offset": 528, "outward": outward}));
+        seen.push((a["node"].clone(), a["link"].clone()));
+    }
+    let round = (1..20).find(|n| seen[*n].0 == seen[0].0).expect("it never comes back");
+    assert!(round > 1);
+    assert!((0..40).all(|i| seen[i] == seen[i % round]), "{seen:?}");
+}
