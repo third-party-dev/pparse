@@ -1,5 +1,5 @@
 //! The parser for bundles of code for NVIDIA GPUs (fat binaries).
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-cuda-fatbin.md`.
+//! Format notes: `docs/formats/FORMAT-cuda-fatbin.md`.
 //!
 //! The root is `{version}`, and its children are the images: `entry` `{name, kind, version, architecture, flags, encoded_size, decoded_size, compressed}`, whose span is the image as it is stored. An image
 //! that is an ELF file (`cubin`) and not compressed has a child that the plugin `elf` reads. The kinds are `ptx`, `cubin`, or a number. Compressed images are not unpacked. What follows an entry of

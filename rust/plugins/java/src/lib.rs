@@ -1,5 +1,5 @@
 //! The parser for streams of Java's object serialization (version 5). No class is loaded and nothing is run.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-weka.md`, and the Java Object Serialization Specification.
+//! Format notes: `docs/formats/FORMAT-weka.md`, and the Java Object Serialization Specification.
 //!
 //! The first child of the root is an `array` `"classes"` with a `class` for each class that the stream describes, in their order: `{name, suid, flags, fields, super, handle}`, where
 //! `fields` are `[type, name]` and `super` is the name of the class before it or null. The other children are what was written, one after the other. The tree has the

@@ -1,5 +1,5 @@
 //! The parser for FlexBuffers, the encoding without a schema of the FlatBuffers project.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-flexbuffers.md`.
+//! Format notes: `docs/formats/FORMAT-flexbuffers.md`.
 //!
 //! The root is `{root_width, root_type}`, and its child is the value that the end of the data leads to. The tree has the shape that `deref` reads
 //! (spec/step-contract.md, "Reading trees"): a map is an `object`, vectors are an `array`, and the leaves are `null`, `bool`, `int`, `float`, `string` (also for keys) and

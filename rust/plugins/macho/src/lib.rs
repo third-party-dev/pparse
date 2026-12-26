@@ -1,5 +1,5 @@
 //! The parser for Mach-O: programs, libraries and object files of Apple's systems.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-macho.md`.
+//! Format notes: `docs/formats/FORMAT-macho.md`.
 //!
 //! The root of a file for several kinds of processors is `{format: "universal", bits}`, with a `slice` `{name, cpu, subtype, align}` for each, whose child is the file in it. That of another is `{format: "thin", bits,
 //! order, cpu, subtype, type, flags}`, and its children are arrays:

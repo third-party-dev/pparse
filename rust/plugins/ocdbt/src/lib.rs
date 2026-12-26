@@ -1,5 +1,5 @@
 //! The parser for the objects of OCDBT, the key-value store of TensorStore that Orbax writes checkpoints in.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-tensorstore-ocdbt.md`.
+//! Format notes: `docs/formats/FORMAT-tensorstore-ocdbt.md`.
 //!
 //! `manifest.ocdbt` has the versions of the store. The keys of each are a B+tree whose nodes are ranges of other files, and
 //! this parser reads one object at a time: the manifest, a node of the version tree or one of a B+tree. The claim in the

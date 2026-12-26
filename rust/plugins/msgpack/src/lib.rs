@@ -1,5 +1,5 @@
 //! The parser for MessagePack, and for the arrays that Flax puts into it.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-msgpack.md` and `FORMAT-flax.md`.
+//! Format notes: `docs/formats/FORMAT-msgpack.md` and `FORMAT-flax.md`.
 //!
 //! The children of the root are the values of the file, one after the other (mostly there is one). They have the shape that `deref`
 //! reads (spec/step-contract.md, "Reading trees"):

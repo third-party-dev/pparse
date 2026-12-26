@@ -1,4 +1,4 @@
-//! The gzip parser plugin (M3 stage 2). RFC 1952; format notes: `legacy/pparse/docs/formats`.
+//! The gzip parser plugin (M3 stage 2). RFC 1952; format notes: `docs/formats`.
 //!
 //! * Root node: `{members}`. One `stream` child per gzip member, in order, with the header fields
 //!   (`mtime`, `os`, `xfl`, `flags`, `name`, `comment`, `extra`), the trailer (`crc32`, `isize`) and the

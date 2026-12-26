@@ -1,5 +1,5 @@
 //! The parser for ELF: programs, libraries and object files.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-elf.md`.
+//! Format notes: `docs/formats/FORMAT-elf.md`.
 //!
 //! The root is `{bits, order, type, machine, version, os_abi, abi_version, entry, flags, interpreter}`. Its children are arrays:
 //!

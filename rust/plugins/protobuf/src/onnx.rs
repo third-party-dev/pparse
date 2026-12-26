@@ -11,7 +11,7 @@
 //!   `.indices`. Both have the shape of the whole as `dense_shape`.
 //!
 //! Initializers of subgraphs, and constants that are attributes of a node, are only in the tree of messages.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-onnx.md`.
+//! Format notes: `docs/formats/FORMAT-onnx.md`.
 
 use alloc::vec;
 use alloc::vec::Vec;

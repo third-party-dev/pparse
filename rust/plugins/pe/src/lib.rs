@@ -1,5 +1,5 @@
 //! The parser for PE: programs and libraries of Windows.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-pe.md`.
+//! Format notes: `docs/formats/FORMAT-pe.md`.
 //!
 //! The root is `{format, machine, dll, timestamp, characteristics, entry, image_base, subsystem, headers_size, image_size, name, ordinal_base}`; the last two are those of the exports, if there are any. Its
 //! children are arrays:

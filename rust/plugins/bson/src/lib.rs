@@ -1,5 +1,5 @@
 //! The parser for BSON 1.1.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-bson.md`.
+//! Format notes: `docs/formats/FORMAT-bson.md`.
 //!
 //! The children of the root are the documents of the file, one after the other. The tree has the shape that `deref` reads (spec/step-contract.md,
 //! "Reading trees"): a document is an `object`, an array an `array`, and the leaves are `null`, `bool`, `int`, `float`, `string` and `bytes`.

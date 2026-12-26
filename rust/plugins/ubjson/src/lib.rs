@@ -1,5 +1,5 @@
 //! The parser for UBJSON (Draft 12).
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-ubjson.md`.
+//! Format notes: `docs/formats/FORMAT-ubjson.md`.
 //!
 //! The children of the root are the values of the file, one after the other (mostly there is one). The tree has the shape that `deref` reads
 //! (spec/step-contract.md, "Reading trees"), with the leaves `null`, `bool`, `int`, `float`, `string`, and `number` for one of high precision, whose value is its

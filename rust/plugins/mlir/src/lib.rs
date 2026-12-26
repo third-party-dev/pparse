@@ -1,5 +1,5 @@
 //! The parser for MLIR bytecode (`.mlirbc`): the binary form of MLIR, which is also what is in a portable artifact of StableHLO and in an export of JAX.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-mlir.md`.
+//! Format notes: `docs/formats/FORMAT-mlir.md`.
 //!
 //! * The root's value is `{version, producer}`. Each `section` is a child `{name}` with the span of what is in it. The names of everything are in
 //!   the `string` section, which comes late, so of a file that is cut there are only the sections that are whole.

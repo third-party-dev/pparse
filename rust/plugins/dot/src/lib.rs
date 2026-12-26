@@ -1,5 +1,5 @@
 //! The parser for graphs of Graphviz (DOT).
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-dot.md`.
+//! Format notes: `docs/formats/FORMAT-dot.md`.
 //!
 //! The root is `{strict, directed, name}`, and its children are the statements as they are written:
 //!

@@ -1,5 +1,5 @@
 //! The parser for the metadata of Zarr, versions 2 and 3: `.zarray`, `.zgroup`, `.zmetadata` and `zarr.json`.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-zarr.md`.
+//! Format notes: `docs/formats/FORMAT-zarr.md`.
 //!
 //! An array's elements are in other files, one for each chunk, so what is parsed here says where they are:
 //!

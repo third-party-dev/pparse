@@ -1,5 +1,5 @@
 //! The numpy parser plugin (M5): `.npy`, format versions 1.0, 2.0 and 3.0.
-//! Format notes: `legacy/pparse/docs/formats/FORMAT-numpy.md`.
+//! Format notes: `docs/formats/FORMAT-numpy.md`.
 //!
 //! * Root node: value `{version: [major, minor], header_length, data_offset}`.
 //! * One `tensor` child: its span is the bytes of the array (never read), its value
