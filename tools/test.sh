@@ -26,6 +26,8 @@ step "rust tests"
 if [ $full = 1 ]; then
     (cd rust && cargo test --offline --workspace)
     (cd rust && cargo test --offline --release -p pparse-xml --test memory)
+    # Random damage to the answers of sources and to core files, a minute each.
+    (cd rust && PPARSE_FUZZ_SECONDS=60 cargo test --offline -p pparse-platform -p pparse-source-dump --test memory --test dump damage)
 else
     (cd rust && cargo test --offline --workspace -- --skip every_prefix_of_every_fixture)
 fi
@@ -39,7 +41,7 @@ fi
 step "hunting, an option of the build"
 (cd rust && CARGO_TARGET_DIR=target/hunt cargo test --offline -p pparse-core -p pparse-host --features hunt --test hunt --test live_codec)
 # The tests in Python bury fixtures and hunt for them with this one.
-(cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features hunt)
+(cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features hunt,source-dump)
 
 step "the XML schema is what the CDDL says"
 python3 tools/xsd/make_xsd.py --check

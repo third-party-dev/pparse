@@ -9,6 +9,7 @@ Checked:
 - every invalid vector marked `"cddl": "reject"` must be rejected;
 - the messages, identifications and verdicts of vectors/hunt.json, and the tags in hunting.md;
 - the records of vectors/hunt-report.json, valid and not, and the rows of vectors/relate.json;
+- the messages of vectors/source.json, and those of its sessions;
 - the manifest example, the step examples in step-contract.md (input and
   output alternately), each record of store-dump-example.cbor-diag;
 - NEGATIVE: messages that must be rejected, so a validator that accepts
@@ -28,7 +29,7 @@ from pathlib import Path
 
 SPEC = Path(__file__).resolve().parents[1]
 CHECK = os.environ.get("PPARSE_CDDL", "pparse-cddl")
-UNITS = ("value.cddl", "step.cddl", "store.cddl", "manifest.cddl", "report.cddl")
+UNITS = ("value.cddl", "step.cddl", "store.cddl", "manifest.cddl", "report.cddl", "source.cddl")
 D = "h'" + "00" * 32 + "'"
 
 
@@ -349,6 +350,21 @@ def examples():
         yield f"fields answer: {name}", "fields-answer", diagnostic(item), good
     for v in hunt["judges"]:
         yield f"hunt judge {v['name']}", "verdict", bytes.fromhex(v["verdict"]), True
+    source = json.loads((SPEC / "vectors" / "source.json").read_text())
+    said = {}
+    for v in source["messages"]:
+        if v["valid"] or v["cddl"] == "reject":
+            said.setdefault((v["rule"], v["hex"]), (f"source message {v['name']}", v["valid"]))
+    for v in source["sessions"]:
+        for n, step in enumerate(v["steps"], 1):
+            asks = [step["ask_hex"], step["cancel_hex"]] if "cancel" in step else [step["ask_hex"]]
+            for hex_ in asks:
+                # A host never sends a write; the session is about the answer to one.
+                said.setdefault(("source-request", hex_), (f"source session {v['name']}, request {n}", not step["ask"].startswith('["write"')))
+            if step["outcome"] in ("ok", "error"):
+                said.setdefault(("source-reply", step["say_hex"]), (f"source session {v['name']}, reply {n}", True))
+    for (rule, hex_), (label, good) in said.items():
+        yield label, rule, bytes.fromhex(hex_), good
     report = json.loads((SPEC / "vectors" / "hunt-report.json").read_text())
     # Each against the rule of its own kind: the gem's cost grows with the number of alternatives.
     for number, r in enumerate(report["records"], 1):

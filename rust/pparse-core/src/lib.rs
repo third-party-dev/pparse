@@ -19,7 +19,7 @@ pub use driver::*;
 pub use probe::*;
 pub use scanner::*;
 pub use store::*;
-pub use unipath::{Part, PartKind, UnipathError, parse_part, parse_unipath};
+pub use unipath::{Part, PartKind, UnipathError, is_source, parse_part, parse_unipath, slice_of};
 pub use values::{ValueId, Values};
 
 /// Why a store operation failed. Stable codes, formatted by the host.

@@ -29,6 +29,24 @@ repeated. `not_examined` is there if nothing was looked for in it, for the reaso
 
 A name is text, or if it isn't UTF-8, an object with its bytes: `{"base64url": "Y2Fm6S56aXA"}`.
 
+## Memory and other sources
+
+What a [source](source.md) gives is a `source` record, and like a folder it has records in it: a `region` for each piece of memory that was hunted, in the order of the addresses, and a `skipped` for
+what was not read. These records, and the fields named here, are only in the report of a hunt that was given a source or a limit of time.
+
+- A `region` has the `address` of its first byte and a `size`. Ranges of the map that touch are one region, and `parts` then lists them, with their labels; `name` is the first label. A region in which
+  something could not be read is several, with the ids `13`, `13:2`, `13:3`. A gap between two regions, where the map has nothing, has no record.
+- Every address is text in hexadecimal, `"0x7f1200000000"`, since not every reader of JSON has integers of 64 bits. A `finding` and a `range` in a region have an `address` beside the `offset`, which
+  counts from the beginning of the region.
+- `stability` is what the source says of itself. In one that is `moving`, `read` says when the region was read, in seconds since 1970: the memory can have something else there now. `state` counts how often the hunt saw that
+  a source that is `watched` or halted had changed, and is missing for 0: findings of two states are not of one moment.
+- `partial` is there if the map has more than the host takes.
+- `skipped` says `why`: the source calls the range `unreadable` or `unsafe`, a read of it failed (`error`), it was not among the ranges that were asked for (`range`), or the `time` was up. It has
+  an `address`, or for the end of a file an `offset`, or for a file that nobody began with a `name`. Findings that were not complete when the time was up are not in the report, and what is behind the first of them is skipped, too.
+- `end` has the number of `regions`, and `not_read` counts the `skipped` records.
+
+`path` of a region or a finding in it is the locator and a slice whose offset is the address: `dump:/tmp/core#dat+slice:/?offset=139715286142916&length=121#ns+zip:/`.
+
 ## Groups
 
 A `group` says which files belong together: hunting.md, "Relating findings", says when. Those of a folder that was named come behind all that is in it, and those of a container behind its contents; `parent` is the id of that folder or finding. `anchor` is
@@ -61,6 +79,6 @@ The `range` records of a file come after its findings, and cover each byte exact
 | `unexplained` | no | no | yes |
 | `not-examined` | no | no | no |
 
-`resembles` says what the bytes of a range look like that is not `explained`, if the hunt has a hint (hunting.md, "What nothing explains") and the range has 16,384 bytes or more. It's no finding.
+`resembles` says what the bytes of a range look like that is not `explained`, if the hunt has a hint (hunting.md, "What nothing explains") and the range has 16,384 bytes or more. It's no finding. In a tree of several files or regions, those without a finding are left out, but with `--map` not those that have a hint.
 
 `by` has the ids of the findings there, at most 16. Only findings in the file itself count, not those in its contents. An empty file has no range.

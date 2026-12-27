@@ -16,6 +16,8 @@ from tests.test_remote import RUST, Store
 from thirdparty.pparse.remote import INDEX, make_index
 
 NATIVE = os.path.join(TARGET, "release", "libpparse_plugin_json.so")
+#: The build with sources, which tools/test.sh makes for the tests of hunting.
+HUNTS = os.path.join(TARGET, "hunt", "release", "pparse")
 NOT_FITTING = "its signature does not fit"
 NOT_TRUSTED = "its signature is not by a key that is trusted for its source"
 
@@ -131,6 +133,46 @@ class Signatures(unittest.TestCase):
         self.sign(program)
         self.run_all(*given, want=True, reason="tool.pparse-rpc: ")
         self.assertTrue(os.path.exists(self.path("ran")))
+
+    def test_programs_that_are_sources(self):
+        """They are started by a name that begins with their scheme, and only with a good signature if one is required."""
+        program, started = os.path.join(self.plugins, "pparse-source-test"), self.path("started")
+        with open(program, "w") as f:
+            f.write("#!/bin/sh\ntouch '%s'\n" % started)
+        os.chmod(program, 0o700)
+        hosts = [("python", [sys.executable, "-m", "thirdparty.pparse"])] + [("rust", [HUNTS])] * os.path.exists(HUNTS)
+
+        def begins(*args):
+            out = set()
+            for host, cmd in hosts:
+                r = subprocess.run([*cmd, "get", "test:x", "-v", *args], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=PYPATH), timeout=120)
+                self.assertEqual(r.returncode, 2, r.stderr)
+                out.add(os.path.exists(started))
+                if out == {True}:
+                    os.remove(started)
+            self.assertEqual(len(out), 1)
+            return out.pop()
+
+        required = ["--plugins", self.plugins, "--signers", self.path("trusted"), "--require-signatures"]
+        self.assertTrue(begins("--plugins", self.plugins))
+        self.assertFalse(begins(*required))
+        self.sign(program, "other")
+        self.assertFalse(begins(*required))
+        self.sign(program)
+        self.assertTrue(begins(*required))
+        with open(program, "a") as f:
+            f.write("# changed\n")
+        self.assertFalse(begins(*required))
+        with open(os.path.join(self.plugins, INDEX), "w") as f:
+            f.write(make_index(self.plugins))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Store)
+        server.root, server.asked = os.path.realpath(self.plugins), []
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = "http://127.0.0.1:%d/" % server.server_port
+        self.run_all("--remote", url, want=False, reason="pparse-source-test: a source (a program) from", cache=True)
+        self.assertFalse(begins("--remote", url, "--remote-cache", self.path("cache")))
 
     def test_a_store_that_is_gone(self):
         self.sign(self.plugin)

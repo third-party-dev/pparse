@@ -13,6 +13,11 @@ static-plugins = ["pparse-platform/static-plugins"]
 plugin-signatures = ["pparse-platform/plugin-signatures"]
 # The command `hunt`: where in unknown bytes something could begin.
 hunt = ["pparse-core/hunt", "pparse-platform/hunt"]
+# Sources of bytes that are not files (spec/source.md): programs beside the plugins.
+sources = []
+# Sources inside the binary.
+source-dump = ["sources", "dep:pparse-source-dump"]
+source-process = ["sources", "dep:pparse-source-process"]
 
 [lib]
 name = "pparse_host"
@@ -28,6 +33,8 @@ pparse-digest = { path = "../pparse-digest" }
 pparse-msg = { path = "../pparse-msg" }
 pparse-platform = { path = "../pparse-platform" }
 pparse-xml = { path = "../pparse-xml" }
+pparse-source-dump = { path = "../sources/dump", optional = true }
+pparse-source-process = { path = "../sources/process", optional = true }
 
 [dev-dependencies]
 pparse-testing = { path = "../pparse-testing" }

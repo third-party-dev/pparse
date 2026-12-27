@@ -1,0 +1,39 @@
+; Sources v1 (source.md): what a host and a source of bytes say to each other. Compile in one unit with value.cddl and step.cddl.
+source-request = source-ask-hello / source-ask-open / source-ask-about / source-ask-map / source-ask-read / source-ask-list / source-ask-cancel / source-ask-close
+source-ask-hello = ["hello", u64, version: 1]
+source-ask-open = ["open", u64, target: source-target, options: [* [tstr, tstr]], credentials: [+ [tstr, bstr]] / null]
+source-ask-about = ["about", u64, handle: u64]
+source-ask-map = ["map", u64, handle: u64, snapshot: source-snapshot / null, start: u64, max: 1..4096]
+source-ask-read = ["read", u64, handle: u64, snapshot: source-snapshot / null, offset: u64, length: 1..16777216, unsafe: bool]
+source-ask-list = ["list", u64, handle: u64, cursor: source-name / null, max: 1..4096]
+source-ask-cancel = ["cancel", u64]
+source-ask-close = ["close", u64, handle: u64 / null]
+
+source-target = ["locator", tstr .size (1..65536)] / ["entry", u64, source-name]
+source-snapshot = bstr .size (1..256)
+source-name = bstr .size (1..4096)
+
+; "write" is reserved: neither a request nor a capability has it.
+source-reply = source-say-hello / source-say-open / source-say-about / source-say-map / source-say-read / source-say-list / source-say-close / source-say-error
+source-say-hello = ["hello", u64, version: 1, name: source-word, release: tstr .size (1..64), capabilities: [1*3 source-capability], schemes: [1*16 source-word], at-exit: source-at-exit]
+source-word = tstr .regexp "[a-z][a-z0-9+.-]{0,63}"
+source-capability = "read" / "map" / "list"
+source-at-exit = "untouched" / "resumed" / "left"
+source-say-open = ["open", u64, handle: u64, kind: source-opened]
+source-opened = "bytes" / "namespace" / "both"
+source-say-about = ["about", u64, length: u64 / null, stability: source-stability, snapshot: source-snapshot / null, block: 1..16777216, align: 1..16777216, speed: source-speed]
+source-stability = "still" / "watched" / "moving"
+source-speed = "fast" / "network" / "slow"
+source-say-map = ["map", u64, ranges: [0*4096 source-mapped], next: u64 / null]
+source-mapped = [start: u64, length: u64, state: source-state, label: source-label / null]
+source-state = "readable" / "unreadable" / "unsafe"
+source-label = tstr .size (0..4096) / bstr .size (0..4096)
+source-say-read = ["read", u64, data: bstr, reason: source-reason, message: source-message / null]
+source-reason = "complete" / "end" / "unreadable" / "unsafe" / "changed" / "cancelled" / "failed"
+source-message = tstr .size (0..4096)
+source-say-list = ["list", u64, entries: [0*4096 source-entry], next: source-name / null]
+source-entry = [name: source-name, kind: source-entry-kind, size: u64 / null, modified: -9223372036854775808..9223372036854775807 / null]
+source-entry-kind = source-opened / "link" / "special"
+source-say-close = ["close", u64]
+source-say-error = ["error", u64, code: source-error, message: source-message]
+source-error = "unsupported" / "invalid" / "not-found" / "denied" / "credentials" / "changed" / "unavailable" / "cancelled" / "limit" / "internal"

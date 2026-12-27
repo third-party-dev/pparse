@@ -3,6 +3,7 @@ codes as the Rust CLI, and the same tree for every plugin kind (port of pparse-h
 
 import io
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -132,6 +133,11 @@ class Cli(unittest.TestCase):
         code, out, _ = run("replay", file, "--plugins", self.dirs[0][1])
         self.assertEqual(code, 1)
         self.assertIn("output differs", out)
+
+    def test_the_version_is_that_of_the_package(self):
+        with open(os.path.join(os.path.dirname(__file__), "..", "pyproject.toml")) as f:
+            version = re.search(r'^version = "(.*)"', f.read(), re.M)[1]
+        self.assertEqual(run("--version"), (0, "pparse %s\n" % version, ""))
 
     def test_errors_are_clear(self):
         d = self.dirs[0][1]

@@ -554,6 +554,9 @@ pub struct Driver<P: Plugins, S: Sources, L: Policy> {
     ready: VecDeque<NodeRef>,
     /// The stack of a parse that has stopped, and whether bytes that are not there yet were asked for (stopped.rs).
     stopped: Option<Vec<Frame>>,
+    /// Asked before each step of a hunt, which ends there if it says yes.
+    #[cfg(feature = "hunt")]
+    halt: Option<Box<dyn Fn() -> bool>>,
     short: bool,
     derived: BTreeMap<u64, derive::DerivedRun>,
     /// Which derived sources have output in memory, and how much, by when they were read last; and the sum. One that is being read is
@@ -649,6 +652,8 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             pending_loads: Vec::new(),
             ready: VecDeque::new(),
             stopped: None,
+            #[cfg(feature = "hunt")]
+            halt: None,
             short: false,
             derived: BTreeMap::new(),
             kept: BTreeMap::new(),
@@ -673,6 +678,12 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     pub fn plugins_mut(&mut self) -> &mut P {
         &mut self.plugins
+    }
+
+    /// End the hunt before the first step for which this says yes. The store keeps what was found, and `stopped` says that it is not all.
+    #[cfg(feature = "hunt")]
+    pub fn halt_when(&mut self, up: impl Fn() -> bool + 'static) {
+        self.halt = Some(Box::new(up));
     }
 
     pub fn policy_mut(&mut self) -> &mut L {
@@ -879,6 +890,12 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             let i = stack.len() - 1;
             let node = stack[i].node;
             if stack[i].step_pending {
+                // What the last step asked for may have been read after the time was up: no plugin gets to see it.
+                #[cfg(feature = "hunt")]
+                if self.halt.as_ref().is_some_and(|h| h()) {
+                    self.stopped = Some(stack);
+                    return Ok(());
+                }
                 let res = self.run_step(node);
                 if res.end == StepEnd::Stopped {
                     self.stopped = Some(stack);

@@ -1,0 +1,22 @@
+[package]
+name = "pparse-source-process"
+version = "0.1.0"
+edition = "2024"
+description = "The memory of a running program on Linux, which is halted while it is read"
+
+# What the build menu and the host need to know (spec/source.md, buildconfig).
+[package.metadata.pparse-source]
+schemes = ["process"]
+# Where it can be built: linux, macos, windows; all of them if there is none.
+platforms = ["linux"]
+
+[lib]
+name = "pparse_source_process"
+
+[[bin]]
+name = "pparse-source-process"
+path = "src/main.rs"
+
+[dependencies]
+pparse-msg = { path = "../../pparse-msg" }
+pparse-platform = { path = "../../pparse-platform" }

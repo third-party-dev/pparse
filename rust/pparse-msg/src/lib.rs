@@ -9,6 +9,7 @@ mod codec;
 pub mod fields;
 pub mod hunt;
 mod manifest;
+pub mod source;
 mod step;
 
 pub use codec::{Extent, NodeRef, Range, Span};

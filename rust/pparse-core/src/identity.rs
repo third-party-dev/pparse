@@ -4,7 +4,7 @@
 //! a locator, which says where something was looked for and not what it is.
 
 use crate::store::NodeRef;
-use crate::unipath::{Part, PartKind, Result, parse_unipath};
+use crate::unipath::{Part, PartKind, Result, SOURCE, parse_unipath};
 use alloc::string::String;
 use alloc::vec::Vec;
 use alloc::{format, vec};
@@ -39,6 +39,7 @@ pub fn canonical(chain: &[&str], folder: &[u8]) -> Result<String> {
             continue; // it only holds checks: it selects nothing
         }
         let mut s = match p.kind {
+            PartKind::File if p.driver == SOURCE => String::from_utf8_lossy(&p.name).into_owned(),
             PartKind::File if i == 0 && (p.name.starts_with(b"http://") || p.name.starts_with(b"https://")) => web(&p.text),
             PartKind::File => {
                 let mut path = if p.name.starts_with(b"/") { vec![] } else { [folder, b"/"].concat() };

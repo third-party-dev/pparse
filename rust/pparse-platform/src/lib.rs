@@ -11,6 +11,8 @@
 
 mod http;
 mod remote;
+pub mod memory;
+pub mod source;
 #[cfg(feature = "plugin-signatures")]
 mod signature;
 

@@ -99,6 +99,8 @@ dependencies = [
  "pparse-digest",
  "pparse-msg",
  "pparse-platform",
+ "pparse-source-dump",
+ "pparse-source-process",
  "pparse-testing",
  "pparse-xml",
 ]
@@ -482,6 +484,22 @@ version = "0.1.0"
 dependencies = [
  "pparse-codec",
  "pparse-digest",
+]
+
+[[package]]
+name = "pparse-source-dump"
+version = "0.1.0"
+dependencies = [
+ "pparse-msg",
+ "pparse-platform",
+]
+
+[[package]]
+name = "pparse-source-process"
+version = "0.1.0"
+dependencies = [
+ "pparse-msg",
+ "pparse-platform",
 ]
 
 [[package]]

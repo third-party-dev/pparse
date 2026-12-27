@@ -45,3 +45,15 @@ The expected hits are from a slow search in the generator that follows the words
 
 `python3 generate_fields.py` writes `fields.json`, for [fields.md](../fields.md): what a host makes of the answers of a plugin, also of a hostile one. `outputs` are its
 answers in turn, the last one again and again; `null` is a trap. `answer` is a reason, or the fields as `get --fields` prints them. The node that is asked about is in the generator.
+
+# Source vectors
+
+`python3 generate_source.py` writes `source.json`, for [source.md](../source.md); `--check` only compares.
+
+| Part | A case is |
+|---|---|
+| `messages` | a request or an answer (schema rule `rule`), as `diagnostic` and `hex`. `valid` and `cddl` are as above |
+| `sessions` | `steps`, in order: the request of the host (`ask`, `ask_hex`), the answer (`say`, `say_hex`; `say` is null if the bytes are no message), and what the host makes of it. `cancel` is sent before the answer comes |
+
+`outcome` is `ok`, `error` (the source answered with an error, and the session goes on), or `{"refused": n}` for the rule in "What the host checks" that is broken; the session ends there. The sessions `file`, `bucket`, `halted` and `physical` are the four
+cases of the specification.

@@ -3,11 +3,12 @@
     python3 tools/quick.py zip            builds the zip plugin (native, WASM) and runs its tests
     python3 tools/quick.py                the same for every plugin whose files changed since its tests passed last
     python3 tools/quick.py host           the tests of both hosts, after a change in pparse-core, -msg, -platform or in python/thirdparty
+    python3 tools/quick.py hunt           hunting: the plugin, the pparse that hunts, and their tests; "sources" is the same for memory and other sources
     python3 tools/quick.py --python       all Python tests, each in a process of its own (builds nothing)
     python3 tools/quick.py --python test_zip test_scan      only these modules
     python3 tools/quick.py --python --fast    the same without the sweeps and the two-host runs
 
-Everything is ``tools/test.sh --full``: run it when a batch of work is done, and after a change in pparse-sdk, which is in every plugin.
+This is enough while a feature is made. Everything is ``tools/test.sh --full``, which is for the time before a release.
 ``PPARSE_CARGO`` is the command to use as cargo.
 """
 
@@ -71,6 +72,15 @@ HOST = ["test_cbor", "test_msg", "test_store", "test_driver", "test_derive", "te
 HOST_CRATES = ["pparse-cbor", "pparse-msg", "pparse-core", "pparse-platform", "pparse-host", "pparse-xml"]
 
 
+#: Parts of the host that are not in a default build: tests in Python, and what cargo tests. They have a target folder of their own.
+AREAS = {
+    "hunt": (["test_hunt", "test_hunt_buried", "test_hunt_inside", "test_hunt_relate", "test_hunt_report"],
+             [["-p", "pparse-core", "-p", "pparse-host", "--features", "hunt", "--test", "hunt", "--test", "live_codec"]]),
+    "sources": (["test_source", "test_source_vectors", "test_memory"],
+                [["-p", "pparse-msg", "-p", "pparse-platform", "-p", "pparse-source-dump", "--test", "source", "--test", "memory", "--test", "dump"]]),
+}
+
+
 def prepare():
     """Called after each build."""
 
@@ -101,8 +111,8 @@ def stamps():
         return {}
 
 
-def cargo(*args, cwd=None):
-    r = subprocess.run([*CARGO, *args], cwd=cwd or RUST, capture_output=True, text=True)
+def cargo(*args, cwd=None, target=None):
+    r = subprocess.run([*CARGO, *args], cwd=cwd or RUST, capture_output=True, text=True, env=dict(os.environ, CARGO_TARGET_DIR=target) if target else None)
     if r.returncode:
         print("cargo %s\n%s%s" % (" ".join(args), r.stdout[-6000:], r.stderr[-6000:]))
     return r.returncode == 0
@@ -211,13 +221,15 @@ def main():
 
     known, old = plugins(), stamps()
     names = args.names or [n for n in known if newest(n) > old.get(n, 0)]
-    if unknown := [n for n in names if n not in known + (["host"] if HOST else [])]:
-        return "there is no plugin %s; there are %s%s" % (", ".join(unknown), ", ".join(known), " and host" if HOST else "")
+    others = ["host", *AREAS] if HOST else []
+    if unknown := [n for n in names if n not in known + others]:
+        return "there is no plugin %s; there are %s%s" % (", ".join(unknown), ", ".join(known), " and " + ", ".join(others) if HOST else "")
     if not names:
         print("no plugin changed since its tests passed")
         return 0
     print("testing " + ", ".join(names))
-    mine = [n for n in names if n != "host"]
+    mine = [n for n in names if n in known]
+    areas = [AREAS[n] for n in names if n in others and n in AREAS]
     built = [c for n in mine for c in crates(n)]
     host = HOST_CRATES if "host" in names else []
     # Some tests run the release build of the host.
@@ -225,6 +237,9 @@ def main():
     if mine:
         ok = ok and cargo("build", "--offline", *flags(built)) and cargo("build", "--offline", "--release", *flags(["pparse-plugin-" + n for n in mine]))
         ok = ok and cargo("build", "--offline", "--release", "--target", "wasm32v1-none", *flags(["pparse-plugin-" + n for n in mine]))
+    hunts = os.path.join(HOST_RUST, "target", "hunt")
+    if areas:
+        ok = ok and cargo("build", "--offline", "--release", "-p", "pparse-host", "--features", "hunt,source-dump", target=hunts) and cargo("build", "--offline", "--release", "-p", "pparse-source-dump", "-p", "pparse-source-process")
     if not ok:
         return 1
     prepare()
@@ -236,8 +251,9 @@ def main():
     with ThreadPoolExecutor(3) as pool:
         rust = pool.submit(cargo, "test", "--offline", *flags(built + host), "--", "--skip", "every_prefix_of_every_fixture") if built + host else None
         fuzz = pool.submit(subprocess.run, [sys.executable, FUZZ, "--seconds", "5", "--jobs", "4", *codecs], env=dict(os.environ, PYTHONPATH=os.pathsep.join(PYPATH))) if codecs else None
-        good = python([t for n in mine for t in tests_of(n)] + (["tests." + t for t in HOST] if "host" in names else []), args.jobs, codecs)
-        if rust and not rust.result():
+        more = [pool.submit(cargo, "test", "--offline", *a, target=hunts) for _, runs in areas for a in runs]
+        good = python(list(dict.fromkeys([t for n in mine for t in tests_of(n)] + ["tests." + t for a, _ in areas for t in a])) + (["tests." + t for t in HOST] if "host" in names else []), args.jobs, codecs)
+        if rust and not rust.result() or not all([m.result() for m in more]):
             good = False
         if fuzz and fuzz.result().returncode:
             good = False

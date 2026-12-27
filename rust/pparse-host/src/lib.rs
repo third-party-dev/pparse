@@ -6,6 +6,8 @@ mod hunt;
 mod json;
 mod record;
 mod scan;
+#[cfg(any(feature = "sources", feature = "hunt"))]
+mod source;
 
 use pparse_core::identity::{self, Uuid};
 use pparse_cbor::{Decoder, Limits, Value};
@@ -37,6 +39,8 @@ get opens the one object a unipath leads to (FILE#ns+zip:/name#ns+json:/key; spe
 its tree, loading only that object and what the path goes through. Several UNIPATHs are the parts of one.
 --bytes writes the object's bytes instead, --id its UUIDs (spec/identity.md): of the path, of the node and of the data.
 --fields says which bytes the values of a node were read from, for formats that tell (spec/fields.md): offset, length, name and path.
+get also opens memory that a source gives, if this pparse has one for it (a program pparse-source-SCHEME among the plugins, or one inside):
+SCHEME:LOCATOR#dat+slice:/?offset=ADDRESS&length=N, such as dump:/tmp/core#dat+slice:/?offset=32512&length=512 (spec/source.md). --version says which are inside.
 --parse-id UUID gives the parse this UUID instead of a new random one; --parse-id none leaves it out of the dump.
 --earlier UNIPATH (once for each) names the updates that came before the file that is read, and --shapes UNIPATH the model whose
 tensors have the shapes that the file leaves out, for formats that need them (NNR). They are never guessed.
@@ -110,6 +114,9 @@ struct Options {
     require_signatures: bool,
     /// The source given last.
     source: Option<SourceId>,
+    /// The programs beside the plugins that are sources, once `discover` looked for them.
+    #[cfg(any(feature = "sources", feature = "hunt"))]
+    programs: std::sync::OnceLock<source::Programs>,
 }
 
 fn parse_args(args: Vec<String>) -> Result<Options, String> {
@@ -191,6 +198,12 @@ fn parse_args(args: Vec<String>) -> Result<Options, String> {
             #[cfg(feature = "hunt")]
             "--paths" => o.hunt.paths = true,
             #[cfg(feature = "hunt")]
+            "--range" => o.hunt.ranges.push(hunt::addresses("--range", &value("--range")?)?),
+            #[cfg(feature = "hunt")]
+            "--unsafe" => o.hunt.allowed.push(hunt::addresses("--unsafe", &value("--unsafe")?)?),
+            #[cfg(feature = "hunt")]
+            "--time" => o.hunt.time = Some(hunt::count("--time", &value("--time")?)?),
+            #[cfg(feature = "hunt")]
             "--batch" => o.hunt.batch = Some(value("--batch")?.parse().map_err(|_| "--batch takes a number")?),
             "--bytes" => o.bytes = true,
             "--fields" => o.fields = true,
@@ -205,6 +218,7 @@ fn parse_args(args: Vec<String>) -> Result<Options, String> {
             "--size" => o.size = Some(value("--size")?.parse().map_err(|_| "--size takes a number of bytes")?),
             "--resume" => o.resume = Some(PathBuf::from(value("--resume")?)),
             "--parse-id" => o.parse_id = Some(value("--parse-id")?),
+            "--version" => o.positional.insert(0, "version".into()),
             "-h" | "--help" => o.positional.push("help".into()),
             s if s.starts_with("--") => return Err(format!("unknown option {s}\n{USAGE}")),
             _ => o.positional.push(a),
@@ -238,6 +252,14 @@ fn run(args: Vec<String>) -> Result<ExitCode, String> {
         #[cfg(not(feature = "hunt"))]
         "hunt" => Err("hunt: this pparse was built without it (the feature hunt)".into()),
         "xml" => xml_command(o),
+        "version" => {
+            println!("pparse {}", env!("CARGO_PKG_VERSION"));
+            #[cfg(feature = "sources")]
+            for (scheme, version, _) in source::INSIDE {
+                println!("source {scheme} {version}");
+            }
+            Ok(ExitCode::SUCCESS)
+        }
         other => Err(format!("unknown command {other}\n{USAGE}")),
     }
 }
@@ -278,6 +300,8 @@ fn discover(o: &Options) -> Result<Registry, String> {
             eprintln!("skipped {}: {}", s.path.display(), s.reason);
         }
     }
+    #[cfg(any(feature = "sources", feature = "hunt"))]
+    let _ = o.programs.set(reg.sources().clone());
     Ok(reg)
 }
 
@@ -626,8 +650,25 @@ fn path_of(bytes: &[u8]) -> PathBuf {
     PathBuf::from(String::from_utf8_lossy(bytes).into_owned())
 }
 
+/// Open what a source gives: a locator, and the slice behind it if there is one.
+#[cfg(feature = "sources")]
+fn open_source(o: &Options, store: &mut Store, sources: &mut SourceSet, part: &str) -> Result<(u64, u64), String> {
+    let none = source::Programs::new();
+    let window = source::open(o.programs.get().unwrap_or(&none), part.split('#').next().unwrap_or(part))?.named(part)?;
+    let length = window.to - window.from;
+    Ok((sources.add_reader(store, part, Box::new(window), false).map_err(os_error)?, length))
+}
+
+#[cfg(not(feature = "sources"))]
+fn open_source(_: &Options, _: &mut Store, _: &mut SourceSet, part: &str) -> Result<(u64, u64), String> {
+    Err(pparse_platform::memory::unknown(part))
+}
+
 /// Open a file or a URL that a unipath names.
-fn open_file(store: &mut Store, sources: &mut SourceSet, path: &[u8]) -> Result<(u64, u64), String> {
+fn open_file(o: &Options, store: &mut Store, sources: &mut SourceSet, path: &[u8]) -> Result<(u64, u64), String> {
+    if let Some(part) = std::str::from_utf8(path).ok().filter(|p| pparse_core::is_source(p)) {
+        return open_source(o, store, sources, part);
+    }
     let id = match std::str::from_utf8(path).ok().filter(|p| p.starts_with("http://") || p.starts_with("https://")) {
         Some(url) => sources.add_url(store, url),
         None => sources.add_file(store, &path_of(path)),
@@ -643,7 +684,7 @@ fn open_file(store: &mut Store, sources: &mut SourceSet, path: &[u8]) -> Result<
 fn give<P: Plugins>(driver: &mut Driver<P, SourceSet, ScanPolicy>, o: &Options) -> Result<(), String> {
     let mut names: Vec<&str> = o.given.iter().map(|(name, _)| *name).collect();
     names.dedup();
-    let mut open = open_file;
+    let mut open = |store: &mut Store, sources: &mut SourceSet, path: &[u8]| open_file(o, store, sources, path);
     let mut resolver = Resolver::new(driver, &mut open);
     for name in names {
         let paths: Vec<&str> = o.given.iter().filter(|(n, _)| *n == name).map(|(_, path)| path.as_str()).collect();
@@ -662,7 +703,7 @@ fn taken<P: Plugins>(driver: &Driver<P, SourceSet, ScanPolicy>, o: &Options) -> 
 
 fn get_with<P: Plugins>(mut driver: Driver<P, SourceSet, ScanPolicy>, o: &Options) -> Result<ExitCode, String> {
     give(&mut driver, o)?;
-    let mut open_file = open_file;
+    let mut open_file = |store: &mut Store, sources: &mut SourceSet, path: &[u8]| open_file(o, store, sources, path);
     let chain: Vec<&str> = o.positional.iter().map(String::as_str).collect();
     let mut resolver = Resolver::new(&mut driver, &mut open_file);
     let unchecked = |r: &Resolver<P, SourceSet>| {

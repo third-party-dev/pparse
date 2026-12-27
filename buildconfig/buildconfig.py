@@ -56,6 +56,7 @@ WORDS = {"bytes", "stream"}
 
 Plugin = namedtuple("Plugin", "id codec title needs bundles cyclic rust")
 Bundle = namedtuple("Bundle", "id plugin profiles files folder")
+Source = namedtuple("Source", "id crate title schemes platforms")
 
 
 class Problem(Exception):
@@ -91,6 +92,34 @@ def plugin_folders():
                     raise Problem("two plugins are called %s: %s and %s" % (n, out[n], folder))
                 out[n] = folder
     return dict(sorted(out.items()))
+
+
+def read_sources():
+    """{id: source} of all in rust/sources, whatever they run on: spec/source.md. Python 3.9 has no reader for TOML, and four lines of it are needed."""
+    out = {}
+    for manifest in sorted(glob.glob(os.path.join(RUST, "sources", "*", "Cargo.toml"))):
+        with open(manifest, encoding="utf-8") as f:
+            text = f.read()
+
+        def value(key, text=text):
+            found = re.search(r'^%s = "(.*)"$' % key, text, re.M)
+            return found[1] if found else ""
+
+        def names(key, text=text.partition("[package.metadata.pparse-source]")[2]):
+            found = re.search(r"^%s = \[(.*)\]$" % key, text, re.M)
+            return re.findall(r'"([^"]+)"', found[1]) if found else []
+
+        id = os.path.basename(os.path.dirname(manifest))
+        if not names("schemes"):
+            raise Problem("%s says no schemes for its source" % manifest)
+        out[id] = Source(id, value("name"), value("description"), names("schemes"), names("platforms"))
+    return out
+
+
+def offered(sources, system=None):
+    """The sources that can be built here."""
+    system = system or {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
+    return {id: s for id, s in sources.items() if not s.platforms or system in s.platforms}
 
 
 def words_of(folder):
@@ -195,6 +224,15 @@ def generate(plugins, bundles):
     return "\n".join(out)
 
 
+def generate_sources(sources):
+    """The menu of sources, in Kconfig. They follow no default of the plugins: a source gets at bytes that the user has not in a file."""
+    out = []
+    for s in sources.values():
+        out.extend(["config " + symbol("SOURCE", s.id), '\ttristate "%s"' % s.title.replace('"', "'"), "\tdefault n", "\thelp"])
+        out.extend(["\t  Opens %s:... (rust/sources/%s)." % (":..., ".join(s.schemes), s.id), "", "\t  Cargo feature: source-%s, or sources for a program beside pparse" % s.id, ""])
+    return "\n".join(out)
+
+
 # ---------- the configuration ----------
 
 
@@ -243,8 +281,11 @@ def load_kconfig(plugins, bundles):
     generated = os.path.join(WORK, "plugins.kconfig")
     with open(generated, "w", encoding="utf-8") as f:
         f.write(generate(plugins, bundles))
+    menu = os.path.join(WORK, "sources.kconfig")
+    with open(menu, "w", encoding="utf-8") as f:
+        f.write(generate_sources(offered(read_sources())))
     linux = sys.platform.startswith("linux")
-    os.environ.update(PPARSE_GENERATED=generated, PPARSE_ON_LINUX="y" if linux else "n", KCONFIG_CONFIG=CONFIG)
+    os.environ.update(PPARSE_GENERATED=generated, PPARSE_SOURCES=menu, PPARSE_ON_LINUX="y" if linux else "n", KCONFIG_CONFIG=CONFIG)
     os.environ["PPARSE_ON_LINUX_X86_64"] = "y" if linux and platform.machine() in ("x86_64", "AMD64") else "n"
     os.environ.pop("srctree", None)
     os.environ.pop("CONFIG_", None)
@@ -305,7 +346,7 @@ def inventory():
 
 # ---------- the build ----------
 
-Plan = namedtuple("Plan", "features profile linked embedded separate_native separate_wasm bundles_in bundles_beside missing static bare name")
+Plan = namedtuple("Plan", "features profile linked embedded separate_native separate_wasm bundles_in bundles_beside missing static bare name sources_in sources_beside")
 
 
 def plan(kconf, plugins, bundles):
@@ -325,6 +366,9 @@ def plan(kconf, plugins, bundles):
         raise Problem("CONFIG_NAME is the name of a file, not %s" % name)
     linked = inside if on("BUILTIN_NATIVE") else []
     features = [f for f, there in (("wasm-wasmi", on("WASM")), ("plugin-signatures", on("PLUGIN_SIGNATURES")), ("hunt", on("HUNT")), ("static-plugins", linked)) if there]
+    sources = [(s.id, kconf.syms[symbol("SOURCE", s.id)].tri_value) for s in offered(read_sources()).values()]
+    sources_in, sources_beside = [id for id, v in sources if v == 2], [id for id, v in sources if v == 1]
+    features += ["sources"] * bool(sources_beside) + ["source-" + id for id in sources_in]
     level = "z" if on("OPTIMIZE_SIZE") else "2" if on("OPTIMIZE_BALANCED") else "3"
     profile = {"CARGO_PROFILE_RELEASE_OPT_LEVEL": level, "CARGO_PROFILE_RELEASE_STRIP": "true" if on("STRIP") else "false"}
     bundles_in, bundles_beside = chosen("BUNDLE", bundles, 2), chosen("BUNDLE", bundles, 1)
@@ -345,6 +389,8 @@ def plan(kconf, plugins, bundles):
         on("STATIC"),
         on("BARE_PLUGINS"),
         name,
+        sources_in,
+        sources_beside,
     )
 
 
@@ -364,6 +410,8 @@ def describe(p):
     line("plugins beside, native", p.separate_native)
     line("plugins beside, WASM", p.separate_wasm)
     line("bundles beside", p.bundles_beside)
+    line("sources inside", p.sources_in)
+    line("sources beside", p.sources_beside)
     for id, names in p.missing.items():
         print("  note: %s can hand data to %s, which this build does not have" % (id, ", ".join(names)))
 
@@ -466,6 +514,12 @@ def build(p, plugins, bundles):
         triple = platform.machine() + "-unknown-linux-gnu"
         built, args = os.path.join(host["CARGO_TARGET_DIR"], triple, "release"), ["--target", triple]
     cargo("pparse", "-p", "pparse-host", "--no-default-features", "--features", ",".join(p.features), *args, **host)
+    suffix = ".exe" if sys.platform == "win32" else ""
+    programs = {}
+    for s in (read_sources()[id] for id in p.sources_beside):
+        cargo("the source " + s.id, "-p", s.crate, *args, **{k: v for k, v in host.items() if k in ("CARGO_TARGET_DIR", "RUSTFLAGS")})
+        # The host finds it by its scheme.
+        programs.update({"pparse-source-" + scheme + suffix: os.path.join(built, s.crate + suffix) for scheme in s.schemes})
     libraries = os.path.join(WORK, "bare") if p.bare else target
     if p.separate_native:
         more = {"CARGO_TARGET_DIR": libraries, "RUSTFLAGS": flags(BARE_BESIDE)} if p.bare else {}
@@ -473,7 +527,7 @@ def build(p, plugins, bundles):
 
     prefix, suffix = {"win32": ("", ".dll"), "darwin": ("lib", ".dylib")}.get(sys.platform, ("lib", ".so"))
     names = ["%spparse_plugin_%s%s" % (prefix, id, suffix) for id in p.separate_native]
-    beside = {**{n: os.path.join(libraries, "release", n) for n in names}, **built_wasm(p.separate_wasm), **bundle_files(p.bundles_beside)}
+    beside = {**{n: os.path.join(libraries, "release", n) for n in names}, **built_wasm(p.separate_wasm), **bundle_files(p.bundles_beside), **programs}
     out = os.path.join(WORK, "out")
     suffix = ".exe" if sys.platform == "win32" else ""
     exe = p.name + suffix

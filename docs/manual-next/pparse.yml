@@ -22,6 +22,7 @@ parts:
   - {id: hosts-and-plugins, type: md, src: chapters/pparse/hosts-and-plugins.md}
   - {id: saving, type: md, src: chapters/pparse/saving.md}
   - {id: hunting, type: md, src: chapters/pparse/hunting.md}
+  - {id: memory, type: md, src: chapters/pparse/memory.md}
   - {id: part-formats, type: md, src: chapters/front/part-formats.md, numbered: false}
   - {id: safetensors, type: md, src: chapters/formats/safetensors.md}
   - {id: gguf, type: md, src: chapters/formats/gguf.md}
@@ -68,6 +69,7 @@ parts:
   - {id: dev-pparse-store, type: md, src: chapters/developer/pparse-store.md}
   - {id: dev-pparse-parsers, type: md, src: chapters/developer/pparse-parsers.md}
   - {id: dev-pparse-hunting, type: md, src: chapters/developer/pparse-hunting.md}
+  - {id: dev-pparse-sources, type: md, src: chapters/developer/pparse-sources.md}
   - {id: dev-pparse-boundaries, type: md, src: chapters/developer/pparse-boundaries.md}
   - {id: dev-pparse-testing, type: md, src: chapters/developer/pparse-testing.md}
 info:

@@ -185,3 +185,11 @@ config BARE_PLUGINS
 source "$(PPARSE_GENERATED)"
 
 endmenu
+
+menu "Sources: bytes that are not files"
+
+comment "Files, folders and web servers are always there. <M>: a program among the plugins   <*>: inside the binary   < >: left out"
+
+source "$(PPARSE_SOURCES)"
+
+endmenu

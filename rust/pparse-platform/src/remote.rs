@@ -146,6 +146,9 @@ impl RemoteSource {
         if name.ends_with(".pparse-rpc") {
             return Some(format!("an RPC plugin (it starts a program) from {}, which is not trusted: only WASM plugins and bundles are used from it", self.url));
         }
+        if crate::discovery::source_scheme(name).is_some() {
+            return Some(format!("a source (a program) from {}, which is not trusted: only WASM plugins and bundles are used from it", self.url));
+        }
         None
     }
 }

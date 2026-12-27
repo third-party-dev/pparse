@@ -120,6 +120,12 @@ class SourceSet(Sources):
         self._files[sid] = f
         return sid
 
+    def add_reader(self, store: Store, unipath: str, reader) -> int:
+        """Bytes that something else reads: ``read_at``, ``size``, ``end``, ``close`` and ``growing``, as a file here has them."""
+        sid = store.source_add(unipath, "file", reader.end())
+        self._files[sid] = reader
+        return sid
+
     def add_url(self, store: Store, url: str) -> int:
         """An ``http:`` or ``https:`` resource; its end is final at the length the server gives."""
         f = _Url(url)

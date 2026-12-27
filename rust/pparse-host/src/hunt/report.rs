@@ -9,6 +9,7 @@ use pparse_core::identity::quote;
 use pparse_core::{Entry, Extent, NodeRef, Scanner, Store};
 
 use super::relate::{Related, Who};
+use pparse_msg::source::Mapped;
 use crate::json;
 
 pub const LEVELS: [&str; 3] = ["sure", "likely", "weak"];
@@ -156,6 +157,34 @@ pub struct File<'a> {
     /// What the unipaths begin with.
     pub url: String,
     pub size: u64,
+    /// The time was up before all of it was hunted.
+    pub late: bool,
+    /// If it is memory: where that is.
+    pub region: Option<Region<'a>>,
+}
+
+/// A piece of memory that a source gives.
+pub struct Region<'a> {
+    pub address: u64,
+    /// What the unipaths begin with, without the slice.
+    pub locator: &'a str,
+    pub label: Option<&'a [u8]>,
+    /// The ranges of the map that it is made of.
+    pub parts: &'a [Mapped],
+    pub state: u64,
+    /// When it was read, in seconds since 1970, if the source is moving.
+    pub read: Option<u64>,
+}
+
+/// The addresses of a region and its label, for people.
+pub fn place(from: u64, to: u64, label: Option<&[u8]>) -> String {
+    let name = label.map(|l| format!(" {}", shown(l))).unwrap_or_default();
+    format!("{from:#x}-{to:#x}{name}")
+}
+
+/// The path of addresses that a source gives.
+pub fn slice(locator: &str, from: u64, length: u64) -> String {
+    format!("{locator}#dat+slice:/?offset={from}&length={length}")
 }
 
 pub struct Report<'a> {
@@ -246,7 +275,31 @@ impl<'a> Report<'a> {
         self.counts.places = value.int("hits").unwrap_or(0);
         self.counts.skipped = value.int("skipped").unwrap_or(0);
         let space = Space { range, name: self.file.name.to_vec(), url: self.file.url.clone(), way: String::new(), id: self.file.id.clone(), depth: self.file.depth };
-        if self.style.form == Form::Json {
+        // What is behind the first finding that was not complete when the time was up was not reached.
+        let searched = value.int("searched").unwrap_or(0);
+        let begun = |f: &NodeRef| store.node(*f).ok().filter(|v| Map(&v.value).get("confidence").is_none()).and_then(|v| v.span);
+        let reached = if self.file.late { self.all_below(root, "finding").iter().filter_map(begun).map(|s| s.offset.saturating_sub(range.offset)).fold(searched, u64::min) } else { searched };
+        if let (Form::Json, Some(region)) = (self.style.form, &self.file.region) {
+            let mut r = Record::new("region", &self.file.id);
+            r.opt("parent", self.file.parent.as_deref());
+            r.name("name", region.label);
+            r.address("address", region.address);
+            r.int("size", self.file.size);
+            if region.parts.len() > 1 {
+                let part = |p: &Mapped| {
+                    let mut r = Record::part();
+                    r.address("address", p.start);
+                    r.int("size", p.length);
+                    r.name("name", p.label.as_ref().map(|l| l.as_bytes()));
+                    r.close()
+                };
+                r.raw("parts", &format!("[{}]", region.parts.iter().map(part).collect::<Vec<_>>().join(",")));
+            }
+            r.maybe("state", Some(region.state).filter(|n| *n > 0));
+            r.maybe("read", region.read);
+            r.text("path", &space.url);
+            self.out += &r.end();
+        } else if self.style.form == Form::Json {
             let mut r = Record::new("file", &self.file.id);
             r.opt("parent", self.file.parent.as_deref());
             r.name("name", Some(self.file.name));
@@ -256,18 +309,63 @@ impl<'a> Report<'a> {
         }
         // A folder can have thousands of files with nothing in them.
         let least = self.style.least;
-        if self.style.quiet && !self.below(root, "finding").into_iter().any(|f| self.level(f) <= least || self.below(f, "content").into_iter().any(|c| self.speaks(c))) {
+        // But the map can have a hint: weights without a header are no finding.
+        let hint = |r: NodeRef| self.store.node(r).is_ok_and(|v| v.span.is_some_and(|s| s.length >= RESEMBLES) && Map(&v.value).text("resembles").is_some());
+        let hinted = self.style.map && self.below(root, "region").into_iter().any(hint);
+        if self.style.quiet && !self.file.late && !hinted && !self.below(root, "finding").into_iter().any(|f| self.level(f) <= least || self.below(f, "content").into_iter().any(|c| self.speaks(c))) {
             self.counts_only(root);
             return;
         }
-        let name = shown(self.file.name);
+        let name = match &self.file.region {
+            Some(r) => place(r.address, r.address.saturating_add(self.file.size), r.label),
+            None => shown(self.file.name),
+        };
         self.space(root, &space, Some(name));
         if self.style.form == Form::Json || self.style.map {
-            self.map(root, value.int("searched").unwrap_or(0), space.depth);
+            self.map(root, reached, space.depth);
+        }
+        if self.file.late {
+            self.late(reached, space.depth);
         }
     }
 
+    /// The time was up here.
+    fn late(&mut self, reached: u64, depth: usize) {
+        match self.style.form {
+            Form::Json => {
+                let mut r = Record::new("skipped", "");
+                r.text("parent", &self.file.id);
+                match &self.file.region {
+                    Some(region) => r.address("address", region.address.saturating_add(reached)),
+                    None => r.int("offset", reached),
+                }
+                r.int("size", self.file.size.saturating_sub(reached));
+                r.text("why", "time");
+                self.out += &r.end();
+            }
+            Form::List => _ = writeln!(self.out, "# not reached: all from {} on: the time was up (--time)", self.at("", reached)),
+            Form::Tree => self.line(depth + 1, Line { text: format!("(from @{} on)", self.at("", reached)), about: "not reached: the time was up".into() }),
+        }
+    }
+
+    /// An offset as people see it: in memory the address, if it is in the region itself and not in a content.
+    fn at(&self, way: &str, offset: u64) -> String {
+        match self.file.region.as_ref().filter(|_| way.is_empty()) {
+            Some(r) => format!("{:#x}", r.address.saturating_add(offset)),
+            None => offset.to_string(),
+        }
+    }
+
+    /// The findings or contents below a node. When the time was up, the parsers of some findings had not said yet what they are.
     fn below(&self, n: NodeRef, kind: &str) -> Vec<NodeRef> {
+        let mut all = self.all_below(n, kind);
+        if self.file.late && kind == "finding" {
+            all.retain(|f| self.store.node(*f).is_ok_and(|v| Map(&v.value).get("confidence").is_some()));
+        }
+        all
+    }
+
+    fn all_below(&self, n: NodeRef, kind: &str) -> Vec<NodeRef> {
         self.store.children(n).map(|c| c.filter(|c| self.store.node(*c).is_ok_and(|v| v.kind == kind)).collect()).unwrap_or_default()
     }
 
@@ -352,7 +450,11 @@ impl<'a> Report<'a> {
             }
             let is_whole = Some(f) == whole;
             // What the finding is in: its own bytes.
-            let inner = if span == space.range { space.url.clone() } else { format!("{}#dat+slice:/?offset={offset}&length={}", space.url, span.length) };
+            let inner = match &self.file.region {
+                _ if span == space.range => space.url.clone(),
+                Some(r) if space.way.is_empty() => slice(r.locator, r.address.saturating_add(offset), span.length),
+                _ => slice(&space.url, offset, span.length),
+            };
             let format = value.text("format").unwrap_or("");
             let opened = format!("{inner}#{}", self.opens(format));
             let named = if span == space.range { self.named(value, space) } else { Vec::new() };
@@ -369,14 +471,15 @@ impl<'a> Report<'a> {
                     let on = value.text("on").map(|on| format!(" on {on}")).unwrap_or_default();
                     let sure = if value.yes("confirmed") { ", confirmed" } else { "" };
                     let get = |name| value.text(name).unwrap_or_default();
-                    let _ = write!(self.out, "{offset}\t{}\t{format}{on}\t{}\t{}{sure}\t{}", span.length, get("confidence"), get("end"), value.words("evidence").join(","));
+                    let at = self.at(&space.way, offset);
+                    let _ = write!(self.out, "{at}\t{}\t{format}{on}\t{}\t{}{sure}\t{}", span.length, get("confidence"), get("end"), value.words("evidence").join(","));
                     let _ = if space.way.is_empty() { writeln!(self.out) } else { writeln!(self.out, "\t{}", space.way) };
                 }
                 Form::Tree if shown_too && !is_whole => {
                     said += 1;
                     if said <= SHOWN || self.style.all {
                         let about = self.about(f, space, false);
-                        self.line(space.depth + 1, Line { text: format!("@{offset}"), about });
+                        self.line(space.depth + 1, Line { text: format!("@{}", self.at(&space.way, offset)), about });
                     } else {
                         more += 1;
                     }
@@ -412,6 +515,7 @@ impl<'a> Report<'a> {
         let listed = all.iter().filter(|c| store.node(**c).is_ok_and(|v| Map(&v.value).get("not_examined").is_some())).count() as u64;
         let missing = value.int("not_examined").unwrap_or(0).saturating_sub(listed);
         self.counts.unseen += missing + listed;
+        let offset = self.at(&inner.way, offset);
         let before = if inner.way.is_empty() { String::new() } else { format!("{} > ", inner.way) };
         if missing > 0 {
             self.behind.0 += 1;
@@ -697,6 +801,9 @@ impl<'a> Report<'a> {
             r.maybe(k, v.int(k));
         }
         r.opt("error", v.text("error"));
+        if let Some(region) = self.file.region.as_ref().filter(|_| space.way.is_empty()) {
+            r.address("address", region.address.saturating_add(offset));
+        }
         r.text("path", &path);
         r.end()
     }
@@ -749,23 +856,30 @@ impl<'a> Report<'a> {
                 r.text("parent", &self.file.id);
                 r.text("kind", kind);
                 r.int("offset", offset);
+                if let Some(region) = &self.file.region {
+                    r.address("address", region.address.saturating_add(offset));
+                }
                 r.int("length", length);
                 let by: Vec<String> = by.iter().map(|n| format!("{}.{}", self.file.id, self.claims[*n].3)).collect();
                 r.words("by", &by.iter().map(String::as_str).collect::<Vec<_>>());
                 r.opt("resembles", like);
                 self.out += &r.end();
             } else {
-                let by = by.iter().map(|n| format!("{} @{}", self.claims[*n].4, self.claims[*n].0)).collect::<Vec<_>>().join(", ");
+                let by = by.iter().map(|n| format!("{} @{}", self.claims[*n].4, self.at("", self.claims[*n].0))).collect::<Vec<_>>().join(", ");
                 let mut about = if by.is_empty() { kind.to_string() } else { format!("{kind}: {by}") };
                 if let Some(like) = like {
                     let _ = write!(about, ", resembles {like}");
                 }
-                self.line(depth + 1, Line { text: format!("{offset}, {length}"), about });
+                self.line(depth + 1, Line { text: format!("{}, {length}", self.at("", offset)), about });
             }
         }
     }
 
-    /// What was behind a limit in containers that are not named.
+    /// The text, what was counted, and where the bytes are, if they are memory.
+    pub fn region(self) -> (String, Counts, Option<Region<'a>>) {
+        (self.out, self.counts, self.file.region)
+    }
+
     pub fn end(&mut self) {
         if self.behind.1 > 0 && self.style.form != Form::Json {
             let _ = writeln!(self.out, "# not examined: {} more in {} other containers: a limit is reached (--levels, --contents, --memory)", self.behind.1, self.behind.0 - NAMED);
@@ -795,8 +909,23 @@ impl Record {
         r
     }
 
+    /// An object in a record.
+    fn part() -> Record {
+        Record("{".into())
+    }
+
+    fn close(self) -> String {
+        self.0 + "}"
+    }
+
+    /// Text, since not every reader of JSON has integers of 64 bits.
+    pub fn address(&mut self, key: &str, v: u64) {
+        self.raw(key, &format!("\"{v:#x}\""));
+    }
+
     pub fn raw(&mut self, key: &str, v: &str) {
-        let _ = write!(self.0, ",\"{key}\":{v}");
+        let comma = if self.0.len() > 1 { "," } else { "" };
+        let _ = write!(self.0, "{comma}\"{key}\":{v}");
     }
 
     pub fn text(&mut self, key: &str, v: &str) {

@@ -1,0 +1,2660 @@
+{
+ "messages": [
+  {
+   "name": "ask-hello",
+   "rule": "source-request",
+   "diagnostic": "[\"hello\", 1, 1]",
+   "hex": "836568656c6c6f0101",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-open",
+   "rule": "source-request",
+   "diagnostic": "[\"open\", 2, [\"locator\", \"process:1234\"], [], null]",
+   "hex": "85646f70656e0282676c6f6361746f726c70726f636573733a3132333480f6",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-open-options",
+   "rule": "source-request",
+   "diagnostic": "[\"open\", 18446744073709551615, [\"locator\", \"x:\"], [[\"wait\", \"5\"], [\"\", \"\"]], null]",
+   "hex": "85646f70656e1bffffffffffffffff82676c6f6361746f7262783a828264776169746135826060f6",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-open-credentials",
+   "rule": "source-request",
+   "diagnostic": "[\"open\", 2, [\"locator\", \"s3://bucket\"], [], [[\"key\", h'00ff'], [\"token\", h'']]]",
+   "hex": "85646f70656e0282676c6f6361746f726b73333a2f2f6275636b6574808282636b65794200ff8265746f6b656e40",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-open-entry",
+   "rule": "source-request",
+   "diagnostic": "[\"open\", 2, [\"entry\", 0, h'2f2e2eff00'], [], null]",
+   "hex": "85646f70656e028365656e74727900452f2e2eff0080f6",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-about",
+   "rule": "source-request",
+   "diagnostic": "[\"about\", 3, 0]",
+   "hex": "836561626f75740300",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-map",
+   "rule": "source-request",
+   "diagnostic": "[\"map\", 4, 1, h'01', 0, 4096]",
+   "hex": "86636d61700401410100191000",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-map-moving",
+   "rule": "source-request",
+   "diagnostic": "[\"map\", 4, 1, null, 18446744073709551615, 1]",
+   "hex": "86636d61700401f61bffffffffffffffff01",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-read",
+   "rule": "source-request",
+   "diagnostic": "[\"read\", 5, 1, h'01', 0, 16777216, false]",
+   "hex": "87647265616405014101001a01000000f4",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-read-unsafe",
+   "rule": "source-request",
+   "diagnostic": "[\"read\", 5, 1, null, 18446744073709551614, 1, true]",
+   "hex": "8764726561640501f61bfffffffffffffffe01f5",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-list",
+   "rule": "source-request",
+   "diagnostic": "[\"list\", 6, 1, null, 1]",
+   "hex": "85646c6973740601f601",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-list-on",
+   "rule": "source-request",
+   "diagnostic": "[\"list\", 6, 1, h'00', 4096]",
+   "hex": "85646c69737406014100191000",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-cancel",
+   "rule": "source-request",
+   "diagnostic": "[\"cancel\", 6]",
+   "hex": "826663616e63656c06",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-close",
+   "rule": "source-request",
+   "diagnostic": "[\"close\", 7, 1]",
+   "hex": "8365636c6f73650701",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-close-all",
+   "rule": "source-request",
+   "diagnostic": "[\"close\", 7, null]",
+   "hex": "8365636c6f736507f6",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "ask-write",
+   "rule": "source-request",
+   "diagnostic": "[\"write\", 5, 1, h'01', 0, h'00']",
+   "hex": "8665777269746505014101004100",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-hello-version",
+   "rule": "source-request",
+   "diagnostic": "[\"hello\", 1, 2]",
+   "hex": "836568656c6c6f0102",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-open-path",
+   "rule": "source-request",
+   "diagnostic": "[\"open\", 2, \"process:1234\", [], null]",
+   "hex": "85646f70656e026c70726f636573733a3132333480f6",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-open-nothing",
+   "rule": "source-request",
+   "diagnostic": "[\"open\", 2, [\"locator\", \"\"], [], null]",
+   "hex": "85646f70656e0282676c6f6361746f726080f6",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-open-no-credentials",
+   "rule": "source-request",
+   "diagnostic": "[\"open\", 2, [\"locator\", \"x:\"], [], []]",
+   "hex": "85646f70656e0282676c6f6361746f7262783a8080",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-open-text-credentials",
+   "rule": "source-request",
+   "diagnostic": "[\"open\", 2, [\"locator\", \"x:\"], [], [[\"key\", \"secret\"]]]",
+   "hex": "85646f70656e0282676c6f6361746f7262783a808182636b657966736563726574",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-open-text-name",
+   "rule": "source-request",
+   "diagnostic": "[\"open\", 2, [\"entry\", 0, \"a\"], [], null]",
+   "hex": "85646f70656e028365656e74727900616180f6",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-map-none",
+   "rule": "source-request",
+   "diagnostic": "[\"map\", 4, 1, h'01', 0, 0]",
+   "hex": "86636d6170040141010000",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-map-many",
+   "rule": "source-request",
+   "diagnostic": "[\"map\", 4, 1, h'01', 0, 4097]",
+   "hex": "86636d61700401410100191001",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-read-nothing",
+   "rule": "source-request",
+   "diagnostic": "[\"read\", 5, 1, h'01', 0, 0, false]",
+   "hex": "876472656164050141010000f4",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-read-much",
+   "rule": "source-request",
+   "diagnostic": "[\"read\", 5, 1, h'01', 0, 16777217, false]",
+   "hex": "87647265616405014101001a01000001f4",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-read-before",
+   "rule": "source-request",
+   "diagnostic": "[\"read\", 5, 1, h'01', -1, 1, false]",
+   "hex": "876472656164050141012001f4",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-read-empty-snapshot",
+   "rule": "source-request",
+   "diagnostic": "[\"read\", 5, 1, h'', 0, 1, false]",
+   "hex": "8764726561640501400001f4",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-list-empty-cursor",
+   "rule": "source-request",
+   "diagnostic": "[\"list\", 6, 1, h'', 1]",
+   "hex": "85646c69737406014001",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "ask-cancel-nothing",
+   "rule": "source-request",
+   "diagnostic": "[\"cancel\"]",
+   "hex": "816663616e63656c",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-hello",
+   "rule": "source-reply",
+   "diagnostic": "[\"hello\", 1, 1, \"debugger\", \"0.1.0\", [\"read\", \"map\"], [\"process\"], \"resumed\"]",
+   "hex": "886568656c6c6f010168646562756767657265302e312e30826472656164636d6170816770726f6365737367726573756d6564",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-hello-all",
+   "rule": "source-reply",
+   "diagnostic": "[\"hello\", 1, 1, \"a\", \"1\", [\"list\", \"read\", \"map\"], [\"s3\", \"a+b.c-1\"], \"left\"]",
+   "hex": "886568656c6c6f01016161613183646c6973746472656164636d61708262733367612b622e632d31646c656674",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-open",
+   "rule": "source-reply",
+   "diagnostic": "[\"open\", 2, 0, \"both\"]",
+   "hex": "84646f70656e020064626f7468",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-about",
+   "rule": "source-reply",
+   "diagnostic": "[\"about\", 3, 4096, \"watched\", h'00', 16777216, 1, \"network\"]",
+   "hex": "886561626f757403191000677761746368656441001a0100000001676e6574776f726b",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-about-unknown",
+   "rule": "source-reply",
+   "diagnostic": "[\"about\", 3, null, \"moving\", null, 4, 4, \"slow\"]",
+   "hex": "886561626f757403f6666d6f76696e67f6040464736c6f77",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-map",
+   "rule": "source-reply",
+   "diagnostic": "[\"map\", 4, [[4096, 4096, \"readable\", \"/bin/a\"], [8192, 1, \"unsafe\", h'ff'], [9000, 10, \"unreadable\", null]], 9010]",
+   "hex": "84636d6170048384191000191000687265616461626c65662f62696e2f61841920000166756e7361666541ff841923280a6a756e7265616461626c65f6192332",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-map-empty",
+   "rule": "source-reply",
+   "diagnostic": "[\"map\", 4, [], null]",
+   "hex": "84636d61700480f6",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-read",
+   "rule": "source-reply",
+   "diagnostic": "[\"read\", 5, h'0102', \"complete\", null]",
+   "hex": "8564726561640542010268636f6d706c657465f6",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-read-failed",
+   "rule": "source-reply",
+   "diagnostic": "[\"read\", 5, h'', \"failed\", \"the bridge does not answer\"]",
+   "hex": "8564726561640540666661696c6564781a7468652062726964676520646f6573206e6f7420616e73776572",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-list",
+   "rule": "source-reply",
+   "diagnostic": "[\"list\", 6, [[h'61', \"bytes\", 0, -1], [h'ff', \"special\", null, null]], h'00']",
+   "hex": "84646c697374068284416165627974657300208441ff677370656369616cf6f64100",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-list-end",
+   "rule": "source-reply",
+   "diagnostic": "[\"list\", 6, [], null]",
+   "hex": "84646c6973740680f6",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-close",
+   "rule": "source-reply",
+   "diagnostic": "[\"close\", 7]",
+   "hex": "8265636c6f736507",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-error",
+   "rule": "source-reply",
+   "diagnostic": "[\"error\", 5, \"unavailable\", \"\"]",
+   "hex": "84656572726f72056b756e617661696c61626c6560",
+   "valid": true,
+   "cddl": null
+  },
+  {
+   "name": "say-hello-write",
+   "rule": "source-reply",
+   "diagnostic": "[\"hello\", 1, 1, \"debugger\", \"0.1.0\", [\"read\", \"write\"], [\"process\"], \"resumed\"]",
+   "hex": "886568656c6c6f010168646562756767657265302e312e30826472656164657772697465816770726f6365737367726573756d6564",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-hello-unknown",
+   "rule": "source-reply",
+   "diagnostic": "[\"hello\", 1, 1, \"debugger\", \"0.1.0\", [\"read\", \"halt\"], [\"process\"], \"resumed\"]",
+   "hex": "886568656c6c6f010168646562756767657265302e312e308264726561646468616c74816770726f6365737367726573756d6564",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-hello-nothing",
+   "rule": "source-reply",
+   "diagnostic": "[\"hello\", 1, 1, \"debugger\", \"0.1.0\", [], [\"process\"], \"resumed\"]",
+   "hex": "886568656c6c6f010168646562756767657265302e312e3080816770726f6365737367726573756d6564",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-hello-version",
+   "rule": "source-reply",
+   "diagnostic": "[\"hello\", 1, 2, \"debugger\", \"0.1.0\", [\"read\", \"map\"], [\"process\"], \"resumed\"]",
+   "hex": "886568656c6c6f010268646562756767657265302e312e30826472656164636d6170816770726f6365737367726573756d6564",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-hello-name",
+   "rule": "source-reply",
+   "diagnostic": "[\"hello\", 1, 1, \"De bugger\", \"0.1.0\", [\"read\", \"map\"], [\"process\"], \"resumed\"]",
+   "hex": "886568656c6c6f01016944652062756767657265302e312e30826472656164636d6170816770726f6365737367726573756d6564",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-hello-no-scheme",
+   "rule": "source-reply",
+   "diagnostic": "[\"hello\", 1, 1, \"debugger\", \"0.1.0\", [\"read\", \"map\"], [], \"resumed\"]",
+   "hex": "886568656c6c6f010168646562756767657265302e312e30826472656164636d61708067726573756d6564",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-hello-exit",
+   "rule": "source-reply",
+   "diagnostic": "[\"hello\", 1, 1, \"debugger\", \"0.1.0\", [\"read\", \"map\"], [\"process\"], \"killed\"]",
+   "hex": "886568656c6c6f010168646562756767657265302e312e30826472656164636d6170816770726f63657373666b696c6c6564",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-open-link",
+   "rule": "source-reply",
+   "diagnostic": "[\"open\", 2, 0, \"link\"]",
+   "hex": "84646f70656e0200646c696e6b",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-about-block",
+   "rule": "source-reply",
+   "diagnostic": "[\"about\", 3, 1, \"still\", h'00', 0, 1, \"fast\"]",
+   "hex": "886561626f75740301657374696c6c410000016466617374",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-about-speed",
+   "rule": "source-reply",
+   "diagnostic": "[\"about\", 3, 1, \"still\", h'00', 1, 1, \"quick\"]",
+   "hex": "886561626f75740301657374696c6c4100010165717569636b",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-map-state",
+   "rule": "source-reply",
+   "diagnostic": "[\"map\", 4, [[0, 1, \"maybe\", null]], null]",
+   "hex": "84636d61700481840001656d61796265f6f6",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-map-negative",
+   "rule": "source-reply",
+   "diagnostic": "[\"map\", 4, [[-1, 1, \"readable\", null]], null]",
+   "hex": "84636d61700481842001687265616461626c65f6f6",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-read-no-reason",
+   "rule": "source-reply",
+   "diagnostic": "[\"read\", 5, h'0102']",
+   "hex": "83647265616405420102",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-read-null-reason",
+   "rule": "source-reply",
+   "diagnostic": "[\"read\", 5, h'0102', null, null]",
+   "hex": "85647265616405420102f6f6",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-read-text",
+   "rule": "source-reply",
+   "diagnostic": "[\"read\", 5, \"ab\", \"complete\", null]",
+   "hex": "8564726561640562616268636f6d706c657465f6",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-list-text-name",
+   "rule": "source-reply",
+   "diagnostic": "[\"list\", 6, [[\"a\", \"bytes\", 0, null]], null]",
+   "hex": "84646c697374068184616165627974657300f6f6",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-list-no-name",
+   "rule": "source-reply",
+   "diagnostic": "[\"list\", 6, [[h'', \"bytes\", 0, null]], null]",
+   "hex": "84646c6973740681844065627974657300f6f6",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-list-empty-cursor",
+   "rule": "source-reply",
+   "diagnostic": "[\"list\", 6, [], h'']",
+   "hex": "84646c697374068040",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-write",
+   "rule": "source-reply",
+   "diagnostic": "[\"write\", 5, 1]",
+   "hex": "836577726974650501",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-cancel",
+   "rule": "source-reply",
+   "diagnostic": "[\"cancel\", 5]",
+   "hex": "826663616e63656c05",
+   "valid": false,
+   "cddl": "reject"
+  },
+  {
+   "name": "say-error-code",
+   "rule": "source-reply",
+   "diagnostic": "[\"error\", 5, \"oops\", \"\"]",
+   "hex": "84656572726f7205646f6f707360",
+   "valid": false,
+   "cddl": "reject"
+  }
+ ],
+ "sessions": [
+  {
+   "name": "file",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\"], [\"copy\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e308164726561648164636f707969756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"copy:/tmp/a.bin\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f726f636f70793a2f746d702f612e62696e80f6",
+     "say": "[\"open\", 2, 1, \"bytes\"]",
+     "say_hex": "84646f70656e0201656279746573",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 6, \"watched\", h'0006', 1048576, 1, \"fast\"]",
+     "say_hex": "886561626f7574030667776174636865644200061a00100000016466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'0006', 0, 4, false]",
+     "ask_hex": "87647265616404014200060004f4",
+     "say": "[\"read\", 4, h'504b0304', \"complete\", null]",
+     "say_hex": "8564726561640444504b030468636f6d706c657465f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 5, 1, h'0006', 4, 4, false]",
+     "ask_hex": "87647265616405014200060404f4",
+     "say": "[\"read\", 5, h'1400', \"end\", null]",
+     "say_hex": "8564726561640542140063656e64f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 6, 1, h'0006', 6, 4, false]",
+     "ask_hex": "87647265616406014200060604f4",
+     "say": "[\"read\", 6, h'', \"end\", null]",
+     "say_hex": "856472656164064063656e64f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 7, 1, h'0006', 100, 4, false]",
+     "ask_hex": "8764726561640701420006186404f4",
+     "say": "[\"read\", 7, h'', \"end\", null]",
+     "say_hex": "856472656164074063656e64f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 8, 1, h'0006', 0, 4, false]",
+     "ask_hex": "87647265616408014200060004f4",
+     "say": "[\"read\", 8, h'', \"changed\", null]",
+     "say_hex": "8564726561640840676368616e676564f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 9, 1]",
+     "ask_hex": "836561626f75740901",
+     "say": "[\"about\", 9, 9, \"watched\", h'0109', 1048576, 1, \"fast\"]",
+     "say_hex": "886561626f7574090967776174636865644201091a00100000016466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 10, 1, h'0109', 0, 4, false]",
+     "ask_hex": "8764726561640a014201090004f4",
+     "say": "[\"read\", 10, h'47475546', \"complete\", null]",
+     "say_hex": "8564726561640a444747554668636f6d706c657465f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"close\", 11, null]",
+     "ask_hex": "8365636c6f73650bf6",
+     "say": "[\"close\", 11]",
+     "say_hex": "8265636c6f73650b",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "bucket",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"list\"], [\"s3\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30826472656164646c6973748162733369756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"s3://models\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f726b73333a2f2f6d6f64656c7380f6",
+     "say": "[\"error\", 2, \"credentials\", \"the bucket is not public\"]",
+     "say_hex": "84656572726f72026b63726564656e7469616c737818746865206275636b6574206973206e6f74207075626c6963",
+     "outcome": "error"
+    },
+    {
+     "ask": "[\"open\", 3, [\"locator\", \"s3://models\"], [[\"region\", \"eu-1\"]], [[\"key\", h'6b6579']]]",
+     "ask_hex": "85646f70656e0382676c6f6361746f726b73333a2f2f6d6f64656c73818266726567696f6e6465752d318182636b6579436b6579",
+     "say": "[\"open\", 3, 1, \"namespace\"]",
+     "say_hex": "84646f70656e0301696e616d657370616365",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 4, 1]",
+     "ask_hex": "836561626f75740401",
+     "say": "[\"about\", 4, 0, \"watched\", h'00', 8388608, 1, \"network\"]",
+     "say_hex": "886561626f75740400677761746368656441001a0080000001676e6574776f726b",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 5, 1, null, 2]",
+     "ask_hex": "85646c6973740501f602",
+     "say": "[\"list\", 5, [[h'612e676775663f', \"bytes\", 6, 1700000000], [h'64697200', \"namespace\", null, null]], h'02']",
+     "say_hex": "84646c69737405828447612e676775663f656279746573061a6553f100844464697200696e616d657370616365f6f64102",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 6, 1, h'02', 2]",
+     "ask_hex": "85646c6973740601410202",
+     "say": "[\"list\", 6, [], h'03']",
+     "say_hex": "84646c69737406804103",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 7, 1, h'03', 2]",
+     "ask_hex": "85646c6973740701410302",
+     "say": "[\"list\", 7, [[h'2e2e2fff', \"link\", null, null]], null]",
+     "say_hex": "84646c697374078184442e2e2fff646c696e6bf6f6f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 8, [\"entry\", 1, h'612e676775663f'], [], null]",
+     "ask_hex": "85646f70656e088365656e7472790147612e676775663f80f6",
+     "say": "[\"open\", 8, 2, \"bytes\"]",
+     "say_hex": "84646f70656e0802656279746573",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 9, 2]",
+     "ask_hex": "836561626f75740902",
+     "say": "[\"about\", 9, 6, \"watched\", h'65746167', 8388608, 1, \"network\"]",
+     "say_hex": "886561626f75740906677761746368656444657461671a0080000001676e6574776f726b",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 10, 2, h'65746167', 0, 8388608, false]",
+     "ask_hex": "8764726561640a024465746167001a00800000f4",
+     "say": "[\"read\", 10, h'474755460300', \"end\", null]",
+     "say_hex": "8564726561640a4647475546030063656e64f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 11, [\"entry\", 1, h'676f6e65'], [], null]",
+     "ask_hex": "85646f70656e0b8365656e7472790144676f6e6580f6",
+     "say": "[\"error\", 11, \"not-found\", \"it was deleted\"]",
+     "say_hex": "84656572726f720b696e6f742d666f756e646e6974207761732064656c65746564",
+     "outcome": "error"
+    },
+    {
+     "ask": "[\"close\", 12, 1]",
+     "ask_hex": "8365636c6f73650c01",
+     "say": "[\"close\", 12]",
+     "say_hex": "8265636c6f73650c",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"close\", 13, null]",
+     "ask_hex": "8365636c6f73650df6",
+     "say": "[\"close\", 13]",
+     "say_hex": "8265636c6f73650d",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "halted",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\"], [\"process\"], \"resumed\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30826472656164636d6170816770726f6365737367726573756d6564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"process:1234\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f726c70726f636573733a3132333480f6",
+     "say": "[\"open\", 2, 1, \"bytes\"]",
+     "say_hex": "84646f70656e0201656279746573",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, null, \"still\", h'01', 65536, 1, \"fast\"]",
+     "say_hex": "886561626f757403f6657374696c6c41011a00010000016466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 0, 2]",
+     "ask_hex": "86636d6170040141010002",
+     "say": "[\"map\", 4, [[4194304, 4096, \"readable\", \"/usr/bin/a\"], [4198400, 8192, \"readable\", h'2f746d702fff']], 4206592]",
+     "say_hex": "84636d61700482841a00400000191000687265616461626c656a2f7573722f62696e2f61841a00401000192000687265616461626c65462f746d702fff1a00403000",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 5, 1, h'01', 4206592, 2]",
+     "ask_hex": "86636d6170050141011a0040300002",
+     "say": "[\"map\", 5, [[140737488347136, 4096, \"unreadable\", \"[vvar]\"], [18446744073699065856, 4096, \"readable\", null]], null]",
+     "say_hex": "84636d61700582841b00007fffffffe0001910006a756e7265616461626c65665b767661725d841bffffffffff600000191000687265616461626c65f6f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 6, 1, h'01', 4194304, 4, false]",
+     "ask_hex": "876472656164060141011a0040000004f4",
+     "say": "[\"read\", 6, h'7f454c46', \"complete\", null]",
+     "say_hex": "85647265616406447f454c4668636f6d706c657465f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 7, 1, h'01', 4202494, 4, false]",
+     "ask_hex": "876472656164070141011a00401ffe04f4",
+     "say": "[\"read\", 7, h'0000', \"unreadable\", null]",
+     "say_hex": "856472656164074200006a756e7265616461626c65f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 8, 1, h'01', 0, 4, false]",
+     "ask_hex": "876472656164080141010004f4",
+     "say": "[\"read\", 8, h'', \"unreadable\", null]",
+     "say_hex": "85647265616408406a756e7265616461626c65f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 9, 1, h'01', 4194304, 4, false]",
+     "ask_hex": "876472656164090141011a0040000004f4",
+     "say": "[\"read\", 9, h'', \"changed\", null]",
+     "say_hex": "8564726561640940676368616e676564f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"close\", 10, null]",
+     "ask_hex": "8365636c6f73650af6",
+     "say": "[\"close\", 10]",
+     "say_hex": "8265636c6f73650a",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "physical",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\"], [\"jtag\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30826472656164636d617081646a74616769756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"jtag:0\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f72666a7461673a3080f6",
+     "say": "[\"open\", 2, 1, \"bytes\"]",
+     "say_hex": "84646f70656e0201656279746573",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, null, \"moving\", null, 4096, 4, \"slow\"]",
+     "say_hex": "886561626f757403f6666d6f76696e67f61910000464736c6f77",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, null, 0, 4096]",
+     "ask_hex": "86636d61700401f600191000",
+     "say": "[\"map\", 4, [[0, 65536, \"readable\", \"ram\"], [1073741824, 4096, \"unsafe\", \"uart\"]], null]",
+     "say_hex": "84636d6170048284001a00010000687265616461626c656372616d841a4000000019100066756e736166656475617274f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 5, 1, null, 0, 4, false]",
+     "ask_hex": "8764726561640501f60004f4",
+     "say": "[\"read\", 5, h'00000000', \"complete\", null]",
+     "say_hex": "85647265616405440000000068636f6d706c657465f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 6, 1, null, 1073741824, 4, false]",
+     "ask_hex": "8764726561640601f61a4000000004f4",
+     "say": "[\"read\", 6, h'', \"unsafe\", null]",
+     "say_hex": "856472656164064066756e73616665f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 7, 1, null, 1073741824, 4, true]",
+     "ask_hex": "8764726561640701f61a4000000004f5",
+     "say": "[\"read\", 7, h'01000000', \"complete\", null]",
+     "say_hex": "85647265616407440100000068636f6d706c657465f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 8, 1, null, 4096, 4096, false]",
+     "ask_hex": "8764726561640801f6191000191000f4",
+     "cancel": "[\"cancel\", 8]",
+     "cancel_hex": "826663616e63656c08",
+     "say": "[\"read\", 8, h'00000000', \"cancelled\", null]",
+     "say_hex": "8564726561640844000000006963616e63656c6c6564f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 9, 1, null, 4096, 4, false]",
+     "ask_hex": "8764726561640901f619100004f4",
+     "cancel": "[\"cancel\", 9]",
+     "cancel_hex": "826663616e63656c09",
+     "say": "[\"read\", 9, h'00000000', \"complete\", null]",
+     "say_hex": "85647265616409440000000068636f6d706c657465f6",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 10, 1, null, 0, 1]",
+     "ask_hex": "86636d61700a01f60001",
+     "cancel": "[\"cancel\", 10]",
+     "cancel_hex": "826663616e63656c0a",
+     "say": "[\"error\", 10, \"cancelled\", \"\"]",
+     "say_hex": "84656572726f720a6963616e63656c6c656460",
+     "outcome": "error"
+    },
+    {
+     "ask": "[\"close\", 11, null]",
+     "ask_hex": "8365636c6f73650bf6",
+     "say": "[\"close\", 11]",
+     "say_hex": "8265636c6f73650b",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "hello-map-without-read",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"list\", \"map\"], [\"x\"], \"left\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e3082646c697374636d6170816178646c656674",
+     "outcome": {
+      "refused": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "hello-only-map",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"map\"], [\"x\"], \"left\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e3081636d6170816178646c656674",
+     "outcome": {
+      "refused": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "hello-twice-the-same",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"read\"], [\"x\"], \"left\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e308264726561646472656164816178646c656674",
+     "outcome": {
+      "refused": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "hello-takes-files",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\"], [\"x\", \"file\"], \"left\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e308164726561648261786466696c65646c656674",
+     "outcome": {
+      "refused": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "hello-takes-the-web",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\"], [\"https\"], \"left\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e3081647265616481656874747073646c656674",
+     "outcome": {
+      "refused": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "hello-scheme-twice",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\"], [\"x\", \"x\"], \"left\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e308164726561648261786178646c656674",
+     "outcome": {
+      "refused": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "hello-can-write",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"write\"], [\"x\"], \"left\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30826472656164657772697465816178646c656674",
+     "outcome": {
+      "refused": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "hello-too-new",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"error\", 1, \"unsupported\", \"only version 2\"]",
+     "say_hex": "84656572726f72016b756e737570706f727465646e6f6e6c792076657273696f6e2032",
+     "outcome": "error"
+    }
+   ]
+  },
+  {
+   "name": "open-a-handle-again",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 3, [\"locator\", \"x:2\"], [], null]",
+     "ask_hex": "85646f70656e0382676c6f6361746f7263783a3280f6",
+     "say": "[\"open\", 3, 1, \"bytes\"]",
+     "say_hex": "84646f70656e0301656279746573",
+     "outcome": {
+      "refused": 3
+     }
+    }
+   ]
+  },
+  {
+   "name": "open-a-closed-handle",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"close\", 3, 1]",
+     "ask_hex": "8365636c6f73650301",
+     "say": "[\"close\", 3]",
+     "say_hex": "8265636c6f736503",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 4, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0482676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 4, 1, \"bytes\"]",
+     "say_hex": "84646f70656e0401656279746573",
+     "outcome": {
+      "refused": 3
+     }
+    }
+   ]
+  },
+  {
+   "name": "about-no-length-and-no-map",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e3081647265616481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, null, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f757403f6677761746368656441011840046466617374",
+     "outcome": {
+      "refused": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "about-moving-with-a-snapshot",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"moving\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864666d6f76696e6741011840046466617374",
+     "outcome": {
+      "refused": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "about-still-without-one",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"still\", null, 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864657374696c6cf61840046466617374",
+     "outcome": {
+      "refused": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "about-align-not-a-power",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"still\", h'01', 64, 3, \"fast\"]",
+     "say_hex": "886561626f7574031864657374696c6c41011840036466617374",
+     "outcome": {
+      "refused": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "about-align-over-block",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"still\", h'01', 64, 128, \"fast\"]",
+     "say_hex": "886561626f7574031864657374696c6c4101184018806466617374",
+     "outcome": {
+      "refused": 4
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-to-the-end",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'00010203', \"end\", null]",
+     "say_hex": "85647265616404440001020363656e64f6",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "read-nothing-readable",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'', \"unreadable\", null]",
+     "say_hex": "85647265616404406a756e7265616461626c65f6",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "read-failed",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'00', \"failed\", \"why\"]",
+     "say_hex": "856472656164044100666661696c656463776879",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "read-too-much",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'000102030405060708', \"complete\", null]",
+     "say_hex": "856472656164044900010203040506070868636f6d706c657465f6",
+     "outcome": {
+      "refused": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-short-and-complete",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'00010203', \"complete\", null]",
+     "say_hex": "85647265616404440001020368636f6d706c657465f6",
+     "outcome": {
+      "refused": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-ends-too-early",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'000102', \"end\", null]",
+     "say_hex": "856472656164044300010263656e64f6",
+     "outcome": {
+      "refused": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-behind-the-end",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'0001020304', \"unreadable\", null]",
+     "say_hex": "856472656164044500010203046a756e7265616461626c65f6",
+     "outcome": {
+      "refused": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-goes-over-the-end",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'0001020304050607', \"complete\", null]",
+     "say_hex": "8564726561640448000102030405060768636f6d706c657465f6",
+     "outcome": {
+      "refused": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-changed-with-bytes",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'00', \"changed\", null]",
+     "say_hex": "856472656164044100676368616e676564f6",
+     "outcome": {
+      "refused": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-another-number",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 3, h'00010203', \"end\", null]",
+     "say_hex": "85647265616403440001020363656e64f6",
+     "outcome": {
+      "refused": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-another-name",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"close\", 4]",
+     "say_hex": "8265636c6f736504",
+     "outcome": {
+      "refused": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-error-for-another",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"error\", 9, \"internal\", \"\"]",
+     "say_hex": "84656572726f720968696e7465726e616c60",
+     "outcome": {
+      "refused": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-no-reason",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"read\", 4, h'00', null, null]",
+     "say_hex": "856472656164044100f6f6",
+     "outcome": {
+      "refused": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-cut",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": null,
+     "say_hex": "8565",
+     "outcome": {
+      "refused": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-two-messages",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": null,
+     "say_hex": "85647265616404440001020363656e64f685647265616404440001020363656e64f6",
+     "outcome": {
+      "refused": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-nothing",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": null,
+     "say_hex": "",
+     "outcome": {
+      "refused": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-all-full",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 0, 8, false]",
+     "ask_hex": "876472656164040141010008f4",
+     "say": "[\"read\", 4, h'0001020304050607', \"complete\", null]",
+     "say_hex": "8564726561640448000102030405060768636f6d706c657465f6",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "read-all-full-and-a-reason",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 0, 8, false]",
+     "ask_hex": "876472656164040141010008f4",
+     "say": "[\"read\", 4, h'0001020304050607', \"unreadable\", null]",
+     "say_hex": "856472656164044800010203040506076a756e7265616461626c65f6",
+     "outcome": {
+      "refused": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-all-end-in-the-middle",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 0, 8, false]",
+     "ask_hex": "876472656164040141010008f4",
+     "say": "[\"read\", 4, h'', \"end\", null]",
+     "say_hex": "856472656164044063656e64f6",
+     "outcome": {
+      "refused": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "read-unknown-end",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, null, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f757403f6677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 0, 8, false]",
+     "ask_hex": "876472656164040141010008f4",
+     "say": "[\"read\", 4, h'00', \"end\", null]",
+     "say_hex": "85647265616404410063656e64f6",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "read-moving-changed",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"moving\", null, 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864666d6f76696e67f61840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, null, 0, 8, false]",
+     "ask_hex": "8764726561640401f60008f4",
+     "say": "[\"read\", 4, h'', \"changed\", null]",
+     "say_hex": "8564726561640440676368616e676564f6",
+     "outcome": {
+      "refused": 5
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-two",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[16, 4, \"readable\", null], [20, 80, \"readable\", null]], null]",
+     "say_hex": "84636d61700482841004687265616461626c65f684141850687265616461626c65f6f6",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "map-empty-page",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [], 17]",
+     "say_hex": "84636d6170048011",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "map-three",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[16, 1, \"readable\", null], [17, 1, \"readable\", null], [18, 1, \"readable\", null]], null]",
+     "say_hex": "84636d61700483841001687265616461626c65f6841101687265616461626c65f6841201687265616461626c65f6f6",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-before-the-start",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[15, 4, \"readable\", null]], null]",
+     "say_hex": "84636d61700481840f04687265616461626c65f6f6",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-overlap",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[16, 4, \"readable\", null], [19, 4, \"readable\", null]], null]",
+     "say_hex": "84636d61700482841004687265616461626c65f6841304687265616461626c65f6f6",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-backwards",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[20, 4, \"readable\", null], [16, 4, \"readable\", null]], null]",
+     "say_hex": "84636d61700482841404687265616461626c65f6841004687265616461626c65f6f6",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-empty-range",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[16, 0, \"readable\", null]], null]",
+     "say_hex": "84636d61700481841000687265616461626c65f6f6",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-over-the-length",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[16, 85, \"readable\", null]], null]",
+     "say_hex": "84636d6170048184101855687265616461626c65f6f6",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-next-in-a-range",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[16, 4, \"readable\", null]], 19]",
+     "say_hex": "84636d61700481841004687265616461626c65f613",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-same-place",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [], 16]",
+     "say_hex": "84636d6170048010",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-next-before",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [], 0]",
+     "say_hex": "84636d6170048000",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-unknown-to-the-top",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, null, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f757403f6677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[16, 18446744073709551599, \"readable\", null]], null]",
+     "say_hex": "84636d6170048184101bffffffffffffffef687265616461626c65f6f6",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "map-unknown-wraps",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, null, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f757403f6677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[16, 18446744073709551600, \"readable\", null]], null]",
+     "say_hex": "84636d6170048184101bfffffffffffffff0687265616461626c65f6f6",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "map-unknown-wraps-far",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, null, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f757403f6677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"map\", 4, 1, h'01', 16, 2]",
+     "ask_hex": "86636d6170040141011002",
+     "say": "[\"map\", 4, [[18446744073709551615, 18446744073709551615, \"readable\", null]], null]",
+     "say_hex": "84636d61700481841bffffffffffffffff1bffffffffffffffff687265616461626c65f6f6",
+     "outcome": {
+      "refused": 6
+     }
+    }
+   ]
+  },
+  {
+   "name": "list-one",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 4, 1, null, 1]",
+     "ask_hex": "85646c6973740401f601",
+     "say": "[\"list\", 4, [[h'61', \"bytes\", null, null]], null]",
+     "say_hex": "84646c6973740481844161656279746573f6f6f6",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "list-two",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 4, 1, null, 1]",
+     "ask_hex": "85646c6973740401f601",
+     "say": "[\"list\", 4, [[h'61', \"bytes\", null, null], [h'61', \"bytes\", null, null]], null]",
+     "say_hex": "84646c6973740482844161656279746573f6f6844161656279746573f6f6f6",
+     "outcome": {
+      "refused": 7
+     }
+    }
+   ]
+  },
+  {
+   "name": "list-goes-round",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 4, 1, null, 1]",
+     "ask_hex": "85646c6973740401f601",
+     "say": "[\"list\", 4, [[h'61', \"bytes\", null, null]], h'01']",
+     "say_hex": "84646c6973740481844161656279746573f6f64101",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 5, 1, h'01', 1]",
+     "ask_hex": "85646c6973740501410101",
+     "say": "[\"list\", 5, [[h'61', \"bytes\", null, null]], h'02']",
+     "say_hex": "84646c6973740581844161656279746573f6f64102",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 6, 1, h'02', 1]",
+     "ask_hex": "85646c6973740601410201",
+     "say": "[\"list\", 6, [[h'61', \"bytes\", null, null]], h'01']",
+     "say_hex": "84646c6973740681844161656279746573f6f64101",
+     "outcome": {
+      "refused": 7
+     }
+    }
+   ]
+  },
+  {
+   "name": "list-the-same-cursor",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 4, 1, null, 1]",
+     "ask_hex": "85646c6973740401f601",
+     "say": "[\"list\", 4, [], h'01']",
+     "say_hex": "84646c69737404804101",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 5, 1, h'01', 1]",
+     "ask_hex": "85646c6973740501410101",
+     "say": "[\"list\", 5, [], h'01']",
+     "say_hex": "84646c69737405804101",
+     "outcome": {
+      "refused": 7
+     }
+    }
+   ]
+  },
+  {
+   "name": "list-begins-again",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 4, 1, null, 1]",
+     "ask_hex": "85646c6973740401f601",
+     "say": "[\"list\", 4, [[h'61', \"bytes\", null, null]], h'01']",
+     "say_hex": "84646c6973740481844161656279746573f6f64101",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"list\", 5, 1, null, 1]",
+     "ask_hex": "85646c6973740501f601",
+     "say": "[\"list\", 5, [[h'61', \"bytes\", null, null]], h'01']",
+     "say_hex": "84646c6973740581844161656279746573f6f64101",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "write-is-refused",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"write\", 4, 1, h'01', 0, h'00']",
+     "ask_hex": "8665777269746504014101004100",
+     "say": "[\"error\", 4, \"unsupported\", \"nobody writes\"]",
+     "say_hex": "84656572726f72046b756e737570706f727465646d6e6f626f647920777269746573",
+     "outcome": "error"
+    },
+    {
+     "ask": "[\"read\", 5, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616405014101186008f4",
+     "say": "[\"read\", 5, h'00010203', \"end\", null]",
+     "say_hex": "85647265616405440001020363656e64f6",
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "name": "an-error-and-on",
+   "steps": [
+    {
+     "ask": "[\"hello\", 1, 1]",
+     "ask_hex": "836568656c6c6f0101",
+     "say": "[\"hello\", 1, 1, \"test\", \"0.1.0\", [\"read\", \"map\", \"list\"], [\"x\"], \"untouched\"]",
+     "say_hex": "886568656c6c6f0101647465737465302e312e30836472656164636d6170646c69737481617869756e746f7563686564",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"open\", 2, [\"locator\", \"x:1\"], [], null]",
+     "ask_hex": "85646f70656e0282676c6f6361746f7263783a3180f6",
+     "say": "[\"open\", 2, 1, \"both\"]",
+     "say_hex": "84646f70656e020164626f7468",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"about\", 3, 1]",
+     "ask_hex": "836561626f75740301",
+     "say": "[\"about\", 3, 100, \"watched\", h'01', 64, 4, \"fast\"]",
+     "say_hex": "886561626f7574031864677761746368656441011840046466617374",
+     "outcome": "ok"
+    },
+    {
+     "ask": "[\"read\", 4, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616404014101186008f4",
+     "say": "[\"error\", 4, \"internal\", \"\"]",
+     "say_hex": "84656572726f720468696e7465726e616c60",
+     "outcome": "error"
+    },
+    {
+     "ask": "[\"read\", 5, 1, h'01', 96, 8, false]",
+     "ask_hex": "87647265616405014101186008f4",
+     "say": "[\"read\", 5, h'00010203', \"end\", null]",
+     "say_hex": "85647265616405440001020363656e64f6",
+     "outcome": "ok"
+    }
+   ]
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::scanner::{Companion, Entry, Parts, ScanPolicy};
-use crate::unipath::{Part, PartKind, UnipathError, decimal, parse_part, parse_unipath};
+use crate::unipath::{Part, PartKind, SOURCE, UnipathError, decimal, parse_part, parse_unipath, slice_of};
 use alloc::borrow::Cow;
 use alloc::format;
 use alloc::string::ToString;
@@ -120,6 +120,11 @@ fn place(before: &[Hop]) -> &[Hop] {
 fn beside(place: &[Hop], file: &[u8]) -> Vec<Hop> {
     let mut out = place.to_vec();
     if let Some(Hop::Part(last)) = out.last_mut() {
+        if last.driver == SOURCE {
+            // What opens it sees that this is no slice, and says that memory has no files.
+            last.name = [&last.name[..], b"#", file].concat();
+            return out;
+        }
         let dir = last.name.iter().rposition(|c| *c == b'/').map_or(0, |i| i + 1);
         last.name.truncate(dir);
         last.name.extend_from_slice(file);
@@ -339,7 +344,8 @@ impl<'d, P: Plugins, S: Sources> Resolver<'d, P, S> {
                 r
             }
         };
-        Ok(At::bytes(range, last_name(&p.name)))
+        let name = p.name.split(|b| *b == b'#').next().filter(|_| p.driver == SOURCE).unwrap_or(&p.name);
+        Ok(At::bytes(range, last_name(name)))
     }
 
     // ---------- the tree ----------
@@ -1120,8 +1126,7 @@ fn no_ids(p: &Part) -> Res<()> {
 }
 
 fn slice(p: &Part, range: Extent) -> Res<Extent> {
-    let key = |k: &str| p.native.iter().find(|(n, _)| n == k).and_then(|(_, v)| decimal(v.as_bytes()));
-    let (2, Some(offset), Some(length)) = (p.native.len(), key("offset"), key("length")) else {
+    let Some((offset, length)) = slice_of(p) else {
         return fail(&p.text, "a slice has one offset and one length, both decimal");
     };
     if offset > range.length || length > range.length - offset {

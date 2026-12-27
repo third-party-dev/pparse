@@ -241,7 +241,7 @@ Not every format is found in the middle of a file. Most that have a mark are, so
 
 Maloof had to go through the box by hand. The heap got its name from one envelope, and with files it's often the same: one index, or one archive with names in it, and the rest falls into place.
 
-That was how pparse works. In the next part the files themselves take the stage.
+A heap isn't always a disk. The next chapter looks for models in the memory of a program.
 
 ## Try it
 

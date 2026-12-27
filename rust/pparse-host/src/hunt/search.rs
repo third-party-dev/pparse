@@ -6,16 +6,20 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::{Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use pparse_core::identity::quote;
 use pparse_core::{Driver, EndState, Extent, Match, RunState, ScanPolicy, Scanner, Store};
-use pparse_platform::{PluginSet, Registry, SourceSet};
+use pparse_msg::source::{Reason, Stability};
+use pparse_platform::memory::{Memory, Piece};
+use pparse_platform::source::NoByte;
+use pparse_platform::{PluginSet, ReadAt, Registry, SourceSet};
 
 use super::relate::{Row, Who, gather, relate};
-use super::report::{Record, shown};
+use super::report::{Record, Region, place, shown, slice};
 use super::*;
-use crate::QUIET;
+use crate::{QUIET, source};
 
 /// Files that may be ahead of the one whose report is next, for each that is worked on.
 const AHEAD: usize = 4;
@@ -28,6 +32,10 @@ pub struct Walked {
     /// Links, devices, pipes and sockets.
     pub others: u64,
     pub failed: u64,
+    /// What gives memory, its regions, and ranges and files that were not read.
+    pub sources: u64,
+    pub regions: u64,
+    pub not_read: u64,
 }
 
 enum What {
@@ -36,7 +44,15 @@ enum What {
     /// The kind, and where a link leads.
     Other(&'static str, Option<PathBuf>),
     Failed(String),
+    /// A source of memory, and a piece of its map.
+    Source(Arc<Memory>),
+    Piece(Arc<Memory>, Piece),
+    /// The time was up before anybody looked at it.
+    Late,
 }
+
+/// How often a region that changes while it is read is begun again.
+const AGAIN: usize = 3;
 
 struct Item {
     /// Its place in the walk, from 1.
@@ -73,12 +89,20 @@ fn file_url(path: &Path) -> String {
 
 /// Goes through folders one entry at a time. Of a folder that it is in, it keeps the names that are to come.
 struct Walk {
+    programs: source::Programs,
     given: std::vec::IntoIter<String>,
     /// The number and the depth of a folder, and what is left of it, the next at the end.
     folders: Vec<(u64, usize, Vec<PathBuf>)>,
     /// The folder that was named.
     top: PathBuf,
     count: u64,
+    /// The source that it is in: its number, what it is, and what is left of its map, the next at the end.
+    memory: Option<(u64, String, Arc<Memory>, Vec<Piece>)>,
+    /// One that was opened before the walk.
+    opened: Option<Memory>,
+    ranges: Vec<Addresses>,
+    allowed: Vec<Addresses>,
+    until: Option<Instant>,
 }
 
 impl Walk {
@@ -114,6 +138,21 @@ impl Iterator for Walk {
     type Item = Item;
 
     fn next(&mut self) -> Option<Item> {
+        if let Some((parent, locator, memory, pieces)) = &mut self.memory {
+            if let Some(piece) = pieces.pop() {
+                self.count += 1;
+                let (label, from) = match &piece {
+                    Piece::Region { region, .. } => (region.parts.first().and_then(|p| p.label.as_ref()), region.from),
+                    Piece::Not { from, label, .. } => (label.as_ref(), *from),
+                };
+                // Its name, for what belongs together: a file that is mapped can name others that are.
+                let name = label.map(|l| l.as_bytes().to_vec()).unwrap_or_default();
+                let path = (0..name.len()).find(|i| name[*i] == b'/' && (*i == 0 || name[*i - 1] == b' '));
+                let way = path.map_or_else(|| format!("{from:#x}").into_bytes(), |i| name[i + 1..].to_vec());
+                return Some(Item { id: self.count, parent: Some(*parent), path: PathBuf::from(&*locator), name, depth: 1, what: What::Piece(memory.clone(), piece), way: Some(way) });
+            }
+            self.memory = None;
+        }
         while let Some((id, depth, names)) = self.folders.last_mut() {
             let (id, depth) = (*id, *depth);
             match names.pop() {
@@ -122,6 +161,21 @@ impl Iterator for Walk {
             }
         }
         let given = self.given.next()?;
+        if source::known(&self.programs, &given) {
+            self.count += 1;
+            let id = self.count;
+            let what = match self.opened.take().map_or_else(|| source::open(&self.programs, &given), Ok) {
+                Ok(m) => {
+                    m.until(self.until);
+                    let (m, mut pieces) = { let pieces = m.pieces(&self.ranges, &self.allowed); (Arc::new(m), pieces) };
+                    pieces.reverse();
+                    self.memory = Some((id, given.clone(), m.clone(), pieces));
+                    What::Source(m)
+                }
+                Err(e) => What::Failed(e),
+            };
+            return Some(Item { id, parent: None, name: given.as_bytes().to_vec(), path: given.into(), depth: 0, what, way: None });
+        }
         if is_web(&given) {
             self.count += 1;
             return Some(Item { id: self.count, parent: None, name: given.as_bytes().to_vec(), path: given.into(), depth: 0, what: What::File, way: None });
@@ -181,30 +235,45 @@ pub fn search(o: Options) -> Result<ExitCode, String> {
     if o.positional.is_empty() {
         return Err("hunt takes one or more PATHs".into());
     }
+    pparse_platform::give_back_memory();
+    let there = |one: &str| std::fs::metadata(one).map(|_| ()).map_err(|e| if pparse_core::is_source(one) { pparse_platform::memory::unknown(one) } else { os_error(e) });
     // A single thing that isn't there is a mistake and not a finding.
     if let [one] = &o.positional[..] {
-        if !is_web(one) {
-            std::fs::metadata(one).map_err(|e| format!("{one}: {}", os_error(e)))?;
+        if !is_web(one) && !pparse_core::is_source(one) {
+            there(one).map_err(|e| format!("{one}: {e}"))?;
         }
     }
-    pparse_platform::give_back_memory();
     let reg = discover(&o)?;
+    let programs = o.programs.get().cloned().unwrap_or_default();
+    let mut opened = None;
+    if let [one] = &o.positional[..] {
+        if source::known(&programs, one) {
+            opened = Some(source::open(&programs, one).map_err(|e| format!("{one}: {e}"))?);
+        } else if !is_web(one) {
+            there(one).map_err(|e| format!("{one}: {e}"))?;
+        }
+    }
+    let memory = o.positional.iter().any(|p| source::known(&programs, p));
+    if !memory && !(o.hunt.ranges.is_empty() && o.hunt.allowed.is_empty()) {
+        return Err("--range and --unsafe are for memory that a source gives, such as dump:/tmp/core".into());
+    }
+    let until = o.hunt.time.and_then(|t| Instant::now().checked_add(Duration::from_secs(t)));
     // What is wrong for all files is said once.
     let mut parser = reg.scanner().match_for(o.parser.as_deref().unwrap_or(PLUGIN)).ok_or_else(|| format!("no plugin provides {}", o.parser.as_deref().unwrap_or(PLUGIN)))?;
     choose(&o, &mut parser, b"", &reg.scanner())?;
-    let folders = o.positional.iter().any(|p| Path::new(p).is_dir());
+    let folders = memory || o.positional.iter().any(|p| Path::new(p).is_dir());
     let jobs = o.jobs.unwrap_or(if folders { std::thread::available_parallelism().map_or(1, |n| n.get().min(4)) } else { 1 }).clamp(1, 64);
     let plugins: Vec<(String, String)> = reg.plugins().map(|p| (p.id.clone(), p.version.clone())).collect();
     print!("{}", head(&o, &plugins));
-    let walk = Walk { given: o.positional.clone().into_iter(), folders: Vec::new(), top: PathBuf::new(), count: 0 };
+    let walk = Walk { given: o.positional.clone().into_iter(), folders: Vec::new(), top: PathBuf::new(), count: 0, programs, memory: None, opened, ranges: o.hunt.ranges.clone(), allowed: o.hunt.allowed.clone(), until };
     let shared = Mutex::new(Shared { walk, taken: 0, written: 0, ready: BTreeMap::new(), rows: Vec::new(), folder: 0, counts: Counts::default(), walked: Walked::default(), failed: None });
     let room = Condvar::new();
     std::thread::scope(|s| {
         for _ in 1..jobs {
             // As much as the main thread has, for the same reason.
-            let _ = std::thread::Builder::new().stack_size(super::super::STACK).spawn_scoped(s, || run(&o, &reg, jobs, &shared, &room));
+            let _ = std::thread::Builder::new().stack_size(super::super::STACK).spawn_scoped(s, || run(&o, &reg, jobs, until, &shared, &room));
         }
-        run(&o, &reg, jobs, &shared, &room);
+        run(&o, &reg, jobs, until, &shared, &room);
     });
     let mut s = shared.into_inner().unwrap_or_else(|e| e.into_inner());
     if let Some(e) = s.failed {
@@ -235,7 +304,7 @@ impl Shared {
 }
 
 /// One job: take what is next, make its report, and write all that is due.
-fn run(o: &Options, reg: &Registry, jobs: usize, shared: &Mutex<Shared>, room: &Condvar) {
+fn run(o: &Options, reg: &Registry, jobs: usize, until: Option<Instant>, shared: &Mutex<Shared>, room: &Condvar) {
     let (scanner, mut set) = (reg.scanner(), None);
     let lock = || shared.lock().unwrap_or_else(|e| e.into_inner());
     loop {
@@ -247,37 +316,48 @@ fn run(o: &Options, reg: &Registry, jobs: usize, shared: &Mutex<Shared>, room: &
             if s.failed.is_some() {
                 return;
             }
-            let Some(item) = s.walk.next() else { return };
+            let Some(mut item) = s.walk.next() else { return };
             s.taken += 1;
-            let w = &mut s.walked;
-            *match item.what {
-                What::File => &mut w.files,
-                What::Folder => &mut w.folders,
-                What::Other(..) => &mut w.others,
-                What::Failed(_) => &mut w.failed,
-            } += 1;
+            if until.is_some_and(|t| Instant::now() >= t) {
+                item.what = match item.what {
+                    What::File => What::Late,
+                    What::Piece(m, Piece::Region { region: r, .. }) => What::Piece(m, Piece::Not { from: r.from, to: r.to, label: r.parts.first().and_then(|p| p.label.clone()), why: "time" }),
+                    other => other,
+                };
+            }
+            *s.walked.count(&item.what) += 1;
             item
         };
         let id = item.id;
         let made = match item.what {
             What::File => {
                 let own = set.take().unwrap_or_else(|| reg.plugin_set().0);
-                one(o, reg, &scanner, own, &item).map(|(text, counts, row, back)| {
-                    set = Some(back);
-                    (text, counts, Some(row))
+                one(o, reg, &scanner, own, &item, None, until).map(|m| {
+                    set = Some(m.set);
+                    (m.text, m.counts, Some(m.row), (0, m.late as u64))
                 })
             }
+            What::Piece(ref memory, Piece::Region { ref region, allowed }) => {
+                let mut own = set.take();
+                let made = hunted(o, reg, &scanner, &mut own, &item, memory, region, allowed, until);
+                set = own;
+                made
+            }
             // It is there, whatever it leads to.
-            What::Other("link", _) => Ok((other(o, &item), Counts::default(), Some(empty(&item)))),
-            _ => Ok((other(o, &item), Counts::default(), None)),
+            What::Other("link", _) => Ok((other(o, &item), Counts::default(), Some(empty(&item)), (0, 0))),
+            _ => Ok((other(o, &item), Counts::default(), None, (0, 0))),
         };
         let (top, inside) = (item.parent.is_none(), item.way.is_some());
         let mut s = lock();
         match made {
-            Ok((text, counts, row)) => _ = s.ready.insert(id, Made { text, counts, row: row.filter(|_| inside), top }),
+            Ok((text, counts, row, (regions, not_read))) => {
+                s.walked.regions += regions;
+                s.walked.not_read += not_read;
+                s.ready.insert(id, Made { text, counts, row: row.filter(|_| inside), top });
+            }
             Err(e) => {
                 // A file that can't be read is said, and the hunt goes on.
-                s.walked.files -= 1;
+                *s.walked.count(&item.what) -= 1;
                 s.walked.failed += 1;
                 let item = Item { what: What::Failed(e), ..item };
                 let row = inside.then(|| empty(&item));
@@ -301,15 +381,41 @@ fn run(o: &Options, reg: &Registry, jobs: usize, shared: &Mutex<Shared>, room: &
     }
 }
 
+impl Walked {
+    fn count(&mut self, what: &What) -> &mut u64 {
+        match what {
+            What::File => &mut self.files,
+            What::Folder => &mut self.folders,
+            What::Other(..) => &mut self.others,
+            What::Failed(_) => &mut self.failed,
+            What::Source(_) => &mut self.sources,
+            What::Piece(_, Piece::Region { .. }) => &mut self.regions,
+            What::Piece(_, Piece::Not { .. }) | What::Late => &mut self.not_read,
+        }
+    }
+}
+
 /// What is said about something that isn't hunted.
 fn other(o: &Options, item: &Item) -> String {
     let name = shown(&item.name);
+    if let What::Piece(_, Piece::Not { from, to, why, .. }) = &item.what {
+        return skipped(o, &Skipped { id: Some(item.id), parent: item.parent.map(|p| p.to_string()), label: Some(&item.name).filter(|n| !n.is_empty()), from: *from, to: *to, why, error: None, depth: item.depth });
+    }
     if o.hunt.form == Form::Json {
-        let mut r = Record::new(match item.what { What::Folder => "folder", What::Failed(_) => "unreadable", _ => "other" }, &item.id.to_string());
+        let kind = match item.what { What::Folder => "folder", What::Failed(_) => "unreadable", What::Source(_) => "source", What::Late => "skipped", _ => "other" };
+        let mut r = Record::new(kind, &item.id.to_string());
         r.opt("parent", item.parent.map(|p| p.to_string()).as_deref());
         r.name("name", Some(&item.name));
         match &item.what {
             What::Failed(e) => r.text("error", e),
+            What::Late => r.text("why", "time"),
+            What::Source(m) => {
+                r.text("path", &String::from_utf8_lossy(&item.name));
+                r.text("stability", m.about.stability.name());
+                if !m.whole {
+                    r.yes("partial");
+                }
+            }
             What::Other(kind, to) => {
                 r.text("kind", kind);
                 r.name("target", to.as_ref().map(|t| bytes(t.as_os_str())).as_deref());
@@ -328,17 +434,148 @@ fn other(o: &Options, item: &Item) -> String {
         What::Other(..) if !o.hunt.all => String::new(),
         What::Other(kind, _) if list => format!("# not followed: {whole}: a {kind}\n"),
         What::Other(kind, _) => format!("{:pad$}{name}  a {kind}, not followed\n", ""),
-        What::File => String::new(),
+        What::Late if list => format!("# not reached: {whole}: the time was up (--time)\n"),
+        What::Late => format!("{:pad$}{name}  not reached: the time was up\n", ""),
+        What::Source(m) => {
+            let mut out = if list { String::new() } else { format!("{:pad$}{name}\n", "") };
+            if !m.whole {
+                out += "# the map has more ranges than are read\n";
+            }
+            out
+        }
+        What::File | What::Piece(..) => String::new(),
     }
 }
 
-/// Hunt one file. The plugins come back, to be used for the next one.
-fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &Item) -> Result<(String, Counts, Row, PluginSet), String> {
+/// Memory that was not read.
+struct Skipped<'a> {
+    id: Option<u64>,
+    parent: Option<String>,
+    label: Option<&'a Vec<u8>>,
+    from: u64,
+    to: u64,
+    why: &'a str,
+    error: Option<&'a str>,
+    depth: usize,
+}
+
+fn skipped(o: &Options, s: &Skipped) -> String {
+    let place = place(s.from, s.to, s.label.map(Vec::as_slice));
+    let why = match (s.why, s.error) {
+        (_, Some(e)) => format!("not read: {e}"),
+        ("time", _) => "not reached: the time was up".into(),
+        ("unsafe", _) => "not read: unsafe (--unsafe)".into(),
+        (why, _) => format!("not read: {why}"),
+    };
+    match o.hunt.form {
+        Form::Json => {
+            let mut r = Record::new("skipped", &s.id.map(|n| n.to_string()).unwrap_or_default());
+            r.opt("parent", s.parent.as_deref());
+            r.name("name", s.label.map(Vec::as_slice));
+            r.address("address", s.from);
+            r.int("size", s.to - s.from);
+            r.text("why", s.why);
+            r.opt("error", s.error);
+            r.end()
+        }
+        // What the user didn't ask for, and what nobody can read, is only counted: a program has many of these.
+        _ if !o.hunt.all && (s.why == "range" || s.why == "unreadable" && s.error.is_none()) => String::new(),
+        Form::List => format!("# {place}: {why}\n"),
+        Form::Tree => format!("{:pad$}{place}  {why}\n", "", pad = 2 * s.depth),
+    }
+}
+
+/// The report about something, its row, and how many regions were read beside the first and how many ranges were not.
+type Said = (String, Counts, Option<Row>, (u64, u64));
+
+/// Hunt a region of memory. First as it is; if a read fails or the source is slow or moving, a copy of what can be read.
+#[allow(clippy::too_many_arguments)]
+fn hunted(o: &Options, reg: &Registry, scanner: &Scanner, set: &mut Option<PluginSet>, item: &Item, memory: &Memory, r: &pparse_platform::memory::Region, allowed: bool, until: Option<Instant>) -> Result<Said, String> {
+    let locator = item.path.to_string_lossy();
+    let label = Some(item.name.as_slice()).filter(|n| !n.is_empty());
+    let mut copied = memory.copied();
+    let mut tries = 0;
+    loop {
+        let state = memory.state();
+        let changed = |tries: &mut usize| {
+            *tries += 1;
+            if *tries > AGAIN { Err(format!("it changed {tries} times while it was read")) } else { memory.renew(state) }
+        };
+        let own = |set: &mut Option<PluginSet>| set.take().unwrap_or_else(|| reg.plugin_set().0);
+        if !copied {
+            let mut w = memory.window(r.from, r.to);
+            w.allowed = allowed;
+            let missed = w.missed.clone();
+            let region = Region { address: r.from, locator: &locator, label, parts: &r.parts, state, read: None };
+            let made = one(o, reg, scanner, own(set), item, Some((Box::new(w), region, String::new())), until);
+            match missed.lock().unwrap_or_else(|e| e.into_inner()).take() {
+                Some((_, NoByte::Reason(Reason::Changed))) => {
+                    changed(&mut tries)?;
+                    continue;
+                }
+                // After its time a source gives nothing.
+                Some(_) if !until.is_some_and(|t| Instant::now() >= t) => {
+                    copied = true;
+                    continue;
+                }
+                _ => {}
+            }
+            let m = made?;
+            *set = Some(m.set);
+            return Ok((m.text, m.counts, Some(m.row), (0, m.late as u64)));
+        }
+        let read = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let Ok((pieces, holes)) = memory.copy(r.from, r.to, allowed, until) else {
+            changed(&mut tries)?;
+            continue;
+        };
+        let (mut text, mut counts, mut row) = (String::new(), Counts::default(), None);
+        let regions = pieces.len() as u64;
+        for (n, piece) in pieces.into_iter().enumerate() {
+            let parts: Vec<_> = r.parts.iter().filter(|p| p.start < piece.to && p.start + p.length > piece.from).map(|p| {
+                let (a, b) = (p.start.max(piece.from), (p.start + p.length).min(piece.to));
+                pparse_msg::source::Mapped { start: a, length: b - a, ..p.clone() }
+            }).collect();
+            let label = parts.first().and_then(|p| p.label.as_ref()).map(|l| l.as_bytes());
+            let region = Region { address: piece.from, locator: &locator, label, parts: &parts, state, read: (memory.about.stability == Stability::Moving).then_some(read) };
+            let more = if n > 0 { format!(":{}", n + 1) } else { String::new() };
+            // What was copied in time is judged, however long that takes: nothing is read for it.
+            let m = one(o, reg, scanner, own(set), item, Some((Box::new(piece), region, more)), None)?;
+            *set = Some(m.set);
+            text += &m.text;
+            counts.add(&m.counts);
+            row = row.or(Some(m.row));
+        }
+        for h in &holes {
+            let why = if h.why.is_some() { "unreadable" } else { "time" };
+            text += &skipped(o, &Skipped { id: None, parent: item.parent.map(|p| p.to_string()), label: label.map(|_| &item.name), from: h.from, to: h.to, why, error: h.why.as_deref(), depth: item.depth });
+        }
+        // The region is counted already.
+        return Ok((text, counts, row, (regions.wrapping_sub(1), holes.len() as u64)));
+    }
+}
+
+/// What a hunt of one file or region came to.
+struct Hunted {
+    text: String,
+    counts: Counts,
+    row: Row,
+    set: PluginSet,
+    late: bool,
+}
+
+/// The bytes of memory, where they are, and what is added to the number of the item.
+type Bytes<'a> = (Box<dyn ReadAt>, Region<'a>, String);
+
+/// Hunt one file, or bytes of memory. The plugins come back, to be used for the next one.
+fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &Item, memory: Option<Bytes>, until: Option<Instant>) -> Result<Hunted, String> {
     let (mut store, mut sources) = (Store::new(), SourceSet::new());
     let given = item.path.to_str().filter(|p| is_web(p));
-    let source = match given {
-        Some(u) => sources.add_url(&mut store, u),
-        None => sources.add_file(&mut store, &item.path),
+    let (reader, region, more) = memory.map_or((None, None, String::new()), |(b, r, m)| (Some(b), Some(r), m));
+    let source = match (reader, given) {
+        (Some(b), _) => sources.add_reader(&mut store, &item.path.to_string_lossy(), b, false),
+        (_, Some(u)) => sources.add_url(&mut store, u),
+        _ => sources.add_file(&mut store, &item.path),
     }
     .map_err(os_error)?;
     let size = match store.source(source).map(|s| s.end) {
@@ -349,6 +586,9 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &It
     let mut chosen: Match = scanner.match_for(o.parser.as_deref().unwrap_or(PLUGIN)).ok_or("the plugin hunt is not there")?;
     choose(o, &mut chosen, base, scanner)?;
     let mut driver = Driver::new(store, set, sources, ScanPolicy::default(), config(o));
+    if let Some(t) = until {
+        driver.halt_when(move || Instant::now() >= t);
+    }
     let data = reg.profile(&chosen.name).and_then(|p| p.data());
     // Of a finding, only the root of its format.
     let depth = Some(2);
@@ -359,7 +599,9 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &It
         driver.policy_mut().depth = depth;
         driver.load_all(root).map_err(|e| format!("the hunt failed: {e:?}"))?;
     }
-    let (row, lists) = gather(&mut driver, scanner, root, item.id, item.way.as_deref().unwrap_or(&[]));
+    let late = driver.stopped();
+    // What belongs together is only known of what was read.
+    let (row, lists) = if late { (empty(item), Vec::new()) } else { gather(&mut driver, scanner, root, item.id, item.way.as_deref().unwrap_or(&[])) };
     let (store, mut set, _) = driver.into_parts();
     // Nothing found and nothing looked for are not the same.
     if let Some((_, e)) = store.errors(root).unwrap_or_default().first() {
@@ -367,12 +609,17 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &It
     }
     let version = |id: &str| reg.plugin(id).map(|p| p.version.clone());
     let file = File {
-        id: item.id.to_string(),
+        id: format!("{}{more}", item.id),
         parent: item.parent.map(|p| p.to_string()),
         name: &item.name,
         depth: item.depth,
-        url: given.map_or_else(|| file_url(&item.path), String::from),
+        url: match &region {
+            Some(r) => slice(r.locator, r.address, size),
+            None => given.map_or_else(|| file_url(&item.path), String::from),
+        },
         size,
+        late,
+        region,
     };
     let mut style = style(o);
     style.quiet = item.parent.is_some() && !style.all && style.form == Form::Tree;
@@ -386,10 +633,12 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &It
     r.related = groups;
     r.file(root);
     r.end();
-    if style.form == Form::List && item.parent.is_some() && !r.out.is_empty() {
-        r.out.insert_str(0, &format!("# {}\n", shown(&bytes(item.path.as_os_str()))));
+    let (mut text, counts, region) = r.region();
+    if style.form == Form::List && item.parent.is_some() && !text.is_empty() {
+        let title = region.map_or_else(|| shown(&bytes(item.path.as_os_str())), |r| format!("{} {}", shown(r.locator.as_bytes()), place(r.address, r.address + size, r.label)));
+        text.insert_str(0, &format!("# {title}\n"));
     }
-    Ok((r.out, r.counts, row, set))
+    Ok(Hunted { text, counts, row, set, late })
 }
 
 pub fn head(o: &Options, plugins: &[(String, String)]) -> String {
@@ -415,10 +664,18 @@ pub fn foot(o: &Options, c: &Counts, w: &Walked) -> String {
         for (k, n) in numbers.into_iter().chain([("places", c.places), ("skipped", c.skipped), ("not_kept", c.left), ("not_examined", c.unseen)]) {
             r.int(k, n);
         }
+        if w.sources + w.not_read > 0 || o.hunt.time.is_some() {
+            r.int("regions", w.regions);
+            r.int("not_read", w.not_read);
+        }
         return r.end();
     }
     let mut out = String::new();
-    if w.files + w.failed != 1 || w.folders > 0 {
+    if w.sources + w.not_read > 0 {
+        let s = |n: u64| if n == 1 { "" } else { "s" };
+        out += &format!("# {} region{} of memory in {} source{}, {} not read\n", w.regions, s(w.regions), w.sources, s(w.sources), w.not_read);
+    }
+    if (w.sources == 0 || w.files + w.failed + w.folders > 0) && (w.files + w.failed != 1 || w.folders > 0) {
         out += &format!("# {} file{} in {} folder{}", w.files, if w.files == 1 { "" } else { "s" }, w.folders, if w.folders == 1 { "" } else { "s" });
         if w.others > 0 {
             out += &format!(", {} links, devices and the like not followed", w.others);

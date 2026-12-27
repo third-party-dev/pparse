@@ -152,13 +152,30 @@ fn has_scheme(s: &str) -> bool {
     })
 }
 
+/// The driver of a first part that a source gives (spec/source.md). Its name is the locator, with the slice behind it if there is one.
+pub const SOURCE: &str = "source";
+
+/// Whether the first part is for a source: it has a scheme that pparse doesn't open by itself.
+pub fn is_source(url: &str) -> bool {
+    has_scheme(url) && url.split_once(':').is_some_and(|(s, _)| !["file", "http", "https", "dat", "ns"].contains(&s.split('+').next().unwrap_or(s)))
+}
+
+/// The range of `dat+slice:/?offset=N&length=N`, whatever other keys it has.
+pub fn slice_of(p: &Part) -> Option<(u64, u64)> {
+    let key = |k: &str| p.native.iter().find(|(n, _)| n == k).and_then(|(_, v)| decimal(v.as_bytes()));
+    if (p.kind, p.driver.as_str(), p.native.len()) == (PartKind::Dat, "slice", 2) { Some((key("offset")?, key("length")?)) } else { None }
+}
+
 /// The parts of a unipath, given as one string joined with `#`, as a list of URLs, or as a mix. A first part
 /// without a scheme is a path as the file system spells it; an `http:` or `https:` URL is read from its server.
 pub fn parse_unipath(chain: &[&str]) -> Result<Vec<Part>> {
     let mut parts: Vec<Part> = Vec::new();
     for (i, url) in chain.iter().flat_map(|c| c.split('#')).enumerate() {
         // A first part without a scheme is a path; an `http:` or `https:` URL is a resource read in byte ranges, as it is written.
-        let p = if i == 0 && (!has_scheme(url) || url.starts_with("http://") || url.starts_with("https://")) {
+        let p = if i == 0 && is_source(url) {
+            let name = url.as_bytes().to_vec();
+            Part { kind: PartKind::File, driver: SOURCE.into(), name, native: Vec::new(), filters: Vec::new(), text: url.to_owned() }
+        } else if i == 0 && (!has_scheme(url) || url.starts_with("http://") || url.starts_with("https://")) {
             let name = url.as_bytes().to_vec();
             Part { kind: PartKind::File, driver: String::new(), name, native: Vec::new(), filters: Vec::new(), text: url.to_owned() }
         } else {
@@ -169,6 +186,16 @@ pub fn parse_unipath(chain: &[&str]) -> Result<Vec<Part>> {
         }
         if i > 0 && p.kind == PartKind::File {
             return Err(UnipathError::new(url, "a file can only be the first part"));
+        }
+        if let [first] = &mut parts[..] {
+            // An address means nothing without its memory: they are one part.
+            if first.driver == SOURCE && i == 1 && p.driver == "slice" {
+                let Some((offset, length)) = slice_of(&p) else { return Err(UnipathError::new(url, "a slice has one offset and one length, both decimal")) };
+                first.name.extend_from_slice(format!("#dat+slice:/?offset={offset}&length={length}").as_bytes());
+                first.text = format!("{}#{url}", first.text);
+                first.filters = p.filters;
+                continue;
+            }
         }
         parts.push(p);
     }

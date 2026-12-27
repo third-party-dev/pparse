@@ -29,7 +29,7 @@ from .driver import Trap
 from .loaders import (
     LoadError, NativeLibrary, PluginSet, RpcCommand, RpcContext, WasmModule, library_symbols,
 )
-from .objects import NATIVE, OWN
+from .objects import NATIVE, OWN, source_scheme
 from .scanner import Scanner
 from .signature import Refused, Verifier
 
@@ -105,6 +105,7 @@ class Registry:
         self._profiles: Dict[str, ProfileInfo] = {}
         self.bundles: List[BundleInfo] = []
         self.skipped: List[Skipped] = []
+        self.sources: Dict[str, str] = {}  # programs that are sources, by their schemes. Nothing has started them
         self._names: set = set()  # of plugins and profiles, and their aliases
 
     def _take(self, *entries) -> Optional[Tuple[str, str]]:
@@ -211,7 +212,7 @@ class Discovery:
     def _verify(self, path: str, source: Tuple[str, int], cached: bool) -> None:
         """``_Unusable`` if the signature of a file does not allow its use. The files of a bundle are covered by the digests in it; the
         program of an RPC plugin, if the descriptor gives a path to it, needs a signature of its own."""
-        if not path.endswith((*NATIVE, ".wasm", ".pparse-rpc", ".pparse-bundle")):
+        if not path.endswith((*NATIVE, ".wasm", ".pparse-rpc", ".pparse-bundle")) and not source_scheme(os.path.basename(path)):
             return
         keys, required = self._keys_of(source), self._signed or cached
         if keys is None and not required:
@@ -277,6 +278,9 @@ class Discovery:
         bundles = []
         for path in sorted(set(files)):
             name = os.path.basename(path)
+            if source_scheme(name):
+                reg.sources.setdefault(source_scheme(name), path)
+                continue
             if name.endswith(OWN):
                 finder = self._native
             elif name.endswith(NATIVE):

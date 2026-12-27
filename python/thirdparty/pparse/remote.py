@@ -14,7 +14,7 @@ import os
 import urllib.request
 from typing import List, Optional, Tuple
 
-from .objects import NATIVE
+from .objects import NATIVE, source_scheme
 
 INDEX = "pparse-index.txt"
 MOST = 256 << 20
@@ -99,6 +99,8 @@ class RemoteSource:
             return None
         if path.endswith(NATIVE):
             return "a native plugin from %s, which is not trusted: only WASM plugins and bundles are used from it" % self.url
+        if source_scheme(os.path.basename(path)):
+            return "a source (a program) from %s, which is not trusted: only WASM plugins and bundles are used from it" % self.url
         if path.endswith(".pparse-rpc"):
             return "an RPC plugin (it starts a program) from %s, which is not trusted: only WASM plugins and bundles are used from it" % self.url
         return None

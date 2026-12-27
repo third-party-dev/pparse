@@ -19,6 +19,7 @@ implementations are `rust/pparse-core/src/unipath.rs` and `driver/resolve.rs`, a
 |---|---|
 | `file:///dir/name` | The bytes of a file. Only as the first part. `file:/dir/name` and `file://localhost/dir/name` are the same. A first part without a scheme is a path as the file system spells it, without escapes; it may be relative. |
 | `http://host/dir/name`, `https://…` | The bytes of a resource on a web server, read in byte ranges (`Range`), so only what is asked for comes. Only as the first part, and the URL is used as it is written. A server that does not serve ranges is an error. Its companions are named beside it, as for a file. A host may lack `https:` (the Rust host has no TLS) and says so. |
+| `SCHEME:…` | Something that a [source](source.md) gives, such as the memory in a dump (`dump:/dir/core`). Only as the first part, and the source gets it as it is written. See "Memory". |
 | `dat+CODEC:/` | The bytes a codec decodes from the object (`dat+gzip:/`). `id.*` chooses a stream when there are several; without it more than one is an error. |
 | `dat+slice:/?offset=N&length=N` | A range of the object's bytes. |
 | `dat:/` | The object's bytes as they are; a place to put `is.*` keys. |
@@ -29,6 +30,10 @@ implementations are `rust/pparse-core/src/unipath.rs` and `driver/resolve.rs`, a
 CODEC and FORMAT are what manifests list in `unipath-drivers` (`dat+gzip`, `ns+tar`), or for `ns` the name of a
 profile (`ns+tflite`). In a URL, `%XX` is a byte. Query keys that begin with `id.`, `is.`, `hint.` or `cred.` are
 filters; others belong to the driver, and a `~` before one of those is dropped. An unknown key is an error.
+
+**Memory.** In what a source gives, an offset is an address, and there are gaps. The part behind such a first part is `dat+slice:/?offset=ADDRESS&length=N`, both decimal as everywhere, and the two are
+opened together: a parser sees only these bytes, and they begin at 0 for it. A slice that isn't all in readable memory is an error that says where the gap is. The part can be left out if there
+is only one readable region. A reference to another file is an error, since memory has no files beside it. A host that has no source for a scheme says so.
 
 **The bytes of an object** are those of its `data` child if it has one (an archive's entry), else its span (a
 tensor's elements). A part that reads bytes works on these.

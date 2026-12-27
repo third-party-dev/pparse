@@ -13,19 +13,22 @@ import uuid
 from dataclasses import replace
 from typing import List, Optional
 
+from . import __version__
 from . import cbor, identity
 from .discovery import Discovery
 from .driver import DONE, FAILED, IDLE, WAITING, Config, Driver, DriverError
 from .fields import NoFields
+from .memory import Memory, scheme, unknown
 from .record import RecordingPlugins, replay as replay_recording
 from . import scan, xmlproj
 from .probe import PluginProber
 from .scanner import Sample, ScanPolicy
 from .objects import NATIVE
+from .source_process import Process
 from .sources import SourceSet, is_url
 from .stopped import DAMAGED, CannotGoOn, files, settings, stretches
 from .store import Store, StoreError
-from .unipath import Resolver, UnipathError
+from .unipath import Resolver, UnipathError, is_source
 
 USAGE = """\
 usage:
@@ -49,6 +52,8 @@ get opens the one object a unipath leads to (FILE#ns+zip:/name#ns+json:/key; spe
 its tree, loading only that object and what the path goes through. Several UNIPATHs are the parts of one.
 --bytes writes the object's bytes instead, --id its UUIDs (spec/identity.md): of the path, of the node and of the data.
 --fields says which bytes the values of a node were read from, for formats that tell (spec/fields.md): offset, length, name and path.
+get also opens memory that a source gives, if this pparse has one for it (a program pparse-source-SCHEME among the plugins):
+SCHEME:LOCATOR#dat+slice:/?offset=ADDRESS&length=N, such as dump:/tmp/core#dat+slice:/?offset=32512&length=512 (spec/source.md).
 --parse-id UUID gives the parse this UUID instead of a new random one; --parse-id none leaves it out of the dump.
 --earlier UNIPATH (once for each) names the updates that came before the file that is read, and --shapes UNIPATH the model whose
 tensors have the shapes that the file leaves out, for formats that need them (NNR). They are never guessed.
@@ -69,6 +74,8 @@ class Options:
         self.signers: List[tuple] = []  # (the source they are for, or None; a file)
         self.require_signatures = False
         self.source: Optional[tuple] = None  # the source given last
+        self.programs: dict = {}  # the programs beside the plugins that are sources, by their schemes
+        self.memories: list = []  # what was opened with them
         self.parser: Optional[str] = None
         self.plugin: Optional[str] = None
         self.dump: Optional[str] = None
@@ -167,6 +174,8 @@ def parse_args(args: List[str], environ=None) -> Options:
             o.parse_id = value(a)
         elif a in ("-v", "--verbose"):
             o.verbose = True
+        elif a == "--version":
+            o.positional.insert(0, "version")
         elif a in ("-h", "--help"):
             o.positional.append("help")
         elif a.startswith("--"):
@@ -215,6 +224,7 @@ def _discover(o: Options):
     if o.verbose:
         for s in reg.skipped:
             print("skipped %s: %s" % (s.path, s.reason), file=sys.stderr)
+    o.programs = reg.sources
     return reg
 
 
@@ -421,8 +431,27 @@ def _recorded(o: Options, plugins):
         raise CliError("%s: %s" % (o.record, e.strerror)) from None
 
 
-def _resolver(driver: Driver) -> Resolver:
+def _open_source(o: Options, part: str) -> Memory:
+    locator = part.partition("#")[0]
+    program = o.programs.get(scheme(locator))
+    if program is None:
+        raise OSError(0, unknown(locator))
+    try:
+        process = Process([program])
+    except OSError as e:
+        raise OSError(0, "cannot start %s: %s" % (program, e.strerror)) from None
+    memory = Memory(process, locator)
+    o.memories.append(memory)
+    if memory.leaves():
+        print("pparse: when this ends, the target stays as the source leaves it: it can be halted", file=sys.stderr)
+    return memory
+
+
+def _resolver(driver: Driver, o: Options) -> Resolver:
     def open_file(path):
+        if isinstance(path, str) and is_source(path):
+            sid = driver.sources.add_reader(driver.store, path, _open_source(o, path).named(path))
+            return sid, driver.sources.length(sid)
         sid = driver.sources.add_file(driver.store, path)
         return sid, driver.sources.length(sid)
 
@@ -431,7 +460,7 @@ def _resolver(driver: Driver) -> Resolver:
 
 def _give(driver: Driver, o: Options) -> None:
     """Find what --earlier and --shapes name, and give it to the parsers that take it."""
-    resolver = _resolver(driver)
+    resolver = _resolver(driver, o)
     for name in sorted({name for name, _ in o.given}):
         try:
             resolver.give(name, *(path for n, path in o.given if n == name))
@@ -461,7 +490,7 @@ def _get(o: Options, out) -> int:
     plugins = _recorded(o, plugins)
     store, sources = _new_store(o), SourceSet()
     driver = Driver(store, plugins, sources, ScanPolicy(), _config(o))
-    resolver = _resolver(driver)
+    resolver = _resolver(driver, o)
     try:
         _give(driver, o)
         if o.bytes:
@@ -712,12 +741,16 @@ def _xml(o: Options, out) -> int:
 def main(argv: Optional[List[str]] = None, out=None) -> int:
     out = out or sys.stdout
     args = sys.argv[1:] if argv is None else argv
+    o = Options()
     try:
         o = parse_args(args)
         if not o.positional or o.positional[0] == "help":
             print(USAGE, file=out)
             return 0
         command = o.positional.pop(0)
+        if command == "version":
+            print("pparse " + __version__, file=out)
+            return 0
         commands = {"parse": _parse, "get": _get, "replay": _replay, "plugins": _plugins, "xml": _xml, "scan": _scan}
         if command == "hunt":
             raise CliError("hunt: this host cannot hunt; pparse in Rust can, if it was built with it (the feature hunt)")
@@ -735,3 +768,6 @@ def main(argv: Optional[List[str]] = None, out=None) -> int:
         if out is sys.stdout:
             os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         return 0
+    finally:
+        for memory in o.memories:
+            memory.close()

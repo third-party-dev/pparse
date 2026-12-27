@@ -14,6 +14,7 @@ use pparse_core::{Driver, EndState, Extent, FixedChoice, Match, NodeRef, ScanPol
 use report::{Counts, File, Form, LEVELS, Reasons, Report, Style};
 use pparse_msg::hunt::Verdict;
 use pparse_platform::SourceSet;
+use pparse_platform::memory::Addresses;
 
 use super::{Options, config, discover, os_error, print_stats};
 
@@ -21,6 +22,7 @@ pub const USAGE: &str = "
 hunting (an option of the build):
   pparse hunt PATH... [--as tree|list|json] [--paths] [--map] [--all] [--reasons auto|always|never] [--jobs N]
                    [--everything] [--least sure|likely|weak] [--memory MIB] [--decoded MIB] [--contents N] [--levels N]
+                   [--time SECONDS] [--range FROM-TO]... [--unsafe FROM-TO]...
                    [--parser hunt-disk|hunt-memory] [--plugins DIR]... [the other options of parse]   (what begins where in a file that no parser knows, such as an image of a disk)
   pparse hunt FILE --raw | --judge [--plugins DIR]... [--stats]   (each place where something could begin: offset, format, tag, checks)
 
@@ -32,6 +34,9 @@ what is below them is dropped, and if they alone are too many, the rest is only 
 What containers hold is searched, too: entries, what is unpacked, and gaps between them. The last field of such a finding says where it is. For all of the
 hunt, 16 containers may be in one another (--levels), 100,000 things in containers (--contents), and 256 MiB and 20 times the file may be unpacked (--decoded).
 What is behind a limit, encrypted or damaged is listed as not examined.
+A PATH can also be memory that a source gives, if this pparse has one for it, such as dump:/tmp/core: each region of its map is hunted, and what is found has an address.
+--range says which addresses (also FROM+LENGTH, and with 0x hexadecimal), and --unsafe which may be read though reading them can do harm. --time is when nothing more
+is read: what was found until then is kept, and the report says what was not reached.
 With --raw there is a character for each check of the tag: + it passed, - it failed, ? it could not be tried, because the bytes are
 not there. --judge adds what the plugin of the format says: no, undecided and why, or candidate with start, length, end, how much of it
 was checked, and the evidence.";
@@ -55,6 +60,11 @@ pub struct Choices {
     pub map: bool,
     pub all: bool,
     pub paths: bool,
+    /// For sources with addresses: what is hunted, if not all, and what may be read though the map calls it unsafe.
+    pub ranges: Vec<Addresses>,
+    pub allowed: Vec<Addresses>,
+    /// Seconds after which nothing more is read.
+    pub time: Option<u64>,
 }
 
 pub fn form(name: &str) -> Result<Form, String> {
@@ -78,6 +88,10 @@ pub fn reasons(name: &str) -> Result<Reasons, String> {
 
 pub fn level(name: &str) -> Result<Option<usize>, String> {
     LEVELS.iter().position(|l| *l == name).map(Some).ok_or_else(|| format!("--least takes sure, likely or weak, not {name}"))
+}
+
+pub fn addresses(option: &str, text: &str) -> Result<Addresses, String> {
+    pparse_platform::memory::addresses(text).ok_or_else(|| format!("{option} takes FROM-TO or FROM+LENGTH, such as 0x7f0000000000+0x1000, not {text}"))
 }
 
 /// A number of MiB, as bytes.
@@ -127,6 +141,10 @@ pub fn formats<'s>(scanner: &'s Scanner, name: &[u8]) -> Vec<&'s str> {
 const PLUGIN: &str = "hunt";
 
 pub fn hunt(mut o: Options) -> Result<ExitCode, String> {
+    let one = o.hunt.raw || o.hunt.judge || o.dump.is_some() || o.depth.is_some() || o.record.is_some() || o.size.is_some() || o.resume.is_some();
+    if let Some(p) = o.positional.iter().find(|p| one && pparse_core::is_source(p) && !std::path::Path::new(p).exists()) {
+        return Err(format!("{p}: --raw, --judge, --dump, --depth, --record, --size and --resume are for one file: save the range with get --bytes first"));
+    }
     if o.hunt.raw || o.hunt.judge {
         return raw(o);
     }
@@ -148,7 +166,7 @@ fn style(o: &Options) -> Style {
 pub fn print(out: &mut impl Write, store: &Store, root: NodeRef, o: &Options, scanner: &Scanner, version: &dyn Fn(&str) -> Option<String>) {
     let given = o.positional.first().map_or("", String::as_str);
     let size = store.sources().next().map_or(0, |s| if let EndState::Final(n) | EndState::Pending(n) = s.end { n } else { 0 });
-    let file = File { id: "1".into(), parent: None, name: given.as_bytes(), depth: 0, url: search::url(given), size };
+    let file = File { id: "1".into(), parent: None, name: given.as_bytes(), depth: 0, url: search::url(given), size, late: false, region: None };
     let mut r = Report::new(store, scanner, version, style(o), file);
     r.file(root);
     r.end();

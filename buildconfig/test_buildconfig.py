@@ -95,6 +95,25 @@ class Config(unittest.TestCase):
         for name in b.presets():
             self.assertNotIn("hunt", self.preset(name)["features"], name)
 
+    def test_sources_are_chosen(self):
+        for name in ["default", *b.presets()]:
+            self.assertNotIn("source", " ".join(self.preset(name)["features"]), name)
+        beside, inside = self.lines("CONFIG_SOURCE_DUMP=m\n"), self.lines("CONFIG_SOURCE_DUMP=y\n")
+        self.assertEqual((beside["features"][-1], beside["sources beside"]), ("sources", ["1", "dump"]))
+        self.assertEqual((inside["features"][-1], inside["sources inside"]), ("source-dump", ["1", "dump"]))
+
+    def test_a_source_for_another_system_is_not_offered(self):
+        here = b.Source("a", "a", "A", ["a"], [])
+        there = here._replace(id="b", platforms=["windows"])
+        self.assertEqual(list(b.offered({"a": here, "b": there}, "linux")), ["a"])
+        self.assertEqual(list(b.offered({"a": here, "b": there}, "windows")), ["a", "b"])
+
+    def test_every_source_has_a_feature_of_the_host(self):
+        with open(os.path.join(b.RUST, "pparse-host", "Cargo.toml"), encoding="utf-8") as f:
+            text = f.read()
+        for s in b.read_sources().values():
+            self.assertIn('source-%s = ["sources", "dep:%s"]' % (s.id, s.crate), text)
+
     def test_small(self):
         got = self.preset("small")
         self.assertEqual(got["features"], ["static-plugins"])

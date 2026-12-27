@@ -23,6 +23,9 @@ A plugin shown as `{M}` or `-*-` is there because another one hands data to it, 
 Without a `.config`, `just build` is `cargo build --release` of the workspace, as before. To go back to that, delete `.config`.
 A configured build has a target folder of its own, so it does not replace the libraries in `rust/target/release` that the tests load.
 
+The menu "Sources: bytes that are not files" has what `pparse get` and `pparse hunt` can read besides files, such as `dump:`, the memory in a core file, and `process:`, that of a running program on Linux (`spec/source.md`). Inside the
+binary, or as a program `pparse-source-SCHEME` beside the plugins; none is in a default build.
+
 ## Presets
 
 `just defconfig` lists them and `just defconfig NAME` starts from one. The `.config` that was there becomes `.config.old`.
@@ -70,6 +73,9 @@ The same commands in `packages/pparse-models` offer its plugins and bundles as w
 
 A new plugin or bundle needs nothing: its entry is made from `rust/plugins` and `bundles` of each package. What a plugin hands data to is read from its
 source, where it names the other plugin (`parser: "zip"`). An id that is also an ordinary word, as `bytes` is, goes into `WORDS`.
+
+A new source needs nothing either: a crate in `rust/sources`, whose `Cargo.toml` says in `[package.metadata.pparse-source]` which schemes it has and on which platforms it can
+be built. To put it inside, `pparse-host` also needs a feature `source-NAME` and a line in `INSIDE` (`rust/pparse-host/src/source.rs`).
 
 `.config` has only what differs from the defaults, so plugins that are new follow "Plugins that are not chosen one by one".
 

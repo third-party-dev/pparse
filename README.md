@@ -31,7 +31,7 @@ just fuzz inflate 60
 ```
 
 While working on a parser, `tools/quick.py NAME` is enough; without a name it takes the plugins that changed since their tests passed, and
-`host` stands for the tests of the hosts. Run all tests when the work is done. A new plugin or profile whose name is not that of its tests has to be in the lists at the top of it.
+`host` stands for the tests of the hosts, `hunt` and `sources` for those of hunting and of memory. All tests are for the time before a release. A new plugin or profile whose name is not that of its tests has to be in the lists at the top of it.
 
 The first two are `tools/test.sh [--full]`. They need cargo with the crates in its cache (`./do cache fill` in the workspace, or `cargo fetch
 --locked` in `rust` with a network), the `wasm32v1-none` target (`rustup target add wasm32v1-none`), python3, `xmllint` (schema checks;
@@ -56,6 +56,10 @@ the plugins of the formats about each (their *judge step*, `Plugin::judge` in th
 profiles; those without the field get them from `magic`; `python/tests/test_tags.py` finds them in the fixtures (`TAG_HITS` and `UNTAGGED` in `cases.py`). `tools/bury.py` hides fixtures in foreign bytes and compares what is found, `PPARSE_FUZZ_SECONDS=60` makes the
 random tests of the matcher and the judges go on for that long. In pparse-models, `tools/hunt_disk.py`
 does the same with a disk image that it makes, and `tools/hunt_speed.py` measures how fast a hunt is, and what it finds that isn't there.
+`tools/hunt_memory.py` there hunts in the memory of a program that has models in it.
+
+Bytes need not be in a file: a *source* gives them, a crate in `rust/sources` that is inside the binary or a program of its own (spec/source.md). `dump:` reads core files, and `process:PID` the memory of a program on Linux, which is halted meanwhile and goes on afterwards, also if pparse is killed. The tests make theirs with
+`fixtures/generators/dumps.py` and `python/tests/memory_target.py`, and none is committed, since a dump has whatever was in memory.
 
 A format built on another one is recognised by its own look at the file (`npz` over `zip`:
 spec/identification.md, "The probe step"). A format that is JSON, XML, a protobuf message or a flatbuffer needs no parser, only a schema

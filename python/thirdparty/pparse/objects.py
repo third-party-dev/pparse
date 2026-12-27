@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import os
+import re
 import struct
 import sys
 from typing import List, Optional
@@ -123,3 +125,9 @@ def macho_symbols(b: bytes, machine: int) -> List[str]:
     except (ValueError, struct.error):
         raise Refusal("its symbol table is damaged") from None
     return sorted(found)
+
+
+def source_scheme(name: str) -> Optional[str]:
+    """The scheme of a program that is a source (spec/source.md): ``pparse-source-SCHEME``."""
+    m = re.fullmatch(r"pparse-source-([a-z0-9+-]+)" + (r"\.exe" if os.name == "nt" else ""), name)
+    return m and m[1]

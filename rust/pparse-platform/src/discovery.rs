@@ -168,9 +168,24 @@ pub struct Registry {
     skipped: Vec<Skipped>,
     /// The names of plugins and profiles, and their aliases.
     names: BTreeSet<String>,
+    /// Programs that are sources, by their schemes.
+    programs: BTreeMap<String, PathBuf>,
+}
+
+/// The scheme of a program that is a source (spec/source.md): `pparse-source-SCHEME`.
+pub(crate) fn source_scheme(name: &str) -> Option<&str> {
+    let s = name.strip_prefix("pparse-source-")?;
+    let s = if cfg!(windows) { s.strip_suffix(".exe")? } else { s };
+    (!s.is_empty() && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'+' || b == b'-')).then_some(s)
 }
 
 impl Registry {
+    /// Programs that are sources, by their schemes. Nothing has started them.
+    pub fn sources(&self) -> &BTreeMap<String, PathBuf> {
+        &self.programs
+    }
+
+
     /// Reserve the names of these entries. If one is taken, none is, and it comes back as the name of its entry and the name that is taken.
     fn take<'a>(&mut self, entries: &[(&'a str, &Identification<'a>)]) -> Result<(), (&'a str, &'a str)> {
         let mut new = BTreeSet::new();
@@ -444,7 +459,8 @@ impl Discovery {
     #[cfg(feature = "plugin-signatures")]
     fn verify(&mut self, path: &Path, source: SourceId, cached: bool) -> Result<(), String> {
         let name = path.to_str().unwrap_or("");
-        if !NATIVE.iter().chain(&[".wasm", ".pparse-rpc", ".pparse-bundle"]).any(|e| name.ends_with(e)) {
+        let is_source = path.file_name().and_then(|n| n.to_str()).and_then(source_scheme).is_some();
+        if !is_source && !NATIVE.iter().chain(&[".wasm", ".pparse-rpc", ".pparse-bundle"]).any(|e| name.ends_with(e)) {
             return Ok(());
         }
         let (keys, required) = (self.keys_of(source), self.signed || cached);
@@ -555,6 +571,11 @@ impl Discovery {
         let mut bundles = Vec::new();
         for path in files {
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if let Some(scheme) = source_scheme(name) {
+                let scheme = scheme.to_string();
+                reg.programs.entry(scheme).or_insert(path);
+                continue;
+            }
             let found = if name.ends_with(OWN) {
                 self.native(&path)
             } else if NATIVE.iter().any(|e| name.ends_with(e)) {

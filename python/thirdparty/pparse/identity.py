@@ -13,7 +13,7 @@ from typing import Optional
 from urllib.parse import quote_from_bytes
 
 from .cbor import NodeRef
-from .unipath import Part, parse
+from .unipath import SOURCE, Part, parse
 
 #: ``uuid5(NAMESPACE_URL, "unipath:")``: the namespace of data and locators.
 NAMESPACE = uuid.UUID("3a4b0ef0-11e0-561a-9d6d-f414d8d502f9")
@@ -42,7 +42,9 @@ def canonical(chain, folder: Optional[str] = None) -> str:
         keys = _keys(p)
         if p.type == "dat" and not p.driver and not keys:
             continue  # it only holds checks: it selects nothing
-        if p.type == "file" and p.name.startswith((b"http://", b"https://")):
+        if p.driver == SOURCE:
+            s = p.name.decode("utf-8", "replace")
+        elif p.type == "file" and p.name.startswith((b"http://", b"https://")):
             s = _web(p.text)
         elif p.type == "file":
             path = p.name if p.name.startswith(b"/") else os.fsencode(os.getcwd() if folder is None else folder) + b"/" + p.name

@@ -30,6 +30,8 @@ MAX_DEPTH = 64  #: files that the names of a tree of files may go through
 #: How much is read at a time to check or copy an object's bytes.
 CHUNK = 1 << 20
 _U64 = (1 << 64) - 1
+#: The driver of a first part that a source gives. Its name is the locator, with the slice behind it if there is one.
+SOURCE = "source"
 
 
 class UnipathError(Exception):
@@ -133,6 +135,8 @@ def parse(chain: Union[str, List[str], Tuple[str, ...]]) -> List[Part]:
     texts = [t for c in ([chain] if isinstance(chain, str) else chain) for t in c.split("#")]
     if texts and not _has_scheme(texts[0]):
         parts = [Part("file", "", texts[0].encode("utf-8", "surrogateescape"), (), (), texts[0])]
+    elif texts and is_source(texts[0]):
+        parts = [Part("file", SOURCE, texts[0].encode("utf-8", "surrogateescape"), (), (), texts[0])]
     elif texts and texts[0].startswith(("http://", "https://")):
         # A resource on a web server, read in byte ranges: the URL as it is written, query and all.
         parts = [Part("file", "", texts[0].encode("utf-8"), (), (), texts[0])]
@@ -144,7 +148,26 @@ def parse(chain: Union[str, List[str], Tuple[str, ...]]) -> List[Part]:
     for p in parts[1:]:
         if p.type == "file":
             raise UnipathError(p.text, "a file can only be the first part")
+    if parts[0].driver == SOURCE and len(parts) > 1 and parts[1].driver == "slice":
+        # An address means nothing without its memory: they are one part.
+        found = slice_of(parts[1])
+        if found is None:
+            raise UnipathError(parts[1].text, "a slice has one offset and one length, both decimal")
+        name = parts[0].name + b"#dat+slice:/?offset=%d&length=%d" % found
+        parts[:2] = [Part("file", SOURCE, name, (), parts[1].filters, parts[0].text + "#" + parts[1].text)]
     return parts
+
+
+def is_source(text: str) -> bool:
+    """Whether the first part is for a source (spec/source.md): it has a scheme that pparse doesn't open by itself."""
+    return _has_scheme(text) and text.partition(":")[0].partition("+")[0] not in ("file", "http", "https", "dat", "ns")
+
+
+def slice_of(p: Part) -> Optional[Tuple[int, int]]:
+    """The range of ``dat+slice:/?offset=N&length=N``, whatever other keys it has."""
+    keys = dict(reversed(p.native))
+    offset, length = _decimal(keys.get("offset")), _decimal(keys.get("length"))
+    return None if p.driver != "slice" or p.type != "dat" or len(p.native) != 2 or offset is None or length is None else (offset, length)
 
 
 def _has_scheme(s: str) -> bool:
@@ -324,7 +347,7 @@ class Resolver:
             except OSError as e:
                 raise UnipathError(p.text, e.strerror or str(e)) from None
             self._files[path] = Span(sid, 0, length)
-        return At(None, self._files[path], path.rsplit("/", 1)[-1])
+        return At(None, self._files[path], (path.partition("#")[0] if p.driver == SOURCE else path).rsplit("/", 1)[-1])
 
     @staticmethod
     def _slice(p: Part, span: Span) -> Span:
@@ -987,6 +1010,9 @@ def _beside(place: list, file: bytes) -> list:
     if not place:
         return []
     last = place[-1]
+    if last.driver == SOURCE:
+        # What opens it sees that this is no slice, and says that memory has no files.
+        return place[:-1] + [replace(last, name=last.name + b"#" + file)]
     head, slash, _ = last.name.rpartition(b"/")
     name = head + slash + file
     # An error about a file has to say which one.

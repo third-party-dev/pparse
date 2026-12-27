@@ -23,6 +23,8 @@ members = [
     "codecs/rar",
     "codecs/snappy",
     "codecs/zstd",
+    "sources/dump",
+    "sources/process",
     "plugins/json",
     "plugins/hunt",
     "plugins/deflate",

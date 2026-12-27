@@ -10,9 +10,22 @@
 {"record": "group", "parent": "1", "format": "safetensors_index", "anchor": "3", "by": ["names"], "members": ["2"], "missing": ["model-00002-of-00002.safetensors"], "outside": ["../x"]},
 {"record": "left", "parent": "2.1", "count": 7, "why": "limit"},
 {"record": "range", "parent": "2", "kind": "explained", "offset": 0, "length": 120, "by": ["2.1"]},
-{"record": "end", "files": 1, "folders": 1, "others": 1, "unreadable": 1, "sure": 1, "likely": 0, "weak": 0, "places": 1, "skipped": 22, "not_kept": 0, "not_examined": 8}
+{"record": "end", "files": 1, "folders": 1, "others": 1, "unreadable": 1, "sure": 1, "likely": 0, "weak": 0, "places": 1, "skipped": 22, "not_kept": 0, "not_examined": 8},
+{"record": "source", "id": "5", "name": "dump:/tmp/core", "path": "dump:/tmp/core", "stability": "still"},
+{"record": "region", "id": "6", "parent": "5", "name": "[heap]", "address": "0x7f1200000000", "size": 8192, "parts": [{"address": "0x7f1200000000", "size": 4096, "name": "[heap]"}, {"address": "0x7f1200001000", "size": 4096}], "path": "dump:/tmp/core#dat+slice:/?offset=139715286138880&length=8192"},
+{"record": "finding", "id": "6.1", "parent": "6", "offset": 4036, "length": 121, "format": "zip", "parser": {"id": "zip", "version": "0.1.1"}, "confidence": "sure", "end": "exact", "address": "0x7f1200000fc4", "path": "dump:/tmp/core#dat+slice:/?offset=139715286142916&length=121#ns+zip:/"},
+{"record": "range", "parent": "6", "kind": "unexplained", "offset": 0, "address": "0x7f1200000000", "length": 4036},
+{"record": "skipped", "id": "7", "parent": "5", "name": {"base64url": "L3RtcC__"}, "address": "0x7f1200003000", "size": 4096, "why": "unsafe"},
+{"record": "region", "id": "8", "parent": "5", "address": "0xffff888000000000", "size": 512, "state": 1, "read": 1798000000, "path": "dump:/tmp/core#dat+slice:/?offset=18446612682070360064&length=512"},
+{"record": "region", "id": "8:2", "parent": "5", "address": "0xffff888000000400", "size": 512, "path": "dump:/tmp/core#dat+slice:/?offset=18446612682070361088&length=512"},
+{"record": "skipped", "parent": "8", "address": "0xffff888000000200", "size": 512, "why": "unreadable", "error": "it can't be read"},
+{"record": "skipped", "id": "9", "name": "big.img", "why": "time"},
+{"record": "end", "files": 0, "folders": 0, "others": 0, "unreadable": 0, "sure": 1, "likely": 0, "weak": 0, "places": 1, "skipped": 0, "not_kept": 0, "not_examined": 0, "regions": 3, "not_read": 3}
 ], "invalid": [
 [{"record": "file", "id": "2", "path": "file:///x", "size": 1}, "a file has a name"],
 [{"record": "range", "parent": "2", "kind": "empty", "offset": 0, "length": 1}, "unknown kind"],
-[{"record": "left", "parent": "2", "count": -1, "why": "limit"}, "a count is unsigned"]
+[{"record": "left", "parent": "2", "count": -1, "why": "limit"}, "a count is unsigned"],
+[{"record": "region", "id": "6", "parent": "5", "address": 4096, "size": 1, "path": "dump:/x"}, "an address is text"],
+[{"record": "region", "id": "6", "parent": "5", "address": "0x0040", "size": 1, "path": "dump:/x"}, "an address has no zeros in front"],
+[{"record": "skipped", "id": "6", "address": "0x40", "why": "gap"}, "a gap is not skipped: nothing is there"]
 ]}

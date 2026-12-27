@@ -14,6 +14,9 @@ Small committed fixtures, about 1118 KB in all (`list100k.pkl` is 360 KB of it).
   the scripts in its `tests/labs` with h5py.
 - `python3 generators/sparse.py PATH`: writes a 200 GB logical (sparse)
   safetensors file at PATH for lazy-loading tests. Never committed.
+- `python3 generators/dumps.py`: standard library only; writes the memory dumps that tests of
+  `dump:` read, into a temporary folder. Never committed: a dump of a program
+  has whatever that had in memory.
 
 **Programs are encoded** (ELF, PE, Mach-O), so that virus scanners don't stop at them and nobody runs them by accident. The name is
 `FILENAME.KEY.xor`: each byte is XORed with the key, which is in hexadecimal and repeats. `python3 tools/xor_fixtures.py encode FILE --remove`
