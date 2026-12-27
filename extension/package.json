@@ -2,7 +2,7 @@
   "name": "pparse-view",
   "displayName": "pparse view",
   "description": "Look into files as pparse sees them: the tree of nodes, the bytes of every layer, and the way between them.",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "publisher": "yannt",
   "private": true,
   "engines": { "vscode": "^1.90.0" },
@@ -13,7 +13,7 @@
     "untrustedWorkspaces": { "supported": "limited", "description": "Files are parsed in either case. The settings for the program and its plugins are only taken from a trusted workspace.", "restrictedConfigurations": ["pparseView.program", "pparseView.plugins"] },
     "virtualWorkspaces": false
   },
-  "activationEvents": ["onWebviewPanel:pparseView.tree", "onWebviewPanel:pparseView.bytes", "onWebviewPanel:pparseView.map", "onWebviewPanel:pparseView.details", "onWebviewPanel:pparseView.notes"],
+  "activationEvents": ["onWebviewPanel:pparseView.tree", "onWebviewPanel:pparseView.bytes", "onWebviewPanel:pparseView.map", "onWebviewPanel:pparseView.details", "onWebviewPanel:pparseView.notes", "onWebviewPanel:pparseView.overview"],
   "contributes": {
     "commands": [
       { "command": "pparseView.open", "title": "Open with pparse", "category": "pparse" },

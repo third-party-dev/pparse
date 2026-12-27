@@ -3,8 +3,10 @@
 use crate::engine::{Engine, Fail, Stop, Tick};
 use crate::export::{self, Export};
 use crate::notes::{self, Notes};
+use crate::overview::{self, Overview};
 use crate::places::Places;
 use crate::rows::{self, Formats, Tree, node_id, range};
+use crate::search::Pattern;
 use crate::value::{self, num};
 use pparse_core::{Extent, NodeRef, Store};
 use pparse_platform::Registry;
@@ -20,6 +22,12 @@ pub const MOST_ROWS: u64 = 1000;
 const MOST_FOUND: usize = 10_000;
 /// The most nodes that one search opens: an archive can hold itself, again and again.
 const MOST_OPENED: usize = 5000;
+/// How long one request may look for something. Then others have their turn.
+const TURN: std::time::Duration = std::time::Duration::from_millis(100);
+/// Bytes that are read at once while something is looked for.
+const PIECE: u64 = 1 << 20;
+/// The most lanes in one answer.
+const MOST_LANES: usize = 40;
 /// The most that a view may keep with `keep`.
 const MOST_KEPT: usize = 64 << 10;
 
@@ -51,6 +59,7 @@ pub struct Session {
     tick: Tick,
     engine: Option<Engine>,
     places: Option<Places>,
+    overview: Option<Overview>,
     selection: Option<Selection>,
     count: u64,
     /// Every node is a row: nothing is folded.
@@ -93,7 +102,7 @@ fn pair(q: &Json, key: &str) -> Res<(u64, u64)> {
 
 impl Session {
     pub fn new(registry: Registry, stop: Stop, tick: Tick) -> Self {
-        Session { formats: Formats::new(&registry), registry, stop, tick, engine: None, places: None, selection: None, count: 0, all: false, kept: Default::default(), notes: Notes::default(), unsaved: None, data: None, about: None, seen: Default::default(), news: Vec::new() }
+        Session { formats: Formats::new(&registry), registry, stop, tick, engine: None, places: None, overview: None, selection: None, count: 0, all: false, kept: Default::default(), notes: Notes::default(), unsaved: None, data: None, about: None, seen: Default::default(), news: Vec::new() }
     }
 
     /// Save notes in this folder. Without it they last as long as the session.
@@ -138,6 +147,9 @@ impl Session {
             "path" => self.path(q)?,
             "bytes" => return self.bytes(q),
             "claims" => self.claims(q)?,
+            "search" => self.search(q)?,
+            "overview" => self.overview(q)?,
+            "gap" => self.gap(q)?,
             "select" => self.select(view, q)?,
             "step" => self.step(view, q)?,
             "go" => self.go(view, q)?,
@@ -285,7 +297,7 @@ impl Session {
             }
             did = true;
             let done = self.engine()?.load(last);
-            self.places = None;
+            self.forget();
             done?;
             if self.store()?.is_current(last) && self.store()?.node(last).is_ok_and(|v| !v.loaded && !v.failed) {
                 break;
@@ -325,6 +337,172 @@ impl Session {
         let why = engine.why_short(Extent { offset: offset + data.len() as u64, length: 1, ..range });
         looked(self.seen.entry(layer).or_default(), offset, offset + data.len() as u64);
         Ok(Answer::Bytes(json!({"layer": num(layer), "offset": num(offset), "end": end.map(num), "short": short, "why": why, "holes": holes}), data))
+    }
+
+    /// What was made from the tree: it is another one now.
+    fn forget(&mut self) {
+        (self.places, self.overview) = (None, None);
+    }
+
+    /// Bytes from `offset` on, as many as there are up to `length`, and what of them is only filled in: from, to.
+    fn piece(&mut self, layer: u64, offset: u64, length: u64) -> Res<(Vec<u8>, Vec<(u64, u64)>)> {
+        let range = Extent { source: layer, offset, length };
+        let engine = self.engine()?;
+        if engine.away.is_some() {
+            let (data, holes) = engine.read_away(range);
+            return Ok((data, holes.into_iter().map(|h| (h.0, h.0 + h.1)).collect()));
+        }
+        let data = engine.read(range)?;
+        engine.tick();
+        let holes = engine.store().source(layer).map(|s| &s.holes[..]).unwrap_or_default();
+        Ok((data, holes.iter().map(|h| (h.offset, h.offset.saturating_add(h.length))).filter(|h| h.0 < offset.saturating_add(length) && h.1 > offset).collect()))
+    }
+
+    /// Look for bytes in a layer from `from` on: the first match that begins there or later, or with `back` the last one that begins before.
+    /// It goes on for a short time only: `next` is where to go on, if nothing was found so far.
+    fn search(&mut self, q: &Json) -> Res<Json> {
+        let layer = self.layer(q)?;
+        let what = Pattern::new(q["what"].as_str().ok_or_else(|| bad("what is missing"))?).map_err(bad)?;
+        let (back, more) = (q["back"] == true, what.length() as u64 - 1);
+        let mut at = match uint(&q["from"]) {
+            Some(n) => n,
+            None if !back => 0,
+            // From the end, which has to be known for that.
+            None => self.engine()?.measure(layer)?.ok_or_else(|| bad("the end of this layer is not known"))?,
+        };
+        if let (true, Some(end)) = (back, self.engine()?.end(layer)) {
+            at = at.min(end);
+        }
+        // Where a round is full.
+        let until = uint(&q["until"]).unwrap_or(if back { 0 } else { u64::MAX });
+        let mut out = json!({"at": null, "length": what.length(), "text": what.text, "bytes": what.shown(), "next": null, "missing": false});
+        let began = std::time::Instant::now();
+        loop {
+            let (from, to) = if back { (at.saturating_sub(PIECE).max(until), at) } else { (at, at.saturating_add(PIECE).min(until)) };
+            if from >= to {
+                break;
+            }
+            let (data, holes) = self.piece(layer, from, (to - from).saturating_add(more))?;
+            if !holes.is_empty() {
+                out["missing"] = json!(true);
+            }
+            let there = |i: usize| {
+                let (a, z) = (from + i as u64, from + i as u64 + more + 1);
+                a < to && holes.iter().all(|h| z <= h.0 || a >= h.1)
+            };
+            if let Some(i) = what.find(&data, back, there) {
+                out["at"] = json!(num(from + i as u64));
+                break;
+            }
+            let got = from + data.len() as u64;
+            if !back && got < to {
+                // It ends here, or it cannot be decoded any further.
+                if self.engine()?.end(layer).is_none_or(|end| got < end) {
+                    out["missing"] = json!(true);
+                }
+                break;
+            }
+            at = if back { from } else { to };
+            if at != until && began.elapsed() > TURN {
+                out["next"] = json!(num(at));
+                break;
+            }
+        }
+        Ok(out)
+    }
+
+    fn laid(&mut self) -> Res<()> {
+        if self.overview.as_ref().is_none_or(|o| self.store().is_ok_and(|s| o.old(s.store))) {
+            self.overview = Some(Overview::new(self.store()?));
+        }
+        Ok(())
+    }
+
+    /// The rows of the tree over the bytes of a layer, for a picture that is `width` wide.
+    fn overview(&mut self, q: &Json) -> Res<Json> {
+        let layer = self.layer(q)?;
+        self.laid()?;
+        let end = self.engine()?.end(layer);
+        let (store, file) = (self.store()?, self.file_name());
+        let Some(l) = self.overview.as_ref().and_then(|o| o.layer(layer)) else { return Err(bad("this layer is new: ask again")) };
+        let all = end.unwrap_or(l.reach);
+        let from = uint(&q["offset"]).unwrap_or(0).min(all);
+        let to = uint(&q["length"]).map_or(all, |n| from.saturating_add(n)).min(all);
+        let width = uint(&q["width"]).unwrap_or(1000).clamp(10, 10_000);
+        // So many bytes are one step of the picture.
+        let cell = ((to - from) / width).max(1);
+        let wanted = (uint(&q["lanes"]).unwrap_or(MOST_LANES as u64) as usize).clamp(1, MOST_LANES);
+        let few = ((to - from).saturating_mul(3) / width).max(1);
+        let block = |b: &overview::Block| {
+            let row = b.node.map(|n| (rows::title(store, n, &file), store.node(*rows::chain(store, n).last().unwrap_or(&n)).ok()));
+            let state = row.as_ref().and_then(|(_, v)| v.as_ref()).map(|v| if v.failed { "failed" } else if !v.loaded { "closed" } else { "open" });
+            // A name that has no room is not worth the way.
+            let name = row.map(|(name, _)| if (b.end - b.start) / cell < 12 && width > 200 { value::cut(&name, 60) } else { name });
+            json!({"range": [num(b.start), num(b.end - b.start)], "node": b.node.map(node_id), "name": name, "state": state, "into": b.into.map(num)})
+        };
+        let lanes: Vec<Vec<Json>> = l.lanes.iter().take(wanted).map(|lane| {
+            overview::drawn(lane, from, to, few).into_iter().map(|(a, z, what)| match what {
+                Ok(b) => block(b),
+                Err(n) => json!({"range": [num(a), num(z - a)], "many": n}),
+            }).collect()
+        }).collect();
+        let gaps: Vec<Json> = overview::joined(&l.gaps, from, to, cell).into_iter().map(|(a, z)| json!([num(a), num(z - a)])).collect();
+        let bytes: u64 = l.gaps.iter().map(|g| g.1 - g.0).sum();
+        Ok(json!({
+            "layer": num(layer), "depth": rows::depth(store, layer), "end": end.map(num), "known": num(all), "offset": num(from), "length": num(to - from),
+            "lanes": lanes, "more": l.lanes.len().saturating_sub(wanted) + usize::from(l.deeper > 0), "gaps": gaps,
+            "unexplained": {"count": l.gaps.len(), "bytes": num(bytes)}, "closed": l.closed,
+        }))
+    }
+
+    /// The next bytes that no row explains, from `from` on, or with `back` before it. Gaps shorter than `least` are passed over, and with
+    /// `zeros: false` those that have nothing but zeros. It goes on for a short time only, as `search`.
+    fn gap(&mut self, q: &Json) -> Res<Json> {
+        let layer = self.layer(q)?;
+        let (back, least, zeros) = (q["back"] == true, uint(&q["least"]).unwrap_or(1).max(1), q["zeros"] != false);
+        self.laid()?;
+        let began = std::time::Instant::now();
+        let mut at = uint(&q["from"]).unwrap_or(if back { u64::MAX } else { 0 });
+        let mut passed = uint(&q["passed"]).unwrap_or(0);
+        loop {
+            let gaps = self.overview.as_ref().and_then(|o| o.layer(layer)).map(|l| &l.gaps[..]).unwrap_or_default();
+            let found = match back {
+                false => gaps[gaps.partition_point(|g| g.1 <= at)..].iter().find(|g| g.1 - g.0 >= least),
+                true => gaps[..gaps.partition_point(|g| g.0 < at)].iter().rev().find(|g| g.1 - g.0 >= least),
+            };
+            let Some((start, end)) = found.copied() else { return Ok(json!({"range": null, "next": null, "passed": passed})) };
+            let mut first = Some(start);
+            if !zeros {
+                first = None;
+                // From where the last request stopped.
+                let (mut a, mut z) = if back { (start, end.min(at)) } else { (start.max(at), end) };
+                while a < z {
+                    let n = (z - a).min(PIECE);
+                    let from = if back { z - n } else { a };
+                    let (data, holes) = self.piece(layer, from, n)?;
+                    // What is not there is not known to be zeros.
+                    if !holes.is_empty() || (data.len() as u64) < n || data.iter().any(|b| *b != 0) {
+                        first = Some(from + data.iter().position(|b| *b != 0).unwrap_or(0) as u64);
+                        break;
+                    }
+                    if back { z = from } else { a += n }
+                    if a < z && began.elapsed() > TURN {
+                        return Ok(json!({"range": null, "next": num(if back { z } else { a }), "passed": passed}));
+                    }
+                }
+            }
+            if let Some(first) = first {
+                let around = self.found(layer, start, end)?.first().copied();
+                let (store, file) = (self.store()?, self.file_name());
+                let around = around.map(|n| rows::title(store, rows::row_of(store, n), &file));
+                return Ok(json!({"range": [num(start), num(end - start)], "at": num(first), "around": around, "next": null, "passed": passed}));
+            }
+            passed += 1;
+            at = if back { start } else { end };
+            if began.elapsed() > TURN {
+                return Ok(json!({"range": null, "next": num(at), "passed": passed}));
+            }
+        }
     }
 
     fn measure(&mut self, q: &Json) -> Res<Json> {
@@ -768,7 +946,7 @@ impl Session {
             return Err(bad(format!("this is another file than the one of the export ({} bytes, and not {})", length, about["length"])));
         }
         self.engine = Some(Engine::reopen(&dump, Ok(&path), &self.registry, self.stop.clone(), self.tick.clone())?);
-        self.places = None;
+        self.forget();
         self.news.push(json!({"tell": "refresh"}));
         Ok(json!({}))
     }
@@ -844,7 +1022,7 @@ impl Session {
                     opened += 1;
                     // It can be gone, or open by now, since a parser can need others.
                     if self.store()?.node(n).is_ok_and(|v| !v.loaded && !v.failed) {
-                        self.places = None;
+                        self.forget();
                         match self.engine()?.load(n) {
                             Err(Fail::Cancelled) => return Err(Fail::Cancelled),
                             // What cannot be opened says so in the tree.
@@ -980,7 +1158,8 @@ impl Session {
             json!({"layer": num(s.id), "depth": rows::depth(store, s.id), "end": end, "codec": s.derivation.as_ref().map(|d| named(&store, d)),
                    "from": s.derivation.as_ref().map(|d| d.inputs.iter().take(100).map(|i| json!([num(i.source), num(i.offset), num(i.length)])).collect::<Vec<_>>())})
         }).collect();
-        Ok(json!({"total": store.sources().count(), "layers": all}))
+        let closed = self.closed()?.len();
+        Ok(json!({"total": store.sources().count(), "layers": all, "closed": closed}))
     }
 
     fn keep(&mut self, view: &str, q: &Json) -> Res<Json> {

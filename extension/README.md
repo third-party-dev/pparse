@@ -2,11 +2,12 @@
 
 Looks into a file as pparse sees it: the tree of its nodes, the bytes of every layer (also what a codec made), and the way between them.
 
-Right-click a file and choose **Open with pparse**. The tree, the bytes, the map of the layers and the details are editors of their own, which you can dock as you like.
+Right-click a file and choose **Open with pparse**. The tree, the bytes, the overview, the map of the layers and the details are editors of their own, which you can dock as you like.
 Click the same byte again to go one row further out in the tree; after the file itself comes the innermost row again.
 Alt+Left goes to the encoded bytes, Alt+Right back to the decoded ones.
 
-Shift+N bookmarks what is selected, and Ctrl+F searches the tree. Your notes stay on this computer until you export them: **Export** in the Notes view makes one file with the
+Shift+N bookmarks what is selected, and Ctrl+F searches the tree, or in the bytes for text and bytes like `50 4b ?? 04`. U goes to the next bytes that no parser explains.
+The overview shows a whole layer at once, with these bytes hatched. Your notes stay on this computer until you export them: **Export** in the Notes view makes one file with the
 parse and the notes for somebody else, who opens it with pparse, too.
 
 The native app and the terminal views of pparse-view (`pparse-view tui FILE`) share the parse with VS Code if they show the same file.

@@ -719,3 +719,122 @@ fn clicks_on_one_byte_go_outward_and_begin_again_at_the_leaf() {
     assert!(round > 1);
     assert!((0..40).all(|i| seen[i] == seen[i % round]), "{seen:?}");
 }
+
+/// Go on until it is found or not there, as the views do.
+fn until(s: &mut S, mut q: Json) -> Json {
+    loop {
+        let a = s.ask(q.clone());
+        if a["next"].is_null() {
+            return a;
+        }
+        q["from"] = a["next"].clone();
+    }
+}
+
+#[test]
+fn bytes_are_found_forward_and_back_in_every_layer() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    walk(&mut s, 200);
+    let tar = std::fs::read(at("fixtures/run.tar.gz")).unwrap();
+    let all = s.ask(json!({"ask": "save", "layer": 2, "range": [0, 10240], "path": std::env::temp_dir().join(format!("ppv-l1-{}", std::process::id()))}));
+    assert_eq!(all["saved"], 10240);
+    let path = std::env::temp_dir().join(format!("ppv-l1-{}", std::process::id()));
+    let l1 = std::fs::read(&path).unwrap();
+    std::fs::remove_file(path).unwrap();
+    for (layer, data) in [(1, &tar), (2, &l1)] {
+        for (what, bytes) in [("ustar", &b"ustar"[..]), ("00 00 00", &[0, 0, 0]), ("0x1f8b", &[0x1f, 0x8b]), ("weight", b"weight")] {
+            let want: Vec<usize> = (0..data.len()).filter(|i| data[*i..].starts_with(bytes)).take(700).collect();
+            let (mut got, mut from) = (Vec::new(), 0u64);
+            while let Some(o) = until(&mut s, json!({"ask": "search", "layer": layer, "what": what, "from": from}))["at"].as_u64().filter(|_| got.len() < 700) {
+                got.push(o as usize);
+                from = o + 1;
+            }
+            assert_eq!(got, want, "{what} in {layer}");
+            let last = (0..data.len()).rev().find(|i| data[*i..].starts_with(bytes));
+            let a = until(&mut s, json!({"ask": "search", "layer": layer, "what": what, "back": true}));
+            assert_eq!((a["at"].as_u64().map(|o| o as usize), &a["missing"]), (last, &json!(false)));
+            if let Some(l) = last {
+                let before = (0..l).rev().find(|i| data[*i..].starts_with(bytes));
+                assert_eq!(until(&mut s, json!({"ask": "search", "layer": layer, "what": what, "back": true, "from": l}))["at"].as_u64().map(|o| o as usize), before);
+            }
+        }
+    }
+    assert!(s.try_ask(json!({"ask": "search", "layer": 1, "what": "?? ??"})).is_err());
+}
+
+#[test]
+fn the_overview_has_all_rows_and_the_gaps_between_them() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    walk(&mut s, 200);
+    let o = s.ask(json!({"ask": "overview", "layer": 1, "width": 1000}));
+    // The header of gzip has no row. All after it is given to the decoder, the trailer too.
+    assert_eq!((&o["gaps"], &o["closed"]), (&json!([[0, 10]]), &json!(0)));
+    assert_eq!((&o["lanes"][1][0]["range"], &o["lanes"][1][0]["into"]), (&json!([10, 583]), &json!(2)));
+    let o = s.ask(json!({"ask": "overview", "layer": 2, "width": 1000}));
+    let names: Vec<&str> = o["lanes"][1].as_array().unwrap().iter().map(|b| b["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["config.json", "model.safetensors", "stats.npz"]);
+    // Headers of tar, padding, and the end of the archive.
+    let gaps = o["gaps"].as_array().unwrap();
+    assert_eq!((&gaps[0], gaps.last().unwrap()[0].as_u64().unwrap() + gaps.last().unwrap()[1].as_u64().unwrap()), (&json!([0, 513]), 10240));
+    // Gaps and what is explained make up the whole layer, seen from near, too.
+    let near = s.ask(json!({"ask": "overview", "layer": 2, "offset": 512, "length": 200, "width": 1000}));
+    assert!(near["lanes"].as_array().unwrap().iter().flat_map(|l| l.as_array().unwrap()).all(|b| b["many"].is_null()));
+
+    // From one to the next, and back the same way.
+    let next = |s: &mut S, from: u64, back: bool, more: Json| {
+        let mut q = json!({"ask": "gap", "layer": 2, "from": from, "back": back});
+        q.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        until(s, q)
+    };
+    let walk_ = |s: &mut S, back: bool, more: Json| {
+        let (mut all, mut from) = (Vec::new(), if back { 10240 } else { 0 });
+        loop {
+            let a = next(s, from, back, more.clone());
+            let Some((o, l)) = a["range"].as_array().map(|r| (r[0].as_u64().unwrap(), r[1].as_u64().unwrap())) else { return all };
+            all.push((o, l));
+            from = if back { o } else { o + l };
+        }
+    };
+    let all = walk_(&mut s, false, json!({}));
+    assert_eq!(all.iter().map(|g| g.1).sum::<u64>(), o["unexplained"]["bytes"].as_u64().unwrap());
+    let mut back = walk_(&mut s, true, json!({}));
+    back.reverse();
+    assert_eq!(all, back);
+    // The end of the archive has nothing but zeros, and headers have more.
+    let some = walk_(&mut s, false, json!({"zeros": false, "least": 16}));
+    assert!(some.contains(&(0, 512)) && some.contains(&(2692, 76)) && some.iter().all(|g| g.0 + g.1 < 10240) && some.len() < all.len(), "{some:?}");
+    assert_eq!(next(&mut s, 0, false, json!({}))["around"], "(content)");
+}
+
+#[test]
+fn what_no_parser_knows_is_unexplained_and_rules_hold_for_all_files() {
+    let dir = Dir::new("noise");
+    let file = dir.0.join("noise");
+    std::fs::write(&file, [1u8; 5000]).unwrap();
+    let mut s = open(&file);
+    let o = s.ask(json!({"ask": "overview", "layer": 1}));
+    assert_eq!((&o["gaps"], &o["unexplained"]), (&json!([[0, 5000]]), &json!({"count": 1, "bytes": 5000})));
+    let mut n = 0;
+    for f in std::fs::read_dir(at("../pparse/fixtures")).unwrap().map(|f| f.unwrap().path()).filter(|p| p.is_file()) {
+        let mut s = session();
+        if s.s.open_file(&f, None).is_err() || std::fs::metadata(&f).unwrap().len() == 0 {
+            continue;
+        }
+        walk(&mut s, 60);
+        n += 1;
+        for l in s.ask(json!({"ask": "layers"}))["layers"].as_array().unwrap().iter().take(20) {
+            let o = s.ask(json!({"ask": "overview", "layer": l["layer"], "width": 300}));
+            let all = o["known"].as_u64().unwrap();
+            for lane in o["lanes"].as_array().unwrap().iter().chain([&json!(o["gaps"].as_array().unwrap().iter().map(|g| json!({"range": g})).collect::<Vec<_>>())]) {
+                let mut at = 0;
+                for b in lane.as_array().unwrap() {
+                    let (o, len) = (b["range"][0].as_u64().unwrap(), b["range"][1].as_u64().unwrap());
+                    assert!(o >= at && len > 0, "{}: {b}", f.display());
+                    at = o + len;
+                }
+                assert!(o["end"].is_null() || at <= all || lane[0]["name"].is_string(), "{}: {at} of {all}", f.display());
+            }
+        }
+    }
+    assert!(n > 20, "{n}");
+}

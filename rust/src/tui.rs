@@ -5,6 +5,7 @@ mod bytes;
 mod details;
 mod map;
 mod notes;
+mod overview;
 mod tree;
 
 use crate::{base64, cli::Args, frames, share};
@@ -20,7 +21,7 @@ use std::process::Command;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-const VIEWS: [&str; 5] = ["tree", "bytes", "map", "details", "notes"];
+const VIEWS: [&str; 6] = ["tree", "bytes", "map", "details", "notes", "overview"];
 
 /// Text that came from the session, for a terminal: names are out of files that nobody has checked. No control characters, and none that
 /// turn the direction of the text or are not seen.
@@ -252,6 +253,7 @@ pub fn view(a: &Args, name: &str, file: &Path) -> Result<(), String> {
         "map" => Box::new(map::Map::default()),
         "details" => Box::new(details::Details::default()),
         "notes" => Box::new(notes::Notes::default()),
+        "overview" => Box::new(overview::Overview::default()),
         _ => return Err(format!("no view {name}: there are {}", VIEWS.join(", "))),
     };
     if !std::io::IsTerminal::is_terminal(&std::io::stdout()) {

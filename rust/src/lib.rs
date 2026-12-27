@@ -6,8 +6,10 @@ pub mod engine;
 pub mod export;
 pub mod frames;
 pub mod notes;
+pub mod overview;
 pub mod places;
 pub mod rows;
+pub mod search;
 pub mod server;
 pub mod session;
 #[cfg(unix)]

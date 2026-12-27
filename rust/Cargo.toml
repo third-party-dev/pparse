@@ -1,6 +1,6 @@
 [package]
 name = "pparse-view"
-version = "0.3.3"
+version = "0.4.0"
 edition = "2024"
 
 [lib]
@@ -11,6 +11,7 @@ name = "pparse-view"
 path = "src/main.rs"
 
 [dependencies]
+memchr = "2"
 pparse-cbor = { path = "../../pparse/rust/pparse-cbor", features = ["diag"] }
 pparse-core = { path = "../../pparse/rust/pparse-core" }
 pparse-digest = { version = "0.1.0", path = "../../pparse/rust/pparse-digest" }

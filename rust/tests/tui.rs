@@ -368,3 +368,38 @@ fn a_session_is_shared_private_and_ends() {
     let c = t.connect("/not/there").0.wait_with_output().unwrap();
     assert!(String::from_utf8_lossy(&c.stderr).contains("No such file"));
 }
+
+#[test]
+fn bytes_are_found_and_the_overview_leads_to_gaps() {
+    if no_tmux() {
+        return;
+    }
+    let t = T::new("seek", "400");
+    let p = t.window(Path::new(SAMPLE));
+    let bytes = &p["bytes"];
+    t.see(&p["tree"], &["stats.npz"]);
+    t.see(bytes, &["593 bytes"]);
+    // Not in this layer, and then in all.
+    t.keys(bytes, &["/"]);
+    t.write(bytes, "ustar");
+    t.keys(bytes, &["Enter"]);
+    t.see(bytes, &["ustar is not in this layer"]);
+    t.keys(bytes, &["a"]);
+    t.keys(bytes, &["n"]);
+    t.see(bytes, &["The text at 257 (0x101)", "10,240 bytes"]);
+    t.keys(bytes, &["n"]);
+    t.see(bytes, &["The text at 1,281"]);
+    t.keys(bytes, &["p"]);
+    t.see(bytes, &["The text at 257"]);
+
+    // The overview in a pane of its own.
+    let o = t.ask(&["new-window", "-d", "-P", "-F", "#{pane_id}", PROGRAM, "tui", "overview", SAMPLE]);
+    let s = t.see(&o, &["10,240 bytes", "unexplained", "(content)", "2 closed"]);
+    assert!(s.contains('░'), "{s}");
+    t.keys(&o, &["u"]);
+    t.see(&o, &["that no row explains, in (content)"]);
+    t.see(bytes, &["000200"]);
+    // Larger, and a click selects.
+    t.keys(&o, &["0", "+"]);
+    t.see(&o, &["stats.n", "2,560 (0xa00) to 7,680"]);
+}

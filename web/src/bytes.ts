@@ -1,6 +1,7 @@
 import { Attached, Cancelled, Selection, Session, Stop, bytesText, chip, count, el } from "./session";
 import { Note, pin, pins } from "./notes";
 import { Scroller } from "./scroller";
+import { gaps, seek } from "./seek";
 
 const WIDE = 16;
 const PAGE = 16384;
@@ -34,7 +35,80 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
   const finish = el("button", "small", "find its end") as HTMLButtonElement;
   const foot = el("div", "foot");
   const note = el("div", "note");
-  root.append(el("div", "bar", title, el("span", "gap"), finish, go, lock), note, list.box, foot);
+
+  // The search: Ctrl+F goes there, Enter to the next one, Shift+Enter to the one before.
+  const what = document.createElement("input");
+  what.placeholder = "Find text, or bytes: 50 4b ?? 04 (Ctrl+F)";
+  what.setAttribute("aria-label", "Find text or bytes");
+  what.title = 'A text, or bytes with two digits each, as in 50 4b ?? 04 or 0x504b. In quotes it is always a text: "50 4b"';
+  const back = el("button", "small", "↑"), on = el("button", "small", "↓"), every = el("button", "small", "all layers");
+  back.title = "The one before (Shift+Enter)";
+  on.title = "The next one (Enter)";
+  every.title = "Go on in the other layers, too";
+  every.setAttribute("aria-pressed", "false");
+  every.onclick = () => every.setAttribute("aria-pressed", String(every.getAttribute("aria-pressed") !== "true"));
+  const says = el("div", "says");
+  says.setAttribute("role", "status");
+  let seeking: { cancel(): void } | null = null;
+  const say = (text: string, bad = false) => { says.replaceChildren(...(text ? [el("span", bad ? "bad" : "", text)] : [])); says.hidden = !text; };
+  const hop = gaps(s, say);
+  say("");
+  root.append(el("div", "bar", title, el("span", "gap"), finish, go, lock), el("div", "find", el("div", "bar", what, back, on, every), says), note, list.box, foot);
+
+  interface Hit { at: number | null; length: number; text: boolean; bytes: string; next: number | null; missing: boolean }
+  async function find(up: boolean) {
+    seeking?.cancel();
+    if (!what.value) { say(""); return; }
+    const mine = { cancel() { stopped = true; now?.cancel(); } };
+    let stopped = false, now: { cancel(): void } | null = null;
+    seeking = mine;
+    say("Searching…");
+    const stop = el("button", "small", "stop");
+    stop.onclick = () => mine.cancel();
+    says.append(" ", stop);
+    try {
+      const { layers, closed, total } = every.getAttribute("aria-pressed") === "true" ? await s.ask("layers") : { layers: [], closed: 0, total: 0 };
+      const others = (layers as { layer: number; depth: number }[]).filter((l) => l.layer !== layer);
+      const after = others.filter((l) => l.layer > layer), before = others.filter((l) => l.layer < layer);
+      const start = up ? cursor : hit?.layer === layer && hit.at === cursor ? cursor + 1 : cursor;
+      // From here on, then the layers that follow, and round to here again.
+      const way: { layer: number; depth: number; from?: number; until?: number }[] = [{ layer, depth, from: start },
+        ...(up ? [...before.reverse(), ...after.reverse()] : [...after, ...before]), { layer, depth, until: start }];
+      let missing = false, first: Hit | null = null;
+      for (const [i, w] of way.entries()) {
+        const run = seek<Hit>(s, "search", { layer: w.layer, what: what.value, back: up, from: w.from, until: w.until }, (at) => {
+          says.firstElementChild!.textContent = `Searching L${w.depth} at ${count(at)}${end !== null && w.layer === layer ? ` of ${count(end)}` : ""}…`;
+        });
+        now = run;
+        if (stopped) run.cancel();
+        const r = await run.done;
+        first ??= r;
+        missing ||= r.missing;
+        if (r.at === null) continue;
+        hit = { layer: w.layer, at: r.at };
+        await s.ask("select", { layer: w.layer, range: [r.at, r.length] });
+        const round = i > 0 && w.layer === layer ? (up ? ", from the end again" : ", from the start again") : "";
+        if (seeking === mine) say(`${r.text ? "The text" : `The bytes ${r.bytes}`} at ${count(r.at)} (0x${r.at.toString(16)}) of L${w.depth}${round}`);
+        return;
+      }
+      say([`${first?.text ? "This text" : `The bytes ${first?.bytes}`} ${first?.text ? "is" : "are"} not in ${others.length ? `any of ${total === others.length + 1 ? "the" : "the first"} ${count(others.length + 1)} layers` : `L${depth}`}.`,
+        missing ? "Some bytes are missing and could not be searched." : "", closed ? `${closed === 1 ? "1 closed node" : `${count(closed)} closed nodes`} can have more layers.` : ""].filter(Boolean).join(" "), true);
+    } catch (e) { if (seeking === mine) say(e instanceof Cancelled ? "Stopped." : (e as Error).message, !(e instanceof Cancelled)); }
+    finally { if (seeking === mine) seeking = null; }
+  }
+  let hit: { layer: number; at: number } | null = null;
+  back.onclick = () => void find(true);
+  on.onclick = () => void find(false);
+  what.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") void find(e.shiftKey);
+    else if (e.key === "Escape") { if (seeking) seeking.cancel(); else { say(""); list.box.focus(); } }
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f") { what.focus(); what.select(); e.preventDefault(); }
+    else if (e.key === "F3") { void find(e.shiftKey); e.preventDefault(); }
+  });
 
   const marks = pins(s, () => list.redraw());
   const length = () => end ?? known;
@@ -264,6 +338,11 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
       list.redraw();
     } else if (e.key === "Enter") pick(cursor);
     else if (e.key === "g") go.focus();
+    else if (e.key === "u" || e.key === "U") {
+      const t = here(), kept = s.host.getState()?.overview;
+      const on = t && cursor >= t.range[0] && cursor < t.range[0] + t.range[1] && selection?.link === "range";
+      void hop(layer, e.key === "U" ? cursor : on ? t.range[0] + t.range[1] : cursor, e.key === "U", { least: Number(kept?.least ?? 16), zeros: kept?.zeros === "false" });
+    } else if (e.key === "Escape") seeking?.cancel();
     else if (e.key === "l") setLock(!locked);
     else return;
     e.preventDefault();

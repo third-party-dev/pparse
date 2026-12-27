@@ -5,7 +5,7 @@ import { basename, delimiter, dirname, join } from "node:path";
 import * as vscode from "vscode";
 import { SessionProcess } from "./process";
 
-const VIEWS = { tree: "Tree", bytes: "Bytes", map: "Map", details: "Details", notes: "Notes" } as const;
+const VIEWS = { tree: "Tree", bytes: "Bytes", map: "Map", details: "Details", notes: "Notes", overview: "Overview" } as const;
 type Kind = keyof typeof VIEWS;
 const type = (k: string) => `pparseView.${k}`;
 
@@ -160,6 +160,8 @@ async function open(context: vscode.ExtensionContext, uri?: vscode.Uri) {
     // The map on top, and under it the tree, the bytes and the details. From here on they are ordinary editors.
     await vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: 1, groups: [{ size: 0.2 }, { size: 0.8, groups: [{ size: 0.3 }, { size: 0.46 }, { size: 0.24 }] }] });
     show(parse, "map", 1);
+    // Behind the bytes: a tab to turn to.
+    show(parse, "overview", 3);
     show(parse, "bytes", 3);
     show(parse, "notes", 4);
     show(parse, "details", 4);
@@ -170,6 +172,7 @@ async function open(context: vscode.ExtensionContext, uri?: vscode.Uri) {
     show(parse, "map", beside);
     show(parse, "notes", beside);
     show(parse, "details", beside);
+    show(parse, "overview", beside);
     show(parse, "bytes", beside);
     show(parse, "tree", vscode.ViewColumn.Active, false);
   }

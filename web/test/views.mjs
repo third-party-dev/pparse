@@ -28,7 +28,7 @@ const browser = await chromium.launch({
   args: ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling"],
 });
 const running = [];
-const SIZES = { tree: [420, 560], bytes: [760, 560], map: [900, 130], details: [360, 560], notes: [360, 560] };
+const SIZES = { tree: [420, 560], bytes: [760, 560], map: [900, 130], details: [360, 560], notes: [360, 560], overview: [900, 420] };
 
 async function start(file, kinds = ["tree", "bytes", "map", "details"], options = {}) {
   data(options.data ?? String(sessions++));
@@ -134,6 +134,69 @@ const tests = {
     await v.bytes.mouse.up();
     await soon(async () => assert.deepEqual(await marked(v.bytes, "exact"), [11, 600, 610]));
     await soon(async () => assert.match(await v.details.locator("div.details").textContent(), /11 bytes at 600/));
+    await v.end();
+  },
+  async "bytes are found in this layer and in the others"() {
+    const v = await start(sample);
+    await soon(async () => assert.ok(await row(v.tree, "stats.npz").isVisible()));
+    await row(v.tree, "config.json").click();
+    const says = v.bytes.locator(".find .says");
+    await soon(async () => assert.match(await v.bytes.locator(".title").textContent(), /L1/));
+    await v.bytes.locator(".scroller").focus();
+    await v.bytes.keyboard.press("Control+f");
+    await v.bytes.keyboard.type("ustar");
+    const at = async (what) => { await v.bytes.keyboard.press("Enter"); await soon(async () => assert.match(await says.textContent(), what)); };
+    await at(/^The text at 1,281 \(0x501\) of L1$/);
+    await at(/^The text at 2,305/);
+    await at(/from the start again$/);
+    await soon(async () => assert.deepEqual(await marked(v.bytes, "exact"), [5, 257, 261]));
+    // Back over the start to the last one.
+    await v.bytes.keyboard.press("Shift+Enter");
+    await soon(async () => assert.match(await says.textContent(), /at 2,305 .*from the end again$/));
+    // Bytes that only the file itself has: nothing in this layer, and then in all.
+    await v.bytes.getByLabel("Find text or bytes").fill("1f 8b ?? 00");
+    await at(/^The bytes 1f 8b \?\? 00 are not in L1\.$/);
+    await v.bytes.getByRole("button", { name: "all layers" }).click();
+    await v.bytes.getByLabel("Find text or bytes").fill("zz top");
+    await at(/^This text is not in any of the 2 layers\. 3 closed nodes can have more layers\.$/);
+    await v.bytes.getByLabel("Find text or bytes").fill("1f 8b ?? 00");
+    await at(/at 0 \(0x0\) of L0$/);
+    await soon(async () => assert.match(await v.bytes.locator(".title").textContent(), /L0/));
+    await soon(async () => assert.equal(await v.map.locator(".layer").count(), 1));
+    await v.end();
+  },
+  async "the overview shows where rows are, and leads to what none explains"() {
+    const v = await start(sample, ["tree", "overview", "bytes"]);
+    await soon(async () => assert.ok(await row(v.tree, "stats.npz").isVisible()));
+    await row(v.tree, "stats.npz").click();
+    const o = v.overview, block = (n) => o.locator(".block", { hasText: n }).first();
+    await soon(async () => assert.equal(await o.locator(".strip-line").count(), 2));
+    await soon(async () => assert.match(await o.locator(".foot").textContent(), /3 closed nodes here/));
+    // Closed ones are opened in the tree, and are seen here.
+    await unfold(v.tree, "model.safetensors");
+    await unfold(v.tree, "config.json");
+    await soon(async () => assert.match(await o.locator(".foot").textContent(), /1 closed node here/));
+    // Larger by a double click, and one more click selects for all.
+    await o.locator('.block[aria-label^="model.safetensors"]').dblclick();
+    await soon(async () => assert.ok(await block("layer1.weight").isVisible()));
+    await soon(async () => assert.equal(await o.locator(".lens").count(), 1));
+    await o.locator('.block[aria-label^="layer1.weight, 128"]').click();
+    await soon(async () => assert.deepEqual(await marked(v.bytes, "exact"), [128, 1688, 1815]));
+    await soon(async () => assert.equal(await o.locator(".block.mine").count(), 1));
+    if (process.env.SHOTS) await o.screenshot({ path: join(process.env.SHOTS, "overview.png") });
+    // What no row explains, from here on: passes over zeros.
+    await o.locator(".flame").focus();
+    await o.keyboard.press("u");
+    await soon(async () => assert.match(await o.locator(".says").textContent(), /^\d+ bytes that no row explains, in /));
+    const first = await marked(v.bytes, "exact");
+    assert.ok(first[1] >= 1816, `${first}`);
+    await o.keyboard.press("0");
+    await soon(async () => assert.equal(await o.locator(".lens").count(), 0));
+    await o.keyboard.press("ArrowDown");
+    // On the strip of the file: its layer.
+    await o.locator(".strip-box").first().click();
+    await soon(async () => assert.match(await o.locator(".title").textContent(), /L0/));
+    await soon(async () => assert.match(await v.bytes.locator(".title").textContent(), /L0/));
     await v.end();
   },
   async "a search goes through the tree and takes the other views along"() {

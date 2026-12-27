@@ -2,7 +2,7 @@
 import { DockviewApi, SerializedDockview, createDockview, themeDark, themeLight } from "dockview-core";
 import { el } from "../../web/src/session";
 
-const VIEWS: Record<string, string> = { tree: "Tree", bytes: "Bytes", map: "Map", details: "Details", notes: "Notes" };
+const VIEWS: Record<string, string> = { tree: "Tree", bytes: "Bytes", map: "Map", details: "Details", notes: "Notes", overview: "Overview" };
 interface Boot { name: string | null; error: string | null; kept: { layout: SerializedDockview | null; states: Record<string, any> | null } }
 
 const post = (m: object) => (window as any).ipc.postMessage(JSON.stringify(m));
@@ -102,7 +102,7 @@ function show(view: string, position?: any, width?: number, height?: number) {
   return dock!.addPanel({ id, component: view, title: VIEWS[view], position, initialWidth: width, initialHeight: height });
 }
 
-/** The map above, then tree, bytes and details side by side, and the notes behind the details. */
+/** The map above, then tree, bytes and details side by side, the notes behind the details and the overview behind the bytes. */
 function arrange() {
   const [w, h] = [place.clientWidth, place.clientHeight];
   const bytes = show("bytes");
@@ -110,6 +110,8 @@ function arrange() {
   show("tree", { direction: "left", referencePanel: bytes.id }, w * 0.28);
   const details = show("details", { direction: "right", referencePanel: bytes.id }, w * 0.25);
   show("notes", { direction: "within", referencePanel: details.id });
+  show("overview", { direction: "within", referencePanel: bytes.id });
+  bytes.api.setActive();
   details.api.setActive();
 }
 

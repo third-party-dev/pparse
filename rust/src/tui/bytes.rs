@@ -27,6 +27,20 @@ pub struct Bytes {
     outward: u64,
     locked: bool,
     bar: Bar,
+    /// What was looked for last, and in all layers or in this one.
+    sought: String,
+    every: bool,
+    way: Way,
+}
+
+/// A search that goes on: layers with where to begin and where to end, the one that is searched first.
+#[derive(Default)]
+struct Way {
+    back: bool,
+    left: Vec<Json>,
+    missing: bool,
+    /// The first byte that was found last, to go on behind it.
+    hit: Option<(Json, u64)>,
 }
 
 impl Bytes {
@@ -59,6 +73,48 @@ impl Bytes {
         c.ask("select", json!({"layer": self.layer, "range": [lo, hi - lo + 1]}));
     }
 
+    /// Look for `sought` from the cursor on, or before it, with `layers` in them, too.
+    fn seek(&mut self, c: &mut Ctx, back: bool, layers: &[Json]) {
+        let on = self.way.hit == Some((self.layer.clone(), self.cursor)) && !back;
+        let from = self.cursor + u64::from(on);
+        let me = layers.iter().position(|l| l["layer"] == self.layer);
+        let others = layers.iter().cycle().skip(me.map_or(0, |i| i + 1)).take(layers.len().saturating_sub(1));
+        let mut left: Vec<Json> = others.map(|l| json!({"layer": l["layer"]})).collect();
+        // The nearest one is at the end of the list.
+        if !back {
+            left.reverse();
+        }
+        left.insert(0, json!({"layer": self.layer, "until": from}));
+        left.push(json!({"layer": self.layer, "from": from}));
+        self.way = Way { back, left, missing: false, hit: self.way.hit.take() };
+        self.go_on(c);
+    }
+
+    fn go_on(&mut self, c: &mut Ctx) {
+        match self.way.left.last() {
+            Some(w) => {
+                let mut q = w.clone();
+                (q["what"], q["back"]) = (json!(self.sought), json!(self.way.back));
+                c.ask("search", q);
+            }
+            None => c.fail(&format!("{} is not in {}.{}", self.sought, if self.every { "any layer that is there" } else { "this layer" }, if self.way.missing { " Some bytes are missing and could not be searched." } else { "" })),
+        }
+    }
+
+    fn find(&mut self, c: &mut Ctx, back: bool) {
+        match self.every {
+            true => c.ask("layers", json!({"back": back})),
+            false => self.seek(c, back, &[]),
+        }
+    }
+
+    fn gap(&mut self, c: &mut Ctx, back: bool) {
+        let s = c.stop();
+        let on = !back && s["layer"] == self.layer && c.selection["link"] == "range" && (num(&s["range"][0])..num(&s["range"][0]) + num(&s["range"][1])).contains(&self.cursor);
+        let from = if on { num(&s["range"][0]) + num(&s["range"][1]) } else { self.cursor };
+        c.ask("gap", json!({"layer": self.layer, "from": from, "back": back, "least": 16, "zeros": false}));
+    }
+
     fn to(&mut self, o: u64) {
         self.cursor = o.min(self.length().saturating_sub(1));
         self.clicked = None;
@@ -79,7 +135,7 @@ impl Bytes {
 
     fn go_to(&mut self, layer: &Json, depth: u64, end: Option<u64>) {
         if *layer != self.layer {
-            *self = Bytes { layer: layer.clone(), seen: self.seen, wide: self.wide, digits: self.digits, locked: self.locked, ..Bytes::default() };
+            *self = Bytes { layer: layer.clone(), seen: self.seen, wide: self.wide, digits: self.digits, locked: self.locked, sought: std::mem::take(&mut self.sought), every: self.every, way: std::mem::take(&mut self.way), ..Bytes::default() };
         }
         self.depth = depth;
         self.end = end.or(self.end);
@@ -89,9 +145,25 @@ impl Bytes {
     }
 }
 
+/// What came of a request for a gap: it is selected, or the way goes on.
+pub fn unexplained(c: &mut Ctx, q: &Json, r: &Json) {
+    if !r["next"].is_null() {
+        let mut q = q.clone();
+        (q["from"], q["passed"]) = (r["next"].clone(), r["passed"].clone());
+        c.ask("gap", q);
+        c.say(format!("Looking for more than zeros at {}… (Esc stops it)", count(num(&r["next"]))));
+    } else if r["range"].is_null() {
+        c.say("Nothing more here that is unexplained.");
+    } else {
+        c.ask("select", json!({"layer": q["layer"], "range": r["range"]}));
+        let around = if r["around"].is_null() { String::new() } else { format!(", in {}", str_of(&r["around"])) };
+        c.say(format!("{} that no row explains{around}", size(num(&r["range"][1]))));
+    }
+}
+
 impl View for Bytes {
     fn help(&self) -> &'static str {
-        "arrows · Enter selects, again: the node around it · v marks a range · g go to offset · l lock · m find the end · s save"
+        "arrows · Enter selects, again: the node around it · v marks a range · g go to offset · l lock · m find the end · s save · / find text or bytes (50 4b ?? 04), n next, p before, a in all layers · u the next unexplained bytes, U before"
     }
 
     fn begin(&mut self, _c: &mut Ctx, a: &Json) {
@@ -121,6 +193,33 @@ impl View for Bytes {
     }
 
     fn answer(&mut self, c: &mut Ctx, q: &Json, a: Answer) {
+        match (q["ask"].as_str().unwrap_or(""), &a) {
+            ("layers", Ok((r, _))) => return self.seek(c, q["back"] == true, list(&r["layers"])),
+            ("search", Ok((r, _))) => {
+                self.way.missing |= r["missing"] == true;
+                if !r["at"].is_null() {
+                    let at = num(&r["at"]);
+                    self.way.hit = Some((q["layer"].clone(), at));
+                    self.way.left.clear();
+                    c.ask("select", json!({"layer": q["layer"], "range": [r["at"], r["length"]]}));
+                    c.say(format!("{} at {} (0x{at:x})", if r["text"] == true { "The text".into() } else { str_of(&r["bytes"]) }, count(at)));
+                } else if r["next"].is_null() {
+                    self.way.left.pop();
+                    self.go_on(c);
+                } else if let Some(w) = self.way.left.last_mut() {
+                    w["from"] = r["next"].clone();
+                    self.go_on(c);
+                    c.say(format!("Searching at {}… (Esc stops it)", count(num(&r["next"]))));
+                }
+                return;
+            }
+            ("search" | "layers" | "gap", Err(e)) => {
+                self.way.left.clear();
+                return c.fail(e);
+            }
+            ("gap", Ok((r, _))) => return unexplained(c, q, r),
+            _ => {}
+        }
         if q["layer"] != self.layer {
             return;
         }
@@ -153,6 +252,12 @@ impl View for Bytes {
 
     fn entered(&mut self, c: &mut Ctx, what: &str, s: String) {
         match what {
+            "find" => {
+                self.sought = s;
+                if !self.sought.is_empty() {
+                    self.find(c, false);
+                }
+            }
             "go" => {
                 let t: String = s.chars().filter(|x| !matches!(x, ' ' | ',' | '_')).collect();
                 let hex = t.strip_prefix("0x").or(t.strip_prefix("0X"));
@@ -196,6 +301,16 @@ impl View for Bytes {
                 None => self.pick(c, at),
             },
             KeyCode::Char('g') => c.write("go", "Go to offset", ""),
+            KeyCode::Char('/') => {
+                let last = self.sought.clone();
+                c.write("find", "Find text, or bytes like 50 4b ?? 04", &last);
+            }
+            KeyCode::Char(k @ ('n' | 'p')) if !self.sought.is_empty() => self.find(c, k == 'p'),
+            KeyCode::Char('a') => {
+                self.every = !self.every;
+                c.say(if self.every { "The search goes on in the other layers." } else { "The search stays in this layer." });
+            }
+            KeyCode::Char(k @ ('u' | 'U')) => self.gap(c, k == 'U'),
             KeyCode::Char('m') if self.end.is_none() => c.ask("measure", json!({"layer": self.layer})),
             KeyCode::Char('s') if num(&c.stop()["range"][1]) > 0 => {
                 let name = format!("bytes-{}.bin", num(&c.stop()["range"][0]));

@@ -44,6 +44,7 @@ async function start(...args) {
       if (view) await http("POST", `${s}/frame`, { id: await soon(() => find(`iframe[title="${view}"]`)) });
     },
     run, find,
+    painted: () => http("POST", `${s}/execute/async`, { script: "const done = arguments[0]; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))", args: [] }),
     click: async (css, text) => { const e = await soon(() => find(css, text)); await http("POST", `${s}/element/${e[ELEMENT]}/click`, {}); },
     async keys(...keys) {
       const k = keys.map((n) => KEYS[n] ?? n);
@@ -153,6 +154,8 @@ const tests = {
     await a.in();
     await a.click(".dv-tab", "Notes");
     await a.in("Notes");
+    // A click right after the tab came up is lost: the driver sends it before WebKit has painted the frame.
+    await a.painted();
     await a.click("button", "Export");
     await a.in();
     await a.click("dialog button", "Export");

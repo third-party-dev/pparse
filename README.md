@@ -15,7 +15,7 @@ Install it with `code --install-extension FILE` and right-click a file: Open wit
 `pparse-view-app FILE` opens a window; tabs are dragged to where one wants them, and the layout is kept.
 
 **Terminal**, from the same package: `pparse-view tui FILE` opens all views in a window of tmux, `pparse-view tui VIEW FILE` one of them (`tree`, `bytes`, `map`, `details`,
-`notes`) in any terminal. `?` shows the keys of a view, `[` and `]` go along the layers, `q` closes a view and `Q` all. A view that was closed comes back as it was if it is
+`notes`, `overview`) in any terminal. `?` shows the keys of a view, `[` and `]` go along the layers, `q` closes a view and `Q` all. A view that was closed comes back as it was if it is
 started again while another one is open, or within 20 seconds. Clicks work in tmux with `set -g mouse on`. The bar at the right of the tree and the bytes shows where one is
 and can be pulled; it is dotted while the end of a layer is not known (`m` finds it).
 
@@ -27,7 +27,13 @@ In VS Code and the app:
 | in the tree: arrows, Enter, letters | move, open and close, go to a name beside it |
 | Shift+N | bookmark what is selected; a title and text can be added in the Notes view |
 | Ctrl+F in the tree; then Enter, Shift+Enter (or F3) | search names, values and formats; the next, the one before |
+| Ctrl+F in the bytes; then Enter, Shift+Enter (or F3) | search text or bytes (`50 4b ?? 04`) in this layer; "all layers" goes on in the others |
+| u, Shift+U in the bytes and the overview | to the next bytes that no row explains, and the ones before |
+| in the overview: arrows, +, -, 0 | move, zoom, all of the layer |
 | in the bytes: arrows, Enter, g, l | move, select the byte (again: one frame further out, and after the file itself the innermost again), go to an offset, lock |
+
+**Overview** shows a whole layer in the width of the view, one lane for each level of the tree. What no parser explains is hatched. It knows the nodes that were opened, and says how many
+were not.
 
 **Notes** are saved by themselves in `~/.local/share/pparse-view/notes`, never beside the file. **Export** in the Notes view makes one file for another analyst, who opens it
 like any other file. It has the tree as far as it was opened and all notes, but not the file and not its folder. pparse reads no parse of more than 64 MB again (some 650,000 nodes), so a larger

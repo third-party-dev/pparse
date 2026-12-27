@@ -37,11 +37,14 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 | `node` | `node` | `row`, `nodes` (all that are folded in it, with `fields`), `starts` (where it starts in each frame around it) |
 | `load` | `node` | `row`, when its parser has run |
 | `bytes` | `layer`, `offset`, `length` (at most 64 KiB) | bytes, with `end` (if known), `short`, `why`, `holes` |
+| `search` | `layer`, `what` (text, `"quoted text"`, `50 4b ?? 04` or `0x504b`; at most 1000 bytes), `from`, `until`, `back` | `at` (or null), `length`; `text` or `bytes`: how it was read; `missing` if not all bytes could be read. If `next` is there, a turn of about 100 ms was over: ask again from there |
+| `overview` | `layer`, `offset`, `length` (without them all of it), `width` in pixels, `lanes` | `lanes`: for each level blocks `start`, `end`, with a row, or `into` (the layer made from it), or a count if they are too narrow to be drawn alone; `more`: deeper lanes; `gaps`, `unexplained` (`count`, `bytes`), `closed` (nodes not opened yet), `end` with `known` |
+| `gap` | `layer`, `from`, `back`, `least` (bytes), `zeros`: also those with zeros only | the next `range` that no row explains, or null, and the node `around` it; `next` as in `search`, `passed`: how many were passed over for being zeros |
 | `claims` | `layer`, `offset` | the rows that have this byte, narrowest first, and where the `next` one starts |
 | `select` | `node`; or `layer`, `offset`, `outward` (so many rows further out; after the outermost the innermost comes again); or `layer`, `range` | the selection. With `follow` it is by nobody, so that the view that asks goes there, too |
 | `step` | `by` (-1 is towards the file) or `to` | the selection |
 | `go` | `positions` from the root | the selection; opens what is on the way |
-| `layers` | | all layers with their codecs and inputs |
+| `layers` | | all layers with their codecs and inputs; `closed`: how many nodes were not opened, which can have more |
 | `measure` | `layer` | `end`, after decoding all of it |
 | `keep` | `data` (at most 64 KiB; the views in a terminal use it) | `attach` of the same view gives it back |
 | `cancel` | `request` | none. It overtakes the others. While the file is opened, it stops that for all |
