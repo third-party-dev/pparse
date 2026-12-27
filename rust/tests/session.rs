@@ -188,6 +188,33 @@ fn check(name: &str, s: &mut S, most: usize) -> usize {
     rows.len()
 }
 
+/// A fixture of pparse. Programs are committed encoded there, as FILENAME.KEY.xor (pparse's tools/xor_fixtures.py): such a one is decoded into a
+/// file that is only in memory, for as long as the second value lives.
+fn fixture(name: &str) -> Option<(PathBuf, Option<std::fs::File>)> {
+    use std::io::Write;
+    use std::os::fd::{AsRawFd, FromRawFd};
+    unsafe extern "C" {
+        fn memfd_create(name: *const std::ffi::c_char, flags: std::ffi::c_uint) -> std::ffi::c_int;
+    }
+    let path = at("../pparse/fixtures").join(name);
+    if path.exists() {
+        return Some((path, None));
+    }
+    let start = format!("{}.", path.file_name()?.to_str()?);
+    let encoded = std::fs::read_dir(path.parent()?).ok()?.flatten().find(|e| e.file_name().to_str().is_some_and(|n| n.starts_with(&start) && n.ends_with(".xor")))?;
+    let key = encoded.file_name().to_str()?[start.len()..].strip_suffix(".xor")?.to_string();
+    let key: Vec<u8> = (0..key.len() / 2).map(|i| u8::from_str_radix(&key[2 * i..2 * i + 2], 16).unwrap()).collect();
+    let data: Vec<u8> = std::fs::read(encoded.path()).ok()?.iter().zip(key.iter().cycle()).map(|(b, k)| b ^ k).collect();
+    // SAFETY: the name is a C string, and the descriptor is new and belongs to the file alone. 1 is MFD_CLOEXEC.
+    let mut file = unsafe {
+        let fd = memfd_create(c"fixture".as_ptr(), 1);
+        assert!(fd >= 0, "{}", std::io::Error::last_os_error());
+        std::fs::File::from_raw_fd(fd)
+    };
+    file.write_all(&data).unwrap();
+    Some((format!("/proc/self/fd/{}", file.as_raw_fd()).into(), Some(file)))
+}
+
 const FIXTURES: [&str; 18] = [
     "deflated.zip", "methods.zip", "gnu.tar", "pax.tar", "multi.gz", "nested.json", "mixed.json", "duplicates.json", "matrix.npy", "compact.h5", "new-latest.h5", "every.xml", "list100k.pkl",
     "chunked.msgpack", "files.7z", "codecs.json.zlib", "elf/tiny.so", "pe/tiny32.dll",
@@ -196,10 +223,7 @@ const FIXTURES: [&str; 18] = [
 #[test]
 fn rules_that_hold_for_every_file() {
     let threads: Vec<_> = FIXTURES.into_iter().map(|name| std::thread::Builder::new().name(name.into()).stack_size(64 << 20).spawn(move || {
-        let file = at("../pparse/fixtures").join(name);
-        if !file.exists() {
-            return None;
-        }
+        let (file, _memory) = fixture(name)?;
         let mut s = open(&file);
         let n = check(name, &mut s, 150);
         // The same questions get the same answers, here after the parse was saved and opened again.
