@@ -8,6 +8,9 @@
 #   ./build.sh test      build, and run all tests (they need Chrome, tmux, docker for the app, and an editor)
 #   ./build.sh clean     remove what the builds made here (not the packages)
 #
+# With docker, on Linux on x86-64, the program in the packages also runs on older systems: Ubuntu 22.04, Debian 12, and newer ones.
+# Without docker it needs a glibc as new as the one here.
+#
 # Options:
 #   --plugins    build the plugins of pparse and pparse-models first (slow); else those that are there are taken
 #   --out DIR    where the package goes, instead of dist/ at the top of the repository (or DIST)
@@ -64,6 +67,17 @@ done
 echo "==> program"
 # From its folder, where rust-toolchain.toml says which Rust.
 (cd rust && cargo build --release --locked)
+program=rust/target/release/pparse-view oldest=""
+if [ "$what" = vsix ] || [ "$what" = app ]; then
+    if [ "$target" = linux-x64 ] && command -v docker >/dev/null; then
+        # Once more for the package, on an older system: a program takes the newest functions of the glibc it is built with.
+        echo "==> program for older systems"
+        rust/portable.sh
+        program=rust/target/portable/release/pparse-view oldest=2.35
+    else
+        echo "No docker, or not Linux on x86-64: the program in the package is the one for this machine."
+    fi
+fi
 echo "==> views and extension"
 # Again only when what is wanted has changed.
 if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
@@ -93,7 +107,7 @@ fi
 # The program and all plugins into a folder.
 fill() {
     mkdir -p "$1/plugins"
-    cp -L rust/target/release/pparse-view "$1/"
+    cp -L "$program" "$1/"
     for p in pparse pparse-models; do
         for f in "../$p/rust/target/release/libpparse_plugin_"*."$so"; do
             # These two are for the tests of pparse.
@@ -110,6 +124,13 @@ fill() {
     local said; said=$(echo '{"ask":"attach"}' | env -u PPARSE_PLUGINS "$1/pparse-view" ask ../pparse/fixtures/plain.onnx)
     case "$said" in *'"skipped":[]'*) ;; *) die "plugins of the package do not load: $said" ;; esac
     case "$said" in *'"formats":["onnx"'*) ;; *) die "the packed program does not read ONNX: $said" ;; esac
+    if [ "$so" = so ] && command -v objdump >/dev/null; then
+        local libc; libc=$(objdump -T "$1/pparse-view" "$1"/plugins/*.so | grep -o 'GLIBC_[0-9.]*' | sed s/GLIBC_// | sort -Vu | tail -n 1)
+        echo "It needs GLIBC $libc or newer where it runs."
+        if [ -n "$oldest" ] && [ "$(printf '%s\n' "$libc" "$oldest" | sort -V | tail -n 1)" != "$oldest" ]; then
+            die "the package needs GLIBC $libc, but should run with $oldest (Ubuntu 22.04): was a plugin built on a newer system?"
+        fi
+    fi
 }
 version=$(node -p 'require("./extension/package.json").version')
 
@@ -138,8 +159,4 @@ fill "$stage/bin"
 
 vsix=$out/pparse-view-$version-$target.vsix
 (cd "$stage" && "$OLDPWD/node_modules/.bin/vsce" package --no-dependencies --allow-missing-repository --skip-license --target "$target" --out "$vsix")
-if [ "$so" = so ] && command -v objdump >/dev/null; then
-    libc=$(objdump -T "$stage/bin/pparse-view" "$stage"/bin/plugins/*.so 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1)
-    echo "It needs ${libc/_/ } or newer where it runs."
-fi
 echo "$(realpath "$vsix")"

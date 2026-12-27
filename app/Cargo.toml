@@ -1,6 +1,6 @@
 [package]
 name = "pparse-view-app"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2024"
 description = "The views of pparse in a window of their own"
 

@@ -6,6 +6,7 @@ The **views** (`web/`) are pages of their own that hang on it, and a shell shows
 Design and plan: [docs/notes/gui-design](../../docs/notes/gui-design/README.md). Messages: [PROTOCOL.md](PROTOCOL.md).
 
 `./build.sh` makes the VSIX, in `dist/` at the top of the workspace, with the program and the plugins in it (`--plugins` builds those first; `--help` tells the rest).
+With docker it is built to run on Ubuntu 22.04, Debian 12 and newer, on x86-64. It also works in code-server; files and notes are then those of the server.
 Install it with `code --install-extension FILE` and right-click a file: Open with pparse. To work on it:
 
     ./build.sh dev
