@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 use pparse_cbor::{Limits, Value, encode_value};
 use pparse_digest::sha256;
+use pparse_msg::fields::{Asked, Field};
 use pparse_msg::{ErrorCode, Fixed, Input, Manifest, Output, Range, Request, Status, StepError};
 
 /// What a plugin implements. A plugin holds no global state; per-context state (for
@@ -19,6 +20,13 @@ pub trait Plugin: Sized {
     fn probe(&mut self, _name: &str, _input: &Input) -> Probe {
         Probe::Unknown
     }
+    /// Whether `fields` is there; then the manifest has `Role::Fields`. Without it, its code is not in the plugin.
+    const FIELDS: bool = false;
+    /// One step of the question where the value of a node was read (spec/fields.md). Called instead of `step`. `input.span` is the span of the node whose parser this is.
+    /// Nothing carries over but the windows and replies it asked for, and its `note`.
+    fn fields<'a>(&mut self, _asked: &'a Asked<'a>, _input: &'a Input<'a>) -> Fields<'a> {
+        Fields::Unknown
+    }
     /// One step. State lives in the messages, or, for a plugin that returns `live` outputs, in a
     /// [`Sessions`](crate::Sessions) the plugin keeps. Nothing else may carry over between steps.
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a>;
@@ -33,6 +41,46 @@ pub enum Probe {
     Is(bool),
     /// What was read does not say.
     Unknown,
+}
+
+/// What a step of the fields question answers.
+pub enum Fields<'a> {
+    /// Ask for these, few and small, and come again with this note (`Asked::note`).
+    Ask(Vec<Want>, Vec<u64>),
+    Are(Vec<Field<'a>>),
+    /// What was read does not say.
+    Unknown,
+}
+
+/// What the fields question may ask for, with the id of the request.
+pub enum Want {
+    Bytes(u64, Range),
+    /// The first place of these bytes in the range.
+    Scan(u64, Vec<u8>, Range),
+}
+
+impl<'a> Fields<'a> {
+    /// Read one range, with 1 as the id of the request.
+    pub fn read(range: Range, note: Vec<u64>) -> Self {
+        Fields::Ask(alloc::vec![Want::Bytes(1, range)], note)
+    }
+
+    fn encode(self, asked: &Asked<'a>, out: &mut Vec<u8>) {
+        let mut wants = Vec::new();
+        let (state, status) = match self {
+            Fields::Ask(w, note) => {
+                wants = w;
+                (Asked { note, ..asked.clone() }.state(), Status::Wait)
+            }
+            Fields::Are(f) => (Value::List(f.into_iter().map(Field::value).collect()), Status::Done(0)),
+            Fields::Unknown => (Value::Null, Status::Done(0)),
+        };
+        let request = |w| match w {
+            &Want::Bytes(id, r) => Request::Bytes { id, ranges: alloc::vec![r] },
+            Want::Scan(id, pattern, range) => Request::Scan { id: *id, pattern, range: *range },
+        };
+        Output { live: false, state, ops: Vec::new(), requests: wants.iter().map(request).collect(), status }.encode(out)
+    }
 }
 
 impl Probe {
@@ -166,6 +214,11 @@ impl<P: Plugin> Context<P> {
         match self.check_fixed(&input) {
             Err(e) => Output { live: false, state: input.state.clone(), ops: Vec::new(), requests: Vec::new(), status: Status::Failed(e) }
                 .encode(&mut out),
+            Ok(()) if P::FIELDS && !input.live && Asked::read(&input.state).is_some() => {
+                if let Some(asked) = Asked::read(&input.state) {
+                    self.plugin.fields(&asked, &input).encode(&asked, &mut out);
+                }
+            }
             Ok(()) => match probe_name(&input) {
                 Some(name) => self.plugin.probe(name, &input).output(&input.state).encode(&mut out),
                 None => self.plugin.step(&input).encode(&mut out),

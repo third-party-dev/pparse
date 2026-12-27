@@ -1344,7 +1344,7 @@ MANIFEST = Message(
         "kind": ("kind", choice("native", "wasm", "rpc", "static")),
         "abi-version": ("abi_version", _AbiVersion()),
         "architecture": ("architecture", opt(TEXT)),
-        "roles": ("roles", lst(choice("parser", "codec", "resolver"), nonempty=True)),
+        "roles": ("roles", lst(choice("parser", "codec", "resolver", "fields"), nonempty=True)),
         "identification": ("identification", IDENTIFICATION),
         "profiles": ("profiles", lst(PROFILE)),
         "unipath-drivers": ("unipath_drivers", lst(TEXT)),

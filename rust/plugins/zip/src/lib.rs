@@ -32,15 +32,18 @@
 
 extern crate alloc;
 
+mod fields;
+
 use alloc::vec;
 use alloc::vec::Vec;
 use pparse_sdk::cbor::{Value, encode_value};
 use pparse_sdk::live::{Cx, Flow, Live, State};
+use pparse_sdk::msg::fields::Asked;
 use pparse_sdk::msg::*;
 use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::zip::{TAIL, directory, find_eocd, names, u16_at, u32_at, u64_at};
-use pparse_sdk::{Plugin, Probe, export_plugin};
+use pparse_sdk::{Fields, Plugin, Probe, export_plugin};
 
 const REC_WIN: u64 = 1024;
 const MAX_REC: u64 = 1 << 20;
@@ -843,7 +846,7 @@ impl Plugin for Zip {
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
-            roles: vec![Role::Parser],
+            roles: vec![Role::Parser, Role::Fields],
             identification: Identification {
                 extensions: vec![".zip"],
                 magic: vec![(0, b"PK\x03\x04")],
@@ -945,6 +948,12 @@ impl Plugin for Zip {
             }
         }
         Ok(())
+    }
+
+    const FIELDS: bool = true;
+
+    fn fields<'a>(&mut self, asked: &'a Asked<'a>, input: &'a Input<'a>) -> Fields<'a> {
+        fields::fields(asked, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

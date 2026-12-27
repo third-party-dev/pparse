@@ -20,15 +20,18 @@
 
 extern crate alloc;
 
+mod fields;
+
 use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
+use pparse_sdk::msg::fields::Asked;
 use pparse_sdk::msg::*;
 use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::names::hash;
 use pparse_sdk::pool::*;
-use pparse_sdk::{Plugin, export_plugin};
+use pparse_sdk::{Fields, Plugin, export_plugin};
 
 const BLOCK: u64 = 512;
 const MAX_META: u64 = 1 << 20;
@@ -488,7 +491,7 @@ impl Plugin for Tar {
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
-            roles: vec![Role::Parser],
+            roles: vec![Role::Parser, Role::Fields],
             identification: Identification {
                 extensions: vec![".tar"],
                 magic: vec![(257, b"ustar")],
@@ -512,6 +515,12 @@ impl Plugin for Tar {
 
     fn new() -> Self {
         Tar::default()
+    }
+
+    const FIELDS: bool = true;
+
+    fn fields<'a>(&mut self, asked: &'a Asked<'a>, input: &'a Input<'a>) -> Fields<'a> {
+        fields::fields(asked, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

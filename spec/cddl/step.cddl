@@ -115,3 +115,7 @@ operation = ["add", local: u64, parent: node-target, kind: tstr, span: span / nu
             ; decoder state valid after this data, resumable at the absolute input offset.
             ["emit", data: bstr, checkpoint: null / [input-offset: u64, state: value]] /
             ["hole", length: u64, error]
+; The first state of a fields step, and the state of its `done` (fields.md).
+fields-question = ["fields", depth: u64, kind: tstr, span: span / null, value: value]
+fields-answer = null / [* field]
+field = [name: tstr .size (1..200), path: null / [+ tstr / u64], span: span]

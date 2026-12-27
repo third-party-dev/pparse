@@ -82,6 +82,9 @@ class RecordingPlugins(Plugins):
     def takes(self, parser: str) -> list:
         return self.inner.takes(parser)
 
+    def fields(self, parser: str) -> bool:
+        return self.inner.fields(parser)
+
     def bundle_file(self, profile: str) -> Optional[bytes]:
         return self.inner.bundle_file(profile)
 

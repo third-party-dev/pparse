@@ -9,7 +9,7 @@ mod scan;
 
 use pparse_core::identity::{self, Uuid};
 use pparse_cbor::{Decoder, Limits, Value};
-use pparse_core::{Config, Driver, EndState, Extent, NodeRef, Order, Place, PluginProber, Plugins, Resolver, RunState, Sample, ScanPolicy, Store, stopped};
+use pparse_core::{Config, Driver, EndState, Extent, NodeRef, Order, PathOwned, Place, PluginProber, Plugins, Resolver, RunState, Sample, ScanPolicy, Store, stopped};
 use pparse_platform::{Discovery, Registry, SourceId, SourceSet};
 use std::io::Write;
 use std::path::PathBuf;
@@ -21,7 +21,7 @@ usage:
                     [--budget N] [--size BYTES | --resume DUMP]
                     [--earlier UNIPATH]... [--shapes UNIPATH]
                     [--depth N] [--order breadth|depth] [--fresh-contexts] [--record DIR] [--stats] [-v]
-  pparse get UNIPATH... [--plugins DIR]... [--bytes | --id | --dump FORMAT] [the other options of parse]
+  pparse get UNIPATH... [--plugins DIR]... [--bytes | --id | --fields | --dump FORMAT] [the other options of parse]
   pparse replay RECORDING --plugin ID [--plugins DIR]...
   pparse xml FILE [--fidelity index|values|resume]   (a binary dump to XML; FILE.xml to the binary dump)
   pparse plugins [--plugins DIR]... [--remote URL]... [--remote-trusted URL]... [--remote-cache DIR]
@@ -36,6 +36,7 @@ recording against a plugin.
 get opens the one object a unipath leads to (FILE#ns+zip:/name#ns+json:/key; spec/unipath.md) and prints
 its tree, loading only that object and what the path goes through. Several UNIPATHs are the parts of one.
 --bytes writes the object's bytes instead, --id its UUIDs (spec/identity.md): of the path, of the node and of the data.
+--fields says which bytes the values of a node were read from, for formats that tell (spec/fields.md): offset, length, name and path.
 --parse-id UUID gives the parse this UUID instead of a new random one; --parse-id none leaves it out of the dump.
 --earlier UNIPATH (once for each) names the updates that came before the file that is read, and --shapes UNIPATH the model whose
 tensors have the shapes that the file leaves out, for formats that need them (NNR). They are never guessed.
@@ -92,6 +93,7 @@ struct Options {
     verbose: bool,
     stats: bool,
     bytes: bool,
+    fields: bool,
     ids: bool,
     parse_id: Option<String>,
     /// What the user gives beside the file: the option's name and a unipath.
@@ -161,6 +163,7 @@ fn parse_args(args: Vec<String>) -> Result<Options, String> {
             "-v" | "--verbose" => o.verbose = true,
             "--stats" => o.stats = true,
             "--bytes" => o.bytes = true,
+            "--fields" => o.fields = true,
             "--id" => o.ids = true,
             // In the order of their names.
             "--earlier" => o.given.insert(o.given.iter().filter(|g| g.0 == "earlier").count(), ("earlier", value("--earlier")?)),
@@ -526,6 +529,9 @@ fn get(o: Options) -> Result<ExitCode, String> {
     if o.ids && (o.bytes || o.dump.is_some()) {
         return Err("--id excludes --bytes and --dump".into());
     }
+    if o.fields && (o.ids || o.bytes || o.dump.is_some()) {
+        return Err("--fields excludes --bytes, --id and --dump".into());
+    }
     let (set, failed) = discover(&o)?.plugin_set();
     for (id, why) in &failed {
         eprintln!("plugin {id} unavailable: {why}");
@@ -665,6 +671,26 @@ fn get_with<P: Plugins>(mut driver: Driver<P, SourceSet, ScanPolicy>, o: &Option
     }
     let node = resolver.node(&chain).map_err(|e| e.text())?;
     unchecked(&resolver);
+    if o.fields {
+        driver.policy_mut().depth = Some(0);
+        if let Some((owner, _)) = driver.owner(node) {
+            driver.load(owner).map_err(|e| format!("load failed: {e:?}"))?;
+        }
+        print_stats(o);
+        taken(&driver, o)?;
+        let found = driver.fields(node).map_err(|e| format!("no fields: {}", e.name()))?;
+        let mut out = std::io::stdout().lock();
+        for f in &found {
+            let path = f.path.as_ref().map_or(Value::Null, |p| {
+                Value::List(p.iter().map(|s| match s {
+                    PathOwned::Key(k) => Value::Text(k.as_str()),
+                    PathOwned::Item(i) => Value::Int((*i).into()),
+                }).collect())
+            });
+            writeln!(out, "{} {} {} {}", f.span.offset, f.span.length, pparse_cbor::diag::print(&Value::Text(&f.name)), pparse_cbor::diag::print(&path)).map_err(written)?;
+        }
+        return Ok(ExitCode::SUCCESS);
+    }
     driver.policy_mut().depth = o.depth;
     let state = driver.load_all(node).map_err(|e| format!("load failed: {e:?}"))?;
     if state == RunState::Waiting {

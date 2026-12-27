@@ -22,6 +22,7 @@ pub mod bare;
 pub mod codec;
 mod context;
 pub mod dtype;
+pub mod fields;
 pub mod glue;
 pub mod pool;
 pub mod live;
@@ -33,7 +34,7 @@ pub mod walk;
 mod sessions;
 pub mod zip;
 
-pub use context::{Arena, Context, Plugin, Probe};
+pub use context::{Arena, Context, Fields, Plugin, Probe, Want};
 pub use sessions::Sessions;
 pub use pparse_cbor as cbor;
 pub use pparse_msg as msg;

@@ -16,6 +16,7 @@ from typing import List, Optional
 from . import cbor, identity
 from .discovery import Discovery
 from .driver import DONE, FAILED, IDLE, WAITING, Config, Driver, DriverError
+from .fields import NoFields
 from .record import RecordingPlugins, replay as replay_recording
 from . import scan, xmlproj
 from .probe import PluginProber
@@ -32,7 +33,7 @@ usage:
                     [--budget N] [--size BYTES | --resume DUMP]
                     [--earlier UNIPATH]... [--shapes UNIPATH]
                     [--depth N] [--order breadth|depth] [--fresh-contexts] [--record DIR] [-v]
-  pparse get UNIPATH... [--plugins DIR]... [--bytes | --id | --dump FORMAT] [the other options of parse]
+  pparse get UNIPATH... [--plugins DIR]... [--bytes | --id | --fields | --dump FORMAT] [the other options of parse]
   pparse scan DIR [--plugins DIR]... [--jobs N] [--depth N]   (every file under DIR: parser, state, nodes)
   pparse replay RECORDING --plugin ID [--plugins DIR]...
   pparse xml FILE [--fidelity index|values|resume]   (a binary dump to XML; FILE.xml to the binary dump)
@@ -47,6 +48,7 @@ recording against a plugin.
 get opens the one object a unipath leads to (FILE#ns+zip:/name#ns+json:/key; spec/unipath.md) and prints
 its tree, loading only that object and what the path goes through. Several UNIPATHs are the parts of one.
 --bytes writes the object's bytes instead, --id its UUIDs (spec/identity.md): of the path, of the node and of the data.
+--fields says which bytes the values of a node were read from, for formats that tell (spec/fields.md): offset, length, name and path.
 --parse-id UUID gives the parse this UUID instead of a new random one; --parse-id none leaves it out of the dump.
 --earlier UNIPATH (once for each) names the updates that came before the file that is read, and --shapes UNIPATH the model whose
 tensors have the shapes that the file leaves out, for formats that need them (NNR). They are never guessed.
@@ -79,6 +81,7 @@ class Options:
         self.record: Optional[str] = None
         self.verbose = False
         self.bytes = False
+        self.fields = False
         self.ids = False
         self.parse_id: Optional[str] = None
         self.size: Optional[int] = None
@@ -148,6 +151,8 @@ def parse_args(args: List[str], environ=None) -> Options:
             o.record = value(a)
         elif a == "--bytes":
             o.bytes = True
+        elif a == "--fields":
+            o.fields = True
         elif a == "--id":
             o.ids = True
         elif a == "--earlier":
@@ -448,6 +453,8 @@ def _get(o: Options, out) -> int:
         raise CliError("--bytes and --dump exclude each other")
     if o.ids and (o.bytes or o.dump is not None):
         raise CliError("--id excludes --bytes and --dump")
+    if o.fields and (o.ids or o.bytes or o.dump is not None):
+        raise CliError("--fields excludes --bytes, --id and --dump")
     plugins, failed = _discover(o).plugin_set()
     for pid, why in failed:
         print("plugin %s unavailable: %s" % (pid, why), file=sys.stderr)
@@ -491,6 +498,19 @@ def _get(o: Options, out) -> int:
             return 0
         node = resolver.node(*o.positional)
         _unchecked(resolver)
+        if o.fields:
+            driver.policy.depth = 0
+            owner = driver.owner(node)
+            if owner is not None:
+                driver.load(owner[0])
+            _taken(driver, o)
+            try:
+                found = driver.fields(node)
+            except NoFields as e:
+                raise CliError("no fields: %s" % e.reason) from None
+            for f in found:
+                print(f.span.offset, f.span.length, cbor.diagnostic(f.name), cbor.diagnostic(f.path), file=out)
+            return 0
         driver.policy.depth = o.depth
         state = driver.load_all(node)
         _taken(driver, o)

@@ -21,6 +21,7 @@ from . import cbor, msg
 from .cbor import CborError, NodeRef, PairMap, Span
 from .deref import DerefFailed, DerefMixin, DerefOwned  # noqa: F401
 from .derive import DeriveMixin, DerivedEnd, DerivedStats  # noqa: F401
+from .fields import FieldsMixin
 from .identify import IdentifyMixin
 from .stopped import StoppedMixin
 from .store import (
@@ -66,6 +67,10 @@ class Plugins:
     def takes(self, parser: str) -> list:
         """The names of what a parser can be given beside its file (``takes`` of its manifest)."""
         return []
+
+    def fields(self, parser: str) -> bool:
+        """Whether a parser has the fields step (role ``fields`` of its manifest)."""
+        return False
 
 
 class Sources:
@@ -346,7 +351,7 @@ class _Ctx:
         self.node, self.span, self.parser, self.given, self.outstanding = node, span, parser, given, outstanding
 
 
-class Driver(DerefMixin, DeriveMixin, IdentifyMixin, StoppedMixin):
+class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
     def __init__(self, store: Store, plugins: Plugins, sources: Sources, policy: Policy, config: Config = Config()):
         self.store = store
         self.plugins = plugins

@@ -19,15 +19,18 @@
 
 extern crate alloc;
 
+mod fields;
+
 use alloc::vec;
 use alloc::vec::Vec;
 use pparse_digest::crc32;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::live::{Flow, Live, State};
+use pparse_sdk::msg::fields::Asked;
 use pparse_sdk::msg::*;
 use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
-use pparse_sdk::{Plugin, export_plugin};
+use pparse_sdk::{Fields, Plugin, export_plugin};
 
 const HEADER_WINDOW: u64 = 4096;
 const MAX_HEADER: u64 = 1 << 20;
@@ -489,7 +492,7 @@ impl Plugin for Gzip {
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
-            roles: vec![Role::Parser],
+            roles: vec![Role::Parser, Role::Fields],
             identification: Identification {
                 extensions: vec![".gz"],
                 magic: vec![(0, &[0x1f, 0x8b, 0x08])],
@@ -517,6 +520,12 @@ impl Plugin for Gzip {
 
     fn new() -> Self {
         Gzip::default()
+    }
+
+    const FIELDS: bool = true;
+
+    fn fields<'a>(&mut self, asked: &'a Asked<'a>, input: &'a Input<'a>) -> Fields<'a> {
+        fields::fields(asked, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

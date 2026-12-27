@@ -481,6 +481,7 @@ class PluginSet(Plugins):
     def __init__(self):
         self._by_id: Dict[str, Tuple[str, object]] = {}  # id -> (version, context factory)
         self._extra: Dict[str, Tuple[int, list]] = {}  # of their manifests: inputs and takes
+        self._with_fields = set()  # those with the role ``fields``
         self._scanner = None
         #: The bundle file of each profile that has one.
         self.files: Dict[str, str] = {}
@@ -499,6 +500,8 @@ class PluginSet(Plugins):
             raise LoadError("duplicate plugin id %s" % m.id)
         self._by_id[m.id] = (m.version, factory)
         self._extra[m.id] = (m.inputs or 1, m.takes or [])
+        if "fields" in m.roles:
+            self._with_fields.add(m.id)
         self._table().add_manifest(m)
         return m
 
@@ -533,6 +536,8 @@ class PluginSet(Plugins):
         self._by_id[plugin_id] = (version, factory)
         if manifest is not None:
             self._extra[plugin_id] = (manifest.inputs or 1, manifest.takes or [])
+            if "fields" in manifest.roles:
+                self._with_fields.add(plugin_id)
 
     def add_native(self, path: str, plugin_id: Optional[str] = None) -> msg.Manifest:
         lib = NativeLibrary(path, plugin_id)
@@ -563,6 +568,9 @@ class PluginSet(Plugins):
 
     def takes(self, parser: str) -> list:
         return self._extra.get(parser, (1, []))[1]
+
+    def fields(self, parser: str) -> bool:
+        return parser in self._with_fields
 
     def ids(self) -> List[str]:
         return sorted(self._by_id)

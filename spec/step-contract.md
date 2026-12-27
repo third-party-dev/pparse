@@ -30,6 +30,7 @@ A node's step state is a Value, and there are two places for it between steps.
 The state of a node's first step is the `init_state` of the request that made it, or null. One form is reserved:
 `["probe", name]` starts a probe, which asks whether a file is in the plugin's format and has no node
 ([identification.md](identification.md), "The probe step"). So is `["judge", tag, offset]`, which asks the same about a place in a hunt ([hunting.md](hunting.md)).
+`["fields", depth, kind, span, value]` asks where a node's value was read ([fields.md](fields.md)).
 
 An output decides for itself, so a plugin may return live outputs for some nodes only. `done` and `failed`
 end the state: such an output is never live, and its `state` is null unless there is something to keep.

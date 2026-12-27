@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use pparse_cbor::{Decoder, Limits, Value};
 
 names!(Kind, KINDS, [Native = "native", Wasm = "wasm", Rpc = "rpc", Static = "static"]);
-names!(Role, ROLES, [Parser = "parser", Codec = "codec", Resolver = "resolver"]);
+names!(Role, ROLES, [Parser = "parser", Codec = "codec", Resolver = "resolver", Fields = "fields"]);
 names!(Rank, RANKS, [Extension = "extension", Magic = "magic", Structure = "structure"]);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -20,6 +20,7 @@ use pparse_msg::{ErrorCode, NodeTarget, Op, Request, Status};
 
 mod deref;
 mod derive;
+mod fields;
 #[cfg(feature = "hunt")]
 mod hunt;
 mod identify;
@@ -27,6 +28,7 @@ mod resolve;
 pub mod stopped;
 pub use derive::{DerivedEnd, DerivedStats};
 pub use deref::DerefOwned;
+pub use fields::{FIELDS_BYTES, FIELDS_SCAN, FIELDS_STEPS, FieldOwned, NoFields, PathOwned};
 #[cfg(feature = "hunt")]
 pub use hunt::Swept;
 pub use resolve::{At, OpenFile, Place, Resolver};
@@ -66,6 +68,10 @@ pub trait Plugins {
     /// The names of what a parser can be given beside its file (`takes` of its manifest).
     fn takes(&self, _parser: &str) -> Vec<String> {
         Vec::new()
+    }
+    /// Whether a parser has the fields step (role `fields` of its manifest).
+    fn fields(&self, _parser: &str) -> bool {
+        false
     }
 }
 

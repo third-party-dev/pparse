@@ -38,7 +38,7 @@ use crate::object::{NATIVE, OWN};
 use pparse_cbor::{Limits, Value, encode_value};
 use pparse_core::{Context, Plugins, Scanner};
 use pparse_digest::sha256;
-use pparse_msg::{Identification, Kind, Manifest, SchemaBundle};
+use pparse_msg::{Identification, Kind, Manifest, Role, SchemaBundle};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
@@ -261,6 +261,9 @@ impl Registry {
             set.ids.insert(p.id.clone(), p.source.kind());
             let m = p.manifest();
             set.extra.insert(p.id.clone(), (m.inputs, m.takes.iter().map(|t| t.to_string()).collect()));
+            if m.roles.contains(&Role::Fields) {
+                set.with_fields.insert(p.id.clone());
+            }
         }
         let mut scanner = self.scanner();
         scanner.retain_plugins(|id| !failed.iter().any(|(f, _)| f == id));
@@ -289,6 +292,8 @@ pub struct PluginSet {
     ids: BTreeMap<String, Kind>,
     /// Of their manifests: `inputs` and `takes`.
     extra: BTreeMap<String, (u64, Vec<String>)>,
+    /// Those with the role `fields`.
+    with_fields: BTreeSet<String>,
     #[cfg(all(any(target_os = "linux", target_os = "macos", windows), target_pointer_width = "64"))]
     native: NativePlugins,
     #[cfg(feature = "wasm-wasmi")]
@@ -334,6 +339,10 @@ impl Plugins for PluginSet {
 
     fn takes(&self, parser: &str) -> Vec<String> {
         self.extra.get(parser).map(|e| e.1.clone()).unwrap_or_default()
+    }
+
+    fn fields(&self, parser: &str) -> bool {
+        self.with_fields.contains(parser)
     }
 
     fn bundle_file(&self, profile: &str) -> Option<Vec<u8>> {

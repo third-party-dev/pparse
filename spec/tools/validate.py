@@ -328,6 +328,16 @@ def examples():
     for v in hunt["identifications"]:
         if v["valid"] or v["cddl"] == "reject":
             yield f"hunt identification {v['name']}", pieces("identification", parse_diagnostic(v["diagnostic"])), None, v["valid"]
+    # fields.json is about what hosts make of the answers; the schema has the form of one.
+    question = '["fields", 1, "entry", 40002([1, 150, 20]), 40003([["size", 5]])]'
+    yield "fields question", "fields-question", diagnostic(question), True
+    yield "fields question, no span", "fields-question", diagnostic(question.replace("40002([1, 150, 20])", "null")), True
+    yield "fields question without a value", "fields-question", diagnostic('["fields", 1, "entry", null]'), False
+    for name, item, good in (
+        ("nothing", "[]", True), ("unknown", "null", True), ("one", '[["size", ["a", 1], 40002([1, 2, 3])], ["magic", null, 40002([1, 0, 2])]]', True),
+        ("an empty path", '[["size", [], 40002([1, 2, 3])]]', False), ("no name", '[["", null, 40002([1, 2, 3])]]', False), ("no span", '[["size", null]]', False),
+    ):
+        yield f"fields answer: {name}", "fields-answer", diagnostic(item), good
     for number, block in enumerate((SPEC / "hunting.md").read_text().split("```cbor-diag\n")[1:], 1):
         yield f"tag example {number}", pieces("tag", parse_diagnostic(block.split("```", 1)[0])), None, True
     yield "manifest example", "manifest", diagnostic((SPEC / "manifest-example.cbor-diag").read_text()), True

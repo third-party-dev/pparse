@@ -39,3 +39,8 @@ must decode and re-encode to the same bytes, invalid cases must fail.
 | `sweeps` | `entries` (name to `identification` in hex), `data`, the arguments of a sweep, and the `hits` and `next` of its answer. `space` and `range` are from and to, `to` not included |
 
 The expected hits are from a slow search in the generator that follows the words of the specification.
+
+# Fields vectors
+
+`python3 generate_fields.py` writes `fields.json`, for [fields.md](../fields.md): what a host makes of the answers of a plugin, also of a hostile one. `outputs` are its
+answers in turn, the last one again and again; `null` is a trap. `answer` is a reason, or the fields as `get --fields` prints them. The node that is asked about is in the generator.

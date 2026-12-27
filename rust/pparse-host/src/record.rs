@@ -69,6 +69,10 @@ impl<P: Plugins> Plugins for RecordingPlugins<P> {
         self.inner.takes(parser)
     }
 
+    fn fields(&self, parser: &str) -> bool {
+        self.inner.fields(parser)
+    }
+
     fn bundle_file(&self, profile: &str) -> Option<Vec<u8>> {
         self.inner.bundle_file(profile)
     }

@@ -24,6 +24,7 @@ from typing import BinaryIO, List, Optional, Tuple
 
 from . import cbor, msg
 from .cbor import CborError, Reader
+from .fields import is_question
 
 FRAME_CAP = 1 << 26  # 64 MiB; a frame is a message, never a file
 
@@ -46,6 +47,12 @@ class Plugin:
         identifies a source and the manifest's rank is ``structure``; ``name`` is the source's base name.
         Returns True or False, None when what was read does not say, or a list of ``msg.BytesReq`` to read
         more and probe again. Only the windows it asked for carry over from one step to the next."""
+        return None
+
+    def fields(self, asked: list, input: msg.Input, fixed):
+        """One step of the question where the value of a node was read (spec/fields.md). Called instead of ``step`` if the
+        manifest has the role ``fields``. ``asked`` is ``["fields", depth, kind, span, value]``, and behind that what the plugin wrote down.
+        Returns a list of ``[name, path, span]``, None if it can't say, or ``(asked, requests)`` to read or search more."""
         return None
 
 
@@ -147,6 +154,11 @@ class Session:
                 answer = self.plugin.probe(input.state[1], input, self.fixed[digest])
                 if isinstance(answer, list):
                     return msg.Output(input.state, [], answer, msg.Wait())
+                return msg.Output(answer, [], [], msg.Done(0))
+            if is_question(input.state) and not input.live and "fields" in self.plugin.manifest().roles:
+                answer = self.plugin.fields(input.state, input, self.fixed[digest])
+                if isinstance(answer, tuple):
+                    return msg.Output(answer[0], [], answer[1], msg.Wait())
                 return msg.Output(answer, [], [], msg.Done(0))
             return self.plugin.step(input, self.fixed[digest])
         except Exception as e:  # a plugin bug fails the node, not the session
