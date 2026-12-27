@@ -62,7 +62,9 @@ input and produces an output under the schemas in `cddl/` and the meanings in
     before would, by rule 13, do the same again forever. With the state in
     the store, the host fails the node with code `limit` at the second such
     step, committing nothing of it. With a live state, which may change where
-    the host does not see it, the host allows 100,000 such steps in a row.
+    the host does not see it, the host allows 100,000 such steps in a row,
+    and no more than 4 GiB (unless configured) of window bytes given to them:
+    each may be given up to `budget.bytes`, and they add nothing.
     (Codecs have their own bound: 100,000 steps in a row with no output.)
 12. **Budget independence** (`budget.one`). For a valid parse, budget one
     and larger budgets lead to the same final committed facts and values.
@@ -159,7 +161,9 @@ input and produces an output under the schemas in `cddl/` and the meanings in
     hole and resume at a verified boundary. Consumers cannot treat a hole as
     zero bytes. A window ends before a hole, and is empty if it begins in
     one, whether the end of the source is known or not: these bytes never
-    come, so nobody waits for them.
+    come, so nobody waits for them. A host keeps only a part of what it
+    decoded, whether a source is at its end or not, and decodes again what is
+    needed again. How much it keeps changes no answer.
 29. **Prefix recovery** (`source.prefix`). At every truncated input point,
     decoded output equals the corresponding prefix of complete decoding.
     Resume uses the last valid checkpoint and preserves the committed prefix.
@@ -282,6 +286,8 @@ input and produces an output under the schemas in `cddl/` and the meanings in
     that gives every step a fresh context saves after every live output, and
     the result is the same (rules 12 and 17). A node that the host fails gets
     a `save` input too, whose answer is ignored, so the plugin frees the state.
+    So does a codec that the host stops. The budget of such an input has 0
+    `bytes`, which tells the plugin that nobody reads the state.
 47. **Lost live state** (`state.lost`). When the context that holds a node's
     live state traps or is gone, the same input cannot be tried again. The
     host unloads the node (rule 25) and runs it again from its initial state,

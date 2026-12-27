@@ -134,6 +134,7 @@ class Config:
     reuse_contexts: bool = True  # rule 15; False gives every step a fresh context
     max_fixed_bytes: int = 1 << 24
     derived_keep: int = 1 << 24  # derived output kept behind the read offset
+    stuck_bytes: int = 1 << 32  # what a parser with a live state may be given for nothing, in steps in a row (rule 11a)
     derived_depth: int = 16  # how many derived sources can be made from one another (rule 53)
 
 
@@ -216,7 +217,7 @@ _STORED, _LOST = "stored", "lost"
 
 
 class _Run:
-    __slots__ = ("state", "inbox", "error", "session", "refs", "open", "restarted", "last", "idle", "unserved", "output")
+    __slots__ = ("state", "inbox", "error", "session", "refs", "open", "restarted", "last", "idle", "idle_bytes", "unserved", "output")
 
     def __init__(self):
         self.state = IDLE
@@ -228,6 +229,7 @@ class _Run:
         self.restarted = False  # started again after its live state was lost
         self.last: Any = None  # what the last step was given, to see a step that gets nowhere (rule 11a)
         self.idle = 0
+        self.idle_bytes = 0  # what the windows of those steps had
         self.unserved: List[int] = []  # requests that need bytes that are not there yet, and those after them
         self.output: Optional[bytes] = None  # an output that cannot be checked before such bytes are there
 
@@ -367,6 +369,8 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
         self._pending_loads: List[NodeRef] = []
         self._ready: Deque[NodeRef] = deque()
         self._derived: Dict[int, Any] = {}
+        self._kept: Dict[int, int] = {}  # how much output of which derived source is in memory, the one read last at the end
+        self._kept_bytes = 0
         #: sources that are the bytes of others one after the other
         self._joined: Dict[int, Any] = {}
         #: sources that are one value over and over
@@ -966,9 +970,11 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
                 tuple((i.id, i.range, hashlib.sha256(i.data).digest()) if isinstance(i, _Window) else repr(i) for i in inbox))
         run = self._run(node)
         added = out.ops or any(isinstance(r, msg.ChildReq) for r in out.requests)
-        run.idle = run.idle + 1 if not added and seen == run.last else 0
+        same = not added and seen == run.last
+        run.idle = run.idle + 1 if same else 0
+        run.idle_bytes = run.idle_bytes + sum(len(i.data) for i in inbox if isinstance(i, _Window)) if same else 0
         run.last = seen
-        if run.idle >= (STUCK_STORED if live is None else STUCK_LIVE):
+        if run.idle >= (STUCK_STORED if live is None else STUCK_LIVE) or run.idle_bytes > self.config.stuck_bytes:
             raise Invalid("limit", "the parser is given the same again and gets nowhere")
 
     def _call(self, key, node, span, digest, fixed_value, state, inbox, ends, budget, live=None, save=False, inputs=None) -> Tuple[bytes, int]:
@@ -1449,6 +1455,15 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
             return min(max(end[1] - r.offset, 0), r.length)
         return len(self.read_range(r))
 
+    def _reach(self, r: Extent) -> int:
+        """The same, for one who does not read the range next: what is decoded on the way is not kept."""
+        return self._derived_reach(r) if r.source in self._derived else self._available(r)
+
+    def _until(self, r: Extent) -> int:
+        """Up to where a loop that reads parts of ``r`` may go: it sees itself where the output of a codec ends, and looking for
+        that before would keep all of it."""
+        return r.offset + (r.length if r.source in self._derived else self._available(r))
+
     def _serve(self, node: NodeRef, req) -> None:
         """Answer a request the host can answer itself. Requests it cannot answer yet (bytes beyond a
         pending end) stay outstanding. One that needs bytes which are still to come stops the parse: what
@@ -1469,7 +1484,7 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
         elif isinstance(req, msg.BytesReq):
             self._serve_bytes(node, req.id, [Span(r.source, r.offset, r.length) for r in req.ranges])
         elif isinstance(req, msg.SkipReq):
-            self._deposit(node, req.id, msg.SkippedReply(self._available(_extent(req.range))))
+            self._deposit(node, req.id, msg.SkippedReply(self._reach(_extent(req.range))))
         elif isinstance(req, msg.ScanReq):
             self._deposit(node, req.id, msg.ScanReply(self._scan(req.pattern, _extent(req.range))))
         elif isinstance(req, msg.IdentifyReq):
@@ -1568,7 +1583,7 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
         """The absolute offset of the first match of ``pattern`` in the available part of ``r``."""
         if not pattern:
             return r.offset
-        end = r.offset + self._available(r)
+        end = self._until(r)
         overlap = len(pattern) - 1
         pos = r.offset
         while pos + len(pattern) <= end:
@@ -1580,14 +1595,17 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
             if i >= 0:
                 return pos + i
             advance = len(data) - overlap
-            if advance <= 0:
+            if advance <= 0 or len(data) < want:
                 break
             pos += advance
         return None
 
     def _digest(self, algorithm: str, r: Extent) -> Optional[bytes]:
         """crc32 and crc32c as 4 bytes big-endian, sha256 as 32; ``None`` if the range is not all there."""
-        if self._available(r) < r.length:
+        known = self._derived_crc(r) if algorithm == "crc32" else None
+        if known is not None:
+            return known.to_bytes(4, "big")
+        if self._until(r) < r.offset + r.length:
             return None
         crc, crcc, sha = 0, 0, hashlib.sha256()
         done = 0

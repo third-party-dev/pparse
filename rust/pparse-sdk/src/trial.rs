@@ -8,6 +8,20 @@ use pparse_digest::sha256;
 use pparse_msg::hunt::{End, Verdict};
 use pparse_msg::{Budget, EndState, Fixed, Input, NodeRef, Output, Range, Request, SourceEnd, Status, Window};
 
+/// A fixture and its plain name. Programs are committed encoded, as FILENAME.KEY.xor, so that virus scanners don't stop at them and nobody runs
+/// them by accident; tools/xor_fixtures.py makes them. KEY is lowercase hexadecimal; its first byte is for the first byte of the file, and it repeats.
+pub fn plain(name: &str, mut data: Vec<u8>) -> (String, Vec<u8>) {
+    let Some(rest) = name.strip_suffix(".xor") else {
+        return (name.into(), data);
+    };
+    let (plain, key) = rest.rsplit_once('.').expect("FILENAME.KEY.xor");
+    assert!(!plain.is_empty() && key.len() % 2 == 0 && key.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)), "{name}: a key is lowercase hexadecimal");
+    let key: Vec<u8> = (0..key.len() / 2).map(|i| u8::from_str_radix(&key[2 * i..2 * i + 2], 16).unwrap()).collect();
+    assert!(key.iter().any(|b| *b != 0), "{name}: a key that is only zeros");
+    data.iter_mut().zip(key.iter().cycle()).for_each(|(b, k)| *b ^= k);
+    (plain.into(), data)
+}
+
 fn encoded(v: &Value) -> Vec<u8> {
     let mut out = Vec::new();
     encode_value(&mut out, v);

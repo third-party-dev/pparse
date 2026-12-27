@@ -22,6 +22,17 @@ if _wasmtime and _wasmtime.origin:
     PYPATH += os.pathsep + os.path.dirname(os.path.dirname(_wasmtime.origin))
 #: Builds (release/, debug/, wasm32v1-none/release/), files to parse, and the schema bundles beside the plugins.
 TARGET = os.path.join(RUST_DIR, "target")
+
+
+def tool(name):
+    """A module of pparse's tools."""
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, "tools", name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+harmless, xor_fixtures = tool("harmless"), tool("xor_fixtures")
 FIXTURES = os.path.join(ROOT, "fixtures")
 BUNDLES = os.path.join(FIXTURES, "bundles")
 
@@ -30,6 +41,11 @@ LEGACY = os.environ.get("PPARSE_LEGACY") or os.path.abspath(os.path.join(ROOT, "
 
 # Dumps are compared here, so the command lines that the tests run leave out the random UUID of the parse.
 os.environ.setdefault("PPARSE_PARSE_ID", "none")
+
+
+def fixture_path(name):
+    """The path of a fixture by its plain name. Programs are committed encoded, and are here only in memory (tools/xor_fixtures.py)."""
+    return xor_fixtures.path(FIXTURES, name)
 
 
 def has_plugins(*names):

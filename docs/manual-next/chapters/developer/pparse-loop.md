@@ -114,6 +114,8 @@ So a plugin may keep its notes for the time being. This is called **live state**
 <figcaption>The host may say "save" at any time. It does so before it parks a node.</figcaption>
 </figure>
 
+The host can also have no use for the notes any more, for example because nobody will read the rest of a packed file. Then it says "save" with a budget of 0 bytes, which means: let go, and don't write anything down. For a codec that would've been a window of up to 128 MiB.
+
 Now there's something that can be lost. If the plugin crashes, its notes are gone, and the host has none that are current. This is where the lunar module comes back in. The host throws away everything that this node has produced so far, including its children, and starts it again from the beginning. The rest of the tree isn't touched.
 
 It does that **once**. A crash that comes from a passing problem won't come again. A crash that comes from the file will, and trying forever would be the worst of all answers. The second time, the node fails, with the message `plugin trapped twice`.

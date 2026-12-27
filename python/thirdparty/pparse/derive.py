@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import bisect
 import itertools
+import zlib
 from dataclasses import dataclass, replace
 from typing import Any, Optional, Tuple
 
@@ -85,6 +86,10 @@ class _DerivedRun:
         self.input_error: Optional[Tuple[str, str]] = None
         self.stats = DerivedStats()
         self.unserved: Any = None  # an output whose requests need bytes that are not there yet
+        # The CRC-32 of the output from its start to crc_upto, made while it is decoded for the first time. gzip and ZIP have it at
+        # the end, and most of what is large would be decoded once for its length and once more for this.
+        self.crc = 0
+        self.crc_upto = 0
 
 
 class DeriveMixin:
@@ -226,7 +231,7 @@ class DeriveMixin:
 
     def derived_finish(self, source: int) -> Optional[DerivedEnd]:
         """Decode a derived source to its end if it has not been, and say how it ended."""
-        self._derived_fill(source, 0, 1 << 64)
+        self._derived_fill(source, 1 << 64, 1 << 64)  # only the last part is kept: it can be a bomb
         return self.derived_end(source)
 
     def read_range(self, r: Extent) -> bytes:
@@ -269,11 +274,24 @@ class DeriveMixin:
     def _derived_available(self, r: Extent) -> int:
         self._derived_fill(r.source, r.offset, r.offset + r.length)
         run = self._derived.get(r.source)
-        if run is None:
-            return 0
+        return 0 if run is None or r.offset < run.cache_start else self._derived_there(r, run)
+
+    def _derived_crc(self, r: Extent) -> Optional[int]:
+        """The CRC-32 of ``r`` if that is all of a derived source."""
+        if r.offset or r.source not in self._derived or self._derived_reach(r) < r.length:
+            return None
+        run = self._derived[r.source]
+        return run.crc if run.crc_upto == r.length else None
+
+    def _derived_reach(self, r: Extent) -> int:
+        """The same without keeping them."""
+        self._derived_fill(r.source, r.offset + r.length, r.offset + r.length)
+        run = self._derived.get(r.source)
+        return 0 if run is None else self._derived_there(r, run)
+
+    def _derived_there(self, r: Extent, run: _DerivedRun) -> int:
+        """How many bytes of ``r`` are behind neither what was decoded nor a hole."""
         have = min(max(run.out_pos - r.offset, 0), r.length)
-        if r.offset < run.cache_start:
-            have = 0
         try:
             holes = self.store.source(r.source).holes
         except StoreError:
@@ -309,6 +327,21 @@ class DeriveMixin:
             self._derived_trim(run, offset)
         run.reading = False
         self._derived_trim(run, offset)
+        self._derived_keep_some(source, run)
+
+    def _derived_keep_some(self, source: int, run: _DerivedRun) -> None:
+        """A derived source was read: of all that are, those read the longest ago let go of their output if together they have
+        more than four times what one may keep."""
+        self._kept_bytes += len(run.cache) - self._kept.pop(source, 0)
+        self._kept[source] = len(run.cache)
+        while self._kept_bytes > 4 * self.config.derived_keep:
+            other = next(iter(self._kept))
+            if other == source:
+                break
+            self._kept_bytes -= self._kept.pop(other)
+            old = self._derived[other]
+            if not old.reading:
+                old.cache, old.cache_start = bytearray(), old.out_pos
 
     def _derived_trim(self, run: _DerivedRun, offset: int) -> None:
         keep = self.config.derived_keep
@@ -405,6 +438,9 @@ class DeriveMixin:
             return self._derived_finish_pass(source, run, None, ("internal", "live output with a state or an end"))
         for op in out.ops:
             if isinstance(op, msg.EmitOp):
+                if run.out_pos <= run.crc_upto <= run.out_pos + len(op.data):
+                    run.crc = zlib.crc32(memoryview(op.data)[run.crc_upto - run.out_pos:], run.crc)
+                    run.crc_upto = run.out_pos + len(op.data)
                 run.cache += op.data
                 run.out_pos += len(op.data)
                 run.stats.decoded += len(op.data)

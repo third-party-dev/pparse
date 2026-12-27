@@ -5,6 +5,7 @@
 
 For each file: the tree and the binary dump (without a parse id) from the hosts in Rust and in Python; for each folder of fixtures: the
 output of scan from both. FILE has a digest and a size for each, not the output itself; --keep writes the output that differs into DIR.
+Fixtures that are committed encoded (xor_fixtures.py) are parsed with their plain names, too, from memory.
 It takes the release builds and the fixtures of this package, and those of pparse-models if they were built (outputs/stage there).
 --host rust or python is only that host. Build before both. The file is of this computer and this moment: it is not committed.
 """
@@ -18,6 +19,8 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+
+import xor_fixtures
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 MODELS = os.path.join(ROOT, "..", "pparse-models")
@@ -53,10 +56,13 @@ def jobs(which):
     for host, command in hosts(which).items():
         for name, folder in folders.items():
             yield "%s scan %s" % (host, name), [*command, "scan", "."], folder
-            for f in files(folder):
+            plain = xor_fixtures.encoded(folder)
+            hidden = {path for path, _ in plain.values()}
+            for f in [f for f in files(folder) if f not in hidden] + sorted(plain):
+                at = folder if f not in plain else xor_fixtures.path(folder, f)[: -len(f)]
                 parse = [*command, "parse", "./" + f, "--parse-id", "none"]
-                yield "%s tree %s/%s" % (host, name, f), parse, folder
-                yield "%s dump %s/%s" % (host, name, f), [*parse, "--dump", "bin"], folder
+                yield "%s tree %s/%s" % (host, name, f), parse, at
+                yield "%s dump %s/%s" % (host, name, f), [*parse, "--dump", "bin"], at
 
 
 def run(job, env):

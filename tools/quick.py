@@ -4,6 +4,7 @@
     python3 tools/quick.py                the same for every plugin whose files changed since its tests passed last
     python3 tools/quick.py host           the tests of both hosts, after a change in pparse-core, -msg, -platform or in python/thirdparty
     python3 tools/quick.py --python       all Python tests, each in a process of its own (builds nothing)
+    python3 tools/quick.py --python test_zip test_scan      only these modules
     python3 tools/quick.py --python --fast    the same without the sweeps and the two-host runs
 
 Everything is ``tools/test.sh --full``: run it when a batch of work is done, and after a change in pparse-sdk, which is in every plugin.
@@ -205,7 +206,7 @@ def main():
     began = time.time()
     if args.python:
         prepare()
-        names = sorted(os.path.basename(f)[:-3] for f in glob.glob("tests/test_*.py")) + SHARED
+        names = args.names or sorted(os.path.basename(f)[:-3] for f in glob.glob("tests/test_*.py")) + SHARED
         return 0 if python(["tests." + n for n in names if not (args.fast and n in SWEEPS)], args.jobs) else 1
 
     known, old = plugins(), stamps()

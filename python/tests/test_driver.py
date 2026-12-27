@@ -946,6 +946,17 @@ class LiveState(Base):
             dumps.append(d.store.dump())
         self.assertEqual(dumps[0], dumps[1])
 
+    def test_rule_11a_a_live_parser_is_not_given_the_same_for_ever(self):
+        """With a live state, which may change unseen: many such steps, but not many with much in them."""
+        for most, steps in ((80, 14), (87, 14), (88, 15)):
+            mock = Mock()
+            counter(mock, lambda n, i: live([], [msg.BytesReq(1, [msg.Range(1, 0, 8)])], msg.Wait()))
+            d, root = start_with(mock, Unlimited(), Config(stuck_bytes=most), "count", None, 0, bytes(10))
+            self.assertEqual(d.load(root), FAILED)
+            self.failed_with(d, root, "limit")
+            self.assertEqual(len(mock.calls()), steps, most)
+        self.assertEqual(Config().stuck_bytes, 1 << 32)
+
     def test_rule_45_a_live_output_has_no_state_and_no_end(self):
         for state, status in [(1, msg.Again()), (None, msg.Done(0))]:
             mock = Mock()

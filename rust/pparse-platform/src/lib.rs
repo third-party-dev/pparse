@@ -42,6 +42,22 @@ pub fn new_uuid() -> pparse_digest::Uuid {
     pparse_digest::Uuid::v4(b)
 }
 
+/// Have the allocator give large blocks back to the system when they are freed. glibc raises the size from which it does that with
+/// each one, up to 32 MiB, and what is smaller stays in pieces between others: after a few hundred streams of all sizes, that was a
+/// fifth of the memory of a hunt.
+pub fn give_back_memory() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    #[allow(unsafe_code)]
+    {
+        unsafe extern "C" {
+            fn mallopt(param: std::ffi::c_int, value: std::ffi::c_int) -> std::ffi::c_int;
+        }
+        const M_MMAP_THRESHOLD: std::ffi::c_int = -3;
+        // SAFETY: it only sets a number of the allocator, under its lock.
+        unsafe { mallopt(M_MMAP_THRESHOLD, 1 << 20) };
+    }
+}
+
 mod discovery;
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
 mod elf;

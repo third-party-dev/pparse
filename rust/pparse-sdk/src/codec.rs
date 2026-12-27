@@ -162,6 +162,10 @@ impl<D: Make + Clone> Codec<D> {
         };
         let Some(mut s) = session else { return fail(lost) };
         if input.save {
+            if input.budget.bytes == 0 {
+                // Nobody reads it: the host only wants it gone.
+                return Output { live: false, state: Value::Null, ops: vec![], requests: vec![], status: Status::Again };
+            }
             self.state = s.save();
             return Output { live: false, state: Value::Bytes(&self.state), ops: vec![], requests: vec![], status: Status::Again };
         }
@@ -341,4 +345,65 @@ macro_rules! codec_plugin {
 
         $crate::export_plugin!($symbol, CodecPlugin);
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each byte once more.
+    #[derive(Clone)]
+    struct Copy;
+
+    impl Decoder for Copy {
+        fn decode(&mut self, data: &[u8], last: bool, out: &mut Out) -> pparse_codec::Progress {
+            out.set_window(1 << 10);
+            out.extend(data);
+            Ok((data.len(), if last { Next::Done } else { Next::More(1) }))
+        }
+        fn save(&self, _: &mut Vec<u8>) {}
+        fn load(&mut self, _: &mut Reader) -> Option<()> {
+            Some(())
+        }
+    }
+
+    impl Make for Copy {
+        fn make(_: &[(Value, Value)]) -> Result<Self, &'static str> {
+            Ok(Copy)
+        }
+    }
+
+    /// A state is saved with its window, but for a host that says it needs no answer. Either way it is gone then.
+    #[test]
+    fn a_state_that_nobody_reads_is_only_dropped() {
+        let span = Range { source: 1, offset: 0, length: 1 << 20 };
+        let input = |live, save, bytes, windows| Input {
+            node: NodeRef { id: 1, generation: 0 },
+            span,
+            fixed: Fixed::Digest(&[0; 32]),
+            state: Value::Null,
+            live,
+            save,
+            windows,
+            replies: vec![],
+            ends: vec![],
+            budget: Budget { substeps: 1, ops: 1, bytes },
+            inputs: vec![],
+        };
+        for (bytes, size) in [(1 << 24, Some(1 << 10)), (0, None)] {
+            let mut c = Codec::<Copy>::default();
+            c.fixed(&Value::Null).unwrap();
+            assert!(c.step(&input(false, false, 1 << 24, vec![])).live);
+            let window = Window { request: 1, range: Range { length: 5000, ..span }, data: &[7; 5000] };
+            assert!(c.step(&input(true, false, 1 << 24, vec![window])).live);
+            let out = c.step(&input(true, true, bytes, vec![]));
+            assert_eq!((out.live, &out.status), (false, &Status::Again));
+            match (&out.state, size) {
+                (Value::Null, None) => {}
+                (Value::Bytes(b), Some(n)) => assert!(b.len() > n),
+                other => panic!("{other:?}"),
+            }
+            assert!(matches!(c.step(&input(true, false, 1 << 24, vec![])).status, Status::Failed(_)));
+        }
+    }
 }

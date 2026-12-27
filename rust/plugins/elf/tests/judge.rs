@@ -2,24 +2,23 @@
 
 use pparse_plugin_elf::Elf;
 use pparse_sdk::msg::hunt::End;
-use pparse_sdk::trial::{buried, cuts, damaged};
+use pparse_sdk::trial::{buried, cuts, damaged, plain};
+
+fn all() -> Vec<(String, Vec<u8>)> {
+    let files = std::fs::read_dir(format!("{}/../../../fixtures/elf", env!("CARGO_MANIFEST_DIR"))).unwrap().map(|e| e.unwrap());
+    files.map(|e| plain(e.file_name().to_str().unwrap(), std::fs::read(e.path()).unwrap())).filter(|(_, d)| d.starts_with(b"\x7fELF")).collect()
+}
 
 #[test]
 fn programs() {
-    let mut all = 0;
-    for entry in std::fs::read_dir(format!("{}/../../../fixtures/elf", env!("CARGO_MANIFEST_DIR"))).unwrap() {
-        let path = entry.unwrap().path();
-        let data = std::fs::read(&path).unwrap();
-        if !data.starts_with(b"\x7fELF") {
-            continue;
-        }
-        all += 1;
-        let f = buried::<Elf>(&data, "ident", 0, 500).unwrap();
-        println!("{}: {} bytes, {f:?}", path.display(), data.len());
-        assert_eq!((f.start, f.length, f.end), (0, data.len() as u64, End::Claimed), "{}", path.display());
-        assert!(cuts::<Elf>(&data[..data.len().min(3000)], "ident", 0) <= 7, "{}", path.display());
+    let all = all();
+    for (name, data) in &all {
+        let f = buried::<Elf>(data, "ident", 0, 500).unwrap();
+        println!("{name}: {} bytes, {f:?}", data.len());
+        assert_eq!((f.start, f.length, f.end), (0, data.len() as u64, End::Claimed), "{name}");
+        assert!(cuts::<Elf>(&data[..data.len().min(3000)], "ident", 0) <= 7, "{name}");
     }
-    assert!(all > 2);
+    assert!(all.len() > 2);
 }
 
 #[test]
@@ -28,7 +27,7 @@ fn any_bytes() {
     let seconds = std::env::var("PPARSE_FUZZ_SECONDS").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
     let began = std::time::Instant::now();
     let seed = if seconds > 0 { u64::from(std::process::id()) << 20 } else { 0x9e3779b97f4a7c15 };
-    for (whole, place) in std::fs::read_dir(format!("{}/../../../fixtures/elf", env!("CARGO_MANIFEST_DIR"))).unwrap().map(|e| std::fs::read(e.unwrap().path()).unwrap()).filter(|d| d.starts_with(b"\x7fELF")).map(|d| (d, 0)).take(3) {
-        damaged::<Elf>(&whole, &[place], seed, |round| round < 20_000 || began.elapsed().as_secs() < seconds);
+    for (_, whole) in all().into_iter().take(3) {
+        damaged::<Elf>(&whole, &[0], seed, |round| round < 20_000 || began.elapsed().as_secs() < seconds);
     }
 }

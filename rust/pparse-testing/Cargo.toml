@@ -8,3 +8,4 @@ description = "The truncation suite, for the tests of every package that has plu
 pparse-cbor = { path = "../pparse-cbor" }
 pparse-core = { path = "../pparse-core" }
 pparse-platform = { path = "../pparse-platform" }
+pparse-sdk = { path = "../pparse-sdk" }

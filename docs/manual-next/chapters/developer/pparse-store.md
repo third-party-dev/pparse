@@ -76,12 +76,12 @@ The values are in a store within the store, the **arena**. It's a single long ro
 Before that, the arena checks if the value is there already. It computes a **hash**, a short number that's made from all the bytes, and looks up which values have the same one. That's quick, but different values can share a hash. So what does the code do with a match?
 
 ```rust
-if &self.bytes[s..e] == enc {
-    return ValueId(i);
+if (t >> 32) as u32 == h && self.encoded(id) == enc {
+    return Ok(id);
 }
 ```
 
-It compares the bytes themselves. This one line is worth more than its size. The hash here is a fast and simple one, and somebody who wants to can make two values that share it. If the store trusted the hash, a file could be made in which one tensor's name silently turns into another's. With the comparison, the worst that a clever
+Here `h` is the hash, and `enc` are the bytes of the new value. When the hashes are equal, it compares the bytes themselves. This one comparison is worth more than its size. The hash here is a fast and simple one, and somebody who wants to can make two values that share it. If the store trusted the hash, a file could be made in which one tensor's name silently turns into another's. With the comparison, the worst that a clever
 file can do is to be slow.
 
 And once each value is there only once, comparing two of them means comparing two numbers.

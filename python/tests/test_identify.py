@@ -14,7 +14,7 @@ import unittest
 import zipfile
 import gzip
 
-from tests import FIXTURES, PYPATH, TARGET, has_plugins, needs
+from tests import FIXTURES, PYPATH, TARGET, fixture_path, has_plugins, needs
 from tests.cases import FIXTURE_PARSERS, MESSAGES, PLUGIN_OF, TABLES, made
 from tests.test_truncation import registry
 from tests.test_two_host import rust_binary
@@ -88,7 +88,7 @@ class InContainers(unittest.TestCase):
         files = os.path.join(cls.tmp, "files")
         os.mkdir(files)
         want = {os.path.join(files, n): p for n, p in made(files).items() if not n.startswith("many")}
-        want.update({os.path.join(FIXTURES, n): p for n, p in FIXTURE_PARSERS.items()})
+        want.update({fixture_path(n): p for n, p in FIXTURE_PARSERS.items()})
         # Bytes that only start like a pickle.
         noise = os.path.join(files, "noise.bin")
         with open(noise, "wb") as f:
@@ -97,7 +97,7 @@ class InContainers(unittest.TestCase):
         # An empty entry is not opened: there is nothing to see.
         cls.want = {"some/dir/" + os.path.basename(p): (None if os.path.getsize(p) == 0 else w) for p, w in want.items()}
         cls.archives = {k: os.path.join(cls.tmp, k) for k in ("all.tar", "all.zip", "all.tar.gz")}
-        with tarfile.open(cls.archives["all.tar"], "w") as t, zipfile.ZipFile(cls.archives["all.zip"], "w") as z:
+        with tarfile.open(cls.archives["all.tar"], "w", dereference=True) as t, zipfile.ZipFile(cls.archives["all.zip"], "w") as z:
             for i, p in enumerate(want):
                 name = "some/dir/" + os.path.basename(p)
                 t.add(p, name)
@@ -157,9 +157,9 @@ class InContainers(unittest.TestCase):
         if rust is None:
             self.skipTest("the Rust host cannot be built here")
         path, rec = os.path.join(self.tmp, "back.tar"), os.path.join(self.tmp, "back")
-        with tarfile.open(path, "w") as t:
+        with tarfile.open(path, "w", dereference=True) as t:
             for n in ("torch.pt", "sample-p4.pkl", "torch-sd.pt"):  # the pickles have fixed states A, B, A
-                t.add(os.path.join(FIXTURES, n), n)
+                t.add(fixture_path(n), n)
         subprocess.run([rust, "parse", path, "--plugins", self.plugins, "--record", rec], check=True, capture_output=True)
         r = subprocess.run([rust, "replay", os.path.join(rec, "pickle.steps"), "--plugins", self.plugins], capture_output=True)
         self.assertEqual((r.returncode, b"2 context(s)" in r.stdout), (0, True), r.stdout)
@@ -240,7 +240,7 @@ class InContainers(unittest.TestCase):
         for p in ("tar", "zip", "pytorch", "deflate"):
             shutil.copy(os.path.join(TARGET, "release", "libpparse_plugin_%s.so" % p), os.path.join(few, p + ".so"))
         path = os.path.join(self.tmp, "one.tar")
-        with tarfile.open(path, "w") as t:
+        with tarfile.open(path, "w", dereference=True) as t:
             t.add(os.path.join(FIXTURES, "torch.pt"), "a/torch.pt")
             t.add(os.path.join(FIXTURES, "torch.pt"), "b/other.pt")
         store, root = open_file(few, path)

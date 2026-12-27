@@ -692,6 +692,22 @@ fn rule_11a_a_step_given_the_same_that_adds_nothing_fails() {
     assert_eq!(mock.calls().len(), 5);
 }
 
+/// With a live state, which may change unseen: many such steps, but not many with much in them.
+#[test]
+fn rule_11a_a_live_parser_is_not_given_the_same_for_ever() {
+    // Three calls are not counted: the first is given nothing, the second is the first with these bytes, and the last saves the state.
+    for (stuck_bytes, steps) in [(80, 14), (87, 14), (88, 15), (u64::MAX, 100_003)] {
+        let mock = Mock::default();
+        let ask = || vec![Request::Bytes { id: 1, ranges: vec![Extent { source: 1, offset: 0, length: 8 }] }];
+        counter(&mock, move |_, _| Some(live(vec![], ask(), Status::Wait)));
+        let (mut d, root) = start_with(&mock, Unlimited, Config { stuck_bytes, ..Config::default() }, "count", &Value::Null, &i(0), &[0; 10]);
+        assert_eq!(d.load(root).unwrap(), RunState::Failed);
+        failed_with(&d, root, "limit");
+        assert_eq!(mock.calls().len(), steps, "{stuck_bytes}");
+    }
+    assert_eq!(Config::default().stuck_bytes, 1 << 32);
+}
+
 /// A plugin that adds `n` leaves `substeps` at a time.
 fn generator(mock: &Mock, n: i128) {
     mock.parser("gen", move |inp| {

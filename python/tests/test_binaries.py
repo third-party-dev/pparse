@@ -4,16 +4,16 @@ import os
 import struct
 import unittest
 
-from tests import FIXTURES
+from tests import FIXTURES, fixture_path
 from tests.files import Files
 from tests.old import asked, number, records
 from tests.test_formats import both, errors, opened
 from thirdparty.pparse.unipath import UnipathError
 
-ELF = [os.path.join(FIXTURES, "elf", n) for n in ("tiny.so", "tiny_be32.o", "sectionless.so", "extended.so", "gpu.so")]
-PE = [os.path.join(FIXTURES, "pe", n) for n in ("tiny.dll", "tiny32.dll")]
-MACHO = [os.path.join(FIXTURES, "macho", n) for n in ("tiny.dylib", "tiny_be32.dylib")]
-UNIVERSAL = os.path.join(FIXTURES, "macho", "universal.dylib")
+ELF = [fixture_path("elf/" + n) for n in ("tiny.so", "tiny_be32.o", "sectionless.so", "extended.so", "gpu.so")]
+PE = [fixture_path("pe/" + n) for n in ("tiny.dll", "tiny32.dll")]
+MACHO = [fixture_path("macho/" + n) for n in ("tiny.dylib", "tiny_be32.dylib")]
+UNIVERSAL = fixture_path("macho/universal.dylib")
 GPU = os.path.join(FIXTURES, "cuda_fatbin", "tiny.fatbin")
 
 _ELF = """

@@ -136,7 +136,7 @@ class XmlFiles(unittest.TestCase):
         for data, code in {
             b"": "truncated", b" ": "truncated", b"<": "truncated", b"<a": "truncated", b"<a>": "truncated", b"<a>x": "truncated", b"<a b='": "truncated", b"<!-- x": "truncated", b"<a><![CDATA[x]]": "truncated",
             b"<a></b>": "malformed", b"x": "malformed", b"<a/>x": "malformed", b"<a/><b/>": "malformed", b"</a>": "malformed", b"<a b/>": "malformed", b"<a b=c/>": "malformed", b"<a b='' b=''/>": "malformed",
-            b"<1a/>": "malformed", b"<a/><!DOCTYPE a>": "malformed", b"<!x>": "malformed", b"<![CDATA[x]]><a/>": "malformed", b"<a/ >": "malformed", b"<a></a b>": "malformed", b"<!-- --><?xml version='1.0'?><a/>": "malformed",
+            b"<1a/>": "malformed", b"<a/><!DOCTYPE a>": "malformed", b"<!x>": "malformed", b"<![CDATA[x]]><a/>": "malformed", b"<a/ >": "malformed", b"<a>b\0</a>": "malformed", b"<a b='\x01'/>": "malformed", b"<a><!-- \x1f --></a>": "malformed", b"<a></a b>": "malformed", b"<!-- --><?xml version='1.0'?><a/>": "malformed",
             b"\xff\xfe<\0a\0": "unsupported", b"<\0a\0": "unsupported", b"<?xml version='1.0' encoding='latin-1'?><a/>": "unsupported",
         }.items():
             with self.subTest(data):

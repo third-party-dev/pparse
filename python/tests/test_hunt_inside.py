@@ -10,12 +10,12 @@ import random
 import struct
 import subprocess
 import tarfile
-import tempfile
 import time
 import unittest
 import zipfile
 import zlib
 
+from tests import xor_fixtures
 from tests.test_hunt_buried import BURY, MISSING
 
 
@@ -52,12 +52,11 @@ class Inside(unittest.TestCase):
 
     def hunt(self, data, *options, wasm=False):
         """([fields of a line], [remark]) of what the command prints."""
-        with tempfile.TemporaryDirectory() as d:
-            path = os.path.join(d, "a.bin")
-            with open(path, "wb") as f:
-                f.write(data)
-            where = [a for p in self.plugins[wasm] for a in ("--plugins", p)]
-            r = subprocess.run([BURY.PPARSE, "hunt", path, "--as", "list", *options, *where], capture_output=True, text=True)
+        # Some are bombs: they are only in memory, where no virus scanner tries to unpack them.
+        path = xor_fixtures.in_memory(data)
+        self.addCleanup(xor_fixtures.forget, path)
+        where = [a for p in self.plugins[wasm] for a in ("--plugins", p)]
+        r = subprocess.run([BURY.PPARSE, "hunt", path, "--as", "list", *options, *where], capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stderr), (0, ""))
         lines = r.stdout.splitlines()
         return [line.split("\t") for line in lines if line[0] != "#"], [line[2:] for line in lines[1:] if line[0] == "#"]

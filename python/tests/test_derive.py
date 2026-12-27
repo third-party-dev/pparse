@@ -2,6 +2,7 @@
 params: ``{"chunk": n, "cp": 0/1, "hole_at": n}``."""
 
 import unittest
+import zlib
 from dataclasses import replace
 
 from thirdparty.pparse import msg
@@ -214,6 +215,41 @@ class Derive(unittest.TestCase):
         self.assertLessEqual(st.decoded - first, 32)
         self.assertEqual(r.d.read_range(Span(r.derived, 0, 10)), decoded(n)[:10])
         self.assertEqual(r.d.derived_stats(r.derived).resumes, 2)
+
+    def test_the_crc_is_made_in_the_first_pass(self):
+        """Its length and its CRC-32 take one pass, however much is kept."""
+        def crc(a, b):
+            return zlib.crc32(decoded(4000)[a:b]).to_bytes(4, "big")
+
+        config = replace(Config(), derived_keep=100)
+        for finish_first in (False, True):
+            r = Rig(4000, params(16), config)
+            if finish_first:
+                r.d.derived_finish(r.derived)
+            self.assertEqual(r.d._digest("crc32", Span(r.derived, 0, 4000)), crc(0, 4000))
+            self.assertEqual(r.d.derived_stats(r.derived).decoded, 4000)
+        r = Rig(4000, params(16), config)
+        for at in (1000, 8, 2500, 300):
+            r.d.read_range(Span(r.derived, at, 50))
+        for a, b in ((0, 4000), (0, 3999), (5, 100)):
+            self.assertEqual(r.d._digest("crc32", Span(r.derived, a, b - a)), crc(a, b))
+        self.assertIsNone(r.d._digest("crc32", Span(r.derived, 0, 4001)))
+
+    def test_a_finished_source_keeps_only_its_last_part_and_all_together_not_much_more(self):
+        r = Rig(4000, params(16), replace(Config(), derived_keep=100))
+        self.assertEqual(r.d.derived_finish(r.derived).length, 4000)
+        for at, resumes in ((3900, 0), (0, 1)):
+            self.assertEqual(r.d.read_range(Span(r.derived, at, 100)), decoded(4000)[at : at + 100])
+            self.assertEqual(r.d.derived_stats(r.derived).resumes, resumes)
+        every = [r.d._derive_create("xor", params(10), [Span(1, k * 100, 100)])[0] for k in range(10)]
+
+        def read(k):
+            self.assertEqual(r.d.read_range(Span(every[k], 0, 100)), decoded(4000)[k * 100 : k * 100 + 100])
+            return r.d.derived_stats(every[k]).resumes
+
+        self.assertEqual(sum(map(read, range(10))), 0)
+        # Four times 100 bytes are there; the first one takes the place of the seventh.
+        self.assertEqual([read(k) for k in (6, 7, 8, 9, 0, 7, 8, 9, 0, 6)], [0, 0, 0, 0, 1, 0, 0, 0, 1, 1])
 
     def test_without_checkpoints_a_read_behind_the_window_decodes_from_the_start(self):
         n = 1000

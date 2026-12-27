@@ -12,7 +12,7 @@
 //! * the leaves are `null`, `bool`, `int` (also for a `char`), `float`, `string`, `enum` `{class, constant, handle}`, `class_of` `{class, handle}`, `reset`, and `reference` `{handle}` for an object that
 //!   was there before. Text that was there before is `string` again.
 //!
-//! Text and bytes over 1 KiB stay in the file: their value is a span.
+//! Text and bytes over 1 KiB stay in the file: their value is a span. If something else follows the last value, it is a `trailing`, and the parse fails there.
 #![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
@@ -529,8 +529,13 @@ impl Walk for St {
             if self.at >= f.end() {
                 return Ok(true);
             }
-            self.content(f, out, None, true)?;
-            return Ok(false);
+            let at = self.at;
+            let read = self.content(f, out, None, true);
+            // Behind a whole value there is something that is none: the stream ends there, for one who looks for it in other bytes.
+            if matches!(read, Err(Stop::Bad(ErrorCode::Malformed, _))) && at > MAGIC.len() as u64 {
+                out.add(NodeTarget::SelfNode, "trailing", Some((at, f.end() - at)), PV::Null);
+            }
+            return read.map(|()| false);
         };
         let depth = self.open.len() - 1;
         match last {
@@ -599,7 +604,7 @@ impl Plugin for Java {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "java",
-            version: "0.1.0",
+            version: "0.2.0",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,

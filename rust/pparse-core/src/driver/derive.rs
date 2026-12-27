@@ -12,6 +12,8 @@
 
 /// How many derived sources may have their state in a plugin at once.
 const SESSIONS: usize = 4;
+/// The most that the room for kept output grows ahead of need.
+const STEP: usize = 8 << 20;
 
 use super::*;
 
@@ -37,6 +39,9 @@ pub struct DerivedStats {
 /// A saved state that is not larger is kept in any case.
 #[cfg(feature = "hunt")]
 const SMALL_STATE: usize = 1 << 12;
+/// Output so far of a stream whose state can be large.
+#[cfg(feature = "hunt")]
+const LARGE: u64 = 1 << 24;
 
 /// How often a hunt may decode as much as `hunt_decoded` says, with what it decodes again.
 #[cfg(feature = "hunt")]
@@ -53,30 +58,68 @@ pub(super) struct Joined {
     depth: usize,
 }
 
-/// Output that is kept. Dropping the front moves the rest only when half of it is gone: moving all of it for each piece that is read
-/// takes longer than decoding.
+/// The output that is kept: a ring, since what is in front goes while more comes behind.
 #[derive(Default)]
-struct Kept {
-    bytes: Vec<u8>,
-    gone: usize,
-}
+struct Kept(VecDeque<u8>);
 
 impl Kept {
-    fn all(&self) -> &[u8] {
-        &self.bytes[self.gone..]
+    fn len(&self) -> usize {
+        self.0.len()
     }
 
-    fn drop_front(&mut self, n: usize) {
-        self.gone += n;
-        if self.gone * 2 >= self.bytes.len() {
-            self.bytes.drain(..self.gone);
-            self.gone = 0;
+    /// The bytes from `from` to `to`, or none if they are not all there.
+    fn get(&self, from: usize, to: usize) -> Vec<u8> {
+        let (a, b) = self.0.as_slices();
+        if from > to || to > self.0.len() {
+            return Vec::new();
+        }
+        let mut out = Vec::with_capacity(to - from);
+        out.extend_from_slice(&a[from.min(a.len())..to.min(a.len())]);
+        out.extend_from_slice(&b[from.saturating_sub(a.len())..to.saturating_sub(a.len())]);
+        out
+    }
+
+    /// Room for `more`. By itself it would grow to twice of what is kept.
+    fn grow(&mut self, more: usize) {
+        let need = self.0.len() + more;
+        if need > self.0.capacity() {
+            self.0.reserve_exact(need.max(self.0.capacity() + (self.0.capacity() / 2).min(STEP)) - self.0.len());
         }
     }
 
+    fn extend(&mut self, data: &[u8]) {
+        self.grow(data.len());
+        self.0.extend(data);
+    }
+
+    fn zeros(&mut self, n: usize) {
+        self.grow(n);
+        self.0.resize(self.0.len() + n, 0);
+    }
+
+    fn drop_front(&mut self, n: usize) {
+        self.0.drain(..n);
+    }
+
     fn clear(&mut self) {
-        self.bytes.clear();
-        self.gone = 0;
+        self.0.clear();
+    }
+}
+
+/// The CRC-32 of the output from its start on, made while it is decoded for the first time. gzip and ZIP have it at the end, and most of
+/// what is large would be decoded once for its length and once more for this.
+#[derive(Clone, Default)]
+struct Crc {
+    upto: u64,
+    sum: pparse_digest::Crc32,
+}
+
+impl Crc {
+    fn feed(&mut self, at: u64, data: &[u8]) {
+        if let Some(new) = self.upto.checked_sub(at).and_then(|n| data.get(n as usize..)) {
+            self.sum.update(new);
+            self.upto += new.len() as u64;
+        }
     }
 }
 
@@ -101,6 +144,9 @@ pub(super) struct DerivedRun {
     in_off: u64,
     cache_start: u64,
     cache: Kept,
+    /// Its place in `Driver::kept`; 0 is none.
+    kept: u64,
+    crc: Crc,
     out_pos: u64,
     /// The most of the output that was decoded in any pass.
     #[cfg(feature = "hunt")]
@@ -123,7 +169,19 @@ impl DerivedRun {
     #[cfg(feature = "hunt")]
     pub(super) fn held(&self) -> usize {
         let asked: usize = self.inbox.iter().map(|i| if let Inbound::Window { data, .. } = i { data.len() } else { 0 }).sum();
-        self.cache.bytes.capacity() + self.state_enc.len() + asked
+        self.cache.0.capacity() + self.state_enc.len() + asked
+    }
+
+    /// The state is gone.
+    #[cfg(feature = "hunt")]
+    fn forget(&mut self) {
+        self.state_enc = enc(&Value::Null);
+        if !self.pass_done {
+            self.cache = Kept::default();
+            self.inbox.clear();
+            (self.in_off, self.out_pos, self.cache_start, self.unserved) = (self.input.offset, 0, 0, None);
+            self.again.clear();
+        }
     }
 
     /// Let go of the output that is kept, of the input that is there for the next step, and of a large state.
@@ -138,11 +196,7 @@ impl DerivedRun {
         }
         // A saved state has the codec's window, which can be many megabytes. Without it, decoding begins at the start or a checkpoint.
         if self.live.is_none() && self.state_enc.len() > SMALL_STATE {
-            self.state_enc = enc(&Value::Null);
-            if !self.pass_done {
-                (self.in_off, self.out_pos, self.cache_start, self.unserved) = (self.input.offset, 0, 0, None);
-                self.again.clear();
-            }
+            self.forget();
         }
     }
 
@@ -164,6 +218,8 @@ impl DerivedRun {
             in_off: self.in_off,
             cache_start: self.out_pos,
             cache: Kept::default(),
+            kept: 0,
+            crc: Crc::default(),
             out_pos: self.out_pos,
             furthest: self.furthest,
             inbox: Vec::new(),
@@ -198,6 +254,8 @@ impl DerivedRun {
             in_off: input.offset,
             cache_start: 0,
             cache: Kept::default(),
+            kept: 0,
+            crc: Crc::default(),
             out_pos: 0,
             #[cfg(feature = "hunt")]
             furthest: 0,
@@ -420,11 +478,8 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     /// Decode a derived source to its end if it has not been, and say how it ended.
     pub fn derived_finish(&mut self, source: u64) -> Option<DerivedEnd> {
-        // A hunt keeps only the last part: what it opens can be a bomb.
-        #[cfg(feature = "hunt")]
-        self.derived_fill(source, if self.config.hunt { u64::MAX } else { 0 }, u64::MAX);
-        #[cfg(not(feature = "hunt"))]
-        self.derived_fill(source, 0, u64::MAX);
+        // Only the last part is kept: it can be a bomb.
+        self.derived_fill(source, u64::MAX, u64::MAX);
         self.derived_end(source)
     }
 
@@ -458,18 +513,38 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             return Vec::new();
         }
         let from = (range.offset - run.cache_start) as usize;
-        let to = (from + want as usize).min(run.cache.all().len());
-        run.cache.all().get(from..to).map(<[u8]>::to_vec).unwrap_or_default()
+        let to = (from + want as usize).min(run.cache.len());
+        run.cache.get(from, to)
     }
 
     /// How many bytes of `range` of a derived source exist (decoding as needed).
     pub(super) fn derived_available(&mut self, range: Extent) -> u64 {
         self.derived_fill(range.source, range.offset, range.offset.saturating_add(range.length));
+        match self.derived.get(&range.source) {
+            Some(run) if range.offset >= run.cache_start => self.derived_there(range),
+            _ => 0,
+        }
+    }
+
+    /// The CRC-32 of `range` if that is all of a derived source.
+    pub(super) fn derived_crc(&mut self, range: Extent) -> Option<u32> {
+        if range.offset > 0 || !self.derived.contains_key(&range.source) || self.derived_reach(range) < range.length {
+            return None;
+        }
+        self.derived.get(&range.source).filter(|r| r.crc.upto == range.length).map(|r| r.crc.sum.value())
+    }
+
+    /// The same without keeping them.
+    pub(super) fn derived_reach(&mut self, range: Extent) -> u64 {
+        let end = range.offset.saturating_add(range.length);
+        self.derived_fill(range.source, end, end);
+        self.derived_there(range)
+    }
+
+    /// How many bytes of `range` are behind neither what was decoded nor a hole.
+    fn derived_there(&self, range: Extent) -> u64 {
         let Some(run) = self.derived.get(&range.source) else { return 0 };
         let mut have = run.out_pos.saturating_sub(range.offset).min(range.length);
-        if range.offset < run.cache_start {
-            have = 0;
-        }
         if let Ok(row) = self.store.source(range.source) {
             for h in &row.holes {
                 if h.offset <= range.offset && range.offset < h.offset + h.length {
@@ -487,7 +562,8 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     /// were kept, each time would begin at the start again. So the one that `run` is not at is put aside, for one source.
     #[cfg(feature = "hunt")]
     fn derived_other(&mut self, source: u64, run: &mut DerivedRun, offset: u64) {
-        let far = !run.pass_done && offset > run.out_pos.saturating_add(self.config.derived_keep as u64);
+        // Before anything was read there is no place to keep.
+        let far = !run.pass_done && run.out_pos > 0 && offset > run.out_pos.saturating_add(self.config.derived_keep as u64);
         if offset >= run.cache_start && !far {
             return;
         }
@@ -500,15 +576,19 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             new
         });
         (o.end, o.furthest, o.stats, o.input_error) = (run.end.clone(), run.furthest, run.stats, run.input_error.clone());
+        if run.crc.upto > o.crc.upto {
+            o.crc = run.crc.clone();
+        }
         self.codec_sessions.retain(|s| *s != source);
         if o.live.is_some() {
             self.codec_sessions.push(source);
         }
         let old = self.inside.other.replace((source, core::mem::replace(run, o)));
-        // That of another source: the plugin lets go of a state when it saves it.
+        // That of another source is not needed any more.
         if let Some((s, mut old)) = old.filter(|(_, o)| o.live.is_some()) {
             let main = self.derived.get(&s).is_some_and(|r| r.live.is_some());
-            self.derived_save(s, &mut old);
+            self.derived_free(s, &mut old);
+            self.codec_sessions.retain(|c| *c != s);
             if main {
                 self.codec_sessions.push(s);
             }
@@ -558,7 +638,32 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         self.derived.insert(source, run);
         #[cfg(feature = "hunt")]
         if self.config.hunt {
-            self.keep_less(source);
+            return self.keep_less(source);
+        }
+        self.keep_some(source);
+    }
+
+    /// A derived source was read: of all that are, those read the longest ago let go of their output if together they have more than
+    /// four times what one may keep.
+    fn keep_some(&mut self, source: u64) {
+        let most = self.config.derived_keep.saturating_mul(4);
+        let Some(run) = self.derived.get_mut(&source) else { return };
+        let (tick, size) = (self.kept_tick, run.cache.len());
+        let before = core::mem::replace(&mut run.kept, tick);
+        self.kept_tick += 1;
+        self.kept_bytes += size;
+        if let Some((_, old)) = self.kept.remove(&before) {
+            self.kept_bytes -= old;
+        }
+        self.kept.insert(tick, (source, size));
+        while self.kept_bytes > most {
+            let Some((_, (other, size))) = self.kept.first_key_value().map(|(t, k)| (*t, *k)).filter(|(t, _)| *t != tick) else { break };
+            self.kept.pop_first();
+            self.kept_bytes -= size;
+            if let Some(run) = self.derived.get_mut(&other) {
+                run.cache = Kept::default();
+                run.cache_start = run.out_pos;
+            }
         }
     }
 
@@ -569,7 +674,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     fn trim(&self, run: &mut DerivedRun, offset: u64) {
         let keep = self.config.derived_keep;
-        let have = run.cache.all().len();
+        let have = run.cache.len();
         if have > keep && run.cache_start < offset {
             let drop = (have - keep).min((offset - run.cache_start) as usize);
             run.cache.drop_front(drop);
@@ -610,13 +715,8 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     fn derived_finish_pass(&mut self, source: u64, run: &mut DerivedRun, consumed: Option<u64>, error: Option<(ErrorCode, String)>) {
         run.pass_done = true;
-        if let Some(serial) = run.live.take() {
-            // It was the host that stopped, and the plugin still has the state: it lets go of one when it saves it.
-            let key: CtxKey = (run.codec.clone(), run.version.clone(), run.fixed);
-            let mut parts = self.derived_input(source, run, true);
-            parts.live = true;
-            let _ = self.call(&key, &parts, Some(serial));
-        }
+        // It was the host that stopped if the plugin still has the state.
+        self.derived_free(source, run);
         run.state_enc = enc(&Value::Null);
         run.inbox = Vec::new();
         self.codec_sessions.retain(|s| *s != source);
@@ -646,6 +746,16 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         }
     }
 
+    /// Have the plugin let go of a state that nobody needs any more.
+    fn derived_free(&mut self, source: u64, run: &mut DerivedRun) {
+        let Some(serial) = run.live else { return };
+        let key: CtxKey = (run.codec.clone(), run.version.clone(), run.fixed);
+        let mut parts = self.derived_input(source, run, true);
+        parts.budget.bytes = 0;
+        let _ = self.call(&key, &parts, Some(serial));
+        run.live = None;
+    }
+
     /// Get the live state out of the plugin. If that fails, decoding starts again when the source is read.
     fn derived_save(&mut self, source: u64, run: &mut DerivedRun) {
         let Some(serial) = run.live else { return };
@@ -667,19 +777,39 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     }
 
     /// The source's state is in a plugin now: save another one if there are too many.
-    fn derived_live(&mut self, source: u64) {
+    fn derived_live(&mut self, source: u64, now: u64) {
         self.codec_sessions.retain(|s| *s != source);
         self.codec_sessions.push(source);
         #[cfg(feature = "hunt")]
-        let most = if self.config.hunt { SESSIONS / 2 } else { SESSIONS };
+        if self.config.hunt {
+            // A hunt can have two places in one, and memory for few large ones. No window is larger than the output so far.
+            let large = |d: &Self, s: &u64| d.derived.get(s).is_some_and(|r| r.furthest.max(r.out_pos) > LARGE);
+            // The one that is read now is not in the table.
+            let many = self.codec_sessions.iter().filter(|s| large(self, s)).count() + usize::from(now > LARGE);
+            if many > SESSIONS / 2 {
+                let old = self.codec_sessions.iter().copied().find(|s| large(self, s));
+                if let Some((old, mut run)) = old.and_then(|s| Some((s, self.derived.remove(&s)?))) {
+                    // Saving it would take four copies of its window for a moment, and one for as long as nobody reads it.
+                    self.derived_free(old, &mut run);
+                    self.codec_sessions.retain(|s| *s != old);
+                    run.forget();
+                    self.derived.insert(old, run);
+                }
+            }
+        }
         #[cfg(not(feature = "hunt"))]
-        let most = SESSIONS;
-        while self.codec_sessions.len() > most {
+        let _ = now;
+        while self.codec_sessions.len() > SESSIONS {
             // One that is being read right now is not in the table.
             let Some(old) = self.codec_sessions.iter().copied().find(|s| self.derived.contains_key(s)) else { return };
-            let Some(mut run) = self.derived.remove(&old) else { return };
-            self.derived_save(old, &mut run);
-            self.derived.insert(old, run);
+            self.derived_out(old);
+        }
+    }
+
+    fn derived_out(&mut self, source: u64) {
+        if let Some(mut run) = self.derived.remove(&source) {
+            self.derived_save(source, &mut run);
+            self.derived.insert(source, run);
         }
     }
 
@@ -724,7 +854,8 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         for op in &out.ops {
             match op {
                 Op::Emit { data, checkpoint } => {
-                    run.cache.bytes.extend_from_slice(data);
+                    run.crc.feed(run.out_pos, data);
+                    run.cache.extend(data);
                     run.out_pos += data.len() as u64;
                     run.stats.decoded += data.len() as u64;
                     if let Some((input_offset, state)) = checkpoint {
@@ -743,7 +874,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                         );
                     }
                     let zeros = (*length).min(1 << 26) as usize;
-                    run.cache.bytes.resize(run.cache.bytes.len() + zeros, 0);
+                    run.cache.zeros(zeros);
                     run.out_pos += zeros as u64;
                 }
                 _ => {
@@ -754,7 +885,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         run.state_enc = enc(&out.state);
         if out.live {
             run.live = Some(serial);
-            self.derived_live(source);
+            self.derived_live(source, run.out_pos);
         } else if run.live.take().is_some() {
             self.codec_sessions.retain(|s| *s != source);
         }

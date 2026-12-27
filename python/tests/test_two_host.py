@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
-from tests import BUNDLES, FIXTURES, PYPATH, RUST_DIR, TARGET
+from tests import BUNDLES, FIXTURES, PYPATH, RUST_DIR, TARGET, fixture_path
 from tests.cases import PAIRS
 from tests.test_loaders import HAVE_WASMTIME
 
@@ -103,7 +103,7 @@ class TwoHosts(unittest.TestCase):
         if self.rust is None:
             self.skipTest("the Rust host cannot be built here")
         dirs = plugin_dirs(self.tmp, plugin, lib, module, extra)
-        fixture = os.path.join(FIXTURES, fixture)
+        fixture = fixture_path(fixture)
         runs = [
             (kind, host, mode, d, list(extra))
             for kind, d in dirs.items()

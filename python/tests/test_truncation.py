@@ -11,8 +11,8 @@ import unittest
 import shutil
 import tempfile
 
-from tests import BUNDLES, FIXTURES
-from tests.cases import CASES, MAY_BE_EMPTY, MESSAGES, PLUGINS, RANDOM_ACCESS, TABLES, ends_in_json
+from tests import BUNDLES, fixture_path
+from tests.cases import CASES, MAY_BE_EMPTY, MESSAGES, PADDED, PLUGINS, RANDOM_ACCESS, TABLES, ends_in_json
 from tests.test_loaders import TARGET
 from thirdparty.pparse import cbor
 from thirdparty.pparse.discovery import Discovery
@@ -159,7 +159,7 @@ def cuts(n, every, step):
 @unittest.skipUnless(os.path.exists(os.path.join(TARGET, "release", "libpparse_plugin_tar.so")), "needs the release builds of the plugins")
 class Truncation(unittest.TestCase):
     def check(self, parser, fixture, every, step):
-        with open(os.path.join(FIXTURES, fixture), "rb") as f:
+        with open(fixture_path(fixture), "rb") as f:
             data = f.read()
         whole, _ = parse(parser, data)
         used = whole.span.length if whole.span else len(data)
@@ -167,7 +167,7 @@ class Truncation(unittest.TestCase):
             # The end-of-archive blocks are optional: the archive is whole after its last entry's padding.
             sp = whole.children[-1].span
             used = -(-(sp.offset + sp.length) // 512) * 512
-        if parser in TABLES:
+        if parser in (*TABLES, *PADDED):
             # Alignment padding may follow the last thing the tree names.
             used = max(max_end(c, 1) for c in whole.children)
         if ends_in_json(parser, data):

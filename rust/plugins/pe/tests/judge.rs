@@ -2,16 +2,16 @@
 
 use pparse_plugin_pe::Pe;
 use pparse_sdk::msg::hunt::End;
-use pparse_sdk::trial::{buried, cuts, damaged};
+use pparse_sdk::trial::{buried, cuts, damaged, plain};
 
 fn programs() -> Vec<(String, Vec<u8>, usize)> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(format!("{}/../../../fixtures/pe", env!("CARGO_MANIFEST_DIR"))).unwrap() {
-        let path = entry.unwrap().path();
-        let data = std::fs::read(&path).unwrap();
+        let entry = entry.unwrap();
+        let (name, data) = plain(entry.file_name().to_str().unwrap(), std::fs::read(entry.path()).unwrap());
         if data.starts_with(b"MZ") {
             let place = u32::from_le_bytes(data[60..64].try_into().unwrap()) as usize;
-            out.push((path.display().to_string(), data, place));
+            out.push((name, data, place));
         }
     }
     assert!(!out.is_empty());

@@ -495,10 +495,21 @@ impl St {
             let from = self.pos;
             let rest = data.get((from - base) as usize..).unwrap_or(&[]);
             let all = from + rest.len() as u64 >= there;
-            match self.unit(s, rest, all, there) {
+            let read = self.unit(s, rest, all, there);
+            // What was read of a text that is long, too.
+            let used = &rest[..((self.pos - from) as usize).min(rest.len())];
+            if used.iter().any(|c| *c < 32 && !blank(*c)) {
+                return Flow::Fail(ErrorCode::Malformed, "there is a character that no XML document can have");
+            }
+            match read {
                 Ok(true) => return Flow::Done(self.pos - input.span.offset),
                 Ok(false) => {}
                 Err(Stop::Bad(message)) => {
+                    if self.seen && self.frames.is_empty() {
+                        // The document is whole, and this is behind it.
+                        let rest = s.span(self.pos, end - self.pos);
+                        s.add(NodeTarget::SelfNode, "trailing", rest, PV::Null);
+                    }
                     let code = if message.starts_with("the encoding") {
                         ErrorCode::Unsupported
                     } else if message.starts_with("elements are nested") {
@@ -597,7 +608,7 @@ impl Plugin for Xml {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "xml",
-            version: "0.2.0",
+            version: "0.3.0",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,

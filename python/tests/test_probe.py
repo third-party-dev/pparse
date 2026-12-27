@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-from tests import FIXTURES, PYPATH, TARGET, has_plugins
+from tests import PYPATH, TARGET, fixture_path, has_plugins
 from tests.cases import FIXTURE_PARSERS, made
 from tests.test_truncation import registry
 from tests.test_two_host import rust_binary
@@ -37,7 +37,7 @@ class Identify(unittest.TestCase):
         files = os.path.join(cls.tmp, "files")
         os.mkdir(files)
         cls.files = {os.path.join(files, n): p for n, p in made(files).items()}
-        cls.files.update({os.path.join(FIXTURES, n): p for n, p in FIXTURE_PARSERS.items()})
+        cls.files.update({fixture_path(n): p for n, p in FIXTURE_PARSERS.items()})
 
     @classmethod
     def tearDownClass(cls):
@@ -74,7 +74,7 @@ class Identify(unittest.TestCase):
 
     def test_the_python_command_line(self):
         for name, parser in {"stored.zip": "zip", "tiny.tflite": "tflite", **({"torch-v3.pt": "pytorch"} if has_plugins("pytorch") else {})}.items():
-            self.assertEqual(self.picked([sys.executable, "-m", "thirdparty.pparse"], os.path.join(FIXTURES, name)), parser)
+            self.assertEqual(self.picked([sys.executable, "-m", "thirdparty.pparse"], fixture_path(name)), parser)
 
     def test_the_rust_host(self):
         rust = rust_binary()

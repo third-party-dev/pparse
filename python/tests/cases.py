@@ -4,7 +4,7 @@ in place of this one, and runs the same suites on the formats of models."""
 import os
 import zipfile
 
-from tests import BUNDLES, FIXTURES
+from tests import BUNDLES, fixture_path
 
 #: The plugins that ``registry()`` of test_truncation puts together.
 PLUGINS = ["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "flatbuffers", "zip", "pickle", "numpy", "protobuf", "hdf5"]
@@ -217,8 +217,8 @@ NOT_FOUND = {
     "found as npz": {"sample.npz"},
     "a comment first": {"dot/grammar.dot"},
 }
-#: Formats whose parsers stop with an error at the first foreign byte, so that a finding stays weak, and those whose end leaves out what follows, mostly padding.
-WEAK = {"java", "xml"}
+#: Files that are found, but nobody can say what is in them, and formats whose end leaves out what follows, mostly padding.
+WEAK = set()
 EARLY = {"dot"}
 
 #: test_http, test_scan and test_sources: files of formats of every kind.
@@ -234,8 +234,10 @@ WEB = (("json",), ["mixed.json", "nested.json", "model.safetensors.index.json"])
 CODECS = ("bzip2", "deflate", "latin1", "lz4", "lzma", "ppmd", "snappy", "unrar", "zstd")
 CODEC_STREAMS = "codecs.json.zlib"
 
-#: test_truncation: parsers that find their parts by offsets, so that a cut shows only in the parts; and those for which an empty file is whole.
+#: test_truncation: parsers that find their parts by offsets, so that a cut shows only in the parts; those whose files are whole without the zeros that fill them up; and those for which an empty file
+#: is whole.
 RANDOM_ACCESS = ()
+PADDED = ()
 MAY_BE_EMPTY = ()
 
 
@@ -245,7 +247,7 @@ def ends_in_json(parser, data):
 
 
 def fixture(name):
-    with open(os.path.join(FIXTURES, name), "rb") as f:
+    with open(fixture_path(name), "rb") as f:
         return f.read()
 
 

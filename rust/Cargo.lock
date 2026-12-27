@@ -491,6 +491,7 @@ dependencies = [
  "pparse-cbor",
  "pparse-core",
  "pparse-platform",
+ "pparse-sdk",
 ]
 
 [[package]]

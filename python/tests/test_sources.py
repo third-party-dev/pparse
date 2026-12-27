@@ -86,11 +86,10 @@ class Growing(unittest.TestCase):
         return store.dump()
 
     def test_the_same_store_as_the_whole_file(self):
-        from tests.test_truncation import FIXTURES
+        from tests.cases import fixture
 
         for plugin, name in self.FILES:
-            with open(os.path.join(FIXTURES, name), "rb") as f:
-                data = f.read()
+            data = fixture(name)
             whole = self.parse(plugin, data, 1)
             for steps in (3, 17):
                 with self.subTest(name=name, steps=steps):

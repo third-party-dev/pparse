@@ -42,6 +42,9 @@ in another context or process. The host asks for this when a node has to wait fo
 yet, not between steps that follow each other. A plugin that returns live outputs must therefore be able to
 write its state and read it back, and gives the same results however often it is saved.
 
+A host that no longer needs the state sends the same input with a budget of 0 `bytes`, and ignores the answer. A plugin may then
+answer with null: a codec has a window of many megabytes, which would be copied for nothing.
+
 Parsed data does not belong in either state. It goes to the host with ops as soon as it is known, lives once
 in the store, and is read by reference with `deref`. The state is only what is needed to go on: a position, a
 stack, a partial token.

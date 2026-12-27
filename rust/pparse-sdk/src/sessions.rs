@@ -19,6 +19,12 @@ impl<S> Sessions<S> {
     }
 
     pub fn put(&mut self, input: &Input, state: S) {
-        self.0.insert((input.node.id, input.node.generation), state);
+        self.put_at((input.node.id, input.node.generation), state);
+    }
+
+    /// The same at a later step, for the node (id and generation) of an earlier one: an output borrows from its state, which
+    /// can only be put back when the output is gone.
+    pub fn put_at(&mut self, node: (u64, u64), state: S) {
+        self.0.insert(node, state);
     }
 }

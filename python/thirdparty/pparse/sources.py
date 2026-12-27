@@ -112,7 +112,11 @@ class SourceSet(Sources):
         fd = os.open(path, os.O_RDONLY)
         f = _File(fd, growing)
         f.expected = length
-        sid = store.source_add("file://" + os.path.realpath(path), "file", f.end())
+        try:
+            real = os.path.realpath(path, strict=True)
+        except OSError:  # a file that is only in memory; the same as the host in Rust
+            real = path
+        sid = store.source_add("file://" + real, "file", f.end())
         self._files[sid] = f
         return sid
 

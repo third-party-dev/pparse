@@ -13,6 +13,7 @@ static SUITE: Suite = Suite {
     tables: &["tflite"],
     messages: &["protobuf", "onnx"],
     random_access: &[],
+    padded: &[],
     may_be_empty: &[],
     ends_in_json: |parser, _| parser == "json",
     cases: &[

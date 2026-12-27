@@ -22,7 +22,16 @@ pub type Digest = [u8; 32];
 
 /// The digest of the empty fixed state `null`: SHA-256 of `f6`.
 pub fn null_digest() -> Digest {
-    sha256(&[0xf6])
+    // Each node that is added is compared with it.
+    [
+        0xb0, 0xb2, 0x98, 0x8b, 0x6b, 0xbe, 0x72, 0x4b, 0xac, 0xda, 0x5e, 0x9e, 0x52, 0x47, 0x36, 0xde,
+        0x0b, 0xc7, 0xda, 0xe4, 0x1c, 0x46, 0xb4, 0x21, 0x3c, 0x50, 0xe1, 0xd3, 0x5d, 0x4e, 0x5f, 0x13,
+    ]
+}
+
+#[test]
+fn the_null_digest_is_that_of_null() {
+    assert_eq!(null_digest(), sha256(&[0xf6]));
 }
 
 /// The digest of a fixed-state Value (spec/step-contract.md).
@@ -259,6 +268,8 @@ pub struct Store {
     added: u64,
     /// The id of each row, ascending, once [`Store::compact`] has taken rows out. Until then node `id` is row `id - 1`.
     ids: Option<Vec<u64>>,
+    /// How many of them can have gaps between them.
+    sparse: usize,
     n_alive: Vec<bool>,
     n_generation: Vec<u64>,
     n_parent: Vec<u64>,
@@ -319,6 +330,7 @@ impl Store {
             roots: Vec::new(),
             added: 0,
             ids: None,
+            sparse: 0,
             n_alive: Vec::new(),
             n_generation: Vec::new(),
             n_parent: Vec::new(),
@@ -495,7 +507,11 @@ impl Store {
         }
         match &self.ids {
             None => Ok(id as usize - 1),
-            Some(ids) => ids.binary_search(&id).map_err(|_| Error::Stale),
+            // Those added since rows were taken out are without gaps, and are asked for the most.
+            Some(ids) => match (self.added - id) as usize {
+                n if n < ids.len() - self.sparse => Ok(ids.len() - 1 - n),
+                _ => ids[..self.sparse].binary_search(&id).map_err(|_| Error::Stale),
+            },
         }
     }
 
@@ -555,6 +571,7 @@ impl Store {
             let mut big = core::mem::take(&mut self.big_state);
             self.big_state = keep.iter().enumerate().filter_map(|(new, old)| Some((new, big.remove(old)?))).collect();
             self.roots.retain(|id| ids.binary_search(id).is_ok());
+            self.sparse = ids.len();
             self.ids = Some(ids);
             kept(&mut self.n_alive, &keep);
             kept(&mut self.n_generation, &keep);

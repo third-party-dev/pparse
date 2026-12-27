@@ -10,7 +10,7 @@ Its Python package has the name of the first pparse's (`thirdparty-pparse`): nev
 - `c/include/` holds the C interface.
 - `rust/` holds the Cargo workspace, with `plugins/` and `codecs/` for future crates.
 - `python/thirdparty/pparse/` holds the Python host and SDK.
-- `fixtures/` holds small fixtures and their generators, and `fixtures/bundles/` copies of two schema bundles of pparse-models, for the tests.
+- `fixtures/` holds small fixtures and their generators (programs are encoded, as `FILENAME.KEY.xor`: `tools/xor_fixtures.py`), and `fixtures/bundles/` copies of two schema bundles of pparse-models, for the tests.
 - `docs/formats/` holds what is known of each format, with sources and evidence: `FORMAT-<name>.md`.
 - `docs/processes/` holds what is known of native plugins on Windows and macOS.
 - `web/` holds the browser embedder and demo.

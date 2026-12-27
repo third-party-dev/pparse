@@ -187,6 +187,7 @@ pub fn search(o: Options) -> Result<ExitCode, String> {
             std::fs::metadata(one).map_err(|e| format!("{one}: {}", os_error(e)))?;
         }
     }
+    pparse_platform::give_back_memory();
     let reg = discover(&o)?;
     // What is wrong for all files is said once.
     let mut parser = reg.scanner().match_for(o.parser.as_deref().unwrap_or(PLUGIN)).ok_or_else(|| format!("no plugin provides {}", o.parser.as_deref().unwrap_or(PLUGIN)))?;

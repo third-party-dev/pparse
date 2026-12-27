@@ -120,12 +120,12 @@ impl Context for Mix {
 
 /// `probe` asks for one derive on its first step and records the answer; `xor` is the codec.
 struct Plug {
-    derive: Request<'static>,
+    derive: std::rc::Rc<std::cell::RefCell<Request<'static>>>,
     answer: std::rc::Rc<std::cell::RefCell<Option<u64>>>,
 }
 
 struct Probe {
-    derive: Request<'static>,
+    derive: std::rc::Rc<std::cell::RefCell<Request<'static>>>,
     answer: std::rc::Rc<std::cell::RefCell<Option<u64>>>,
 }
 
@@ -133,11 +133,13 @@ impl Context for Probe {
     fn step(&mut self, input: &[u8]) -> Result<Vec<u8>, Trap> {
         let i = msg::Input::decode(input, &Limits::DEFAULT).unwrap();
         let out = match i.replies.first() {
-            None => msg::Output { live: false, state: Value::Null, ops: vec![], requests: vec![self.derive.clone()], status: Status::Wait },
+            None => msg::Output { live: false, state: Value::Null, ops: vec![], requests: vec![self.derive.borrow().clone()], status: Status::Wait },
             Some(r) => {
-                if let msg::ReplyResult::Source(s) = r.result {
-                    *self.answer.borrow_mut() = Some(s);
-                }
+                *self.answer.borrow_mut() = match r.result {
+                    msg::ReplyResult::Source(s) => Some(s),
+                    msg::ReplyResult::Digest(d) => Some(u32::from_be_bytes(d.try_into().unwrap()).into()),
+                    _ => None,
+                };
                 msg::Output { live: false, state: Value::Null, ops: vec![], requests: vec![], status: Status::Done(0) }
             }
         };
@@ -218,18 +220,39 @@ fn decoded(n: usize) -> Vec<u8> {
 struct Rig {
     d: Driver<Plug, Doc, Unlimited>,
     derived: u64,
+    derive: std::rc::Rc<std::cell::RefCell<Request<'static>>>,
+    answer: std::rc::Rc<std::cell::RefCell<Option<u64>>>,
+}
+
+impl Rig {
+    /// Another one, of a part of the file.
+    fn more(&mut self, params: Value<'static>, offset: u64, length: u64) -> u64 {
+        self.ask(Request::Derive { id: 1, codec: "xor", params, inputs: vec![Extent { source: 1, offset, length }] }).expect("a source")
+    }
+
+    fn crc(&mut self, range: Extent) -> Option<u64> {
+        self.ask(Request::Digest { id: 1, algorithm: msg::Algorithm::Crc32, range })
+    }
+
+    fn ask(&mut self, r: Request<'static>) -> Option<u64> {
+        *self.derive.borrow_mut() = r;
+        let root = self.d.add_root("probe", &Value::Null, &Value::Null, Extent { source: self.derived, offset: 0, length: 4 }).unwrap();
+        assert_eq!(self.d.load(root).unwrap(), RunState::Done);
+        *self.answer.borrow()
+    }
 }
 
 fn rig(n: usize, params: Value<'static>, config: Config) -> Rig {
     let answer = std::rc::Rc::new(std::cell::RefCell::new(None));
     let derive = Request::Derive { id: 1, codec: "xor", params, inputs: vec![Extent { source: 1, offset: 0, length: n as u64 }] };
+    let derive = std::rc::Rc::new(std::cell::RefCell::new(derive));
     let mut store = Store::new();
     store.source_add("file:///in.bin", SourceKind::File, StoreEnd::Final(n as u64));
-    let mut d = Driver::new(store, Plug { derive, answer: answer.clone() }, Doc(input(n)), Unlimited, config);
+    let mut d = Driver::new(store, Plug { derive: derive.clone(), answer: answer.clone() }, Doc(input(n)), Unlimited, config);
     let root = d.add_root("probe", &Value::Null, &Value::Null, Extent { source: 1, offset: 0, length: 4 }).unwrap();
     assert_eq!(d.load(root).unwrap(), RunState::Done);
     let derived = answer.borrow().expect("a source");
-    Rig { d, derived }
+    Rig { d, derived, derive, answer }
 }
 
 fn params(chunk: i128, cp: bool, hole_at: Option<i128>) -> Value<'static> {
@@ -293,6 +316,57 @@ fn a_read_behind_the_window_resumes_from_the_nearest_checkpoint() {
     assert_eq!(r.d.derived_stats(r.derived).unwrap().resumes, 2);
 }
 
+/// Its length and its CRC-32 take one pass, however much is kept.
+#[test]
+fn the_crc_is_made_in_the_first_pass() {
+    let crc = |a: usize, b: usize| Some(u64::from(pparse_digest::crc32(&decoded(4000)[a..b])));
+    let cfg = || Config { derived_keep: 100, ..Config::default() };
+    let decodes = |r: &Rig| r.d.derived_stats(r.derived).unwrap().decoded;
+    for cp in [false, true] {
+        for finish_first in [false, true] {
+            let mut r = rig(4000, params(16, cp, None), cfg());
+            if finish_first {
+                r.d.derived_finish(r.derived);
+            }
+            assert_eq!(r.crc(ext(r.derived, 0, 4000)), crc(0, 4000));
+            assert_eq!(decodes(&r), 4000);
+        }
+        // After reads here and there, and of a part.
+        let mut r = rig(4000, params(16, cp, None), cfg());
+        for at in [1000, 8, 2500, 300] {
+            r.d.read_range(ext(r.derived, at, 50));
+        }
+        assert_eq!(r.crc(ext(r.derived, 0, 4000)), crc(0, 4000));
+        assert_eq!(r.crc(ext(r.derived, 0, 3999)), crc(0, 3999));
+        assert_eq!(r.crc(ext(r.derived, 5, 95)), crc(5, 100));
+        assert_eq!(r.crc(ext(r.derived, 0, 4001)), None);
+    }
+    let mut r = rig(4000, params(16, false, Some(4)), cfg());
+    assert_eq!(r.crc(ext(r.derived, 0, 200)), None);
+    assert_eq!(r.crc(ext(r.derived, 0, 64)), crc(0, 64));
+}
+
+#[test]
+fn a_finished_source_keeps_only_its_last_part_and_all_together_not_much_more() {
+    let cfg = Config { derived_keep: 100, ..Config::default() };
+    let mut r = rig(4000, params(16, false, None), cfg);
+    assert_eq!(r.d.derived_finish(r.derived).unwrap().length, 4000);
+    assert_eq!(r.d.derived_stats(r.derived).unwrap().resumes, 0);
+    assert_eq!(r.d.read_range(ext(r.derived, 3900, 100)), decoded(4000)[3900..].to_vec());
+    assert_eq!(r.d.derived_stats(r.derived).unwrap().resumes, 0);
+    assert_eq!(r.d.read_range(ext(r.derived, 0, 100)), decoded(4000)[..100].to_vec());
+    assert_eq!(r.d.derived_stats(r.derived).unwrap().resumes, 1);
+
+    let all: Vec<u64> = (0..10).map(|k| r.more(params(10, false, None), k * 100, 100)).collect();
+    let read = |r: &mut Rig, k: usize| {
+        assert_eq!(r.d.read_range(ext(all[k], 0, 100)), decoded(4000)[k * 100..(k + 1) * 100].to_vec());
+        r.d.derived_stats(all[k]).unwrap().resumes
+    };
+    assert_eq!((0..10).map(|k| read(&mut r, k)).sum::<u64>(), 0);
+    // Four times 100 bytes are there; the first one takes the place of the seventh.
+    assert_eq!([6, 7, 8, 9, 0, 7, 8, 9, 0, 6].map(|k| read(&mut r, k)), [0, 0, 0, 0, 1, 0, 0, 0, 1, 1]);
+}
+
 #[test]
 fn without_checkpoints_a_read_behind_the_window_decodes_from_the_start() {
     let n = 1000;
@@ -335,6 +409,7 @@ fn joined_sources() {
     let answer = std::rc::Rc::new(std::cell::RefCell::new(None));
     let inputs = spans.map(|(offset, length)| Extent { source: 1, offset, length }).to_vec();
     let derive = Request::Derive { id: 1, codec: "join", params: Value::Null, inputs };
+    let derive = std::rc::Rc::new(std::cell::RefCell::new(derive));
     let mut store = Store::new();
     store.source_add("file:///in.bin", SourceKind::File, StoreEnd::Final(100));
     let mut d = Driver::new(store, Plug { derive, answer: answer.clone() }, Doc(input(100)), Unlimited, Config::default());

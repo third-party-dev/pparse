@@ -16,7 +16,7 @@ import unittest
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
-from tests import cases
+from tests import cases, fixture_path, xor_fixtures
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
@@ -46,9 +46,8 @@ class Buried(unittest.TestCase):
         self.dir = d.name
 
     def hunt(self, data, *options, name="a.bin", wasm=False):
-        path = os.path.join(self.dir, name)
-        with open(path, "wb") as f:
-            f.write(data)
+        path = xor_fixtures.link(data, os.path.join(self.dir, name))  # there are programs in some
+        self.addCleanup(xor_fixtures.forget, path)
         return self.bury.hunt(path, *options, plugins=self.bury.PLUGINS[wasm])
 
     def each(self, work, items):
@@ -83,7 +82,7 @@ class Buried(unittest.TestCase):
 
             def right(f):
                 end = len(data) + 500 * (f.end == "open")
-                sure = f.value["confidence"] != "weak" or format in cases.WEAK
+                sure = f.value["confidence"] != "weak" or name in cases.WEAK
                 return (f.format, f.start) == (format, 1004) and (f.length == end or f.length < end and format in cases.EARLY) and sure
 
             good = list(filter(right, found))
@@ -108,7 +107,9 @@ class Buried(unittest.TestCase):
                 good = root and int(root[1]) <= r["length"] and (got.returncode == 0 or b"! " in got.stdout)
             return [] if good else ["%s: %d %r" % (r["path"], got.returncode, got.stderr)]
 
-        out = subprocess.run([self.bury.PPARSE, "hunt", self.fixtures, "--as", "json", *where], capture_output=True).stdout
+        # The programs are encoded in the folder, so each is hunted by itself.
+        paths = [self.fixtures, *(fixture_path(p) for p in xor_fixtures.encoded(self.fixtures))]
+        out = b"".join(subprocess.run([self.bury.PPARSE, "hunt", path, "--as", "json", *where], capture_output=True).stdout for path in paths)
         records = [r for r in map(json.loads, out.splitlines()) if r["record"] in ("finding", "content") and "path" in r and r.get("length") is not None and "not_examined" not in r]
         self.assertGreater(len(records), 100)
         self.assertEqual([line for bad in self.each(one, records) for line in bad], [])
@@ -227,14 +228,30 @@ class Buried(unittest.TestCase):
             (f,) = self.hunt(b"\x01" * 9 + data + b"\x01" * 200)
             self.assertEqual(f.value["confidence"], want, len(data))
 
+    def test_a_format_that_ends_where_nothing_says_so(self):
+        """Its parser fails at the first byte that is not of the format any more. It read the rest, so that is a finding."""
+        xml = b'<?xml version="1.0"?>\n<a><b/></a>\n<!-- c -->\n'
+        java = b"\xac\xed\x00\x05t\x00\x03abc"
+        for format, data in (("xml", xml), ("java", java)):
+            for behind in (b"\x55" * 9, bytes(9), data):
+                found = self.hunt(b"\x01" * 9 + data + behind)
+                self.assertEqual((found[0][:4], found[0].value["confidence"], "error" in found[0].value), ((format, 9, len(data), "claimed"), "likely", True))
+                # The hunt goes on right behind it.
+                self.assertEqual([f[:3] for f in found[1:]], [(format, 9 + len(data), len(data))] if behind == data else [])
+        # Broken before anything of it was whole; or pieces of XML in a program, with zeros between them.
+        for data in (xml[:30], java[:4], b'<?xml version="1.0"?><a>\0\0<b/></a>'):
+            (f,) = self.hunt(b"\x01" * 9 + data + b"\x01" * 9)
+            self.assertEqual((f.end, f.value["confidence"]), ("open", "weak"))
+
     def run_text(self, data, *options):
-        """(lines, MiB) of the command without --dump."""
+        """(lines, MiB) of the command without --dump. `self.read` is how many bytes it read."""
         path = os.path.join(self.dir, "text.bin")
         with open(path, "wb") as f:
             f.write(data)
         where = [a for d in self.bury.PLUGINS[0] for a in ("--plugins", d)]
         r = subprocess.run([self.bury.PPARSE, "hunt", path, "--as", "list", "--stats", *options, *where], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.read = int(r.stderr.split("bytes_read=")[1].split()[0])
         return r.stdout.splitlines(), int(r.stderr.split("peak_rss_kib=")[1].split()[0]) / 1024
 
     def test_memory(self):
@@ -243,6 +260,7 @@ class Buried(unittest.TestCase):
         n = 6000
         few, _ = self.run_text(a * 2)
         all, more = self.run_text(a * n)
+        read = self.read
         self.assertEqual(all[-1], "# %d sure, 0 likely, 0 weak; %d places looked at, %d bytes skipped" % (n, 2 * n, 22 * n))
         cut, less = self.run_text(a * n, "--memory", "4")
         self.assertEqual((few[1:3], cut[1:3]), (all[1:3], all[1:3]))
@@ -253,6 +271,8 @@ class Buried(unittest.TestCase):
         self.assertLess(less, more)
         # Trees alone fit after they are dropped.
         self.assertEqual(self.run_text(a * n, "--memory", "24")[0], all)
+        # And none of them is parsed again at the end.
+        self.assertEqual(self.read, read)
 
     def test_a_finding_that_is_too_large(self):
         """Its parse stops at the limit. That says nothing against it, and what follows is found."""

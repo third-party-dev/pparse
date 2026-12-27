@@ -195,9 +195,19 @@ impl Finding {
         let reply = input.replies.first().map(|r| &r.result);
         self.new.clear();
         self.ask = match self.ask {
-            // An end that is not known could make a format that looks at it say no.
-            Ask::Begin if self.found.end != End::Open => Ask::Identify,
-            Ask::Begin | Ask::Known => Ask::Parse,
+            Ask::Begin => Ask::Identify,
+            Ask::Known => Ask::Parse,
+            Ask::Identify if self.found.end == End::Open => {
+                // An end that is not known could make a format that looks at it say no, so only a profile of the same plugin counts here: it says more, and reads the same.
+                if let Some(ReplyResult::Value(Value::List(names))) = reply {
+                    if let [Value::List(one)] = names.as_slice() {
+                        let parser = one.first().and_then(text).filter(|p| *p == self.found.entry);
+                        self.profile = parser.as_ref().and_then(|_| one.get(1).and_then(text));
+                        self.parser = parser.filter(|_| self.profile.is_some());
+                    }
+                }
+                Ask::Parse
+            }
             Ask::Identify => {
                 if let Some(ReplyResult::Value(Value::List(names))) = reply {
                     if let [Value::List(one)] = names.as_slice() {
@@ -318,6 +328,10 @@ impl Finding {
             if f.end == End::Open && r.offset > f.start {
                 (f.length, f.end) = (r.offset - f.start, End::Claimed);
                 f.checked = f.length;
+                // It read all of the format, and what it failed at is behind that.
+                if self.error.is_some() && !f.evidence.iter().any(|w| w == DAMAGED) {
+                    self.level = LIKELY;
+                }
                 items = others;
             }
         }

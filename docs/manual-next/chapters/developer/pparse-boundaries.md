@@ -117,7 +117,7 @@ node @1:0+7 [failed]
   ! limit: the parser is given the same again and gets nowhere
 ```
 
-A plugin that keeps its notes inside itself, where the host can't compare them, gets a long rope instead: 100,000 such steps in a row. Codecs have the same kind of count. Neither is a guarantee against a plugin that does something different each time without ever finishing. If you run plugins you don't trust, or files you don't trust, on a machine that nobody's watching, put a `timeout` around it as well.
+A plugin that keeps its notes inside itself, where the host can't compare them, gets a long rope instead: 100,000 such steps in a row, or 4 GiB that it was given for nothing. Codecs have the same kind of count. Neither is a guarantee against a plugin that does something different each time without ever finishing. If you run plugins you don't trust, or files you don't trust, on a machine that nobody's watching, put a `timeout` around it as well.
 
 **The memory of the host.** A module can't use more than its 256 MiB. But it can report nodes, step after step, and those end up in the host's store. A limit for the whole program is something that the operating system does better: `ulimit`, a container, or `systemd-run`.
 

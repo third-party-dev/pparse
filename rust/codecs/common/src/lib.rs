@@ -62,9 +62,14 @@ pub trait Decoder: Sized {
 /// Output with the last `window` bytes of what was made before, for references into it.
 #[derive(Clone, Default, Debug)]
 pub struct Out {
+    /// Made since the last [`Out::take`].
     buf: Vec<u8>,
-    /// How much of `buf` was taken already.
-    taken: usize,
+    /// What was made before that, the oldest byte at `oldest`: a ring once it is as long as `room`, since moving a window of
+    /// megabytes along takes time, and room for more than the window takes memory.
+    past: Vec<u8>,
+    oldest: usize,
+    /// At least `window`. It never gets smaller, so that `len` stays right.
+    room: usize,
     window: usize,
 }
 
@@ -76,20 +81,27 @@ impl Out {
     /// Keep so many bytes of output from now on.
     pub fn set_window(&mut self, window: usize) {
         self.window = window;
+        if window > self.room {
+            // In steps of an eighth or less: a stream of small frames, each with a window a bit larger, would move all of it each time.
+            let step = (window.next_power_of_two() >> 4).max(1);
+            self.room = window.next_multiple_of(step);
+            self.past.rotate_left(self.oldest);
+            self.oldest = 0;
+        }
     }
 
     /// Bytes made since the last [`Out::take`].
     pub fn fresh(&self) -> usize {
-        self.buf.len() - self.taken
+        self.buf.len()
     }
 
     /// All that can be referred to.
     pub fn len(&self) -> usize {
-        self.buf.len()
+        self.past.len() + self.buf.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.buf.is_empty()
+        self.len() == 0
     }
 
     pub fn push(&mut self, b: u8) {
@@ -106,28 +118,37 @@ impl Out {
 
     /// The byte `distance` back; the last one is 1. Zero before the beginning.
     pub fn back(&self, distance: usize) -> u8 {
-        self.buf.len().checked_sub(distance).and_then(|i| self.buf.get(i)).copied().unwrap_or(0)
+        match self.buf.len().checked_sub(distance) {
+            Some(i) => self.buf.get(i).copied().unwrap_or(0),
+            None => self.place(distance - self.buf.len()).map_or(0, |i| self.past[i]),
+        }
+    }
+
+    /// Where the byte is that is `distance` before the first new one.
+    fn place(&self, distance: usize) -> Option<usize> {
+        let i = self.past.len().checked_sub(distance)? + self.oldest;
+        Some(if i >= self.past.len() { i - self.past.len() } else { i })
     }
 
     /// What was made since a [`Out::len`] taken in the same call.
     pub fn since(&self, start: usize) -> &[u8] {
-        self.buf.get(start..).unwrap_or(&[])
+        self.buf.get(start.saturating_sub(self.past.len())..).unwrap_or(&[])
     }
 
     pub fn since_mut(&mut self, start: usize) -> &mut [u8] {
-        self.buf.get_mut(start..).unwrap_or(&mut [])
+        self.buf.get_mut(start.saturating_sub(self.past.len())..).unwrap_or(&mut [])
     }
 
     pub fn truncate(&mut self, len: usize) {
-        self.buf.truncate(len.max(self.taken));
+        self.buf.truncate(len.saturating_sub(self.past.len()));
     }
 
     /// Copy `length` bytes from `distance` back, which may be more than there are between. False if it is too far.
     pub fn copy(&mut self, distance: usize, length: usize) -> bool {
-        if distance == 0 || distance > self.buf.len() {
+        if distance == 0 {
             return false;
         }
-        let from = self.buf.len() - distance;
+        let Some(from) = self.buf.len().checked_sub(distance) else { return self.copy_past(distance, length) };
         if distance >= length {
             self.buf.extend_from_within(from..from + length);
         } else {
@@ -142,26 +163,134 @@ impl Out {
         true
     }
 
-    /// The new output; then what is outside the window is dropped, now and then.
+    /// The same for what begins in what was taken already.
+    fn copy_past(&mut self, distance: usize, length: usize) -> bool {
+        let before = distance - self.buf.len();
+        let Some(from) = self.place(before) else { return false };
+        let n = length.min(before);
+        let first = n.min(self.past.len() - from);
+        self.buf.extend_from_slice(&self.past[from..from + first]);
+        self.buf.extend_from_slice(&self.past[..n - first]);
+        // The rest begins with the first new byte.
+        n == length || self.copy(distance, length - n)
+    }
+
+    /// The new output, which goes into the window, too.
     pub fn take(&mut self) -> Vec<u8> {
-        let fresh = self.buf[self.taken..].to_vec();
-        if self.buf.len() > self.window + self.window.min(32 << 20) + (1 << 16) {
-            self.buf.drain(..self.buf.len() - self.window);
+        let fresh = core::mem::take(&mut self.buf);
+        let mut new = &fresh[fresh.len().saturating_sub(self.room)..];
+        let free = self.room - self.past.len();
+        if free > 0 && !new.is_empty() {
+            let (now, rest) = new.split_at(free.min(new.len()));
+            let need = self.past.len() + now.len();
+            if need > self.past.capacity() {
+                // A vector that grows by itself can take twice the window.
+                self.past.reserve_exact(need.max(2 * self.past.capacity()).min(self.room) - self.past.len());
+            }
+            self.past.extend_from_slice(now);
+            new = rest;
         }
-        self.taken = self.buf.len();
+        // Here the ring is full, or nothing is left.
+        let (now, rest) = new.split_at(new.len().min(self.past.len() - self.oldest));
+        self.past[self.oldest..self.oldest + now.len()].copy_from_slice(now);
+        self.past[..rest.len()].copy_from_slice(rest);
+        if !new.is_empty() {
+            self.oldest = if rest.is_empty() { self.oldest + now.len() } else { rest.len() };
+            if self.oldest == self.past.len() {
+                self.oldest = 0;
+            }
+        }
         fresh
     }
 
     /// The window, once everything has been taken.
     pub fn save(&self, w: &mut Vec<u8>) {
+        let n = self.window.min(self.past.len());
+        w.reserve_exact(n + 1024);
         put(w, self.window as u64);
-        put_bytes(w, &self.buf[self.taken.saturating_sub(self.window)..self.taken]);
+        put(w, n as u64);
+        let from = self.place(n).unwrap_or(0);
+        let first = n.min(self.past.len() - from);
+        w.extend_from_slice(&self.past[from..from + first]);
+        w.extend_from_slice(&self.past[..n - first]);
     }
 
     pub fn load(r: &mut Reader) -> Option<Out> {
         let window = r.size()?;
-        let buf = r.bytes()?.to_vec();
-        Some(Out { taken: buf.len(), buf, window })
+        let past = r.bytes()?.to_vec();
+        let mut out = Out { room: past.len(), past, ..Out::default() };
+        out.set_window(window);
+        Some(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Against a list of all that was ever made.
+    #[test]
+    fn the_window_is_what_was_made_last() {
+        let mut seed = 1u64;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        for _ in 0..200 {
+            let (mut out, mut all, mut taken, mut window) = (Out::new(), Vec::new(), 0, 0);
+            for _ in 0..300 {
+                match next(10) {
+                    0 => {
+                        window = [0, 1, 7, 64, 100, 1000][next(6)];
+                        out.set_window(window);
+                    }
+                    1 | 2 => {
+                        assert_eq!(out.take(), all[taken..]);
+                        taken = all.len();
+                        let mut saved = Vec::new();
+                        out.save(&mut saved);
+                        let mut r = Reader::new(&saved);
+                        assert_eq!(r.size(), Some(window));
+                        let kept = r.bytes().unwrap();
+                        assert!(all.ends_with(kept) && kept.len() <= window);
+                        if next(3) == 0 {
+                            out = Out::load(&mut Reader::new(&saved)).unwrap();
+                        }
+                    }
+                    3 => {
+                        let b: Vec<u8> = (0..next(150)).map(|_| next(256) as u8).collect();
+                        out.extend(&b);
+                        all.extend(&b);
+                    }
+                    4 => {
+                        let (start, was) = (out.len(), all.len());
+                        out.fill(7, 20);
+                        all.resize(was + 20, 7);
+                        assert_eq!(out.since(start), &all[was..]);
+                        out.truncate(start + 5);
+                        all.truncate(was + 5);
+                    }
+                    5 => {
+                        out.push(9);
+                        all.push(9);
+                    }
+                    _ => {
+                        let (distance, length) = (1 + next(300), next(200));
+                        if distance > out.len() {
+                            assert!(!out.copy(distance, length));
+                            assert_eq!(out.back(distance), 0);
+                            continue;
+                        }
+                        assert_eq!(out.back(distance), all[all.len() - distance]);
+                        assert!(out.copy(distance, length));
+                        for _ in 0..length {
+                            all.push(all[all.len() - distance]);
+                        }
+                    }
+                }
+                assert_eq!(out.fresh(), all.len() - taken);
+            }
+        }
     }
 }
 

@@ -171,6 +171,8 @@ pub struct Config {
     pub derived_keep: usize,
     /// How many derived sources can be made from one another (host-semantics rule 53).
     pub derived_depth: usize,
+    /// How many bytes of windows a parser with a live state may be given for nothing, in steps in a row (rule 11a).
+    pub stuck_bytes: u64,
     /// This parse is a hunt: its plugin may send `sweep`, `judge` and `stats` (spec/hunting.md).
     #[cfg(feature = "hunt")]
     pub hunt: bool,
@@ -198,6 +200,7 @@ impl Default for Config {
             max_fixed_bytes: 1 << 24,
             derived_keep: 1 << 24,
             derived_depth: 16,
+            stuck_bytes: 1 << 32,
             #[cfg(feature = "hunt")]
             hunt: false,
             #[cfg(feature = "hunt")]
@@ -345,6 +348,8 @@ struct Run {
     /// were given the same and added nothing.
     last: Option<[u64; 2]>,
     idle: u64,
+    /// What the windows of those steps had.
+    idle_bytes: u64,
     /// Requests that need bytes which are not there yet, and those after them.
     unserved: Vec<u64>,
     /// An output that cannot be checked before such bytes are there.
@@ -551,6 +556,11 @@ pub struct Driver<P: Plugins, S: Sources, L: Policy> {
     stopped: Option<Vec<Frame>>,
     short: bool,
     derived: BTreeMap<u64, derive::DerivedRun>,
+    /// Which derived sources have output in memory, and how much, by when they were read last; and the sum. One that is being read is
+    /// not in `derived`, and keeps what it has.
+    kept: BTreeMap<u64, (u64, usize)>,
+    kept_tick: u64,
+    kept_bytes: usize,
     /// Sources that are the bytes of others one after the other.
     joined: BTreeMap<u64, derive::Joined>,
     /// Sources that are one value over and over: the value.
@@ -641,6 +651,9 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             stopped: None,
             short: false,
             derived: BTreeMap::new(),
+            kept: BTreeMap::new(),
+            kept_tick: 1,
+            kept_bytes: 0,
             joined: BTreeMap::new(),
             filled: BTreeMap::new(),
             derived_from: BTreeMap::new(),
@@ -818,6 +831,10 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     fn wants_load(&mut self, n: NodeRef, depth: usize) -> bool {
         if self.state_of(n) != RunState::Idle || !matches!(self.store.thunk(n), Ok(Some(_))) {
+            return false;
+        }
+        #[cfg(feature = "hunt")]
+        if self.room.gone.contains(&n.id) {
             return false;
         }
         match self.store.node(n) {
@@ -1266,10 +1283,10 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         let added = !out.ops.is_empty() || out.requests.iter().any(|r| matches!(r, Request::Child { .. }));
         let run = self.runs.entry(node.id).or_default();
         if !checked {
-            run.idle = if !added && run.last == Some(seen) { run.idle + 1 } else { 0 };
+            (run.idle, run.idle_bytes) = if !added && run.last == Some(seen) { (run.idle + 1, run.idle_bytes + window_bytes) } else { (0, 0) };
             run.last = Some(seen);
         }
-        if run.idle >= if live.is_none() { STUCK_STORED } else { STUCK_LIVE } {
+        if run.idle >= if live.is_none() { STUCK_STORED } else { STUCK_LIVE } || run.idle_bytes > self.config.stuck_bytes {
             return Err(invalid(ErrorCode::Limit, "the parser is given the same again and gets nowhere"));
         }
 
@@ -1880,6 +1897,21 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         }
     }
 
+    /// The same, for one who does not read the range next: what is decoded on the way is not kept.
+    fn reach(&mut self, range: Extent) -> u64 {
+        if self.derived.contains_key(&range.source) {
+            return self.derived_reach(range);
+        }
+        self.available(range)
+    }
+
+    /// Up to where a loop that reads parts of `range` may go: it sees itself where the output of a codec ends, and looking for that before
+    /// would keep all of it.
+    fn until(&mut self, range: Extent) -> u64 {
+        let length = if self.derived.contains_key(&range.source) { range.length } else { self.available(range) };
+        range.offset.saturating_add(length)
+    }
+
     /// Answer a request the host can answer itself. Requests it cannot answer yet (bytes beyond a
     /// pending end) stay outstanding. One that needs bytes which are still to come stops the parse: what was found
     /// without them is thrown away, and it and the requests after it are answered by [`Driver::go_on`].
@@ -1904,7 +1936,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 self.serve_bytes(node, *id, ranges);
             }
             Request::Skip { id, range } => {
-                let n = self.available(*range);
+                let n = self.reach(*range);
                 self.deposit(node, *id, OwnedReply::Skipped(n));
             }
             Request::Scan { id, pattern, range } => {
@@ -2044,7 +2076,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             return Some(range.offset);
         }
         const CHUNK: u64 = 1 << 16;
-        let end = range.offset + self.available(range);
+        let end = self.until(range);
         let overlap = pattern.len() as u64 - 1;
         let mut pos = range.offset;
         while pos + pattern.len() as u64 <= end {
@@ -2059,7 +2091,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 return Some(pos + i as u64);
             }
             let advance = data.len() as u64 - overlap;
-            if advance == 0 {
+            if advance == 0 || (data.len() as u64) < want {
                 break;
             }
             pos += advance;
@@ -2069,7 +2101,12 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     /// crc32 and crc32c as 4 bytes big-endian, sha256 as 32; `None` if the range is not all there.
     fn digest(&mut self, algorithm: msg::Algorithm, range: Extent) -> Option<Vec<u8>> {
-        if self.available(range) < range.length {
+        if algorithm == msg::Algorithm::Crc32 {
+            if let Some(crc) = self.derived_crc(range) {
+                return Some(crc.to_be_bytes().to_vec());
+            }
+        }
+        if self.until(range) < range.offset.saturating_add(range.length) {
             return None;
         }
         const CHUNK: u64 = 1 << 16;

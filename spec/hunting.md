@@ -187,11 +187,12 @@ The plugin `hunt` is a parser that no file is identified as; `pparse hunt FILE` 
 A finding is a node of the kind `finding`, a child of the hunt, with the candidate's range. Nothing is taken back once it is there; what is inside of what is for the reader of the tree. A hunt of a longer file finds all that it found in its beginning, but for two cases: parts are joined, and a weak finding with an open end can become a
 member of one of its format that begins before it, such as the last header of a TAR that was cut. Then:
 
-6. If the end is not open, `identify` on the range says which format it is. With exactly one winner, that is the format, and the entry of the tag is what it is `on`.
-7. The range is parsed by the format as a child of the finding. An open end becomes a `claimed` one in three cases: the parser used less than the range, and the finding ends there. Or it used all of it without failing, no
+6. `identify` on the range says which format it is. With exactly one winner, that is the format, and the entry of the tag is what it is `on`. If the end is open, only a winner that is a profile of the entry counts, such as OpenVINO on XML:
+   others could say no, or yes, for what follows.
+7. The range is parsed by the format as a child of the finding. An open end becomes a `claimed` one in four cases: the parser used less than the range, and the finding ends there. Or its tree has a `rest` (below), and the finding ends where that begins. Or it used all of it without failing, no
    content has an error, and the evidence has none of `no-end`, `probe` and `damaged`: then the end of the space confirms it. Or it failed, all contents are listed, and at least one says where it ends (`to`): the finding ends behind the last of these, and a gap there is not its content; if that is the end of the space, `cut` is added to the evidence. What comes after the damage can be another finding.
-8. The **confidence**: `sure` if the parser ended without failing and the end is exact or confirmed. `likely` if it ended without failing, or failed after it gave its root a value and the
-   evidence has no `damaged`; but if the end is still open then, the format has to hold something that can be read (`contents`, below). Otherwise `weak`. A parser that
+8. The **confidence**: `sure` if the parser ended without failing and the end is exact or confirmed. `likely` if it ended without failing, or if the evidence has no `damaged` and it failed at a `rest`, or after it gave its root a
+   value; but if the end is still open then, the format has to hold something that can be read (`contents`, below). Otherwise `weak`. A parser that
    stopped at a limit found nothing wrong, so without `damaged` that is `likely`, too. A parser that fails never fails the hunt.
 
 **Memory** is a limit of the host, 256 MiB for the store by default. Near it, the host unloads what the parsers made of findings that have ended; they and their contents keep their values, and what was unloaded can be
@@ -232,7 +233,7 @@ no `data`. So a format that is built on a container, such as PyTorch on zip, has
 - `error` is the code of an error of the entry or its data. With a range, the range is what could be read before the damage. Without one there is nothing to look at: that is so for `unsupported`, such as encrypted data, too.
 - A `gap` is a part of the container's span, of 256 bytes or more, that belongs to no entry, and in which there are tags that are not the container's own: a tag of another entry, or more than two of its own. The host knows
   it when all entries are listed, so gaps come last. One that begins where the container does has its first byte left out: the container would be found in itself again.
-- A `rest` is what the parser says is behind the format, a node of the kind `trailing`. It comes first.
+- A `rest` is what the parser says is behind the format, a node of the kind `trailing`. It comes first. A parser that takes such a file for a wrong one adds the node, too, and fails then. It does so only if the format is whole before it.
 - `same` is the range of an earlier item of this hunt with equal bytes and equal `formats`. The host compares contents of up to 16 MiB, by SHA-256, and remembers the first 65,536.
 - `at` is where the entry's node is: its position among the children of `node`, then that among the children of this one, and so on. A gap and a rest have none. `occurrence` says which one the entry is of those with an
   equal name, from 1 in the order of the nodes, if there are several. With these a path to the entry can be written.

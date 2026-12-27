@@ -30,6 +30,8 @@ pub(super) struct Room {
     next: u64,
     /// Findings and nodes since that was looked at, since it takes a walk over the store.
     since: (u32, u64),
+    /// The trees that went. A walk that loads what is not loaded yet (`load_all`) must not bring them back: only who names one does.
+    pub gone: BTreeSet<u64>,
     /// Not even the findings alone fit.
     pub full: bool,
 }
@@ -177,7 +179,9 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             for c in below {
                 // What was found in a content is nowhere else.
                 if self.store.node(c).is_ok_and(|n| n.kind != CONTENT) {
-                    let _ = self.unload(c);
+                    if self.unload(c).is_ok() {
+                        self.room.gone.insert(c.id);
+                    }
                 }
             }
         }

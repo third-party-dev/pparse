@@ -69,6 +69,8 @@ The archive at 4,096 is whole, so its two members, which were judged as parts, a
 
 Each finding is then parsed by the ordinary parser, as if the range were a file. This gives the **confidence**. It's `sure` if the parser came to its end and the end of the range is certain. It's `likely` if one of the two is missing. If the parser got nothing out of it, it's `weak`, and isn't shown unless you ask with `--least weak`.
 
+Some formats have no end that you could look for. An XML document is over when its root element is closed, and nothing says so but the grammar. Its parser is made for files, so on a disk it fails at the first byte that follows. That's a complaint about the file and not about the document. So before it fails, the parser adds a node of the kind `trailing` for what's left. The hunt takes its beginning for the end of the finding, and the finding is `likely`. Java's serialized objects, LightGBM's text, NNEF's tensors and TensorRT's plans end the same way.
+
 *Why not have the parser try every place, and skip the judge?* A parser believes that it has the right file. It would report a damaged one, tens of thousands of times.
 
 Why does an open end have to wait? Put 300 gzip files one behind the other, and the result is a valid gzip file with 300 members. A hunt that doesn't wait takes the second one for a beginning, too, and the third. It finds 300 files that overlap, and reads the last one 300 times.
@@ -88,7 +90,7 @@ Now it gets dangerous. A file of 10 MB can unpack to 10 GB, and an archive can h
 | unpacked bytes | 256 MiB, and 20 times the file | `--decoded` |
 | memory for findings | 256 MiB | `--memory` |
 
-A parse that alone needs more than the memory stops with the error `limit`, and its finding is `likely`: nothing was wrong with the bytes.
+A parse that alone needs more than the memory stops with the error `limit`, and its finding is `likely`: nothing was wrong with the bytes. When the trees below the findings get too large together, those that are done are let go, and only the findings stay.
 
 Equal contents are hunted once, and the copies refer to the first. Two entries with the same name get a number, as in `x.zip (2)`, and so do things without a name, as in `(data 2)`. A gap is called `(gap @120)`, after its place. What is behind a limit, encrypted or damaged is in the report with its place, because "nothing found" and "not looked at" are different answers.
 

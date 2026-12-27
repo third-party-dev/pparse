@@ -72,7 +72,7 @@ class Values(unittest.TestCase):
 
     def test_formats(self):
         self.bundle("json", self.JSON, "0.3.0")
-        self.bundle("xml", self.XML, "0.2.0")
+        self.bundle("xml", self.XML, "0.3.0")
         for name, text, parser in (
             ("a.json", '{"layers": [], "units": 1}', "test-json"),
             ("b.json", ' {"blocks": [{"layers": 1}]}', "test-json"),

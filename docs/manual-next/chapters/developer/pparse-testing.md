@@ -139,6 +139,10 @@ Two warnings from the project's own notes. The Python tests use the *built* plug
 
 If you add a format, you get most of these tests for free. Put a small sample into `fixtures/`, add one line to `python/tests/cases.py` and one to the truncation test in Rust. From then on, your parser goes down every road and is cut at every byte.
 
+What if your sample is a program, such as a library with a model in it? Then encode it first. A virus scanner may stop at a tiny library that nobody has ever seen, and a double click may run it. `python3 tools/xor_fixtures.py encode FILE --remove` XORs it with a few bytes and puts them into the name: `tiny.dll` becomes `tiny.dll.9cc65684.xor`. The tests still open it as `tiny.dll`. They get it decoded, in a file that is only in memory.
+
+The same goes for what a test makes up. An archive that would unpack to gigabytes, or a pickle that calls `eval`, stays in memory. `tools/harmless.py` checks the files that would be committed, and is one of the tests.
+
 ## What tests like these can't do
 
 Two computers in the *Almanac* could both misread the same instruction. The comparer would see two equal numbers and be content. All tests of the kind "these must be equal" share that weakness, and more roads don't cure it. Only something from outside does: the format's own library, a file whose content you know because you made it, or a

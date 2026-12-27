@@ -121,7 +121,7 @@ more. It noted where each tensor is and left it there.
 
 ```console
 $ pparse plugins | grep -E '^(gguf|json|pytorch|safetensors|zip) |(onnx|tflite) '
-gguf 0.1.0 native
+gguf 0.2.0 native
 json 0.3.0 native
 pytorch 0.1.0 native
 safetensors 0.2.0 native

@@ -16,7 +16,7 @@
 
 use pparse_core::{Config, Driver, Extent, NodeRef, RunState, ScanPolicy, Store};
 use pparse_platform::{Discovery, SourceSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
@@ -38,10 +38,27 @@ pub struct Suite {
     pub messages: &'static [&'static str],
     /// Other parsers that find their parts by offsets: that a file is cut shows only in the parts.
     pub random_access: &'static [&'static str],
+    /// The zeros that fill a file up belong to it, but it is whole without them.
+    pub padded: &'static [&'static str],
     /// Files of nothing are whole ones for these.
     pub may_be_empty: &'static [&'static str],
     /// Can JSON be the end of this file, so that white space may follow?
     pub ends_in_json: fn(parser: &str, data: &[u8]) -> bool,
+}
+
+/// A fixture by its plain name. If it is committed encoded ([`pparse_sdk::trial::plain`]), it is decoded in memory only.
+pub fn fixture(folder: impl AsRef<Path>, name: &str) -> Vec<u8> {
+    let path = folder.as_ref().join(name);
+    if let Ok(data) = std::fs::read(&path) {
+        return data;
+    }
+    let start = format!("{}.", path.file_name().unwrap().to_str().unwrap());
+    let mut found = std::fs::read_dir(path.parent().unwrap()).unwrap().map(|e| e.unwrap()).filter(|e| e.file_name().to_str().is_some_and(|n| n.starts_with(&start) && n.ends_with(".xor")));
+    let one = found.next().unwrap_or_else(|| panic!("no fixture {}", path.display()));
+    assert!(found.next().is_none(), "{} is there more than once", path.display());
+    let (plain, data) = pparse_sdk::trial::plain(one.file_name().to_str().unwrap(), std::fs::read(one.path()).unwrap());
+    assert_eq!(plain, path.file_name().unwrap().to_str().unwrap());
+    data
 }
 
 /// A directory with every plugin of the suite as a native library, and the bundles.
@@ -284,7 +301,7 @@ fn check(suite: &'static Suite, parser: &str, fixture: &str, data: &[u8], whole:
     }
     // Profiles of the flatbuffers plugin.
     let tables = suite.tables.contains(&parser);
-    if tables {
+    if tables || suite.padded.contains(&parser) {
         // Alignment padding may follow the last thing the tree names.
         used = whole.root.children.iter().map(|c| max_end(c, 1)).max().unwrap_or(0) as usize;
     }
@@ -344,7 +361,7 @@ pub fn every_prefix(suite: &'static Suite) {
         .iter()
         .filter(|(p, f, ..)| only.as_ref().is_none_or(|o| p.contains(o.as_str()) || f.contains(o.as_str())))
         .map(|(parser, fixture, every, step)| {
-            let data = std::fs::read(PathBuf::from(suite.fixtures).join(fixture)).unwrap();
+            let data = self::fixture(suite.fixtures, fixture);
             let (whole, cuts) = (parse(suite, parser, &data), cuts(data.len(), *every, *step));
             (*parser, *fixture, data, whole, cuts)
         })
@@ -371,8 +388,35 @@ pub fn empty(suite: &'static Suite) {
         if suite.may_be_empty.contains(parser) {
             continue;
         }
-        let data = std::fs::read(PathBuf::from(suite.fixtures).join(fixture)).unwrap();
+        let data = self::fixture(suite.fixtures, fixture);
         let p = parse(suite, parser, &data[..0]);
         assert!(p.root.cut || p.state != RunState::Done, "{parser}: an empty file cannot be a complete {fixture}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pparse_sdk::trial::plain;
+
+    fn bytes(hex: &str) -> Vec<u8> {
+        (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect()
+    }
+
+    /// The same cases as in python/tests/test_xor_fixtures.py.
+    #[test]
+    fn encoded_fixtures() {
+        for (name, data, want, clear) in [
+            ("a.dll.01ab23cd.xor", "4cf1b3cd0003", "a.dll", "4d5a900001a8"),
+            ("a.dll.fe.xor", "b3a46efeff56", "a.dll", "4d5a900001a8"),
+            ("b.0102030405.xor", "010203040501", "b", "000000000000"),
+            ("c.00ff.xor", "00ff00", "c", "000000"),
+            ("d.xor.0a.xor", "", "d.xor", ""),
+            ("a.dll", "4d5a", "a.dll", "4d5a"),
+        ] {
+            assert_eq!(plain(name, bytes(data)), (want.to_string(), bytes(clear)), "{name}");
+        }
+        for name in ["a.dll.xor", "a.dll.00.xor", "a.dll.0000.xor", "a.dll.abc.xor", "a.dll.AB.xor", "ab.xor"] {
+            assert!(std::panic::catch_unwind(|| plain(name, vec![0])).is_err(), "{name}");
+        }
     }
 }

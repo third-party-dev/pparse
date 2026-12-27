@@ -119,8 +119,8 @@ impl Sources for Docs {
     }
 }
 
-fn check(config: Config, seen: Seen) -> (Rc<RefCell<Seen>>, Vec<Vec<u8>>, Vec<Vec<u8>>) {
-    let seen = Rc::new(RefCell::new(seen));
+/// A driver with a derived source for each file: (derived source, its file).
+fn driver(config: Config, seen: &Rc<RefCell<Seen>>) -> (Driver<Plug, Docs, Unlimited>, Vec<(u64, u64)>) {
     let mut store = Store::new();
     for s in 1..=FILES {
         store.source_add(&format!("file:///{s}"), SourceKind::File, pparse_core::EndState::Final(LENGTH));
@@ -130,6 +130,12 @@ fn check(config: Config, seen: Seen) -> (Rc<RefCell<Seen>>, Vec<Vec<u8>>, Vec<Ve
     assert_eq!(d.load(root), Ok(RunState::Done));
     let derived: Vec<(u64, u64)> = d.store.sources().filter(|s| s.kind == SourceKind::Derived).map(|s| (s.id, s.derivation.as_ref().unwrap().inputs[0].source)).collect();
     assert_eq!(derived.len() as u64, FILES);
+    (d, derived)
+}
+
+fn check(config: Config, seen: Seen) -> (Rc<RefCell<Seen>>, Vec<Vec<u8>>, Vec<Vec<u8>>) {
+    let seen = Rc::new(RefCell::new(seen));
+    let (mut d, derived) = driver(config, &seen);
     let (mut got, mut want) = (vec![], vec![]);
     // Forwards in turns, and now and then back to the start.
     for round in 0..40u64 {
@@ -180,5 +186,26 @@ fn a_lost_context_starts_again() {
     for at in [1, 2, 9, 60, 200] {
         let (_, got, want) = check(small(), Seen { traps: vec![at], ..Seen::default() });
         assert_eq!(got, want, "{at}");
+    }
+}
+
+/// To ask for the end first, as a parser does to know how long a stream is, keeps what was decoded if it is not much.
+#[test]
+fn the_end_first_is_decoded_once() {
+    let seen = Rc::new(RefCell::new(Seen::default()));
+    #[cfg(feature = "hunt")]
+    let configs = [Config::default(), Config { hunt: true, ..Config::default() }];
+    #[cfg(not(feature = "hunt"))]
+    let configs = [Config::default()];
+    for config in configs {
+        let (mut d, derived) = driver(config, &seen);
+        for (id, _) in &derived {
+            assert_eq!(d.derived_finish(*id).unwrap().length, LENGTH);
+        }
+        let steps = seen.borrow().steps;
+        for (id, _) in &derived {
+            assert_eq!(d.read_range(Extent { source: *id, offset: 0, length: LENGTH }).len() as u64, LENGTH);
+        }
+        assert_eq!(seen.borrow().steps, steps);
     }
 }

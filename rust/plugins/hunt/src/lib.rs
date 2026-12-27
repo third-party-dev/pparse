@@ -84,6 +84,9 @@ pub struct Hunt {
     /// What this step's output borrows from.
     st: St,
     finding: Option<Finding>,
+    /// The nodes whose state these two are if they go on. They are put back at the next step, since a copy of thousands of hits takes time.
+    st_of: Option<(u64, u64)>,
+    finding_of: Option<(u64, u64)>,
     space: Span,
     /// The findings that this step requests.
     found: Vec<Found>,
@@ -536,7 +539,7 @@ impl Plugin for Hunt {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "hunt",
-            version: "0.1.0",
+            version: "0.2.0",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
@@ -554,7 +557,7 @@ impl Plugin for Hunt {
 
     fn new() -> Self {
         let options = Options { align: 1, batch: 4096, everything: false, name: None, formats: Vec::new(), relate: false };
-        Hunt { options, lists: BTreeMap::new(), sessions: Sessions::default(), findings: Sessions::default(), st: St::default(), finding: None, space: Span { source: 0, offset: 0, length: 0 }, found: Vec::new(), regions: Vec::new() }
+        Hunt { options, lists: BTreeMap::new(), sessions: Sessions::default(), findings: Sessions::default(), st: St::default(), finding: None, st_of: None, finding_of: None, space: Span { source: 0, offset: 0, length: 0 }, found: Vec::new(), regions: Vec::new() }
     }
 
     fn fixed(&mut self, value: &Value<'_>) -> Result<(), StepError<'static>> {
@@ -599,10 +602,17 @@ impl Plugin for Hunt {
             return list.map_or_else(|| failed(ErrorCode::Internal, "unknown state"), |l| l.step(input));
         }
         self.found.clear();
+        let node = (input.node.id, input.node.generation);
+        if let Some(of) = self.st_of.take() {
+            self.sessions.put_at(of, core::mem::take(&mut self.st));
+        }
+        if let (Some(of), Some(f)) = (self.finding_of.take(), self.finding.take()) {
+            self.findings.put_at(of, f);
+        }
         let finding = if input.live { self.findings.take(input) } else { Finding::decode(&input.state) };
         if let Some(mut f) = finding {
             if !input.save && f.advance(input, !self.options.everything) {
-                self.findings.put(input, f.clone());
+                self.finding_of = Some(node);
             }
             return self.finding.insert(f).output(input);
         }
@@ -618,7 +628,7 @@ impl Plugin for Hunt {
         match self.content(input) {
             Some(done) => {
                 if !done {
-                    self.sessions.put(input, self.st.clone());
+                    self.st_of = Some(node);
                 }
                 let Some(about) = &self.st.about else { return failed(ErrorCode::Internal, "unknown state") };
                 return self.about(about, done, input.span);
@@ -638,7 +648,7 @@ impl Plugin for Hunt {
             *n += LATER - some as u64;
         }
         if !matches!(next, Next::Done) {
-            self.sessions.put(input, self.st.clone());
+            self.st_of = Some(node);
         }
         self.output(next, input.span)
     }

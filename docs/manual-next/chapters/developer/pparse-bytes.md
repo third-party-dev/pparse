@@ -79,7 +79,7 @@ Two ideas solve this together:
 <figcaption>What's behind the window is forgotten. The way back to it isn't.</figcaption>
 </figure>
 
-The first is a **window**. The last 16 MiB of what was decoded stay in memory. That covers most steps backward, since they're usually short.
+The first is a **window**. The last 16 MiB of what was decoded stay in memory. That covers most steps backward, since they're usually short. With many packed files, it's 64 MiB for all of them together, and those that were read the longest ago lose theirs first.
 
 The second is a **checkpoint**. After about every mebibyte, the codec writes down all it would need to go on from there. For `deflate`, the method in gzip and ZIP, that's the last 32 KiB of output and a few numbers. To read something that has left the window, the driver goes to the last checkpoint before it and starts there.
 
@@ -121,7 +121,7 @@ A codec is a plugin like any other, so its steps are checked like any others. Bu
 | Ten megabytes that unpack into ten gigabytes | Decoding only goes as far as somebody reads, and what's behind the window is let go. |
 | A codec that runs and never produces anything | After 100,000 steps without a byte, the driver ends it: `codec makes no progress`. |
 | A recipe for a recipe for a recipe... | At most 16 derived sources on top of each other. |
-| Many packed files open at once | At most four codecs keep their notes to themselves. The others have to hand them over. |
+| Many packed files open at once | At most four codecs keep their notes to themselves. The others have to hand them over. A hunt has at most two with much output, and a third makes it forget one and start that again. |
 | A damaged stretch in the middle | It's recorded as a **hole**. A read stops in front of it, and no zeros are made up to fill it. |
 
 The last one matters more than it looks. A decoder that hits damage could fill the gap with zeros and carry on. The tensor would have the right shape, and a stretch of it would be wrong without a word. A short answer is honest. The reader learns that something is missing, and where.
