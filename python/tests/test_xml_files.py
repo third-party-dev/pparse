@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from xml.etree import ElementTree
 
-from tests import FIXTURES
+from tests import ALONE, FIXTURES
 from tests.test_formats import both, errors, opened
 from tests.test_tflite import OLD
 from thirdparty.pparse.cbor import Span
@@ -101,7 +101,7 @@ class XmlFiles(unittest.TestCase):
 
     def test_against_the_current_parser(self):
         paths = [os.path.join(FIXTURES, f) for f in FILES if os.path.exists(os.path.join(FIXTURES, f))] + [self.file(BASIC)]
-        old = subprocess.run([sys.executable, "-P", "-c", OLD_SCRIPT, *paths], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=OLD))
+        old = subprocess.run([sys.executable, *ALONE, "-c", OLD_SCRIPT, *paths], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=OLD))
         if old.returncode:
             self.skipTest("the current pparse cannot run here: " + old.stderr.strip().split("\n")[-1])
         for path, want in zip(paths, json.loads(old.stdout.replace("&gt;", ">"))):

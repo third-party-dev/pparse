@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 
-from tests import LEGACY
+from tests import ALONE, LEGACY
 OLD = os.path.join(LEGACY, "src")
 _SCRIPT = """
 import importlib, json, sys
@@ -29,16 +29,25 @@ print(json.dumps(out))
 
 def values(test, view, *paths):
     """The value of the root of each file, as ``view`` ("module:Class") of the current pparse has it. Bytes are hexadecimal."""
-    run = subprocess.run([sys.executable, "-P", "-c", _SCRIPT, view, *paths], capture_output=True, env=dict(os.environ, PYTHONPATH=OLD), timeout=100)
+    run = subprocess.run([sys.executable, *ALONE, "-c", _SCRIPT, view, *paths], capture_output=True, env=dict(os.environ, PYTHONPATH=OLD), timeout=100)
     if run.returncode:
         test.skipTest("the current pparse cannot be used: " + run.stderr.decode()[-300:])
+    return json.loads(run.stdout)
+
+
+def printed(test, script, path):
+    """What a script that uses the current pparse prints about a file, as JSON. Skipped if something that it imports isn't here."""
+    run = subprocess.run([sys.executable, *ALONE, "-c", script, path], capture_output=True, env=dict(os.environ, PYTHONPATH=OLD), timeout=100, cwd=os.path.dirname(path))
+    if b"ModuleNotFoundError" in run.stderr:
+        test.skipTest("the current pparse cannot be used: " + run.stderr.decode()[-300:])
+    test.assertEqual(run.returncode, 0, run.stderr.decode()[-1500:])
     return json.loads(run.stdout)
 
 
 def asked(test, script, *paths):
     """What the function ``ask(path)`` of ``script``, which uses the current pparse, returns for each file."""
     script += "\nimport json, sys\nprint(json.dumps([ask(p) for p in sys.argv[1:]], default=lambda x: bytes(x).hex() if isinstance(x, (bytes, bytearray, memoryview)) else [*x]))"
-    run = subprocess.run([sys.executable, "-P", "-c", script, *paths], capture_output=True, env=dict(os.environ, PYTHONPATH=OLD), timeout=100)
+    run = subprocess.run([sys.executable, *ALONE, "-c", script, *paths], capture_output=True, env=dict(os.environ, PYTHONPATH=OLD), timeout=100)
     if run.returncode:
         test.skipTest("the current pparse cannot be used: " + run.stderr.decode()[-1500:])
     return json.loads(run.stdout)

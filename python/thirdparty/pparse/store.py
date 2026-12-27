@@ -207,6 +207,19 @@ NULL = b"\xf6"
 ROW = 1000
 
 
+class _Ordinals:
+    """The ordinals of children, for ``bisect``, which has ``key`` only from Python 3.10 on."""
+
+    def __init__(self, nodes, children):
+        self.nodes, self.children = nodes, children
+
+    def __len__(self) -> int:
+        return len(self.children)
+
+    def __getitem__(self, i: int) -> int:
+        return self.nodes[self.children[i] - 1].ordinal
+
+
 class Store:
     """The graph store. ``snapshot()`` copies it."""
 
@@ -411,7 +424,7 @@ class Store:
         for o in ordinals:
             n = self._row(cur)
             # Children are in ordinal order.
-            at = bisect_left(n.children, o, key=lambda c: self._nodes[c - 1].ordinal)
+            at = bisect_left(_Ordinals(self._nodes, n.children), o)
             nxt = n.children[at] if at < len(n.children) and self._nodes[n.children[at] - 1].ordinal == o else None
             if nxt is None:
                 return None

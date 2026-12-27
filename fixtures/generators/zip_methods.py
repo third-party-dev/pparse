@@ -37,8 +37,12 @@ def pack(method, data, flags=2):
     if method == 14:
         return lzma_member(data)
     if method in (20, 93):
-        from compression import zstd
-
+        try:
+            from compression import zstd
+        except ImportError:
+            # Before Python 3.14, for tests: a frame with its size and one block that is not compressed (RFC 8878), which has 128 KiB at most.
+            assert len(data) < 1 << 17
+            return struct.pack("<IBI", 0xFD2FB528, 0xA0, len(data)) + (len(data) << 3 | 1).to_bytes(3, "little") + data
         return zstd.compress(data)
     return lzma.compress(data)
 
@@ -67,4 +71,6 @@ def files(data):
 
 
 if __name__ == "__main__":
+    import compression.zstd  # noqa: F401  the fixture has data that is compressed
+
     (Path(__file__).resolve().parent.parent / "methods.zip").write_bytes(archive(files(TEXT)))

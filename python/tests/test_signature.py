@@ -32,6 +32,7 @@ class Signatures(unittest.TestCase):
         self.plugin = shutil.copy(NATIVE, os.path.join(self.plugins, "json.so"))
         for name in ("ours", "other"):
             subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", self.path(name)], check=True)
+            os.chmod(self.path(name), 0o600)  # not every container gives it that
         self.trust("trusted", "ours")
         os.mkdir(self.path("empty"))
         os.mkdir(self.path("block"))
@@ -107,6 +108,7 @@ class Signatures(unittest.TestCase):
 
     def test_other_keys(self):
         subprocess.run(["ssh-keygen", "-q", "-t", "ecdsa", "-N", "", "-C", "", "-f", self.path("curve")], check=True)
+        os.chmod(self.path("curve"), 0o600)
         self.sign(self.plugin, "curve")
         self.trust("both", "ours", "curve")
         given = ["--plugins", self.plugins, "--require-signatures", "--signers"]

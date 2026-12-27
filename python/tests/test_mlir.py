@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from collections import Counter
 
-from tests import FIXTURES, LEGACY
+from tests import ALONE, FIXTURES, LEGACY
 from tests.mlir_writer import Module, block, svarint, varint
 from tests.test_formats import both, errors, opened
 from tests.test_tflite import OLD
@@ -86,10 +86,12 @@ class Mlir(unittest.TestCase):
         self.dir = d.name
 
     def compare(self, paths):
-        r = subprocess.run([sys.executable, "-P", "-c", OLD_SCRIPT, *paths], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=OLD))
+        r = subprocess.run([sys.executable, *ALONE, "-c", OLD_SCRIPT, *paths], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=OLD))
         if r.returncode:
             self.skipTest("the current pparse cannot run here: " + r.stderr.strip().split("\n")[-1])
-        for path, old in zip(paths, json.loads(r.stdout), strict=True):
+        olds = json.loads(r.stdout)
+        self.assertEqual(len(olds), len(paths))
+        for path, old in zip(paths, olds):
             with self.subTest(os.path.basename(path)):
                 new = told(path)
                 self.assertEqual(new["errors"], [])

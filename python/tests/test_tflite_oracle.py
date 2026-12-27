@@ -12,7 +12,7 @@ import subprocess
 import sys
 import unittest
 
-from tests import FIXTURES, LEGACY, TARGET
+from tests import ALONE, FIXTURES, LEGACY, TARGET
 from tests.test_truncation import registry
 from thirdparty.pparse import cbor
 from thirdparty.pparse.driver import Config, Driver
@@ -38,7 +38,7 @@ def old(path):
         return None
     env = dict(os.environ, PYTHONPATH=OLD)
     try:
-        r = subprocess.run([sys.executable, "-P", "-c", OLD_SCRIPT, path], capture_output=True, env=env, timeout=120, cwd=os.path.dirname(path))
+        r = subprocess.run([sys.executable, *ALONE, "-c", OLD_SCRIPT, path], capture_output=True, env=env, timeout=120, cwd=os.path.dirname(path))
     except (OSError, subprocess.TimeoutExpired):
         return None
     return json.loads(r.stdout) if r.returncode == 0 else None

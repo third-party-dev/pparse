@@ -185,7 +185,9 @@ class Java(Trees):
             self.assertEqual(errors(r, n), [])
             records = old["records"]
             classes = [x for x in records if x["type"] == "descriptor"]
-            for (new, _), was in zip(nodes(r, r.store.children(n)[0], "class"), classes, strict=True):
+            here = list(nodes(r, r.store.children(n)[0], "class"))
+            self.assertEqual(len(here), len(classes))
+            for (new, _), was in zip(here, classes):
                 self.assertEqual((new["name"], new["suid"], new["flags"], new["handle"]), (was["name"], was["suid"], was["flags"], was["handle"] - 0x7E0000))
                 self.assertEqual([[t, k] for t, k in new["fields"]], [[f["kind"], f["name"]] for f in was["fields"]])
             kinds = {"object": "object", "array": "array", "enum": "enum", "class": "class_of", "string": "string"}

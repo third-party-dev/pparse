@@ -12,7 +12,7 @@ import sys
 import tempfile
 import unittest
 
-from tests import FIXTURES, LEGACY, PYPATH, TARGET
+from tests import ALONE, FIXTURES, LEGACY, PYPATH, TARGET
 from tests.test_truncation import registry
 from thirdparty.pparse import msg
 from thirdparty.pparse.driver import Config, Driver
@@ -72,7 +72,7 @@ class Model:
 def old(path):
     if not os.path.isdir(OLD):
         return None
-    r = subprocess.run([sys.executable, "-P", "-c", OLD_SCRIPT, path], capture_output=True, env=dict(os.environ, PYTHONPATH=OLD), timeout=300, cwd=os.path.dirname(path))
+    r = subprocess.run([sys.executable, *ALONE, "-c", OLD_SCRIPT, path], capture_output=True, env=dict(os.environ, PYTHONPATH=OLD), timeout=300, cwd=os.path.dirname(path))
     return json.loads(r.stdout) if r.returncode == 0 else None
 
 

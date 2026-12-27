@@ -6,6 +6,7 @@ name a folder in another way than with these constants.
 
 import importlib.util
 import os
+import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,12 +33,14 @@ def tool(name):
     return module
 
 
-harmless, xor_fixtures = tool("harmless"), tool("xor_fixtures")
+harmless, old_python, xor_fixtures = tool("harmless"), tool("old_python"), tool("xor_fixtures")
 FIXTURES = os.path.join(ROOT, "fixtures")
 BUNDLES = os.path.join(FIXTURES, "bundles")
 
 #: The first pparse, which tests compare with. They are skipped where it is not (scripts/legacy.sh of yannt gets it).
 LEGACY = os.environ.get("PPARSE_LEGACY") or os.path.abspath(os.path.join(ROOT, "..", "..", "legacy", "pparse"))
+#: Python doesn't look for modules in the current folder with this. It can be told so from 3.11 on; before, that folder has to have none.
+ALONE = ["-" + "P"] if sys.version_info >= (3, 11) else []
 
 # Dumps are compared here, so the command lines that the tests run leave out the random UUID of the parse.
 os.environ.setdefault("PPARSE_PARSE_ID", "none")
