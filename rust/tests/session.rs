@@ -904,3 +904,37 @@ fn fields_hold_for_every_archive() {
     }
     assert!(seen > 100, "{seen}");
 }
+
+/// Up the tree, and not to the rows of other branches that have the byte, too: in ONNX the list of tensors has the range of the whole file.
+#[test]
+fn clicks_on_one_byte_go_to_the_parents_only() {
+    for (file, layer) in [("plain.onnx", 1), ("sample-p4.pkl", 1), ("metadata.tflite", 1), ("run.tar.gz", 2)] {
+        let own = at("fixtures").join(file);
+        // The schema of ONNX is in a bundle.
+        let mut s = session();
+        s.s = Session::new(discover(&[plugins(), vec![at("../pparse-models/bundles")]].concat()), s.stop.clone(), Rc::new(|_| {}));
+        s.s.open_file(&if own.exists() { own } else { at("../pparse/fixtures").join(file) }, None).unwrap();
+        walk(&mut s, 200);
+        let end = s.ask(json!({"ask": "bytes", "layer": layer, "offset": 0, "length": 1}))["end"].as_u64().unwrap();
+        let mut others = 0;
+        for offset in (0..end).step_by((end / 40).max(1) as usize) {
+            let first = s.ask(json!({"ask": "select", "layer": layer, "offset": offset}))["node"].clone();
+            if first.is_null() {
+                continue;
+            }
+            let up: Vec<Json> = s.ask(json!({"ask": "path", "node": first}))["path"].as_array().unwrap().iter().rev().map(|r| r["node"].clone()).collect();
+            let claims = s.ask(json!({"ask": "claims", "layer": layer, "offset": offset}))["claims"].as_array().unwrap().clone();
+            others += claims.iter().filter(|c| !up.contains(&c["node"])).count();
+            let mut at_ = 0;
+            for outward in 1..20 {
+                let node = s.ask(json!({"ask": "select", "layer": layer, "offset": offset, "outward": outward}))["node"].clone();
+                let next = up.iter().position(|u| *u == node).unwrap_or_else(|| panic!("{file} at {offset}: {node} is not above {first}"));
+                assert!(next > at_ || next == 0, "{file} at {offset}: from {at_} to {next}");
+                at_ = next;
+            }
+        }
+        if file != "run.tar.gz" {
+            assert!(others > 0, "{file} has no such rows any more: take another one");
+        }
+    }
+}

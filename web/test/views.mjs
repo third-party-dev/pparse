@@ -223,6 +223,27 @@ const tests = {
     await soon(async () => assert.match(await v.bytes.locator(".title").textContent(), /L0/));
     await v.end();
   },
+  async "the scopes are above the bytes, and stay while one goes outward"() {
+    const v = await start(sample);
+    await unfold(v.tree, "config.json");
+    await row(v.tree, "model_type").click();
+    const names = () => v.bytes.locator(".scope").allTextContents(), now = () => v.bytes.locator(".scope.now").textContent();
+    const all = ["run.tar.gz", "(content)", "config.json", "model_type"];
+    await soon(async () => assert.deepEqual([await names(), await now()], [all, "model_type"]));
+    const byte = v.bytes.locator('[data-o="527"]').first();
+    for (const n of ["model_type", "config.json", "(content)", "model_type"]) {
+      await byte.click();
+      await soon(async () => assert.deepEqual([await names(), await now()], [all, n]));
+    }
+    // A click on a scope selects it, in its own layer. What was in it is not the way any more.
+    await v.bytes.locator(".scope", { hasText: "config.json" }).click();
+    await soon(async () => assert.deepEqual(await names(), all.slice(0, 3)));
+    await soon(async () => assert.deepEqual(await marked(v.bytes, "exact"), [33, 512, 544]));
+    if (process.env.SHOTS) await v.bytes.screenshot({ path: join(process.env.SHOTS, "scopes.png") });
+    await v.bytes.locator(".scope", { hasText: "run.tar.gz" }).click();
+    await soon(async () => assert.match(await v.bytes.locator(".title").textContent(), /593 bytes/));
+  },
+
   async "the layers are side by side, with the same selection in each"() {
     const v = await start(sample, ["tree", "layers", "bytes"]);
     await unfold(v.tree, "stats.npz");

@@ -31,10 +31,12 @@ In VS Code and the app:
 | u, Shift+U in the bytes and the overview | to the next bytes that no row explains, and the ones before |
 | in the overview: arrows, +, -, 0 | move, zoom, all of the layer |
 | in the layers: arrows, Enter | move in a column, select the byte |
-| in the bytes: arrows, Enter, g, l | move, select the byte (again: one frame further out, and after the file itself the innermost again), go to an offset, lock |
+| in the bytes: arrows, Enter, g, l | move, select the byte (again: its parent, and after the outermost one with this byte the innermost again), go to an offset, lock |
 
 **Overview** shows a whole layer in the width of the view, one lane for each level of the tree. What no parser explains is hatched. It knows the nodes that were opened, and says how many
 were not.
+
+**Bytes** have the scopes of the selection on top, from the file to the node; a click on one selects it. While one goes outward from a byte, the inner ones stay there, dimmed.
 
 **Layers** has every layer from the file to the selection in a column of its own, with the same selection in each. The hatched bytes are those that the next layer was made from: a light
 ribbon leads from them to all of it, a strong one to the marked bytes in it. A click on hatched bytes goes to their layer, as does one on the head of a column. One more click selects what

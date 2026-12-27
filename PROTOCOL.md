@@ -44,7 +44,7 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 | `fields` | `on` | whether parsers are asked for them; told to all as `{"tell": "fields", "on": ...}` |
 | `field` | `layer`, `offset` | the `field` that has this byte, or null, with its row: `node`, `name`. Looks at the node around the byte, at its neighbours, and for 50 ms at the other nodes there |
 | `claims` | `layer`, `offset` | the rows that have this byte, narrowest first, and where the `next` one starts |
-| `select` | `node`; or `node` and `field`, a number from `fields`; or `layer`, `offset`, `outward` (so many rows further out; after the outermost the innermost comes again); or `layer`, `range` | the selection. With `follow` it is by nobody, so that the view that asks goes there, too |
+| `select` | `node`; or `node` and `field`, a number from `fields`; or `layer`, `offset`, `outward` (so many rows up the tree from the innermost, of those that have this byte; after the outermost the innermost comes again); or `layer`, `range` | the selection. With `follow` it is by nobody, so that the view that asks goes there, too |
 | `step` | `by` (-1 is towards the file) or `to` | the selection |
 | `go` | `positions` from the root | the selection; opens what is on the way |
 | `layers` | | all layers with their codecs and inputs; `closed`: how many nodes were not opened, which can have more |

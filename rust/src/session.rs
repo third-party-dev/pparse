@@ -560,6 +560,12 @@ impl Session {
             // Only rows whose own bytes are in this layer: a row can go on into the next one.
             let mut rows_: Vec<(NodeRef, NodeRef)> = found.iter().map(|n| (rows::row_of(store, *n), *n)).collect();
             rows_.dedup_by_key(|r| r.0);
+            // Up the tree from the innermost row, as far as the rows have this byte. Rows of other branches over it, as a list of what is defined elsewhere, are no stops.
+            if let Some((inner, _)) = rows_.first() {
+                let up = rows::path(store, *inner);
+                rows_.retain(|r| up.contains(&r.0));
+                rows_.sort_by_key(|r| std::cmp::Reverse(up.iter().position(|u| *u == r.0)));
+            }
             // After the outermost row comes the innermost again.
             let outward = uint(&q["outward"]).unwrap_or(0) % rows_.len().max(1) as u64;
             match rows_.get(outward as usize) {

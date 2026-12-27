@@ -1,4 +1,4 @@
-import { Attached, Cancelled, Field, Selection, Session, Stop, bytesText, chip, count, el } from "./session";
+import { Attached, Cancelled, Field, Row, Selection, Session, Stop, bytesText, chip, count, el, same } from "./session";
 import { Layer, marks as marked, offsetOf } from "./layer";
 import { Note, pin, pins } from "./notes";
 import { Scroller } from "./scroller";
@@ -30,6 +30,10 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
   const finish = el("button", "small", "find its end") as HTMLButtonElement;
   const foot = el("div", "foot");
   const note = el("div", "note");
+  /** From the file to the node that is selected, as the scopes above a source file. */
+  const scopes = el("nav", "scopes");
+  scopes.setAttribute("aria-label", "Where the selection is in the tree");
+  let within: { rows: Row[]; at: number | null; layer: number } = { rows: [], at: null, layer: -1 };
 
   // The search: Ctrl+F goes there, Enter to the next one, Shift+Enter to the one before.
   const what = document.createElement("input");
@@ -48,7 +52,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
   const say = (text: string, bad = false) => { says.replaceChildren(...(text ? [el("span", bad ? "bad" : "", text)] : [])); says.hidden = !text; };
   const hop = gaps(s, say);
   say("");
-  root.append(el("div", "bar", title, el("span", "gap"), finish, go, lock), el("div", "find", el("div", "bar", what, back, on, every), says), note, list.box, foot);
+  root.append(el("div", "bar", title, el("span", "gap"), finish, go, lock), el("div", "find", el("div", "bar", what, back, on, every), says), scopes, note, list.box, foot);
 
   interface Hit { at: number | null; length: number; text: boolean; bytes: string; next: number | null; missing: boolean }
   async function find(up: boolean) {
@@ -209,6 +213,31 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     list.redraw();
   }
 
+  /** Going outward from a byte, the inner ones stay: one sees where the next click leads. */
+  async function where(sel: Selection) {
+    const stop = sel.trail.at(-1);
+    const on = sel.at !== null && sel.at === within.at && stop?.layer === within.layer && within.rows.some((r) => same(r.node, sel.node));
+    if (!on) {
+      const rows: Row[] = sel.node ? (await s.ask("path", { node: sel.node }).catch(() => ({ path: [] }))).path : [];
+      if (sel.count !== latest) return;
+      within = { rows, at: sel.at, layer: stop?.layer ?? -1 };
+    }
+    const now = within.rows.findIndex((r) => same(r.node, sel.node));
+    // The same button stays under the keys.
+    const had = scopes.contains(document.activeElement);
+    scopes.replaceChildren(...within.rows.flatMap((r, i) => {
+      const b = el("button", `scope${r.depth === null ? "" : ` c${r.depth % 6}`}${i === now ? " now" : i > now ? " inner" : ""}`, r.name || r.kind);
+      b.title = [r.formats.join(", "), r.range ? `${bytesText(r.range[1])} at ${count(r.range[0])} of L${r.depth}` : "No bytes of its own"].filter(Boolean).join("\n");
+      if (i === now) b.setAttribute("aria-current", "true");
+      b.onclick = () => s.ask("select", { node: r.node, follow: true }).catch((e) => { note.textContent = e.message; });
+      return i ? [el("span", "then", "›"), b] : [b];
+    }));
+    const b = scopes.querySelector<HTMLElement>(".now");
+    if (!b) return;
+    if (had) b.focus();
+    scopes.scrollLeft = b.offsetLeft + b.offsetWidth + 60 - scopes.clientWidth;
+  }
+
   function follow(sel: Selection) {
     if (sel.count < latest) return;
     latest = sel.count;
@@ -226,6 +255,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
         if (row < list.top || row + Math.min(rows, list.seen - 4) > list.top + list.seen) list.to(row - 3);
       }
     }
+    void where(sel);
     describe();
     list.redraw();
     save();
