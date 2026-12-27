@@ -43,32 +43,55 @@ class PluginProber:
                 ctx.close()
 
     def _run(self, ctx, fixed, name: str) -> Optional[bool]:
-        span = self.span
-        end = span.offset + span.length
-        digest = hashlib.sha256(cbor.encode(fixed)).digest()
-        state = ["probe", name]
-        windows = []
-        asked = 0
-        for step in range(PROBE_STEPS):
-            delivery = msg.FixedFull(digest, fixed) if step == 0 else msg.FixedDigest(digest)
-            ends = [msg.SourceEnd(span.source, msg.Final(end))]
-            budget = msg.Budget((1 << 64) - 1, 1 << 20, 1 << 24)
-            data = msg.encode_input(msg.Input(NodeRef(1, 0), span, delivery, state, windows, [], ends, budget))
-            out = msg.decode_output(ctx.step(data))
-            if out.live or out.ops:
-                return None
-            if isinstance(out.status, msg.Done):
-                return out.state if isinstance(out.state, bool) else None
-            if not isinstance(out.status, msg.Wait):
-                return None
-            windows = []
-            for r in out.requests:
-                if not isinstance(r, msg.BytesReq):
-                    return None
-                for x in r.ranges:
-                    asked += x.length
-                    if x.source != span.source or x.offset < span.offset or x.offset + x.length > end or asked > PROBE_BYTES:
-                        return None
-                    windows.append(msg.Window(r.id, x, self.read(Span(x.source, x.offset, x.length))))
-            state = out.state
+        return run(ctx, self.read, self.span, fixed, name)
+
+
+class Ended(Exception):
+    """An exchange that ended without an answer: "trap", "limit" (too many steps or bytes), or "invalid" (something that the plugin may not do here)."""
+
+
+def run(ctx, read: Callable[[Span], bytes], span: Span, fixed, name: str) -> Optional[bool]:
+    """One probe of ``span``, whose bytes ``read`` gives."""
+    try:
+        said = exchange(ctx, read, span, fixed, ["probe", name])
+    except Ended:
         return None
+    return said if isinstance(said, bool) else None
+
+
+def exchange(ctx, read: Callable[[Span], bytes], span: Span, fixed, state):
+    """The steps of a probe or a judge, which begin with ``state``: the state that it ends with."""
+    end = span.offset + span.length
+    digest = hashlib.sha256(cbor.encode(fixed)).digest()
+    windows: list = []
+    asked = 0
+    for step in range(PROBE_STEPS):
+        delivery = msg.FixedFull(digest, fixed) if step == 0 else msg.FixedDigest(digest)
+        ends = [msg.SourceEnd(span.source, msg.Final(end))]
+        budget = msg.Budget((1 << 64) - 1, 1 << 20, 1 << 24)
+        data = msg.encode_input(msg.Input(NodeRef(1, 0), span, delivery, state, windows, [], ends, budget))
+        try:
+            out = msg.decode_output(ctx.step(data))
+        except Trap:
+            raise Ended("trap") from None
+        except CborError:
+            raise Ended("invalid") from None
+        if out.live or out.ops:
+            raise Ended("invalid")
+        if isinstance(out.status, msg.Done):
+            return out.state
+        if not isinstance(out.status, msg.Wait):
+            raise Ended("invalid")
+        windows = []
+        for r in out.requests:
+            if not isinstance(r, msg.BytesReq):
+                raise Ended("invalid")
+            for x in r.ranges:
+                if x.source != span.source or x.offset < span.offset or x.offset + x.length > end:
+                    raise Ended("invalid")
+                asked += x.length
+                if asked > PROBE_BYTES:
+                    raise Ended("limit")
+                windows.append(msg.Window(r.id, x, read(Span(x.source, x.offset, x.length))))
+        state = out.state
+    raise Ended("limit")

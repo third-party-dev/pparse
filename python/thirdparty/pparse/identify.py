@@ -51,11 +51,12 @@ class IdentifyMixin:
     def _profile_fixed(self, plugin: str, name: str) -> Optional[bytes]:
         """The encoded fixed state of a profile of ``plugin``."""
         e = self._entry(plugin, name)
-        if e is None:
-            return None
+        return None if e is None else self._entry_fixed(e)
+
+    def _entry_fixed(self, e) -> Optional[bytes]:
         if e.fixed.kind == "none":
-            return self._given(plugin)
+            return self._given(e.plugin)
         if e.fixed.kind == "value":
             return e.fixed.data
-        data = self.plugins.bundle_file(name)
+        data = self.plugins.bundle_file(e.name)
         return None if data is None else cbor.encode(bytes(data))

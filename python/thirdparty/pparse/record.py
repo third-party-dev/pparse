@@ -73,6 +73,10 @@ class RecordingPlugins(Plugins):
     def probe_context(self, parser: str):
         return self.inner.probe_context(parser)
 
+    def judge_context(self, parser: str):
+        """Each judge is in a context of its own, so a replay begins one there, too."""
+        return self._recorded(parser, self.inner.judge_context(parser))
+
     def scanner(self):
         return self.inner.scanner()
 
@@ -89,7 +93,9 @@ class RecordingPlugins(Plugins):
         return self.inner.bundle_file(profile)
 
     def context(self, parser: str):
-        ctx = self.inner.context(parser)
+        return self._recorded(parser, self.inner.context(parser))
+
+    def _recorded(self, parser: str, ctx):
         if ctx is None:
             return None
         rec = self.files.get(parser)

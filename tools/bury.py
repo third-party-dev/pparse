@@ -22,7 +22,9 @@ import tempfile
 import zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-PPARSE = os.path.join(ROOT, "rust", "target", "hunt", "release", "pparse")
+#: The command with hunting; tools/pparse_python is the host in Python.
+PPARSE = os.environ.get("PPARSE_HUNT") or os.path.join(ROOT, "rust", "target", "hunt", "release", "pparse")
+IN_PYTHON = os.path.basename(PPARSE) == "pparse_python"
 FIXTURES = os.path.join(ROOT, "fixtures")
 #: The folders of plugins: native, WASM. pparse-models has values of its own for what is here in capitals.
 PLUGINS = tuple([os.path.join(ROOT, "rust", "target", *kind, "release"), os.path.join(FIXTURES, "bundles")] for kind in ([], ["wasm32v1-none"]))

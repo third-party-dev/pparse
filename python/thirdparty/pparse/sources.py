@@ -32,7 +32,13 @@ class _File:
         length = min(length, max(0, self.size() - offset))
         out = b""
         while len(out) < length:
-            chunk = os.pread(self.fd, length - len(out), offset + len(out))
+            try:
+                chunk = os.pread(self.fd, length - len(out), offset + len(out))
+            except OSError:
+                if not out:
+                    raise
+                break
+            SourceSet.bytes_read += len(chunk)
             if not chunk:
                 break
             out += chunk
@@ -99,10 +105,61 @@ class _Url:
         pass
 
 
-class SourceSet(Sources):
-    """Source bytes for the driver, keyed by the store's source ids."""
+#: Of what has no page cache of the system: the size of a block, that of one after a jump, and how many are kept, as in the host in Rust.
+BLOCK, JUMP_BLOCK, BLOCKS = 64 << 10, 8 << 10, 8
 
-    def __init__(self):
+
+class Blocks:
+    """A reader whose small reads go through a few blocks, so that a parser that goes back and forth does not ask a server or a program for each of its reads."""
+
+    growing = sealed = False
+
+    def __init__(self, reader):
+        self.reader = reader
+        self.kept: list = []  # (offset, bytes), the latest used at the end
+        self.last = 0
+
+    def size(self) -> int:
+        return self.reader.size()
+
+    def end(self) -> tuple:
+        return self.reader.end()
+
+    def read_at(self, offset: int, length: int) -> bytes:
+        if length > BLOCK // 2:
+            return self._raw(offset, length)
+        last, self.last = self.last, offset + length
+        for i in range(len(self.kept) - 1, -1, -1):
+            at, data = self.kept[i]
+            if at <= offset and offset + length <= at + len(data):
+                self.kept.append(self.kept.pop(i))
+                break
+        else:
+            at = offset & ~4095
+            near = any(offset <= end + 4096 and offset + BLOCK >= a for a, end in [(last, last), *((a, a + len(d)) for a, d in self.kept)])
+            size = BLOCK if near else max(-((at - offset - length) // 4096) * 4096, JUMP_BLOCK)
+            data = self._raw(at, size)
+            if at + len(data) < offset + length:
+                return self._raw(offset, length)  # past the end, or behind a hole
+            self.kept = [*self.kept[-BLOCKS + 1 :], (at, data)]
+        return data[offset - at : offset - at + length]
+
+    def _raw(self, offset: int, length: int) -> bytes:
+        data = self.reader.read_at(offset, length)
+        SourceSet.bytes_read += len(data)
+        return data
+
+    def close(self) -> None:
+        self.reader.close()
+
+
+class SourceSet(Sources):
+    """Source bytes for the driver, keyed by the store's source ids. With ``forgiving``, what can't be read is the end of a read and no ``OSError``."""
+
+    bytes_read = 0  # from all of them together
+
+    def __init__(self, forgiving: bool = False):
+        self.forgiving = forgiving
         self._files: Dict[int, _File] = {}
 
     def add_file(self, store: Store, path: str, growing: bool = False, length: Optional[int] = None) -> int:
@@ -112,9 +169,8 @@ class SourceSet(Sources):
         fd = os.open(path, os.O_RDONLY)
         f = _File(fd, growing)
         f.expected = length
-        try:
-            real = os.path.realpath(path, strict=True)
-        except OSError:  # a file that is only in memory; the same as the host in Rust
+        real = os.path.realpath(path)
+        if not os.path.exists(real):  # a file that is only in memory; the same as the host in Rust
             real = path
         sid = store.source_add("file://" + real, "file", f.end())
         self._files[sid] = f
@@ -123,12 +179,12 @@ class SourceSet(Sources):
     def add_reader(self, store: Store, unipath: str, reader) -> int:
         """Bytes that something else reads: ``read_at``, ``size``, ``end``, ``close`` and ``growing``, as a file here has them."""
         sid = store.source_add(unipath, "file", reader.end())
-        self._files[sid] = reader
+        self._files[sid] = Blocks(reader)
         return sid
 
     def add_url(self, store: Store, url: str) -> int:
         """An ``http:`` or ``https:`` resource; its end is final at the length the server gives."""
-        f = _Url(url)
+        f = Blocks(_Url(url))
         sid = store.source_add(url, "file", f.end())
         self._files[sid] = f
         return sid
@@ -171,7 +227,12 @@ class SourceSet(Sources):
 
     def read_up_to(self, r: Extent) -> bytes:
         f = self._files.get(r.source)
-        return b"" if f is None else f.read_at(r.offset, r.length)
+        try:
+            return b"" if f is None else f.read_at(r.offset, r.length)
+        except OSError:
+            if not self.forgiving:
+                raise
+            return b""
 
     def close(self) -> None:
         for f in self._files.values():

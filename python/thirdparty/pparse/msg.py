@@ -652,6 +652,17 @@ def _verdict_rule(v):
     _need(not isinstance(v, Candidate) or v.checked <= v.length, "more is checked than there is")
 
 
+_JUDGED = checked(VERDICT, _verdict_rule)
+
+
+def verdict(v):
+    """The verdict that a judge step's last state is."""
+    r = Reader(cbor.encode(v), DEFAULT_LIMITS)
+    out = _JUDGED.dec(r)
+    r.finish()
+    return out
+
+
 @dataclass(frozen=True)
 class JudgeReply:
     verdicts: list
@@ -710,7 +721,7 @@ class _Fixed(Codec):
 
 
 REPLY_RESULT.variant("sweep", SweepReply, lst(_Fixed(SweepHit, TEXT, TEXT, U64, U64, U64)), opt(U64))
-REPLY_RESULT.variant("judge", JudgeReply, lst(checked(VERDICT, _verdict_rule), nonempty=True))
+REPLY_RESULT.variant("judge", JudgeReply, lst(_JUDGED, nonempty=True))
 REPLY_RESULT.variant("stats", StatsReply, checked(BYTES, lambda v: _need(len(v) % 1024 == 0, "a block has 1024 bytes of counts")), opt(U64))
 REPLY_RESULT.variant("contents", ContentsReply, lst(_Fixed(ContentItem, choice("entry", "gap", "rest"), opt(RANGE), opt(NAME), lst(TEXT), opt(TEXT), opt(RANGE), lst(U64), opt(U64), opt(U64))), opt(U64), U64)
 

@@ -269,8 +269,8 @@ class Buried(unittest.TestCase):
         self.assertTrue(any(line.startswith("# %d sure, 0 likely, 0 weak; %d places" % (kept, 2 * n)) for line in cut[-3:]), cut[-3:])
         self.assertTrue(0 < kept < n)
         self.assertLess(less, more)
-        # Trees alone fit after they are dropped.
-        self.assertEqual(self.run_text(a * n, "--memory", "24")[0], all)
+        # Trees alone fit after they are dropped. What a node takes is a matter of the host.
+        self.assertEqual(self.run_text(a * n, "--memory", "48" if self.bury.IN_PYTHON else "24")[0], all)
         # And none of them is parsed again at the end.
         self.assertEqual(self.read, read)
 

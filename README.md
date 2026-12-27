@@ -49,8 +49,9 @@ python3 tools/baseline.py check outputs/baseline.json --keep outputs/different
 ```
 
 `pparse hunt PATH...` says what begins where in files that no parser knows, such as an image of a disk, and in folders which files belong together (spec/hunting.md; its records:
-spec/hunt-report.md; for users: `docs/manual-next/chapters/pparse/hunting.md`). It is only there in a Rust host
-that was built with the cargo feature `hunt` of `pparse-host` (`HUNT` in the build menu, which offers the plugin `hunt`, too). The plugin asks the host for places with a tag, asks
+spec/hunt-report.md; for users: `docs/manual-next/chapters/pparse/hunting.md`). In Rust it is only there in a host
+that was built with the cargo feature `hunt` of `pparse-host` (`HUNT` in the build menu, which offers the plugin `hunt`, too). The host in Python always has it, and needs the plugin `hunt`; it gives the same bytes
+and takes about 20 times as long (`python/thirdparty/pparse/hunt*.py`, `matcher.py`, `contents.py`). With `PPARSE_HUNT=$PWD/tools/pparse_python` in the environment, the tests of hunting and `tools/bury.py` use it. The plugin asks the host for places with a tag, asks
 the plugins of the formats about each (their *judge step*, `Plugin::judge` in the SDK), and gives a node for each finding. A format has a judge step of its own, or its probe is asked
 (`judge` in the manifest); without either, its tags give only the places that `--raw` lists. At the end the plugin says what the bytes that nothing explains resemble, from how often each value is there (`region.rs`). What it looks for are the `tags` of plugins and
 profiles; those without the field get them from `magic`; `python/tests/test_tags.py` finds them in the fixtures (`TAG_HITS` and `UNTAGGED` in `cases.py`). `tools/bury.py` hides fixtures in foreign bytes and compares what is found, `PPARSE_FUZZ_SECONDS=60` makes the

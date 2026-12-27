@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""The command of the host in Python from this folder, without installing it: `PPARSE_HUNT=tools/pparse_python` makes the tests and tools of hunting use it."""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "python"))
+from thirdparty.pparse.cli import main  # noqa: E402
+
+if __name__ == "__main__":  # processes that --jobs begins read this file, too
+    sys.exit(main())

@@ -22,6 +22,8 @@ from .cbor import CborError, NodeRef, PairMap, Span
 from .deref import DerefFailed, DerefMixin, DerefOwned  # noqa: F401
 from .derive import DeriveMixin, DerivedEnd, DerivedStats  # noqa: F401
 from .fields import FieldsMixin
+from .contents import CONTENT, FINDING
+from .hunt import HuntMixin, inside
 from .identify import IdentifyMixin
 from .stopped import StoppedMixin
 from .store import (
@@ -49,6 +51,10 @@ class Plugins:
 
     def probe_context(self, parser: str):
         """A context for a probe. Only differs where contexts are observed: a probe is not recorded."""
+        return self.context(parser)
+
+    def judge_context(self, parser: str):
+        """A context for one judge step of a hunt, which is recorded."""
         return self.context(parser)
 
     def scanner(self):
@@ -136,6 +142,12 @@ class Config:
     derived_keep: int = 1 << 24  # derived output kept behind the read offset
     stuck_bytes: int = 1 << 32  # what a parser with a live state may be given for nothing, in steps in a row (rule 11a)
     derived_depth: int = 16  # how many derived sources can be made from one another (rule 53)
+    #: what the store of a hunt may hold, in bytes (``Store.held``): near it, what is below its findings is unloaded, and then no more findings are kept
+    hunt_memory: int = 256 << 20
+    hunt_levels: int = 16  # how many contents of containers may be in one another, and how many there may be in all
+    hunt_contents: int = 100_000
+    hunt_decoded: Optional[int] = None  # bytes that a hunt may decode; None: 256 MiB and 20 times what its files have
+    hunt: bool = False  # this parse is a hunt: its plugin may send ``sweep``, ``judge``, ``stats`` and ``contents`` (spec/hunting.md)
 
 
 # Where a node is in its run.
@@ -353,7 +365,7 @@ class _Ctx:
         self.node, self.span, self.parser, self.given, self.outstanding = node, span, parser, given, outstanding
 
 
-class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
+class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, HuntMixin):
     def __init__(self, store: Store, plugins: Plugins, sources: Sources, policy: Policy, config: Config = Config()):
         self.store = store
         self.plugins = plugins
@@ -386,6 +398,7 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
         self._stopped: Optional[List[_Frame]] = None
         self._short = False
         self._init_views()
+        self._init_hunt()
         self._window_cls = _Window
         self._deref_owned = lambda r: DerefOwned(r.id, r.node, list(r.path), r.op, r.load)
         self._msg_end_of = _msg_end
@@ -545,7 +558,7 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
         return any_
 
     def _wants_load(self, n: NodeRef, depth: int) -> bool:
-        if self.run_state(n) != IDLE or self.store.thunk(n) is None:
+        if self.run_state(n) != IDLE or self.store.thunk(n) is None or n.id in self._gone:
             return False
         view = self.store.node(n)
         return view.required or self.policy.load_child(depth, view)
@@ -604,6 +617,10 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
             f = stack[-1]
             node = f.node
             if f.step_pending:
+                # What the last step asked for may have been read after the time was up: no plugin gets to see it.
+                if self.halt is not None and self.halt():
+                    self._stopped = stack
+                    return
                 end, children = self._run_step(node)
                 if end == "stopped":
                     self._stopped = stack
@@ -696,6 +713,8 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
                     self.store.request_remove(link.parent, link.request)
                 except StoreError:
                     pass
+        if self.config.hunt:
+            self._make_room(node)
         for asker, req in self._deref_waiters.pop(node.id, []):
             if state == DONE:
                 r = self._run_deref(asker, req)
@@ -852,6 +871,8 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
             return "failed", []
 
     def _try_step(self, node: NodeRef):
+        if self.config.hunt and self._crowded(node):
+            raise Invalid("limit", "the parse takes more memory than there is for a hunt")
         limits, budget = self.config.limits, self.config.budget
         try:
             view = self.store.node(node)
@@ -880,6 +901,9 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
         inbox = list(run.inbox) if run is not None else []
         if sum(len(i.data) for i in inbox if isinstance(i, _Window)) > budget.bytes:
             raise Invalid("limit", "windows exceed the byte budget")
+        # Nothing at all is only given behind the end of a source (``_serve_bytes``), and a parser would ask for it again and again.
+        if self.config.hunt and any(isinstance(i, _Window) and not i.data and i.range.length for i in inbox):
+            raise Invalid("truncated", "the source ends before the bytes that are needed")
         sources = [span.source]
         for i in inbox:
             if isinstance(i, _Window) and i.range.source not in sources:
@@ -1262,7 +1286,16 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
                 for r in req.ranges:
                     self._source_known(r.source, "range names an unknown source")
                 requests.append(("plain", req))
-            elif isinstance(req, msg.HUNT_REQUESTS):  # spec/hunting.md; this host cannot hunt
+            elif self.config.hunt and isinstance(req, (msg.SweepReq, msg.JudgeReq, msg.StatsReq)):
+                self._source_known(req.range.source, "range names an unknown source")
+                if not inside(ctx.span, req.range):
+                    raise Invalid("scope", {msg.SweepReq: "sweep of", msg.JudgeReq: "judge in", msg.StatsReq: "stats of"}[type(req)] + " a range outside the node's span")
+                requests.append(("plain", req))
+            elif self.config.hunt and isinstance(req, msg.ContentsReq):
+                if not self._allowed(ctx, req.node):
+                    raise Invalid("scope", "contents of a reference the node was not given")
+                requests.append(("plain", req))
+            elif isinstance(req, msg.HUNT_REQUESTS):  # spec/hunting.md
                 raise Invalid("unsupported", "sweep, judge, stats and contents are only for a hunt")
             else:  # Skip, Scan, Digest, Identify
                 self._source_known(req.range.source, "range names an unknown source")
@@ -1376,6 +1409,9 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
             elif preq[0] == "plain":
                 self._record_request(node, preq[1])
                 self._serve(node, preq[1])
+            elif self._full and preq[1].kind in (FINDING, CONTENT):
+                self._record_request(node, preq[1])
+                early.append((preq[1].id, msg.ErrorReply(msg.StepError("limit", "the hunt has no memory left for more findings"))))
             else:
                 _, req, parser, version, fixed = preq
                 self._record_request(node, req)
@@ -1490,7 +1526,7 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
         elif isinstance(req, msg.IdentifyReq):
             self._deposit(node, req.id, msg.ValueReply([list(x) for x in self.identify(req.name, _extent(req.range))]))
         elif isinstance(req, msg.DigestReq):
-            d = self._digest(req.algorithm, _extent(req.range))
+            d = (self._digest_once if self.config.hunt else self._digest)(req.algorithm, _extent(req.range))
             result = msg.DigestReply(d) if d is not None else msg.ErrorReply(msg.StepError("truncated", "range extends past the end of the source"))
             self._deposit(node, req.id, result)
         elif isinstance(req, msg.DerefReq):
@@ -1509,6 +1545,8 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
                 self._deposit(node, req.id, msg.ValueReply(r))
             else:
                 self._deposit(node, req.id, msg.ErrorReply(msg.StepError("scope", "the node has no child with that ordinal")))
+        elif isinstance(req, msg.HUNT_REQUESTS):
+            self._deposit(node, req.id, self._answer_hunt(node, req))
         elif isinstance(req, msg.DerivedReq):
             e = self.derived_finish(req.source)
             if e is None:
@@ -1555,7 +1593,9 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin):
             except StoreError:
                 end = ("unknown",)
             if end[0] == "final":
-                if r.offset >= end[1] and r.length > 0:
+                # A hunt that may decode no more ends a source that said it is longer. Its findings get nothing and end with that, or all of the hunt would
+                # wait for them.
+                if r.offset >= end[1] and r.length > 0 and not self.config.hunt:
                     self._try(self._mark_truncated, node, True)
                     return False
             elif have < r.length and not self._in_hole(r.source, r.offset + have):

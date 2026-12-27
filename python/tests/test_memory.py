@@ -45,6 +45,8 @@ MISSING = "no command with hunting and the source for dumps: (cd rust && CARGO_T
 
 
 def ready():
+    if BURY.IN_PYTHON:  # it runs the program
+        return os.path.exists(DUMP)
     return os.path.exists(BURY.PPARSE) and b"source dump" in subprocess.run([BURY.PPARSE, "--version"], capture_output=True).stdout
 
 
@@ -66,6 +68,8 @@ class Hunts(Base):
         super().setUp()
         self.folder = os.path.join(self.top, "..", "sources")
         os.mkdir(self.folder)
+        if BURY.IN_PYTHON:
+            shutil.copy(DUMP, self.folder)
         self.archive = zipped([("x.json", b'{"a": 1}')])
 
     def write_source(self):

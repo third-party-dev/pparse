@@ -289,7 +289,7 @@ class Inside(unittest.TestCase):
         for name, data in (("one member again and again", one), ("members in one another", archive(entries, body))):
             began = time.time()
             _, remarks = self.hunt(data, "--decoded", "64")
-            self.assertLess(time.time() - began, 60, name)
+            self.assertLess(time.time() - began, 240 if BURY.IN_PYTHON else 60, name)  # both take half a minute in Python
             self.assertRegex(remarks[-1], "^[0-9]+ sure", name)
 
 

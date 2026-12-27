@@ -15,6 +15,7 @@ from typing import Callable, List, Optional, Tuple
 
 from . import cbor, msg
 from .driver import DONE, IDLE, Driver, DriverError, Policy
+from .matcher import tags_of
 from .store import StoreError
 
 # How sure an identification is, in order of confidence.
@@ -108,12 +109,15 @@ class Entry:
     parts: Optional[Parts] = None  # how the files of something in numbered parts are called
     tree: Optional[str] = None  # the kind of the nodes that lead to more names in another file
     aliases: tuple = ()  # older names that find it, too
+    claims: tuple = ()  # of msg.Claim, for the list that relates files (spec/hunting.md)
+    tags: tuple = ()  # of matcher.OwnTag: what a hunt looks for
+    judge: Optional[str] = None  # who says whether a tag is this format: "step", "probe" or None
 
     @classmethod
     def of(cls, name: str, plugin: str, fixed: FixedChoice, i: msg.Identification, drivers=()) -> "Entry":
         companions = tuple(Companion(role, c.anchor if pattern.startswith("<stem>") else None) for c in i.claims if not c.by_name for role, pattern in c.members)
         parts = next(filter(None, (Parts.of(c.parts) for c in i.claims if c.parts is not None)), None)
-        return cls(name, plugin, fixed, tuple(i.extensions), tuple((o, bytes(b)) for o, b in i.magic), i.rank, tuple(i.supersedes), i.load_policy, companions, tuple(drivers), parts, next((c.tree for c in i.claims if c.tree is not None), None), tuple(i.aliases or ()))
+        return cls(name, plugin, fixed, tuple(i.extensions), tuple((o, bytes(b)) for o, b in i.magic), i.rank, tuple(i.supersedes), i.load_policy, companions, tuple(drivers), parts, next((c.tree for c in i.claims if c.tree is not None), None), tuple(i.aliases or ()), tuple(i.claims), tags_of(i), i.judge)
 
 
 @dataclass(frozen=True)
@@ -189,6 +193,13 @@ class Scanner:
     def retain_plugins(self, ids) -> None:
         """Drop the entries of plugins that are not in ``ids``."""
         self.entries = [e for e in self.entries if e.plugin in ids]
+
+    def named(self, name: bytes) -> List[Entry]:
+        """The entries with an extension that a name has. Those that any program uses for anything say nothing."""
+        base = _lower(name.decode("utf-8", "replace").rsplit("/", 1)[-1])
+        if "." in base and base.rsplit(".", 1)[1] in ("bin", "dat", "data"):
+            return []
+        return [e for e in self.entries if any(x and base.endswith(_lower(x)) for x in e.extensions)]
 
     def match_for(self, name: str) -> Optional[Match]:
         """An entry by name as a match, for a user who names the parser instead of identifying it."""

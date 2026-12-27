@@ -113,6 +113,7 @@ A format says in the `claims` of its manifest what belongs to it. With `by_name`
 | the judge of a format | `judge.rs` beside its parser |
 | which files belong together | `relate.rs` in `rust/plugins/hunt/src`, and in `rust/pparse-host/src/hunt` the list for it |
 | the command | `rust/pparse-host/src/hunt.rs`: the options; `hunt/search.rs`: the walk and the jobs; `hunt/report.rs`: tree, list, records and map |
+| the same in Python | in `python/thirdparty/pparse`: `matcher.py` is the loop, `hunt.py` and `contents.py` belong to the driver, `hunt_search.py`, `hunt_report.py` and `hunt_relate.py` to the command |
 
 To give a format a judge, declare its tags and `judge: Some(Judge::Step)` in the manifest, set `JUDGES`, and write `judge`. The one of tar is the shortest to copy from. If the probe of the format can tell chance from a file without its name, `Judge::Probe` is enough, and there's nothing to write. The end is `open` then. Then add the format to `FORMATS` in `tools/bury.py`. That tool hides samples between foreign bytes, whole and cut, hunts for them, and compares. It has caught errors that nobody would have written a test for, such as a comment in a cut archive whose length came from the bytes behind it.
 
@@ -124,7 +125,7 @@ Many formats don't say where they end. A FlatBuffers file has its tables anywher
 
 A file whose pieces are scattered over a disk isn't put together again. And a hunt only knows what has a mark: weights without any header are just numbers, wherever they are. For those there's a hint. When everything else is done, the plugin asks for `stats` of what's left, which is how often each byte value occurs in each block, and says what that resembles (`region.rs`).
 
-Only the host in Rust can hunt. The one in Python refuses the requests.
+The host in Python hunts, too, and prints the same bytes, but it takes about 20 times as long: we measured 4.7 MB/s on the image of a disk, where Rust did 84. Limits of memory (`--memory`) are the exception to "the same". A node takes more memory in Python, so its trees are let go earlier, and a hunt that has too many findings stops keeping them earlier.
 
 ## Summary
 

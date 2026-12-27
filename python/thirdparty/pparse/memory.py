@@ -3,7 +3,11 @@
 
 from __future__ import annotations
 
-from typing import Callable, List, NamedTuple, Optional
+import os
+import re
+import tempfile
+import time
+from typing import Any, Callable, List, NamedTuple, Optional, Tuple
 
 from .source import Session, Trouble, TOP
 from .store import final
@@ -19,6 +23,101 @@ class Region(NamedTuple):
     start: int
     to: int
     parts: List[tuple]
+
+
+Addresses = Tuple[int, int]  # ``to`` not included
+
+
+def addresses(text: str) -> Optional[Addresses]:
+    """``FROM-TO`` or ``FROM+LENGTH``, each decimal or hexadecimal with ``0x``."""
+    m = re.fullmatch(r"(0x[0-9a-fA-F]+|[0-9]+)([-+])(0x[0-9a-fA-F]+|[0-9]+)", text)
+    if m is None:
+        return None
+    start, to = (int(n[2:], 16) if n.startswith("0x") else int(n) for n in (m[1], m[3]))
+    to += start if m[2] == "+" else 0
+    return (start, to) if start < to <= TOP else None
+
+
+def _within(start: int, to: int, ranges: List[Addresses]) -> List[Addresses]:
+    """What of ``start`` to ``to`` is in one of the ranges, in order."""
+    out: List[Addresses] = []
+    for a, b in sorted((max(a, start), min(b, to)) for a, b in ranges):
+        if a >= b:
+            continue
+        if out and out[-1][1] >= a:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    return out
+
+
+def _between(start: int, to: int, inside: List[Addresses]) -> List[Addresses]:
+    """What is between those that ``_within`` gave."""
+    out, at = [], start
+    for a, b in [*inside, (to, to)]:
+        if at < a:
+            out.append((at, a))
+        at = b
+    return out
+
+
+class Piece(NamedTuple):
+    """A piece of the map for a hunt: a region to be read, or addresses that are not, and why: ``unreadable``, ``unsafe``, or ``range`` if the user asked for others."""
+
+    start: int
+    to: int
+    label: Any
+    region: Optional[Region] = None
+    allowed: bool = False  # the map calls it unsafe, and the user named it
+    why: Optional[str] = None
+
+
+#: A copy that is larger is in a file without a name.
+IN_MEMORY = 64 << 20
+#: Bytes that are copied at once.
+STEP = 1 << 20
+#: Reads that may fail one after the other before the host goes on in steps of a block (spec/source.md), those that may fail in one region, and the most that is copied.
+NEAR = 16
+FAILED = 65_536
+LONGEST_COPY = 16 << 30
+
+
+class NoByte(Exception):
+    """Why a source has no byte at an address: ``reason`` is one of the specification, or None if there was trouble."""
+
+    def __init__(self, reason: Optional[str], trouble: Optional[Trouble] = None):
+        super().__init__("the source has no byte there: " + reason if reason is not None else str(trouble))
+        self.reason, self.trouble = reason, trouble
+
+
+class Copied:
+    """Bytes that were copied, without a hole, as a file of a ``SourceSet``."""
+
+    growing = sealed = False
+
+    def __init__(self, start: int, to: int, kept: Any, at: int):
+        self.start, self.to, self.kept, self.at = start, to, kept, at
+
+    def size(self) -> int:
+        return self.to - self.start
+
+    def end(self) -> tuple:
+        return final(self.size())
+
+    def read_at(self, offset: int, length: int) -> bytes:
+        length, at = min(length, max(0, self.size() - offset)), self.at + offset
+        if isinstance(self.kept, bytearray):
+            return bytes(self.kept[at : at + length])
+        out = b""
+        while len(out) < length:
+            more = os.pread(self.kept.fileno(), length - len(out), at + len(out))
+            if not more:
+                break
+            out += more
+        return out
+
+    def close(self) -> None:
+        pass
 
 
 class Window:
@@ -46,6 +145,36 @@ class Window:
         pass
 
 
+class Watched(Window):
+    """The same for a hunt, which goes on where a byte is missing: ``missed`` is the first read that failed, which a parser takes for the end."""
+
+    def __init__(self, session: Session, handle: int, start: int, to: int, allowed: bool = False):
+        super().__init__(session, handle, start, to)
+        self.allowed = allowed  # the user allowed this range, though the map calls it unsafe
+        self.missed: Optional[NoByte] = None
+
+    def bytes(self, offset: int, length: int) -> bytes:
+        """Bytes from ``offset`` on, which is inside: at least one, or ``NoByte``."""
+        try:
+            data, reason = self.session.read(self.handle, self.start + offset, length, self.allowed)
+        except Trouble as t:
+            raise NoByte(None, t) from None
+        if not data:
+            raise NoByte(reason)
+        return data
+
+    def read_at(self, offset: int, length: int) -> bytes:
+        length = min(length, max(0, self.size() - offset))
+        out = b""
+        while len(out) < length:
+            try:
+                out += self.bytes(offset + len(out), length - len(out))
+            except NoByte as why:
+                self.missed = self.missed or why
+                break
+        return out
+
+
 def scheme(locator: str) -> str:
     return locator.partition(":")[0]
 
@@ -53,6 +182,11 @@ def scheme(locator: str) -> str:
 def unknown(locator: str) -> str:
     """What a host says that has no source for a scheme."""
     return "pparse opens file:, dat+CODEC: and ns+FORMAT: parts, not %s:" % scheme(locator)
+
+
+def cut(parts: List[tuple], start: int, to: int) -> List[tuple]:
+    """What of the ranges of a map is in ``start`` to ``to``."""
+    return [(max(a, start), min(a + n, to) - max(a, start), state, label) for a, n, state, label in parts if a < to and a + n > start]
 
 
 def joined(parts: List[tuple]) -> List[Region]:
@@ -71,6 +205,8 @@ class Memory:
     """``exchange`` is what a ``Session`` talks to. ``OSError`` says why it can't be opened."""
 
     def __init__(self, exchange: Callable[[bytes], bytes], locator: str):
+        self._exchange = exchange
+        self.state = 0  # how often the source has changed since it was opened
         try:
             self.session = s = Session(exchange)
             try:
@@ -93,6 +229,94 @@ class Memory:
     def leaves(self) -> bool:
         """Whether the target stays as the source leaves it, such as halted. The user has to know."""
         return self.session.hello.at_exit == "left"
+
+    def until(self, time: Optional[float]) -> None:
+        """Nothing is read after this time of ``time.monotonic``."""
+        stop = getattr(self._exchange, "stop", None)
+        if stop is not None:
+            stop.by = time
+
+    def renew(self) -> None:
+        """A read said that the source changed: ask what it is now. ``OSError`` if it doesn't say."""
+        try:
+            self.session.about(self.handle)
+        except Trouble as t:
+            raise OSError(0, str(t)) from None
+        self.state += 1
+
+    def copied(self) -> bool:
+        """Whether a hunt has to copy it first: it moves, or each read takes long."""
+        return self.about.stability == "moving" or self.about.speed != "fast"
+
+    def pieces(self, ranges: List[Addresses], allowed: List[Addresses]) -> List[Piece]:
+        """The map in the order of its addresses, cut to ``ranges`` if there are any. Of what is unsafe only what ``allowed`` names is read."""
+        ranges = ranges or [(0, TOP)]
+        out = []
+        for r in self.regions:
+            inside = _within(r.start, r.to, ranges)
+            for a, b in inside:
+                out.append(Piece(a, b, None, Region(a, b, cut(r.parts, a, b))))
+            out += [Piece(a, b, r.parts[0][3], why="range") for a, b in _between(r.start, r.to, inside)]
+        for start, length, state, label in self.closed:
+            inside = [x for a, b in _within(start, start + length, allowed) for x in _within(a, b, ranges)] if state == "unsafe" else []
+            out += [Piece(a, b, None, Region(a, b, [(a, b - a, state, label)]), True) for a, b in inside]
+            out += [Piece(a, b, label, why=state) for a, b in _between(start, start + length, inside)]
+        return sorted(out, key=lambda p: p.start)
+
+    def copy(self, start: int, to: int, allowed: bool, until: Optional[float]) -> Optional[Tuple[List[Copied], List[tuple]]]:
+        """Copy what can be read of a range until the time is up: the copies, and the holes as (start, to, why), where None is the time. None if the source changed."""
+        window = Watched(self.session, self.handle, start, to, allowed)
+        there: List[list] = []
+        holes: List[tuple] = []
+        at, length, failed, all_ = start, 0, 0, 0
+        no_room = "there is no room for a copy: "
+        try:
+            kept: Any = tempfile.TemporaryFile(prefix="pparse-", buffering=0) if to - start > IN_MEMORY else bytearray()
+        except OSError as e:
+            return [], [(start, to, no_room + str(e.strerror))]
+        while at < to:
+            if length >= LONGEST_COPY or all_ == FAILED:
+                holes.append((at, to, "%d reads before it failed" % FAILED if all_ == FAILED else "a copy has at most 16 GiB: choose addresses with --range"))
+                break
+            if until is not None and time.monotonic() >= until:
+                holes.append((at, to, None))
+                break
+            try:
+                data = window.bytes(at - start, min(to - at, STEP))
+            except NoByte as e:
+                why = e
+            else:
+                try:
+                    if isinstance(kept, bytearray):
+                        kept += data
+                    else:
+                        left = memoryview(data)
+                        while left:
+                            left = left[kept.write(left) :]
+                except OSError as e:
+                    holes.append((at, to, no_room + str(e.strerror)))
+                    break
+                if there and there[-1][1] == at:
+                    there[-1][1] += len(data)
+                else:
+                    there.append([at, at + len(data), length])
+                at, length, failed = at + len(data), length + len(data), 0
+                continue
+            if why.reason == "changed":
+                return None
+            if why.reason == "cancelled":
+                holes.append((at, to, None))
+                break
+            # The next place that may be there; nothing more if the source is gone or says that this is the end.
+            failed, all_ = failed + 1, all_ + 1
+            step = max(self.about.block, self.about.align) if failed > NEAR else self.about.align
+            following = min((at // step + 1) * step, to) if why.reason not in (None, "end") else to
+            if holes and holes[-1][1:] == (at, str(why)):
+                holes[-1] = (holes[-1][0], following, str(why))
+            else:
+                holes.append((at, following, str(why)))
+            at = following
+        return [Copied(a, b, kept, n) for a, b, n in there], holes
 
     def _region(self, address: int) -> Optional[Region]:
         low, high = 0, len(self.regions)

@@ -203,12 +203,16 @@ class _Thunk:
 
 
 NULL = b"\xf6"
+#: What a node takes beside its value and its state, with what the driver knows of it.
+ROW = 1000
 
 
 class Store:
     """The graph store. ``snapshot()`` copies it."""
 
     def __init__(self):
+        #: bytes of the nodes that are there, as an estimate: their values and states, and ROW for each
+        self.held = 0
         self._nodes: List[Optional[_Node]] = []  # node id n is _nodes[n - 1]; None once it was removed
         self._roots: List[int] = []  # ids of the nodes that were added without a parent
         self.thunks: dict = {}
@@ -332,6 +336,7 @@ class Store:
             self._roots.append(nid)
         n.generation, n.kind, n.span, n.parser, n.value, n.flags = 0, kind, span, parser, value, flags
         self._nodes.append(n)
+        self.held += ROW + len(value) + len(n.state)
         return NodeRef(nid, 0)
 
     def node_add(self, parent: Optional[NodeRef], kind: str, span: Optional[Extent], parser: ParserIdentity, value: Any) -> NodeRef:
@@ -348,6 +353,7 @@ class Store:
         init = _enc(init_state)
         r = self._push(parent, kind or DEFAULT_KIND, span, p, NULL, REQUIRED if required else 0)
         self._nodes[r.id - 1].state = init
+        self.held += len(init) - len(NULL)
         self.thunks[r.id] = _Thunk(p, init, span, required)
         return r
 
@@ -421,7 +427,9 @@ class Store:
 
     def set_state(self, r: NodeRef, state: Any) -> None:
         n = self._row(r)
+        self.held -= len(n.state)
         n.state = _enc(state)
+        self.held += len(n.state)
 
     def set_kind(self, r: NodeRef, kind: str) -> None:
         self._row(r).kind = kind
@@ -432,7 +440,9 @@ class Store:
     def set_value(self, r: NodeRef, path, value: Any) -> None:
         """Refine a node's value (what a ``set`` op does); see ``edit_value``."""
         n = self._row(r)
-        n.value = _enc(edit_value(_dec(n.value), list(path), value))
+        new = _enc(edit_value(_dec(n.value), list(path), value))
+        self.held += len(new) - len(n.value)
+        n.value = new
 
     def _flag(self, r: NodeRef, bit: int, on: bool) -> None:
         n = self._row(r)
@@ -457,13 +467,15 @@ class Store:
         while stack:
             nid = stack.pop()
             dead.add(nid)
-            stack.extend(self._nodes[nid - 1].children)
+            n = self._nodes[nid - 1]
+            self.held -= ROW + len(n.value) + len(n.state)
+            stack.extend(n.children)
             self._nodes[nid - 1] = None  # its memory is given back; the id is not used again
         if not dead:
             return
         self.reshaped += 1
-        self.thunks = {k: v for k, v in self.thunks.items() if k not in dead}
         for nid in dead:
+            self.thunks.pop(nid, None)
             self.errors_.pop(nid, None)
             self.requests_.pop(nid, None)
         self._drop_overlays(dead)
@@ -488,6 +500,7 @@ class Store:
         if t is None:
             raise StoreError(NO_THUNK)
         self._remove_descendants(n)
+        self.held += len(t.init) + len(NULL) - len(n.state) - len(n.value)
         n.state = t.init
         n.value = NULL
         n.flags = REQUIRED if t.required else 0
@@ -507,6 +520,7 @@ class Store:
         self._drop_overlays({r.id})
         self.reshaped += 1
         n.generation += 1
+        self.held += len(NULL) + len(v) - len(n.state) - len(n.value)
         n.kind, n.span, n.parser, n.state, n.value, n.flags, n.next_ordinal = kind, span, p, NULL, v, LOADED, 0
         return NodeRef(r.id, n.generation)
 

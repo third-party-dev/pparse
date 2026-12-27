@@ -20,7 +20,7 @@ from .driver import DONE, FAILED, IDLE, WAITING, Config, Driver, DriverError
 from .fields import NoFields
 from .memory import Memory, scheme, unknown
 from .record import RecordingPlugins, replay as replay_recording
-from . import scan, xmlproj
+from . import hunt_search, scan, xmlproj
 from .probe import PluginProber
 from .scanner import Sample, ScanPolicy
 from .objects import NATIVE
@@ -93,6 +93,8 @@ class Options:
         self.parse_id: Optional[str] = None
         self.size: Optional[int] = None
         self.resume: Optional[str] = None
+        self.hunt = hunt_search.Choices()
+        self.stats = False
         self.given: List[tuple] = []  # what the user gives beside the file: the option's name and a unipath
 
 
@@ -174,6 +176,10 @@ def parse_args(args: List[str], environ=None) -> Options:
             o.parse_id = value(a)
         elif a in ("-v", "--verbose"):
             o.verbose = True
+        elif a == "--stats":
+            o.stats = True
+        elif hunt_search.option(o.hunt, a, value):
+            pass
         elif a == "--version":
             o.positional.insert(0, "version")
         elif a in ("-h", "--help"):
@@ -311,9 +317,11 @@ def _parse(o: Options, out) -> int:
     if o.verbose:
         print("parser %s (plugin %s) confidence %s" % (chosen.name, chosen.plugin, _confidence(chosen.confidence)), file=sys.stderr)
 
+    chosen = hunt_search.choose(o, chosen, os.fsencode(name), scanner)
     recording = plugins = _recorded(o, plugins)
-    # The command line asks for the tree: load it, to the depth given or all of it.
-    driver = Driver(store, plugins, sources, ScanPolicy(o.depth), _config(o))
+    # The command line asks for the tree: load it, to the depth given or all of it. Of a finding, only the root of its format.
+    depth = 2 if o.hunt.on and o.depth is None else o.depth
+    driver = Driver(store, plugins, sources, ScanPolicy(depth), _config(o))
     try:
         _give(driver, o)
         try:
@@ -321,7 +329,7 @@ def _parse(o: Options, out) -> int:
         except DriverError as e:
             raise CliError("cannot open %s: %s" % (chosen.name, e)) from None
         if state == IDLE:
-            driver.policy.depth = o.depth
+            driver.policy.depth = depth
             try:
                 state = driver.load_all(root)
             except DriverError as e:
@@ -419,7 +427,12 @@ def _config(o: Options) -> Config:
     config = Config(reuse_contexts=not o.fresh, order=o.order or "breadth")
     if o.budget is not None:
         config = replace(config, budget=replace(config.budget, substeps=o.budget))
-    return config
+    return hunt_search.settings(config, o.hunt) if o.hunt.on else config
+
+
+def print_stats(o: Options) -> None:
+    if o.stats:
+        print("bytes_read=%d peak_rss_kib=%d" % (SourceSet.bytes_read, scan.peak_rss_kib()), file=sys.stderr)
 
 
 def _recorded(o: Options, plugins):
@@ -565,7 +578,9 @@ def _unchecked(resolver: Resolver) -> None:
 def _show(o: Options, out, store: Store, root) -> None:
     if store.stopped is not None and o.dump == "xml":
         raise CliError("a parse that has stopped has no XML form: save it with --dump bin")
-    if o.dump is None:
+    if o.dump is None and o.hunt.on and o.depth is None:
+        hunt_search.show(o, out, store, root, _discover(o))
+    elif o.dump is None:
         _print_tree(out, store, root)
     else:
         raw = store.dump()
@@ -746,14 +761,13 @@ def main(argv: Optional[List[str]] = None, out=None) -> int:
         o = parse_args(args)
         if not o.positional or o.positional[0] == "help":
             print(USAGE, file=out)
+            print(hunt_search.USAGE, file=out)
             return 0
         command = o.positional.pop(0)
         if command == "version":
             print("pparse " + __version__, file=out)
             return 0
-        commands = {"parse": _parse, "get": _get, "replay": _replay, "plugins": _plugins, "xml": _xml, "scan": _scan}
-        if command == "hunt":
-            raise CliError("hunt: this host cannot hunt; pparse in Rust can, if it was built with it (the feature hunt)")
+        commands = {"parse": _parse, "get": _get, "replay": _replay, "plugins": _plugins, "xml": _xml, "scan": _scan, "hunt": hunt_search.hunt}
         if command not in commands:
             raise CliError("unknown command %s\n%s" % (command, USAGE))
         code = commands[command](o, out)

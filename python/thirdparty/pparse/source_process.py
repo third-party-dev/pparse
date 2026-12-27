@@ -35,6 +35,15 @@ class Times(NamedTuple):
 LOOK = 0.05
 
 
+class Stop(threading.Event):
+    """Set from another thread, or by the clock: ``by`` is a time of ``time.monotonic``."""
+
+    by: Optional[float] = None
+
+    def is_set(self) -> bool:
+        return super().is_set() or self.by is not None and time.monotonic() >= self.by
+
+
 class Process:
     """A running source. ``OSError`` if it can't be started. ``stop`` can be set from another thread: what runs is cancelled then."""
 
@@ -43,7 +52,7 @@ class Process:
         self._in, self._out = self._p.stdin.fileno(), self._p.stdout.fileno()
         # A source that doesn't read can't hold the host.
         os.set_blocking(self._in, False)
-        self.times, self.stop = times, threading.Event()
+        self.times, self.stop = times, Stop()
         self._to_send, self._read = b"", bytearray()
         self._speeds: Dict[int, str] = {}
         self._done = False

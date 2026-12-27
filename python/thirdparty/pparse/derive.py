@@ -19,6 +19,7 @@ from typing import Any, Optional, Tuple
 
 from . import cbor, msg
 from .cbor import CborError, NodeRef, Span
+from .contents import SMALL_STATE
 from .store import Checkpoint, Derivation, Hole, StoreError, StoredError
 
 Extent = Span
@@ -90,6 +91,45 @@ class _DerivedRun:
         # the end, and most of what is large would be decoded once for its length and once more for this.
         self.crc = 0
         self.crc_upto = 0
+        # For a hunt (contents.py): the most of the output that was decoded in any pass; what was in ``inbox`` until it was let go, as the request, its
+        # range and how much of it there was; and which of two places in one source this is, for the plugin.
+        self.furthest = 0
+        self.again: list = []
+        self.second = False
+        self._size: tuple = (None, 0)
+
+    def held(self) -> int:
+        return len(self.cache) + self._state_size() + sum(len(w.data) for w in self.inbox)
+
+    def _state_size(self) -> int:
+        if self.state is None:
+            return 0
+        if self._size[0] is not self.state:
+            self._size = (self.state, len(cbor.encode(self.state)))
+        return self._size[1]
+
+    def forget(self) -> None:
+        """The state is gone."""
+        self.state = None
+        if not self.pass_done:
+            self.cache, self.inbox, self.again, self.unserved = bytearray(), [], [], None
+            self.in_off, self.out_pos, self.cache_start = self.input.offset, 0, 0
+
+    def let_go(self) -> None:
+        """Let go of the output that is kept, of the input that is there for the next step, and of a large state."""
+        self.cache, self.cache_start = bytearray(), self.out_pos
+        self.again += [(w.id, w.range, len(w.data)) for w in self.inbox]
+        self.inbox = []
+        # A saved state has the codec's window, which can be many megabytes. Without it, decoding begins at the start or a checkpoint.
+        if self.live is None and self._state_size() > SMALL_STATE:
+            self.forget()
+
+    def another(self) -> "_DerivedRun":
+        """Another one of the same source, that has to begin somewhere yet."""
+        o = _DerivedRun(self.codec, self.version, self.fixed, self.params, self.input)
+        o.depth, o.more, o.second, o.pass_done = self.depth, self.more, not self.second, self.pass_done
+        o.in_off, o.cache_start, o.out_pos = self.in_off, self.out_pos, self.out_pos
+        return o
 
 
 class DeriveMixin:
@@ -249,11 +289,11 @@ class DeriveMixin:
         if filled is not None:
             n, skip = max(min(filled.length - r.offset, r.length), 0), r.offset % len(filled.value)
             return (filled.value * (-(-(skip + n) // len(filled.value))))[skip : skip + n]
-        run = self._derived.get(r.source)
-        if run is None:
+        if r.source not in self._derived:
             self._look(r)
             return bytes(self.sources.read_up_to(r))
         want = self._derived_available(r)
+        run = self._derived[r.source]  # a hunt may have changed to its other place
         if want == 0 or r.offset < run.cache_start:
             return b""
         i = r.offset - run.cache_start
@@ -307,6 +347,11 @@ class DeriveMixin:
         run = self._derived.get(source)
         if run is None:
             return
+        hunt = self.config.hunt
+        if hunt:
+            if run.end is not None:
+                upto = min(upto, run.end.length)
+            run = self._derived_other(source, run, offset)
         if offset < run.cache_start:
             self._derived_restart(source, run, offset)
         elif not run.pass_done and offset > run.out_pos and any(
@@ -321,13 +366,18 @@ class DeriveMixin:
             self._derived_step(source, run)
             if run.unserved is not None:  # its input is not all there yet
                 break
+            if hunt:
+                self._derived_count(source, run, before)
             idle = idle + 1 if run.out_pos == before else 0
             if idle > 100_000:
                 self._derived_finish_pass(source, run, None, ("internal", "codec makes no progress"))
             self._derived_trim(run, offset)
         run.reading = False
         self._derived_trim(run, offset)
-        self._derived_keep_some(source, run)
+        if hunt:
+            self._derived_keep_less(source)
+        else:
+            self._derived_keep_some(source, run)
 
     def _derived_keep_some(self, source: int, run: _DerivedRun) -> None:
         """A derived source was read: of all that are, those read the longest ago let go of their output if together they have
@@ -365,14 +415,17 @@ class DeriveMixin:
             run.cache_start = 0
         self._derived_session(source, run, None)
         run.cache = bytearray()
-        run.inbox = []
+        run.inbox, run.again = [], []
         run.unserved = None
         run.pass_done = False
         run.stats.resumes += 1
 
     def _derived_finish_pass(self, source: int, run: _DerivedRun, consumed: Optional[int], error) -> None:
         run.pass_done = True
+        # It was the host that stopped if the plugin still has the state.
+        self._derived_free(source, run)
         self._derived_session(source, run, None)
+        run.state, run.inbox = None, []
         if run.end is None:
             run.end = DerivedEnd(run.out_pos, consumed, error)
             self.store.source_set_end(source, ("final", run.out_pos))
@@ -385,13 +438,25 @@ class DeriveMixin:
         if serial is None:
             return
         self._codec_sessions.append(source)
+        if self.config.hunt:
+            self._derived_few_large(run.out_pos)
         while len(self._codec_sessions) > SESSIONS:
             old = next((s for s in self._codec_sessions if not self._derived[s].reading), None)
             if old is None:
                 return
             self._derived_save(old, self._derived[old])
 
-    def _derived_call(self, source: int, run: _DerivedRun, save: bool = False):
+    def _derived_free(self, source: int, run: _DerivedRun) -> None:
+        """Have the plugin let go of a state that nobody needs any more."""
+        if run.live is None:
+            return
+        try:
+            self._derived_call(source, run, save=True, budget=replace(self.config.budget, bytes=0))
+        except Exception:
+            pass
+        run.live = None
+
+    def _derived_call(self, source: int, run: _DerivedRun, save: bool = False, budget: Optional[msg.Budget] = None):
         """A step of a codec; the node of its input stands for the derived source."""
         input_end = run.input.offset + run.input.length
         span = Extent(run.input.source, run.in_off, max(input_end - run.in_off, 0))
@@ -400,9 +465,9 @@ class DeriveMixin:
         except StoreError:
             ends = [msg.SourceEnd(span.source, msg.Unknown())]
         key = (run.codec, run.version, run.fixed)
-        node = NodeRef(source, (1 << 64) - 1)
+        node = NodeRef((1 << 64) - 1 if run.second else source, (1 << 64) - 1)
         state = run.state if run.live is None else None
-        return self._call(key, node, span, run.fixed, run.params, state, [] if save else run.inbox, ends, self.config.budget, live=run.live, save=save, inputs=run.more)
+        return self._call(key, node, span, run.fixed, run.params, state, [] if save else run.inbox, ends, budget or self.config.budget, live=run.live, save=save, inputs=run.more)
 
     def _derived_save(self, source: int, run: _DerivedRun) -> None:
         """Get the live state out of the plugin. If that fails, decoding starts again when the source is read."""
@@ -419,6 +484,13 @@ class DeriveMixin:
         if run.unserved is not None:
             out, run.unserved = run.unserved, None
             return self._derived_requests(source, run, out)
+        again, run.again = run.again, []
+        for rid, r, length in again:
+            data = self.read_range(replace(r, length=length))
+            if len(data) != length:
+                # It was there before. What reads the input decides what that means, from the place before it.
+                return self._derived_restart(source, run, run.cache_start)
+            run.inbox.append(self._window_cls(rid, r, data))
         live = run.live
         try:
             out_bytes, serial = self._derived_call(source, run)

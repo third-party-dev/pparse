@@ -1,0 +1,738 @@
+"""``pparse hunt PATH...``: what begins where in files, in all that is in folders, and in memory (spec/hunting.md, spec/hunt-report.md). The twin of ``pparse-host``'s
+``hunt.rs`` and ``hunt/search.rs``: the same options, and the same bytes come out.
+
+Each file has a store of its own, which is dropped when its report is written. ``--jobs N`` hunts files in N processes, each with its own plugins; memory is hunted in
+the first one, which has the source. The report has all in the order of the walk."""
+
+from __future__ import annotations
+
+import copy
+import multiprocessing
+import os
+import stat
+import sys
+import time
+from collections import deque
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field, replace
+from typing import Any, Iterator, List, NamedTuple, Optional, Tuple
+
+from . import __version__, cbor, msg
+from .cbor import PairMap, Span
+from .driver import IDLE, Driver, DriverError
+from .hunt_relate import Row, gather, relate
+from .hunt_report import LEVELS, Counts, File, Record, Region, Report, Style, label_bytes, named, place, shown, slice_url
+from .memory import Watched, addresses, cut, scheme, unknown
+from .scanner import FixedChoice, ScanPolicy
+from .sources import SourceSet, is_url
+from .store import Store
+from .unipath import is_source
+
+PLUGIN = "hunt"
+#: How often a region that changes while it is read is begun again.
+AGAIN = 3
+#: Files that may be ahead of the one whose report is next, for each that is worked on.
+AHEAD = 4
+
+USAGE = """
+hunting:
+  pparse hunt PATH... [--as tree|list|json] [--paths] [--map] [--all] [--reasons auto|always|never] [--jobs N]
+                   [--everything] [--least sure|likely|weak] [--memory MIB] [--decoded MIB] [--contents N] [--levels N]
+                   [--time SECONDS] [--range FROM-TO]... [--unsafe FROM-TO]...
+                   [--parser hunt-disk|hunt-memory] [--plugins DIR]... [the other options of parse]   (what begins where in a file that no parser knows, such as an image of a disk)
+  pparse hunt FILE --raw | --judge [--plugins DIR]... [--stats]   (each place where something could begin: offset, format, tag, checks)
+
+A finding has the range that the format can have at most, and says how sure it is: sure, likely or weak. Its end is exact, claimed by a
+header, or open. --least is the least sure that is shown (default likely), and the rest is counted. --depth N and --dump show what the parsers of the formats make of the findings, too.
+hunt goes on behind a finding whose end is right; --everything searches what is inside it, too. hunt-disk takes only findings that
+begin at a multiple of 512, hunt-memory of 16. --memory is what the findings may take (default 256 MiB, beside the plugins): near it,
+what is below them is dropped, and if they alone are too many, the rest is only counted. --batch N is how many places are looked at together, and changes no result.
+What containers hold is searched, too: entries, what is unpacked, and gaps between them. The last field of such a finding says where it is. For all of the
+hunt, 16 containers may be in one another (--levels), 100,000 things in containers (--contents), and 256 MiB and 20 times the file may be unpacked (--decoded).
+What is behind a limit, encrypted or damaged is listed as not examined.
+A PATH can also be memory that a source gives, if this pparse has one for it, such as dump:/tmp/core: each region of its map is hunted, and what is found has an address.
+--range says which addresses (also FROM+LENGTH, and with 0x hexadecimal), and --unsafe which may be read though reading them can do harm. --time is when nothing more
+is read: what was found until then is kept, and the report says what was not reached.
+With --raw there is a character for each check of the tag: + it passed, - it failed, ? it could not be tried, because the bytes are
+not there. --judge adds what the plugin of the format says: no, undecided and why, or candidate with start, length, end, how much of it
+was checked, and the evidence.
+This pparse, in Python, finds what the one in Rust finds, and takes about 20 times as long. Its --jobs is 1 if nothing is said."""
+
+
+@dataclass
+class Choices:
+    on: bool = False  # the command is ``hunt``
+    raw: bool = False
+    judge: bool = False
+    everything: bool = False
+    batch: Optional[int] = None
+    memory: Optional[int] = None
+    decoded: Optional[int] = None
+    contents: Optional[int] = None
+    levels: Optional[int] = None
+    least: int = 1
+    form: str = "tree"
+    reasons: str = "auto"
+    map: bool = False
+    all: bool = False
+    paths: bool = False
+    ranges: List[tuple] = field(default_factory=list)
+    allowed: List[tuple] = field(default_factory=list)
+    time: Optional[int] = None
+
+
+def option(h: Choices, a: str, value) -> bool:
+    """Take an option of the command if it is one of these. ``value`` gets what comes behind it."""
+    from .cli import CliError
+
+    def number(top: int = (1 << 64) - 1) -> int:
+        text = value(a)
+        if not (text.isascii() and text.isdigit() and int(text) <= top):
+            raise CliError("%s takes a number, not %s" % (a, text))
+        return int(text)
+
+    def size() -> int:
+        text = value(a)
+        if not (text.isascii() and text.isdigit() and 0 < int(text) < 1 << 44):
+            raise CliError("%s takes a number of MiB, not %s" % (a, text))
+        return int(text) << 20
+
+    def one(names: Tuple[str, ...], said: str) -> str:
+        text = value(a)
+        if text not in names:
+            raise CliError("%s takes %s, not %s" % (a, said, text))
+        return text
+
+    def between() -> tuple:
+        text = value(a)
+        found = addresses(text)
+        if found is None:
+            raise CliError("%s takes FROM-TO or FROM+LENGTH, such as 0x7f0000000000+0x1000, not %s" % (a, text))
+        return found
+
+    if a in ("--raw", "--judge", "--everything", "--map", "--all", "--paths"):
+        setattr(h, a[2:], True)
+    elif a in ("--memory", "--decoded"):
+        setattr(h, a[2:], size())
+    elif a in ("--contents", "--levels", "--time"):
+        setattr(h, a[2:], number())
+    elif a == "--batch":
+        text = value(a)
+        if not (text.isascii() and text.isdigit()):
+            raise CliError("--batch takes a number")
+        h.batch = int(text)
+    elif a == "--least":
+        h.least = LEVELS.index(one(LEVELS, "sure, likely or weak"))
+    elif a == "--as":
+        h.form = one(("tree", "list", "json"), "tree, list or json")
+    elif a == "--reasons":
+        h.reasons = one(("auto", "always", "never"), "auto, always or never")
+    elif a == "--range":
+        h.ranges.append(between())
+    elif a == "--unsafe":
+        h.allowed.append(between())
+    else:
+        return False
+    return True
+
+
+def settings(config, h: Choices):
+    """The settings of the driver for a hunt."""
+    levels = config.hunt_levels if h.levels is None else h.levels
+    more = {k: v for k, v in (("hunt_memory", h.memory), ("hunt_contents", h.contents)) if v is not None}
+    # The innermost one may be packed, too.
+    return replace(config, hunt=h.on, hunt_decoded=h.decoded, hunt_levels=levels, derived_depth=max(config.derived_depth, levels + 1), **more)
+
+
+def choose(o, chosen, name: bytes, scanner):
+    """The options of a hunt, on top of those of the profile."""
+    from .cli import CliError
+
+    if not o.hunt.on:
+        return chosen
+    if chosen.plugin != PLUGIN:
+        raise CliError("%s does not hunt; --parser takes hunt, hunt-disk or hunt-memory" % chosen.name)
+    fixed = cbor.decode(chosen.fixed.data) if chosen.fixed.kind == "value" else None
+    pairs = list(fixed.pairs) if isinstance(fixed, PairMap) else []
+    if o.hunt.everything:
+        pairs.append(("everything", True))
+    if o.hunt.batch is not None:
+        pairs.append(("batch", o.hunt.batch))
+    pairs += [("name", _text(name)), ("formats", named(scanner, name))]
+    return replace(chosen, fixed=FixedChoice.value(cbor.encode(PairMap(pairs))))
+
+
+def _text(b: bytes) -> Any:
+    try:
+        return b.decode()
+    except UnicodeDecodeError:
+        return b
+
+
+def style(o) -> Style:
+    h = o.hunt
+    return Style(h.form, h.reasons, h.least, h.map, h.all, h.paths)
+
+
+def hunt(o, out) -> int:
+    from . import cli
+
+    one = o.hunt.raw or o.hunt.judge or any(x is not None for x in (o.dump, o.depth, o.record, o.size, o.resume))
+    for p in o.positional:
+        if one and is_source(p) and not os.path.exists(p):
+            raise cli.CliError("%s: --raw, --judge, --dump, --depth, --record, --size and --resume are for one file: save the range with get --bytes first" % p)
+    if o.hunt.raw or o.hunt.judge:
+        return _raw(o, out)
+    o.hunt.on = True
+    o.parser = o.parser or PLUGIN
+    # These are about one parse, and those of ``parse``.
+    if one:
+        return cli._parse(o, out)
+    return search(o, out)
+
+
+def _raw(o, out) -> int:
+    from .cli import CliError, _config, _discover, print_stats
+
+    if len(o.positional) != 1:
+        raise CliError("hunt takes one FILE")
+    file = o.positional[0]
+    plugins, _ = _discover(o).plugin_set()
+    store, sources = Store(), SourceSet()
+    try:
+        source = sources.add_file(store, file)
+    except OSError as e:
+        raise CliError("%s: %s" % (file, e.strerror)) from None
+    space = Span(source, 0, sources.length(source))
+    driver = Driver(store, plugins, sources, ScanPolicy(), _config(o))
+    print("# judged hits: offset, format, tag, checks, verdict" if o.hunt.judge else "# raw hits, not judged: offset, format, tag, checks", file=out)
+    count, at = 0, 0 if space.length else None
+    while at is not None:
+        found = driver.sweep_range(space, Span(source, at, space.length - at), None, 1, 65_536)
+        for h in found.hits:
+            entry, tag, checks = found.matcher.about(h.tag)
+            line = "%d\t%s\t%s\t%s" % (h.offset, entry, tag, "".join("+" if h.passed >> n & 1 else "?" if h.unknown >> n & 1 else "-" for n in range(checks)))
+            print(line + ("\t" + told(driver.judge_hit(space, entry, tag, h.offset)) if o.hunt.judge else ""), file=out)
+        count += len(found.hits)
+        at = found.next
+    print("# %d hits in %d bytes" % (count, space.length), file=out)
+    print_stats(o)
+    return 0
+
+
+def told(v) -> str:
+    """A verdict in words."""
+    if isinstance(v, msg.Candidate):
+        return "candidate %d %d %s %d%s %s%s" % (v.start, v.length, v.end, v.checked, " part" if v.part else "", ",".join(v.evidence), " " + v.variant if v.variant is not None else "")
+    return "undecided " + v.reason if isinstance(v, msg.Undecided) else "no"
+
+
+def show(o, out, store: Store, root, reg) -> None:
+    """The report about a parse of one file."""
+    given = o.positional[0] if o.positional else ""
+    name = os.fsencode(given)
+    size = store.source(min(store.sources)).end
+    file = File("1", None, name, 0, _url(given), size[1] if size[0] in ("final", "pending") else 0)
+    r = Report(store, reg.scanner(), _versions(reg), style(o), file)
+    text = r.run(root)
+    out.write(_head(o, []) + text + _foot(o, r.counts, Walked(files=1)))
+
+
+def _versions(reg):
+    return lambda id: p.version if (p := reg.plugin(id)) is not None else None
+
+
+# ---------- the walk ----------
+
+
+@dataclass
+class Walked:
+    """What the walk came by."""
+
+    files: int = 0
+    folders: int = 0
+    others: int = 0  # links, devices, pipes and sockets
+    failed: int = 0
+    # What gives memory, its regions, and ranges and files that were not read.
+    sources: int = 0
+    regions: int = 0
+    not_read: int = 0
+
+
+class Item(NamedTuple):
+    id: int  # its place in the walk, from 1
+    parent: Optional[int]
+    path: bytes
+    name: bytes  # as it was given, or its name in the folder
+    depth: int
+    kind: str  # which count of ``Walked`` it is in
+    what: Any = None  # for others (what it is, where a link leads); why it failed; the memory; or the memory and a piece of its map
+    way: Optional[bytes] = None  # from the folder that was named, if one was
+
+
+def _url(given: str) -> str:
+    """The unipath of a file or a URL."""
+    from urllib.parse import quote_from_bytes
+
+    if is_url(given):
+        return given
+    path = os.fsencode(given)
+    whole = path if path.startswith(b"/") else os.getcwdb() + b"/" + path
+    clean = b"/" + b"/".join(s for s in whole.split(b"/") if s not in (b"", b"."))
+    return "file://" + quote_from_bytes(clean + (b"/" if whole.endswith(b"/") and clean != b"/" else b""), "/:")
+
+
+def _special(mode: int) -> str:
+    return "pipe" if stat.S_ISFIFO(mode) else "socket" if stat.S_ISSOCK(mode) else "device"
+
+
+def _walk(o, opened, until) -> Iterator[Item]:
+    from .cli import _open_source
+
+    count = 0
+
+    def folder(top: bytes, path: bytes, parent: Optional[int], depth: int) -> Iterator[Item]:
+        """Goes through folders one entry at a time. Of a folder that it is in, it keeps the names that are to come."""
+        nonlocal count
+        count += 1
+        id, is_named = count, parent is None
+        name = path if is_named else os.path.basename(path)
+        way = None if is_named else path[len(top) :].lstrip(b"/")
+        item = lambda kind, what=None: Item(id, parent, path, name, depth, kind, what, way)
+        names = None
+        try:
+            # What the user names is followed and opened, whatever it is.
+            mode = (os.stat if is_named else os.lstat)(path).st_mode
+            if stat.S_ISDIR(mode):
+                names = sorted(os.listdir(path))
+        except OSError as e:
+            yield item("failed", e.strerror)
+            return
+        if names is not None:
+            yield item("folders")
+            for n in names:
+                yield from folder(top, os.path.join(path, n), id, depth + 1)
+        elif is_named and _special(mode) != "device":
+            yield item("failed", "it can only be read once: save it in a file first")
+        elif is_named or stat.S_ISREG(mode):
+            yield item("files")
+        elif stat.S_ISLNK(mode):
+            yield item("others", ("link", os.readlink(path)))
+        else:
+            yield item("others", (_special(mode), None))
+
+    for given in o.positional:
+        path = os.fsencode(given)
+        if _known(o, given):
+            count += 1
+            id = count
+            try:
+                memory = opened or _open_source(o, given)
+            except OSError as e:
+                yield Item(id, None, path, path, 0, "failed", e.strerror)
+                continue
+            opened = None
+            memory.until(until)
+            yield Item(id, None, path, path, 0, "sources", memory)
+            for p in memory.pieces(o.hunt.ranges, o.hunt.allowed):
+                count += 1
+                # Its name, for what belongs together: a file that is mapped can name others that are.
+                name = label_bytes(p.region.parts[0][3] if p.region is not None else p.label) or b""
+                at = 0 if name.startswith(b"/") else name.find(b" /") + 1
+                way = name[at + 1 :] if name.startswith(b"/") or at else b"%#x" % p.start
+                yield Item(count, id, path, name, 1, "regions" if p.region is not None else "not_read", (memory, p), way)
+        elif is_url(given):
+            count += 1
+            yield Item(count, None, path, path, 0, "files")
+        else:
+            yield from folder(path, path, None, 0)
+
+
+def _known(o, given: str) -> bool:
+    """Whether this host has a source for what a user names. Everything else is a path."""
+    return is_source(given) and scheme(given) in o.programs
+
+
+# ---------- the hunt of one thing ----------
+
+
+class Failed(Exception):
+    """Something that can't be read. That is said, and the hunt goes on."""
+
+
+class Hunter:
+    """What a process needs to hunt files."""
+
+    def __init__(self, o, reg):
+        from .cli import _config
+
+        self.o, self.reg, self.config = o, reg, _config(o)
+        self.scanner = reg.scanner()
+        self.plugins, _ = reg.plugin_set()
+
+    def one(self, item: Item, until: Optional[float], reader=None, region: Optional[Region] = None, more: str = "") -> Tuple[str, Counts, Row, bool]:
+        """Hunt one file, or bytes of memory: the report, what was counted, its row, and whether the time was up."""
+        o, scanner = self.o, self.scanner
+        given = os.fsdecode(item.path)
+        store, sources = Store(), SourceSet(forgiving=True)
+        try:
+            source = sources.add_reader(store, given, reader) if reader is not None else sources.add_file(store, given)
+            size = sources.length(source)
+            return self._hunted(item, until, store, sources, Span(source, 0, size), region, more)
+        except OSError as e:
+            raise Failed(e.strerror) from None
+        finally:
+            sources.close()
+
+    def _hunted(self, item, until, store, sources, span, region, more):
+        o, scanner = self.o, self.scanner
+        chosen = choose(o, scanner.match_for(o.parser), item.name.rsplit(b"/", 1)[-1], scanner)
+        # Of a finding, only the root of its format.
+        driver = Driver(store, self.plugins, sources, ScanPolicy(2), self.config)
+        if until is not None:
+            driver.halt = lambda: time.monotonic() >= until
+        profile = self.reg.profile(chosen.name)
+        try:
+            root, state = scanner.open(driver, chosen, span, lambda _: profile.data() if profile is not None else None)
+        except DriverError as e:
+            raise Failed("the hunt can't begin: %s" % e) from None
+        if state == IDLE:
+            driver.policy.depth = 2
+            try:
+                driver.load_all(root)
+            except DriverError as e:
+                raise Failed("the hunt failed: %s" % e) from None
+        late = driver.stopped
+        # What belongs together is only known of what was read.
+        row, lists = (_empty(item), []) if late else gather(driver, scanner, root, item.id, item.way or b"")
+        # Nothing found and nothing looked for are not the same.
+        for _, e in store.errors(root)[:1]:
+            raise Failed("the hunt failed: " + e.message)
+        given = os.fsdecode(item.path)
+        url = slice_url(region.locator, region.address, span.length) if region is not None else _url(given)
+        file = File("%d%s" % (item.id, more), None if item.parent is None else str(item.parent), item.name, item.depth, url, span.length, late, region)
+        how = style(o)
+        how.quiet = item.parent is not None and not how.all and how.form == "tree"
+        r = Report(store, scanner, _versions(self.reg), how, file)
+        r.related = {l.of: relate(self.reg, scanner, self.plugins, l.rows, l.left) for l in lists}
+        text = r.run(root)
+        if how.form == "list" and item.parent is not None and text:
+            where = shown(item.path)
+            if region is not None:
+                where = "%s %s" % (shown(region.locator.encode("utf-8", "surrogateescape")), place(region.address, region.address + span.length, region.label))
+            text = "# %s\n%s" % (where, text)
+        return text, r.counts, row, late
+
+    def region(self, item: Item, until: Optional[float]) -> Tuple[str, Counts, Row, int, int]:
+        """Hunt a region of memory. First as it is; if a read fails or the source is slow or moving, a copy of what can be read. The last two: the regions that were
+        read beside the first, and the ranges that were not."""
+        memory, piece = item.what
+        r = piece.region
+        locator = os.fsdecode(item.path)
+        label = item.name or None
+        copied, tries = memory.copied(), 0
+
+        def changed() -> None:
+            nonlocal tries
+            tries += 1
+            if tries > AGAIN:
+                raise Failed("it changed %d times while it was read" % tries)
+            try:
+                memory.renew()
+            except OSError as e:
+                raise Failed(e.strerror) from None
+
+        while not copied:
+            w = Watched(memory.session, memory.handle, r.start, r.to, piece.allowed)
+            why: Optional[Failed] = None
+            try:
+                made = self.one(item, until, w, Region(r.start, locator, label, r.parts, memory.state, None))
+            except Failed as e:
+                why = e
+            if w.missed is not None and w.missed.reason == "changed":
+                changed()
+                continue
+            # After its time a source gives nothing.
+            if w.missed is not None and not (until is not None and time.monotonic() >= until):
+                copied = True
+                continue
+            if why is not None:
+                raise why
+            text, counts, row, late = made
+            return text, counts, row, 0, int(late)
+        while True:
+            read = int(time.time())
+            got = memory.copy(r.start, r.to, piece.allowed, until)
+            if got is not None:
+                break
+            changed()
+        pieces, holes = got
+        text, counts, row = "", Counts(), None
+        for n, c in enumerate(pieces):
+            parts = cut(r.parts, c.start, c.to)
+            own = label_bytes(parts[0][3]) if parts else None
+            region = Region(c.start, locator, own, parts, memory.state, read if memory.about.stability == "moving" else None)
+            # What was copied in time is judged, however long that takes: nothing is read for it.
+            made = self.one(item, None, c, region, ":%d" % (n + 1) if n else "")
+            text += made[0]
+            counts.add(made[1])
+            row = row or made[2]
+        for start, to, why in holes:
+            text += _skipped(self.o, None, item, start, to, "unreadable" if why is not None else "time", why)
+        # The region is counted already.
+        return text, counts, row, len(pieces) - 1, len(holes)
+
+
+def _empty(item: Item) -> Row:
+    """A file that nobody looked at, but which is there."""
+    return Row(item.id, item.way or b"")
+
+
+# ---------- all of it ----------
+
+
+class Made(NamedTuple):
+    text: str
+    counts: Counts
+    row: Optional[Row]
+    regions: int = 0
+    not_read: int = 0
+    failed: Optional[str] = None
+
+
+def _file(hunter: Hunter, item: Item, until: Optional[float]) -> Made:
+    try:
+        if item.kind == "regions":
+            return Made(*hunter.region(item, until))
+        text, counts, row, late = hunter.one(item, until)
+        return Made(text, counts, row, 0, int(late))
+    except Failed as e:
+        return Made("", Counts(), None, failed=str(e))
+
+
+_hunter: Optional[Hunter] = None
+
+
+def _start(o) -> None:
+    from .cli import _discover
+
+    global _hunter
+    _hunter = Hunter(o, _discover(o))
+
+
+def _there(item: Item, until: Optional[float]) -> Made:
+    return _file(_hunter, item, until)
+
+
+def search(o, out) -> int:
+    from .cli import CliError, _discover, _open_source, print_stats
+
+    if not o.positional:
+        raise CliError("hunt takes one or more PATHs")
+
+    def there(one: str) -> None:
+        try:
+            os.stat(one)
+        except OSError as e:
+            raise CliError("%s: %s" % (one, unknown(one) if is_source(one) else e.strerror)) from None
+
+    one = o.positional[0] if len(o.positional) == 1 else None
+    # A single thing that isn't there is a mistake and not a finding.
+    if one is not None and not is_url(one) and not is_source(one):
+        there(one)
+    reg = _discover(o)
+    opened = None
+    if one is not None and _known(o, one):
+        try:
+            opened = _open_source(o, one)
+        except OSError as e:
+            raise CliError("%s: %s" % (one, e.strerror)) from None
+    elif one is not None and not is_url(one):
+        there(one)
+    if not any(_known(o, p) for p in o.positional) and (o.hunt.ranges or o.hunt.allowed):
+        raise CliError("--range and --unsafe are for memory that a source gives, such as dump:/tmp/core")
+    until = None if o.hunt.time is None else time.monotonic() + o.hunt.time
+    late = lambda: until is not None and time.monotonic() >= until
+    # What is wrong for all files is said once.
+    hunter = Hunter(o, reg)
+    chosen = hunter.scanner.match_for(o.parser)
+    if chosen is None:
+        raise CliError("no plugin provides %s" % o.parser)
+    choose(o, chosen, b"", hunter.scanner)
+    out.write(_head(o, reg.plugins()))
+    counts, walked, rows, named_one = Counts(), Walked(), [], 0
+    jobs = min(max(o.jobs or 1, 1), 64)
+    pool = None
+    if jobs > 1:
+        # The sources that are open stay with this process.
+        theirs = copy.copy(o)
+        theirs.memories = []
+        pool = ProcessPoolExecutor(jobs, multiprocessing.get_context("spawn"), _start, (theirs,))
+
+    def groups() -> str:
+        """What belongs together in the folder that is complete."""
+        if not rows:
+            return ""
+        return relate(reg, hunter.scanner, hunter.plugins, rows, 0).print(o.hunt.form, 1, str(named_one), str)
+
+    def write(item: Item, made: Made) -> None:
+        nonlocal rows, named_one
+        inside = item.way is not None
+        text, row = made.text, made.row
+        if made.failed is not None:
+            # A file that can't be read is said, and the hunt goes on.
+            setattr(walked, item.kind, getattr(walked, item.kind) - 1)
+            walked.failed += 1
+            text, row = _other(o, item._replace(kind="failed", what=made.failed)), _empty(item)
+        walked.regions += made.regions
+        walked.not_read += made.not_read
+        counts.add(made.counts)
+        if item.parent is None:
+            text = groups() + text
+            rows, named_one = [], item.id
+        if inside and row is not None:
+            rows.append(row)
+        out.write(text)
+
+    try:
+        waiting: deque = deque()
+        for item in _walk(o, opened, until):
+            if late():
+                if item.kind == "files":
+                    item = item._replace(kind="not_read", what="late")
+                elif item.kind == "regions":
+                    memory, p = item.what
+                    item = item._replace(kind="not_read", what=(memory, p._replace(label=p.region.parts[0][3], region=None, why="time")))
+            setattr(walked, item.kind, getattr(walked, item.kind) + 1)
+            if item.kind == "files" and pool is not None:
+                waiting.append((item, pool.submit(_there, item, until)))
+            elif item.kind in ("files", "regions"):
+                waiting.append((item, None))
+            else:
+                # It is there, whatever it leads to.
+                link = item.kind == "others" and item.what[0] == "link"
+                waiting.append((item, Made(_other(o, item), Counts(), _empty(item) if link else None)))
+            while waiting and (pool is None or len(waiting) >= jobs * AHEAD):
+                write(*_take(hunter, until, *waiting.popleft()))
+        while waiting:
+            write(*_take(hunter, until, *waiting.popleft()))
+    finally:
+        if pool is not None:
+            pool.shutdown(cancel_futures=True)
+    out.write(groups())
+    out.write(_foot(o, counts, walked))
+    print_stats(o)
+    return 1 if walked.failed else 0
+
+
+def _take(hunter: Hunter, until, item: Item, made) -> Tuple[Item, Made]:
+    return item, _file(hunter, item, until) if made is None else made if isinstance(made, Made) else made.result()
+
+
+# ---------- what is said beside the findings ----------
+
+
+def _other(o, item: Item) -> str:
+    """What is said about something that isn't hunted."""
+    form, kind = o.hunt.form, item.kind
+    name, late = shown(item.name), item.what == "late"
+    if kind == "not_read" and not late:
+        p = item.what[1]
+        return _skipped(o, item.id, item, p.start, p.to, p.why, None)
+    if form == "json":
+        r = Record({"folders": "folder", "failed": "unreadable", "sources": "source", "not_read": "skipped"}.get(kind, "other"), str(item.id))
+        r.text("parent", None if item.parent is None else str(item.parent))
+        r.name("name", item.name)
+        if kind == "failed":
+            r.text("error", item.what)
+        elif late:
+            r.text("why", "time")
+        elif kind == "sources":
+            r.text("path", item.name.decode("utf-8", "replace"))
+            r.text("stability", item.what.about.stability)
+            if not item.what.whole:
+                r.yes("partial")
+        elif kind == "others":
+            r.text("kind", item.what[0])
+            r.name("target", item.what[1])
+        else:
+            r.text("path", _url(os.fsdecode(item.path)))
+        return r.end()
+    is_list, pad = form == "list", " " * (2 * item.depth)
+    whole = shown(item.path)
+    if kind == "failed":
+        return "# not read: %s: %s\n" % (whole, item.what) if is_list else "%s%s  not read: %s\n" % (pad, name, item.what)
+    if kind == "folders":
+        return "" if is_list else "%s%s/\n" % (pad, name.rstrip("/"))
+    if kind == "others":
+        if not o.hunt.all:
+            return ""
+        return "# not followed: %s: a %s\n" % (whole, item.what[0]) if is_list else "%s%s  a %s, not followed\n" % (pad, name, item.what[0])
+    if late:
+        return "# not reached: %s: the time was up (--time)\n" % whole if is_list else "%s%s  not reached: the time was up\n" % (pad, name)
+    return ("" if is_list else "%s%s\n" % (pad, name)) + ("" if item.what.whole else "# the map has more ranges than are read\n")
+
+
+def _skipped(o, id: Optional[int], item: Item, start: int, to: int, why: str, error: Optional[str]) -> str:
+    """Memory that was not read."""
+    label = item.name or None
+    if o.hunt.form == "json":
+        r = Record("skipped", "" if id is None else str(id))
+        r.text("parent", None if item.parent is None else str(item.parent))
+        r.name("name", label)
+        r.address("address", start)
+        r.int("size", to - start)
+        r.text("why", why)
+        r.text("error", error)
+        return r.end()
+    # What the user didn't ask for, and what nobody can read, is only counted: a program has many of these.
+    if not o.hunt.all and (why == "range" or why == "unreadable" and error is None):
+        return ""
+    said = "not read: " + error if error is not None else {"time": "not reached: the time was up", "unsafe": "not read: unsafe (--unsafe)"}.get(why, "not read: " + why)
+    where = place(start, to, label)
+    return "# %s: %s\n" % (where, said) if o.hunt.form == "list" else "%s%s  %s\n" % (" " * (2 * item.depth), where, said)
+
+
+def _head(o, plugins) -> str:
+    if o.hunt.form != "json":
+        return "# offset, length, format, confidence, end, evidence, in\n" if o.hunt.form == "list" else ""
+    r = Record("hunt")
+    r.int("version", 1)
+    r.text("pparse", __version__)
+    r.raw("plugins", "[%s]" % ",".join(_plugin(p) for p in plugins))
+    return r.end()
+
+
+def _plugin(p) -> str:
+    r = Record(None)
+    r.text("id", p.id)
+    r.text("version", p.version)
+    return r.close()
+
+
+def _foot(o, c: Counts, w: Walked) -> str:
+    sure, likely, weak = c.levels
+    if o.hunt.form == "json":
+        r = Record("end")
+        numbers = [("files", w.files), ("folders", w.folders), ("others", w.others), ("unreadable", w.failed), ("sure", sure), ("likely", likely), ("weak", weak)]
+        for k, n in numbers + [("places", c.places), ("skipped", c.skipped), ("not_kept", c.left), ("not_examined", c.unseen)]:
+            r.int(k, n)
+        if w.sources + w.not_read > 0 or o.hunt.time is not None:
+            r.int("regions", w.regions)
+            r.int("not_read", w.not_read)
+        return r.end()
+    s = lambda n: "" if n == 1 else "s"
+    out = ""
+    if w.sources + w.not_read > 0:
+        out += "# %d region%s of memory in %d source%s, %d not read\n" % (w.regions, s(w.regions), w.sources, s(w.sources), w.not_read)
+    if (w.sources == 0 or w.files + w.failed + w.folders > 0) and (w.files + w.failed != 1 or w.folders > 0):
+        out += "# %d file%s in %d folder%s" % (w.files, s(w.files), w.folders, s(w.folders))
+        out += ", %d links, devices and the like not followed" % w.others if w.others else ""
+        out += ", %d not read" % w.failed if w.failed else ""
+        out += "\n"
+    out += "# %d sure, %d likely, %d weak; %d places looked at, %d bytes skipped\n" % (sure, likely, weak, c.places, c.skipped)
+    if c.hidden > 0:
+        out += "# %d are not shown: %s shows all\n" % (c.hidden, "--least weak" if o.hunt.form == "list" else "--all")
+    if c.left > 0:
+        out += "# %d more were found and not kept: the memory for findings is used up (--memory)\n" % c.left
+    return out
