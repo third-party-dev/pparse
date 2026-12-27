@@ -39,6 +39,12 @@ class IdentifyMixin:
         e = table.entry(name) if table is not None else None
         return e if e is not None and e.plugin == plugin else None
 
+    def _profile_plugin(self, name: str) -> Optional[str]:
+        """The plugin of the entry with exactly this name."""
+        table = self._table()
+        e = table.entry(name) if table is not None else None
+        return e.plugin if e is not None and e.name == name else None
+
     def _has_profile(self, plugin: str, name: str) -> bool:
         return self._entry(plugin, name) is not None
 

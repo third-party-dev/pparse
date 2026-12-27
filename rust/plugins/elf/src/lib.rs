@@ -16,6 +16,8 @@
 
 extern crate alloc;
 
+mod judge;
+
 use alloc::vec;
 use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
@@ -24,7 +26,7 @@ use pparse_sdk::msg::*;
 use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::walk::*;
-use pparse_sdk::{Plugin, Probe, export_plugin};
+use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 const MAGIC: [u8; 4] = *b"\x7fELF";
 /// Records of a table that one step adds.
 const BATCH: u64 = 32;
@@ -660,6 +662,7 @@ impl Plugin for Elf {
                     // The class, the byte order and the version.
                     Tag::at("ident", 0, &MAGIC).required(4, Number::U8, Test::Range(1, 2)).required(5, Number::U8, Test::Range(1, 2)).required(6, Number::U8, Test::Range(1, 1)),
                 ]),
+                judge: Some(pparse_sdk::msg::hunt::Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -677,6 +680,12 @@ impl Plugin for Elf {
 
     fn probe(&mut self, _name: &str, input: &Input) -> Probe {
         probe_head(input, 6, |b| Probe::Is(b.len() == 6 && b[..4] == MAGIC && matches!(b[4], 1 | 2) && matches!(b[5], 1 | 2)))
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(offset, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

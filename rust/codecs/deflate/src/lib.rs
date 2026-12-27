@@ -7,8 +7,11 @@
 //! * Memory is bounded: the 32 KiB window, the code tables, and a few words.
 //! * Checkpoints: at a block boundary (`at_block_boundary()`) the decoder state is the input bit
 //!   position and the window; `Inflater::resume` rebuilds a decoder from them.
-//! * The decoder never reads more input than it needs: bytes are pulled one at a time, when a bit is
+//! * The decoder never uses more input than it needs: bytes are pulled one at a time, when a bit is
 //!   wanted, so after `Status::Done` the first unused input byte is exactly where the stream ended.
+//! * Far from the ends of the input and the output, `fast` decodes with tables. It gives back the whole
+//!   bytes that it has not used, and leaves what is rare or wrong to the code that goes bit by bit, so
+//!   nobody can tell from the outside, or from what `save` writes, which of the two has run.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -107,6 +110,32 @@ impl Huffman {
     }
 }
 
+/// Bits that index a [`Table`].
+const LOOKUP: u32 = 10;
+/// The most that a symbol of `fast` takes: a length and a distance, with 5 and 13 extra bits.
+const MOST_BITS: u32 = 2 * LOOKUP + 18;
+const MOST_OUT: usize = 258;
+
+/// For the next bits of the input, `symbol << 4 | length` of the code that they begin with; 0 if it is longer than `LOOKUP`, or none.
+type Table = [u16; 1 << LOOKUP];
+
+fn table(h: &Huffman, out: &mut Table) {
+    out.fill(0);
+    let (mut code, mut index) = (0u32, 0usize);
+    for len in 1..=LOOKUP {
+        for _ in 0..h.count[len as usize] {
+            // Codes are written from their first bit on.
+            let first = (code.reverse_bits() >> (32 - len)) as usize;
+            for e in out.iter_mut().skip(first).step_by(1 << len) {
+                *e = h.symbol[index] << 4 | len as u16;
+            }
+            code += 1;
+            index += 1;
+        }
+        code <<= 1;
+    }
+}
+
 /// Bits accumulated for the code being decoded: the code so far, how many bits, and the
 /// canonical-decode cursors (all zero between symbols).
 #[derive(Clone, Copy, Default)]
@@ -172,6 +201,9 @@ pub struct Inflater {
     lit: Box<Huffman>,
     dist: Box<Huffman>,
     cl: Box<Huffman>,
+    /// Those of `lit` and `dist`, if they were made for this block.
+    tables: Option<Box<[Table; 2]>>,
+    tables_fit: bool,
     window: Box<[u8; WINDOW]>,
     /// Valid bytes in the window (up to WINDOW) and the next write position.
     wlen: usize,
@@ -205,6 +237,8 @@ impl Inflater {
             lit: Box::new(Huffman::new()),
             dist: Box::new(Huffman::new()),
             cl: Box::new(Huffman::new()),
+            tables: None,
+            tables_fit: false,
             window: Box::new([0; WINDOW]),
             wlen: 0,
             wpos: 0,
@@ -407,8 +441,8 @@ impl Inflater {
         }
         i.cl_lens.copy_from_slice(r.take(19)?);
         i.lens[..i.nlens].copy_from_slice(r.take(i.nlens)?);
-        i.adler_a = r.u32()?;
-        i.adler_b = r.u32()?;
+        i.adler_a = r.u32()? % 65521;
+        i.adler_b = r.u32()? % 65521;
         i.zsum = r.u32()?;
         i.wlen = r.u32()? as usize;
         i.wpos = r.u32()? as usize;
@@ -536,6 +570,115 @@ impl Inflater {
         }
     }
 
+    /// Output that `out` has already: the window and the checksum follow in one go.
+    fn follow(&mut self, new: &[u8]) {
+        self.bytes_out += new.len() as u64;
+        let tail = &new[new.len().saturating_sub(WINDOW)..];
+        self.wpos = (self.wpos + new.len() - tail.len()) % WINDOW;
+        let first = tail.len().min(WINDOW - self.wpos);
+        self.window[self.wpos..self.wpos + first].copy_from_slice(&tail[..first]);
+        self.window[..tail.len() - first].copy_from_slice(&tail[first..]);
+        self.wpos = (self.wpos + tail.len()) % WINDOW;
+        self.wlen = (self.wlen + tail.len()).min(WINDOW);
+        if self.format == Format::Zlib {
+            // So many bytes can be added up before the sums have to be reduced.
+            for part in new.chunks(5552) {
+                for b in part {
+                    self.adler_a += *b as u32;
+                    self.adler_b += self.adler_a;
+                }
+                self.adler_a %= 65521;
+                self.adler_b %= 65521;
+            }
+        }
+    }
+
+    /// Whole symbols of a block, while there is input and room for the longest one. It stops before one that `run` has to look at.
+    fn fast(&mut self, input: &[u8], ipos: &mut usize, out: &mut [u8], opos: &mut usize) {
+        // A saved state can come from anybody: only one that this code leaves behind goes on here.
+        let usual = self.nbits < 8 && self.acc >> self.nbits == 0 && self.skip == 0 && self.partial.len == 0;
+        if !usual || input.len() - *ipos < 16 || out.len() - *opos < MOST_OUT {
+            return;
+        }
+        let mut tables = self.tables.take().unwrap_or_else(|| Box::new([[0; 1 << LOOKUP]; 2]));
+        if !self.tables_fit {
+            table(&self.lit, &mut tables[0]);
+            table(&self.dist, &mut tables[1]);
+            self.tables_fit = true;
+        }
+        let (begin, from) = (*ipos, *opos);
+        let (mut at, mut o) = (begin, from);
+        let (mut acc, mut nbits) = (self.acc, self.nbits);
+        while out.len() - o >= MOST_OUT {
+            if nbits < MOST_BITS {
+                let Some(next) = input.get(at..).and_then(|i| i.first_chunk::<8>()) else { break };
+                // As many whole bytes as fit into 56 bits.
+                let n = (56 - nbits) / 8;
+                acc |= (u64::from_le_bytes(*next) & ((1 << (8 * n)) - 1)) << nbits;
+                nbits += 8 * n;
+                at += n as usize;
+            }
+            let e = tables[0][acc as usize & ((1 << LOOKUP) - 1)];
+            let (s, len) = (e >> 4, e as u32 & 15);
+            if len == 0 || s == 256 || s > 285 {
+                break;
+            }
+            if s < 256 {
+                out[o] = s as u8;
+                o += 1;
+                acc >>= len;
+                nbits -= len;
+                continue;
+            }
+            // Until all of it is known to be right, the bits stay where they are.
+            let (s, mut used) = (s as usize - 257, len);
+            let extra = LEXT[s] as u32;
+            let length = LBASE[s] as usize + ((acc >> used) as usize & ((1 << extra) - 1));
+            used += extra;
+            let e = tables[1][(acc >> used) as usize & ((1 << LOOKUP) - 1)];
+            let (s, len) = ((e >> 4) as usize, e as u32 & 15);
+            if len == 0 || s > 29 {
+                break;
+            }
+            used += len;
+            let extra = DEXT[s] as u32;
+            let dist = DBASE[s] as usize + ((acc >> used) as usize & ((1 << extra) - 1));
+            used += extra;
+            let new = o - from;
+            if dist > self.wlen + new {
+                break;
+            }
+            // From the window what is older than this call.
+            let old = dist.saturating_sub(new).min(length);
+            for i in 0..old {
+                out[o + i] = self.window[(self.wpos + WINDOW - (dist - new) + i) % WINDOW];
+            }
+            if old < length {
+                let (src, to) = (o + old - dist, o + old);
+                if dist >= length - old {
+                    out.copy_within(src..src + length - old, to);
+                } else {
+                    for i in 0..length - old {
+                        out[to + i] = out[src + i];
+                    }
+                }
+            }
+            o += length;
+            acc >>= used;
+            nbits -= used;
+        }
+        // Whole bytes that are not used go back, as if they had not been read.
+        let back = nbits / 8;
+        nbits -= 8 * back;
+        self.acc = acc & ((1 << nbits) - 1);
+        self.nbits = nbits;
+        *ipos = at - back as usize;
+        self.bytes_in += (*ipos - begin) as u64;
+        *opos = o;
+        self.follow(&out[from..o]);
+        self.tables = Some(tables);
+    }
+
     fn fixed_tables(&mut self) {
         let mut l = [0u8; 288];
         for (i, v) in l.iter_mut().enumerate() {
@@ -595,11 +738,13 @@ impl Inflater {
                         0 => self.state = State::StoredAlign,
                         1 => {
                             self.fixed_block = true;
+                            self.tables_fit = false;
                             self.fixed_tables();
                             self.state = State::Code;
                         }
                         2 => {
                             self.fixed_block = false;
+                            self.tables_fit = false;
                             self.state = State::DynCounts;
                         }
                         _ => return self.fail(Error::BadBlockType),
@@ -624,6 +769,17 @@ impl Inflater {
                 State::Stored(mut left) => {
                     // The accumulator is byte aligned and holds no whole byte here, or only a few.
                     while left > 0 {
+                        // Whole bytes in one go.
+                        let n = (left as usize).min(out.len() - *opos).min(input.len() - *ipos);
+                        if self.nbits == 0 && self.skip == 0 && n > 0 {
+                            out[*opos..*opos + n].copy_from_slice(&input[*ipos..*ipos + n]);
+                            self.follow(&out[*opos..*opos + n]);
+                            *opos += n;
+                            *ipos += n;
+                            self.bytes_in += n as u64;
+                            left -= n as u32;
+                            continue;
+                        }
                         if *opos == out.len() {
                             self.state = State::Stored(left);
                             return Status::OutputFull;
@@ -724,6 +880,7 @@ impl Inflater {
                     self.state = State::DynLengths;
                 }
                 State::Code => {
+                    self.fast(input, ipos, out, opos);
                     if *opos == out.len() {
                         return Status::OutputFull;
                     }

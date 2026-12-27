@@ -40,11 +40,12 @@ required-test = ["range", low: u64, high: u64] / ["in", [+ u64]] / ["mask", mask
 fits-test = ["fits", extra: u64]
 load-policy = ["identify"] / ["lazy"] / ["depth", u64] / ["full"]
 ; `<stem>` in a pattern is what the `*` of the anchor stands for; `parts` is there only for files in numbered parts, and `tree`,
-; a kind of node, for names in a tree of files (unipath.md).
+; a kind of node, for names in a tree of files (unipath.md). `by-name`: files with fitting names belong to it, and no field names them (hunting.md, "Relating findings").
 claim = {
   "anchor": tstr, "members": [* [role: tstr, pattern: tstr]], "required": [* tstr],
   ? "parts": {"name": tstr, "number": tstr, "first": u64, "count": tstr},
-  ? "tree": tstr
+  ? "tree": tstr,
+  ? "by-name": true                    ; false is not written
 }
 container-behaviour = {"enumerates": bool, "random-access": bool}
 profile = {

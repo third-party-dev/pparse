@@ -112,6 +112,7 @@ impl Plugin for CudaFatbin {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: Some(Container { enumerates: true, random_access: false }),
+                judge: Some(pparse_sdk::msg::hunt::Judge::Probe),
                 ..Default::default()
             },
             profiles: vec![],

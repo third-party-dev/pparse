@@ -48,9 +48,14 @@ python3 tools/baseline.py save outputs/baseline.json
 python3 tools/baseline.py check outputs/baseline.json --keep outputs/different
 ```
 
-`pparse hunt FILE` lists the places in a file where a format could begin (spec/hunting.md). It is only there in a Rust host that was built with the
-cargo feature `hunt` of `pparse-host` (`HUNT` in the build menu), and prints raw hits that nothing has judged. What it looks for are the `tags` of plugins and
-profiles; those without the field get them from `magic`. `python/tests/test_tags.py` finds them in the fixtures (`TAG_HITS` and `UNTAGGED` in `cases.py`), and `tools/hunt_speed.py` of pparse-models measures how fast it is.
+`pparse hunt PATH...` says what begins where in files that no parser knows, such as an image of a disk, and in folders which files belong together (spec/hunting.md; its records:
+spec/hunt-report.md; for users: `docs/manual-next/chapters/pparse/hunting.md`). It is only there in a Rust host
+that was built with the cargo feature `hunt` of `pparse-host` (`HUNT` in the build menu, which offers the plugin `hunt`, too). The plugin asks the host for places with a tag, asks
+the plugins of the formats about each (their *judge step*, `Plugin::judge` in the SDK), and gives a node for each finding. A format has a judge step of its own, or its probe is asked
+(`judge` in the manifest); without either, its tags give only the places that `--raw` lists. At the end the plugin says what the bytes that nothing explains resemble, from how often each value is there (`region.rs`). What it looks for are the `tags` of plugins and
+profiles; those without the field get them from `magic`; `python/tests/test_tags.py` finds them in the fixtures (`TAG_HITS` and `UNTAGGED` in `cases.py`). `tools/bury.py` hides fixtures in foreign bytes and compares what is found, `PPARSE_FUZZ_SECONDS=60` makes the
+random tests of the matcher and the judges go on for that long. In pparse-models, `tools/hunt_disk.py`
+does the same with a disk image that it makes, and `tools/hunt_speed.py` measures how fast a hunt is, and what it finds that isn't there.
 
 A format built on another one is recognised by its own look at the file (`npz` over `zip`:
 spec/identification.md, "The probe step"). A format that is JSON, XML, a protobuf message or a flatbuffer needs no parser, only a schema
@@ -208,40 +213,41 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 <!-- wasm sizes: tools/wasm_sizes.py -->
 | Plugin | Kind | KB | KB with gzip |
 | --- | --- | --- | --- |
-| bzip2 | codec | 78 | 31 |
-| deflate | codec | 59 | 23 |
-| lz4 | codec | 75 | 30 |
-| lzma | codec | 107 | 45 |
-| ppmd | codec | 85 | 34 |
-| snappy | codec | 73 | 30 |
-| unrar | codec | 116 | 47 |
-| zstd | codec | 93 | 38 |
-| bson | parser | 106 | 40 |
-| bytes | parser | 85 | 32 |
-| cuda_fatbin | parser | 95 | 35 |
-| dot | parser | 109 | 41 |
-| elf | parser | 115 | 44 |
-| flatbuffers | parser | 139 | 53 |
-| flexbuffers | parser | 104 | 40 |
-| gzip | parser | 80 | 31 |
-| hdf5 | parser | 291 | 103 |
-| java | parser | 120 | 45 |
-| json | parser | 110 | 51 |
-| latin1 | parser | 89 | 33 |
-| macho | parser | 115 | 43 |
-| mlir | parser | 181 | 67 |
-| msgpack | parser | 114 | 43 |
-| numpy | parser | 92 | 37 |
-| ocdbt | parser | 114 | 42 |
-| pe | parser | 106 | 40 |
-| pickle | parser | 144 | 61 |
-| protobuf | parser | 187 | 80 |
-| rar | parser | 117 | 45 |
-| sevenzip | parser | 127 | 49 |
-| stream | parser | 87 | 34 |
-| tar | parser | 94 | 35 |
-| ubjson | parser | 106 | 40 |
-| xml | parser | 87 | 34 |
-| zarr | parser | 139 | 61 |
-| zip | parser | 91 | 35 |
+| bzip2 | codec | 82 | 33 |
+| deflate | codec | 68 | 27 |
+| lz4 | codec | 79 | 31 |
+| lzma | codec | 111 | 46 |
+| ppmd | codec | 89 | 35 |
+| snappy | codec | 77 | 31 |
+| unrar | codec | 119 | 49 |
+| zstd | codec | 97 | 39 |
+| bson | parser | 110 | 42 |
+| bytes | parser | 89 | 33 |
+| cuda_fatbin | parser | 99 | 37 |
+| dot | parser | 114 | 43 |
+| elf | parser | 125 | 48 |
+| flatbuffers | parser | 168 | 65 |
+| flexbuffers | parser | 109 | 42 |
+| gzip | parser | 87 | 34 |
+| hdf5 | parser | 302 | 108 |
+| hunt | parser | 244 | 87 |
+| java | parser | 124 | 47 |
+| json | parser | 114 | 52 |
+| latin1 | parser | 93 | 34 |
+| macho | parser | 120 | 45 |
+| mlir | parser | 190 | 71 |
+| msgpack | parser | 117 | 44 |
+| numpy | parser | 101 | 40 |
+| ocdbt | parser | 118 | 44 |
+| pe | parser | 115 | 44 |
+| pickle | parser | 162 | 68 |
+| protobuf | parser | 197 | 84 |
+| rar | parser | 126 | 49 |
+| sevenzip | parser | 135 | 52 |
+| stream | parser | 97 | 38 |
+| tar | parser | 101 | 38 |
+| ubjson | parser | 110 | 42 |
+| xml | parser | 91 | 35 |
+| zarr | parser | 143 | 63 |
+| zip | parser | 105 | 41 |
 <!-- end -->

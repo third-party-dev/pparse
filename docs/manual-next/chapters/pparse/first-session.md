@@ -125,7 +125,7 @@ gguf 0.1.0 native
 json 0.3.0 native
 pytorch 0.1.0 native
 safetensors 0.2.0 native
-zip 0.1.0 native
+zip 0.1.1 native
 profile onnx (protobuf)
 profile tflite (flatbuffers)
 ```

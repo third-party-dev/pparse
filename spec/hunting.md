@@ -1,4 +1,4 @@
-# Hunting: tags, sweep, judge, stats
+# Hunting: tags, sweep, judge, stats, contents
 
 `pparse parse` asks what a source is. A **hunt** asks where in a source something begins, where it ends, and how sure that is. This file has what hosts and
 plugins need for it: the tags in a manifest, three requests, and the rules for names. The schemas are in [cddl/manifest.cddl](cddl/manifest.cddl) and
@@ -9,8 +9,8 @@ policy: what to look for, what to skip, what to report. The host finds tags and 
 
     hunt plugin --sweep--> the host finds tags --> hunt plugin --judge--> the format's plugin answers for each hit
 
-**Only a hunt may send these requests.** In any other parse, `sweep`, `judge` and `stats` are an invalid output (host-semantics rule 1), with the error `unsupported` and the message
-`sweep, judge and stats are only for a hunt`. A host that cannot hunt refuses them always.
+**Only a hunt may send these requests.** In any other parse, `sweep`, `judge`, `stats` and `contents` are an invalid output (host-semantics rule 1), with the error `unsupported` and the message
+`sweep, judge, stats and contents are only for a hunt`. A host that cannot hunt refuses them always.
 
 ## Tags
 
@@ -111,7 +111,8 @@ is the step for the start of a format, counted from the start of the asking node
 - A hit has its *pattern's first byte* at `offset`, inside the range. The rest of it, and the fields of its checks, may be outside. So ranges that touch neither miss a hit nor
   give one twice. The space for the checks and for the start is the asking node's span, not the range.
 - `passed` and `unknown` have one bit for each check, the first check being bit 0. No bit is set for one that failed.
-- Hits are in order of offset, then entry, then tag, by the bytes of the names.
+- Hits are in order of offset. At one offset, those of entries that name others in `supersedes` come first, since they say more: an old PyTorch file begins with a whole pickle. Then the order is by entry
+  and tag, by the bytes of the names.
 - **A reply ends** with the last hit at an offset once it has `max` hits or more, or after 67,108,864 bytes of the range, or at the end of the range. `next` is the offset to go on from,
   or `null` if the range is done. All hits at one offset are in one reply, so it can have a few more than `max`. It can have none and still a `next`.
 - Bytes that cannot be read match nothing. If the source ends inside the range, `next` is `null` there.
@@ -122,7 +123,7 @@ The number of bytes is a constant of the contract, and so is the order. Every ho
 
     ["judge", id, range, hits]   ->   ["judge", [verdict, ...]]
 
-Asks the plugins of 1 to 256 `hits`, `[entry, tag, offset]` each as a sweep gave them, about the space `range`. One verdict per hit comes back, in the same order:
+Asks the plugins of 1 to 256 `hits`, `[entry, tag, offset]` each as a sweep gave them, about the space `range`, which is inside the asking node's span as for a sweep. One verdict per hit comes back, in the same order:
 
 | Verdict | Meaning |
 |---|---|
@@ -133,11 +134,11 @@ Asks the plugins of 1 to 256 `hits`, `[entry, tag, offset]` each as a sweep gave
 | Field of a candidate | Meaning |
 |---|---|
 | `start` | where it starts, inside the space |
-| `length` | the widest that it can be, up to the end of the space |
+| `length` | the widest that it can be, up to the end of the space; at least 1 |
 | `end` | `"exact"`: the end was found and checked. `"claimed"`: a header says so. `"open"`: not known |
 | `checked` | it is valid for this many bytes from `start`, at most `length` |
 | `part` | a piece that another of the same entry can continue |
-| `evidence` | 1 to 16 words that say why, such as `"end-record"` |
+| `evidence` | 1 to 16 words that say why, such as `"end-record"`. Three have a meaning for the hunt: `cut`, the space ends inside of it; `damaged`, it begins right and then breaks; `no-end`, nothing in the format says where it ends, so its parser takes all that it is given |
 | `variant` | a word for the version or kind of the format, or `null` |
 
 A **word** has 1 to 32 characters from `a` to `z`, `0` to `9`, `-` and `.`. It is chosen by the plugin and never text from the file.
@@ -149,7 +150,7 @@ A **word** has 1 to 32 characters from `a` to `z`, `0` to `9`, `-` and `.`. It i
 - **The end is only a claim if the bytes are not there.** A header whose length goes past the space gives a candidate up to the end of the space, `claimed`, and not `no`.
 - **By a probe** (`"judge": "probe"`): the host runs the probe over the range from the format's start to the end of the space, with an empty name. `true` is
   `["candidate", start, length to the end of the space, "open", 0, false, ["probe"], null]`, `false` is `["no"]`, and `null` is `["undecided", "probe"]`.
-- **The host answers for the plugin** in these cases, always with `undecided`: `"unavailable"`, an entry or tag that is not there, or that has no judge; `"trap"`, a trap; `"limit"`, too many steps or bytes;
+- **The host answers for the plugin** in these cases, always with `undecided`: `"unavailable"`, an entry or tag that is not there, or that has no judge, a hit outside the space, or one whose format would start before it; `"trap"`, a trap; `"limit"`, too many steps or bytes;
   `"invalid"`, anything else that a judge step may not answer, such as ops, another request, `failed`, or a candidate that breaks the rules above.
 
 ### stats
@@ -158,6 +159,169 @@ A **word** has 1 to 32 characters from `a` to `z`, `0` to `9`, `-` and `.`. It i
 
 Counts bytes. `block` is from 256 to 16,777,216. For each block of the range, the last being shorter if it has to be, `counts` has 1,024 bytes: how often each byte value from 0 to 255 is in it, as u32
 little-endian. A reply has at most 256 blocks and covers at most 67,108,864 bytes, but at least one block. `next` is as for a sweep. Bytes that cannot be read are not counted. What the numbers mean is for the hunt plugin.
+
+## The hunt plugin
+
+The plugin `hunt` is a parser that no file is identified as; `pparse hunt FILE` opens a file with it. Its fixed state is a map with none, some or all of these, or `null`:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `align` | 1 | the step for the start of a format, as in `sweep`. The profile `hunt-disk` has 512, `hunt-memory` 16 |
+| `relate` | `false` | parse a list of findings, as the profile `relate` does ("Relating findings") |
+| `everything` | `false` | search inside of findings with a right end, too |
+| `batch` | 4096 | hits in one sweep. No result depends on it |
+| `name` | null | the name of the file, text or bytes, for rule 11 |
+| `formats` | `[]` | the entries of the identification table with an extension that the name has, as in "Inside of findings" |
+
+**Hits are looked at one after the other**, in the order of the sweep, and each verdict changes only what comes after it:
+
+1. A hit inside the *checked* range of an earlier finding of the same entry says nothing new and is left out.
+2. **Parts are joined** where one starts at the exact end of another of the same entry. Up to 1,024 are kept as long as they could go on; at the end, or if there are more, they are findings.
+3. **A whole candidate takes over** the parts of its entry that start inside of it, unless its end is open. A part that starts before it and has an open end is `claimed` to end there.
+4. **A claimed end is confirmed** if the space ends there and the evidence has no `cut`, or if one of the first 64 hits in the 4,096 bytes behind it is judged to start exactly there.
+5. **The hunt goes on behind** a candidate with an exact or confirmed end, unless `everything` is set. The finding says how many bytes were skipped for it. **An open end** is asked for first: the finding is parsed before
+   the next hit is looked at, and if its end is known then (7), or the parser ended without failing, the hunt goes on there. A parser that took all of the range says nothing about the end if the
+   evidence has `no-end`, `probe` or `damaged`, so then the hunt goes on behind the hit, and finds what lies further on. If the evidence has `damaged`, it does so in any case. So a row of gzip files, which is itself a valid gzip file, is one finding with several members, and a
+   TAR archive one with several files. With `everything`, only the hits of the same entry are left out up to there.
+
+A finding is a node of the kind `finding`, a child of the hunt, with the candidate's range. Nothing is taken back once it is there; what is inside of what is for the reader of the tree. A hunt of a longer file finds all that it found in its beginning, but for two cases: parts are joined, and a weak finding with an open end can become a
+member of one of its format that begins before it, such as the last header of a TAR that was cut. Then:
+
+6. If the end is not open, `identify` on the range says which format it is. With exactly one winner, that is the format, and the entry of the tag is what it is `on`.
+7. The range is parsed by the format as a child of the finding. An open end becomes a `claimed` one in three cases: the parser used less than the range, and the finding ends there. Or it used all of it without failing, no
+   content has an error, and the evidence has none of `no-end`, `probe` and `damaged`: then the end of the space confirms it. Or it failed, all contents are listed, and at least one says where it ends (`to`): the finding ends behind the last of these, and a gap there is not its content; if that is the end of the space, `cut` is added to the evidence. What comes after the damage can be another finding.
+8. The **confidence**: `sure` if the parser ended without failing and the end is exact or confirmed. `likely` if it ended without failing, or failed after it gave its root a value and the
+   evidence has no `damaged`; but if the end is still open then, the format has to hold something that can be read (`contents`, below). Otherwise `weak`. A parser that
+   stopped at a limit found nothing wrong, so without `damaged` that is `likely`, too. A parser that fails never fails the hunt.
+
+**Memory** is a limit of the host, 256 MiB for the store by default. Near it, the host unloads what the parsers made of findings that have ended; they and their contents keep their values, and what was unloaded can be
+loaded again. If the parse of one finding takes all of it, that parse fails with the error `limit`, and the hunt goes on: `parse` with the path of the finding reads it without this limit. If the findings alone take more than half of it, the host answers a `child` request of the kind `finding` or `content` with `["error", ["limit", ...]]`, and the hunt counts it in `not_kept`.
+
+### What nothing explains
+
+12. When a file (the hunt's root, not a content) is searched and rule 11 did not make one format of all of it, the hunt asks for `stats` of what is between the findings whose end is exact or confirmed, in blocks of 65,536 bytes that
+    begin at the start of each such gap. A gap of less than 16,384 bytes is not asked for, and neither is what is left of one. Each block may resemble something; blocks beside one another that resemble the same are a **region**, a node of the kind `region` below the root with the value
+    `{resembles}`. One block alone is a region only if it is all of its gap.
+
+A region is a hint and never a finding: it has no confidence, is not counted, and changes nothing else. `resembles` is the first of these that fits the counts of a block:
+
+| Word | What the bytes look like |
+|---|---|
+| `filled` | one value again and again |
+| `text` | printable ASCII and line ends |
+| `random` | every value equally often: compressed, encrypted or random |
+| `f32`, `bf16`, `f16` | floating-point numbers near zero with both signs, as weights are |
+| `i8`, `i4` | small signed integers around zero, one or two in a byte; `i4` with 8 as its zero |
+| `packed` | nearly even, but not by chance: quantized weights of other widths, and some code |
+
+The limits are in the hunt plugin, and can change with its version.
+
+### Inside of findings
+
+What a container holds is a space of its own. When a finding has been parsed, the hunt asks the host for the **contents** of it, and requests a child of the kind `content` for each.
+
+    request  ["contents", id, node, after: uint, max: 1..4096]
+    reply    ["contents", items: [* item], next: uint / null, left: uint]
+    item     = [kind: "entry" / "gap" / "rest", range / null, name: tstr / bstr / null, formats: [* tstr], error: tstr / null, same: range / null,
+                at: [* uint], occurrence: uint / null, to: uint / null]
+
+`node` is a node below the one that asks, and the answer is about what its parser made itself: nodes of the kind `data` below an `entry`, `stream`, `block` or `section`, and nodes of the kind `entry` that have a span and
+no `data`. So a format that is built on a container, such as PyTorch on zip, has no contents: its parser knows what the entries are. `next` is what `after` is for the next items.
+
+- `name` is the `name` of the entry's value, which is bytes if it isn't UTF-8, `formats` are the entries of the identification table with an extension that the name has, up to 16. The extensions `bin`, `dat` and `data` say nothing.
+- `error` is the code of an error of the entry or its data. With a range, the range is what could be read before the damage. Without one there is nothing to look at: that is so for `unsupported`, such as encrypted data, too.
+- A `gap` is a part of the container's span, of 256 bytes or more, that belongs to no entry, and in which there are tags that are not the container's own: a tag of another entry, or more than two of its own. The host knows
+  it when all entries are listed, so gaps come last. One that begins where the container does has its first byte left out: the container would be found in itself again.
+- A `rest` is what the parser says is behind the format, a node of the kind `trailing`. It comes first.
+- `same` is the range of an earlier item of this hunt with equal bytes and equal `formats`. The host compares contents of up to 16 MiB, by SHA-256, and remembers the first 65,536.
+- `at` is where the entry's node is: its position among the children of `node`, then that among the children of this one, and so on. A gap and a rest have none. `occurrence` says which one the entry is of those with an
+  equal name, from 1 in the order of the nodes, if there are several. With these a path to the entry can be written.
+- `to` is where the entry ends in the container's own source, as far as it could be read. It is `null` if the entry has an error and its bytes are not a range of that source: nobody knows where the damage is then.
+- `left` counts items that are not listed, since a limit is reached. A `rest` is always listed: it says where the format ends.
+
+A content without bytes is not listed, unless it has an error. Then:
+
+9. A content is identified with its name. With exactly one winner it has one finding, for its whole range, with the evidence `contents`, and `name` if the winner is one of `formats` or `name-disagrees` if there are `formats`
+   and it is none of them. What it is built on counts, too: `model.zip` may be a PyTorch file. The end is exact, or `claimed` with the evidence `cut-contents` if the content has an error.
+10. Any other content is hunted like a file, with the same options but `align` 1. A `rest` is where a finding with an open end ends, which is `claimed` then; otherwise it is a content like a gap. In a gap, the container's own marks are no findings: only a whole candidate of its format is one, whose start is there.
+
+11. **A file that nobody found**: if there is a `name`, and at the end of the hunt no finding begins where the file does, `identify` is asked about the whole file with its name. With exactly one winner that is a finding for the whole
+    file, with the evidence `file`, and `name` or `name-disagrees` as in rule 9. Its end is exact if the name agrees and nothing else was found, and otherwise claimed: a disk image can begin like a program. This comes last, so that
+    it hides nothing.
+
+**The limits are for the whole hunt**, not for each container: 16 contents in one another, 100,000 contents, and for decoded bytes 256 MiB and 20 times the length of the file. Bytes that are decoded again don't count again,
+but no more than 16 times that much is decoded in all: findings that are far from one another can make each read begin at the start.
+What is behind a limit is an error with the code `limit`, or counted in `left`.
+
+The value of a content is `{name, kind, at}`, and `occurrence`, `error`, `same` (the range), and `not_examined: true` where they apply; if it was hunted, also what the root of a hunt has. That of its finding counts `contents` and `not_examined`,
+where the latter are those with neither a range nor an equal one, and those that are left.
+
+### Values
+
+The value of the hunt's root is `{searched, hits, undecided, skipped, sure, likely, weak}`, and `not_kept` if it is not 0. That of a finding is `{format, confidence, end, checked, evidence}`,
+and `on`, `variant`, `also` (the formats, if several fit in rule 6), `parts`, `confirmed`, `skipped` (bytes) and `error` (why the parser failed) where they say something.
+
+## Relating findings
+
+Some models are several files. When a folder or a container is done, the host makes a **list** of what is in it and has the plugin `hunt` parse that, with the profile `relate`. The plugin makes a node of the kind `group` for each
+file that others belong to. A folder and an archive with the same files give the same groups, and a list says nothing about files that nobody looked at.
+
+What belongs together is what the `claims` of a format say (manifest.cddl). There are three ways, and that files are neighbours is none:
+
+| `by` | Example | Members |
+|---|---|---|
+| `names` | an index names its shards | the files that fields of the anchor name: a member's *role* is the field, and its value the name, as in unipath.md, "References to other files" |
+| `pattern` | `model.param` and `model.bin` | the files whose names fit the member's pattern, only if the claim has `by-name` |
+| `parts` | `model-00001-of-00003.gguf` | the files with the same beginning, the same number of parts and the same format, if the claim has `parts` |
+
+In a claim with `by-name`, a role is a word for the member, and never a field that is read. In a pattern, `*` is any text without a `/`, `**` any text, `#` a digit, and `<stem>` what the `*` of the anchor stands for. It is
+compared with the name from the folder of the anchor on, and the anchor's own name has to fit `anchor`. For names it doesn't have to, because models are renamed.
+
+### The list
+
+The source is a row of Values, one behind the other. First comes one for each format in the list that has claims, then the files in the order of their paths:
+
+    row    = ["claims", format: tstr, [+ claim]] / ["file", path: tstr / bstr, formats: [* tstr], names: [* [role: tstr, name: tstr]] / null]
+    claim  = [anchor: tstr, members: [* [role: tstr, pattern: tstr]], required: [* tstr], by-name: bool, parts: tstr / null]
+
+- `path` is the way from the folder or the container, with `/`, and without a `./` in front. An entry with the name of an earlier one is left out, and so is a folder. A link is in the list as a file without formats: it is there, though nobody looked at it.
+- `formats` are the names of the findings for the whole file that are not weak, and what they are on. If only zeros are behind a finding, fewer than 4,096, it is one for the whole file, too: GGUF fills its last tensor up.
+- `names` are the distinct texts in the fields that the claims of its formats name, from all nodes of the file. `null` says that they were not read: the file is longer than 64 MiB, or has more than 100,000 nodes.
+- `parts` is the `name` of the claim's `parts`.
+- A list has at most 65,536 files, and is at most 16 MiB long. What is behind that is not related, and the report says how many files that are.
+
+### The groups
+
+For each file, in the order of the list, and for each of its formats that has claims, all claims together make at most one group. Its value is
+
+    {format, anchor: uint, by: [+ tstr], members: [* uint], missing: [* [role, name]], outside: [* [role, name]]}
+
+and `left: {members, missing, outside}` for what is behind the first 1,000 members and the first 100 names of a kind. Files are given by their number in the list, from 0, without the `claims` rows.
+
+1. **Names.** A name is a path from the anchor's folder. If the member's pattern begins with `<stem>`, the stem is put before the name, and the anchor has to fit. One that begins with `/`, has a `..` or a `\` in it, or is a URL leads out: it goes to
+   `outside`, and nobody follows it. One that is in the list is a member. Any other is missing if
+   the anchor fits, and says nothing if it doesn't: names in a file of an OCDBT database begin at the database, and only its manifest is at that place. Empty names say nothing.
+2. **Pattern.** Every other file that fits is a member. If there is none for a role in `required`, the pattern is missing, with the stem in its place.
+3. **Parts.** The group belongs to the first part that is there. The others are members, and a number from 1 to the count that is not there is missing. A number above the count, or a count of 0, is no part.
+4. Without any member, missing or outside name, there is no group. A file can be in several groups, and a group never hides it.
+
+### Three cases
+
+**Shards.** `safetensors_index` has the claim `["*.safetensors.index.json", [["shard", "*.safetensors"]], [], false, null]`. The list:
+
+| | path | formats | names |
+|---|---|---|---|
+| 0 | `llama/model-00001-of-00002.safetensors` | `safetensors` | |
+| 1 | `llama/model.safetensors.index.json` | `safetensors_index` | `shard`: `model-00001-of-00002.safetensors`, `model-00002-of-00002.safetensors` |
+| 2 | `llama/other.safetensors` | `safetensors` | |
+
+One group: anchor 1, by `names`, member 0, missing `model-00002-of-00002.safetensors`. File 2 fits the pattern, but the index doesn't name it, so it is in no group.
+
+**Two files with one name.** `ncnn` has the claim `["*.param", [["weights", "<stem>.bin"]], ["weights"], true, null]`. With `a.param`, `b.bin`, `b.param` there are two groups: anchor 0 with the missing `a.bin`, and anchor 2 with the member 1.
+
+**Chunks.** `zarr` has the claims `["zarr.json", [["chunk", "c/**"]], [], true, null]` and `[".zarray", [["attributes", ".zattrs"], ["chunk", "#**"]], [], true, null]`. With `t/c/0/0`, `t/c/0/1`, `t/zarr.json`, `u/.zarray`, `u/0.0`, `u/notes.txt` and
+`zarr.json` there are two groups: anchor 2 with 0 and 1, and anchor 3 with 4. The last file is the metadata of a group without chunks of its own, so there is none for it. A chunk that isn't there is no loss in Zarr: it has only the fill value. So nothing is
+`required`.
 
 ## Recording
 

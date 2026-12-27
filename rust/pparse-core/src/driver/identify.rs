@@ -43,7 +43,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     }
 
     /// The encoded fixed state an entry opens with; `None` if its bundle file is not there.
-    fn entry_fixed(&self, entry: &Entry) -> Option<Vec<u8>> {
+    pub(super) fn entry_fixed(&self, entry: &Entry) -> Option<Vec<u8>> {
         match &entry.fixed {
             FixedChoice::None => Some(self.given(&entry.plugin)),
             FixedChoice::Value(b) => Some(b.clone()),
@@ -53,6 +53,11 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     pub(super) fn has_profile(&mut self, plugin: &str, name: &str) -> bool {
         self.table().is_some_and(|t| t.entry(name).is_some_and(|e| e.plugin == plugin))
+    }
+
+    /// The plugin that a profile belongs to.
+    pub(super) fn profile_plugin(&mut self, name: &str) -> Option<String> {
+        self.table()?.entry(name).filter(|e| e.name == name).map(|e| e.plugin.clone())
     }
 
     /// The encoded fixed state of a profile of `plugin`.

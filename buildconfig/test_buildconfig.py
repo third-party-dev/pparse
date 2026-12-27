@@ -22,6 +22,8 @@ WITH = [os.path.abspath(d) for d in os.environ.get("PPARSE_WITH", "").split(os.p
 b.PACKAGES.extend(WITH)
 
 PLUGINS, BUNDLES = b.inventory()
+#: The plugin hunt is offered only with the option HUNT, which no preset has.
+USUAL = [p for p in PLUGINS if p != "hunt"]
 
 
 class Inventory(unittest.TestCase):
@@ -83,11 +85,13 @@ class Config(unittest.TestCase):
     def test_default_is_the_plain_build(self):
         got = self.preset("default")
         self.assertEqual(got["features"], ["wasm-wasmi", "plugin-signatures"])
-        self.assertEqual(got["plugins beside, native"], [str(len(PLUGINS)), *sorted(PLUGINS)])
+        self.assertEqual(got["plugins beside, native"], [str(len(USUAL)), *sorted(USUAL)])
         self.assertNotIn("bundles inside", got)
 
     def test_hunting_is_chosen(self):
-        self.assertEqual(self.lines("CONFIG_HUNT=y\n")["features"], ["wasm-wasmi", "plugin-signatures", "hunt"])
+        got = self.lines("CONFIG_HUNT=y\n")
+        self.assertEqual(got["features"], ["wasm-wasmi", "plugin-signatures", "hunt"])
+        self.assertEqual(got["plugins beside, native"], [str(len(PLUGINS)), *sorted(PLUGINS)])
         for name in b.presets():
             self.assertNotIn("hunt", self.preset(name)["features"], name)
 
@@ -99,12 +103,12 @@ class Config(unittest.TestCase):
     def test_everything_inside(self):
         for name, where in (("standalone", "plugins inside, native"), ("sandboxed", "plugins inside, WASM")):
             got = self.preset(name)
-            self.assertEqual((got[where][0], got.get("bundles inside", ["0"])[0]), (str(len(PLUGINS)), str(len(BUNDLES))))
+            self.assertEqual((got[where][0], got.get("bundles inside", ["0"])[0]), (str(len(USUAL)), str(len(BUNDLES))))
 
     @unittest.skipUnless(sys.platform == "linux" and platform.machine() == "x86_64", "only for Linux on x86-64")
     def test_full(self):
         got = self.preset("full")
-        self.assertEqual((got["plugins inside, native"][0], got.get("bundles inside", ["0"])[0]), (str(len(PLUGINS)), str(len(BUNDLES))))
+        self.assertEqual((got["plugins inside, native"][0], got.get("bundles inside", ["0"])[0]), (str(len(USUAL)), str(len(BUNDLES))))
         self.assertEqual(" ".join(got["libc"]), "the binary has its own, native plugins need none")
         self.assertEqual(got["profile"][:2], ["opt-level", "2,"])
 

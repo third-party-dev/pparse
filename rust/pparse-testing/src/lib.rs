@@ -184,7 +184,7 @@ fn fewer_numbers(p: &mut N, f: &N) {
     }
 }
 
-/// `nested`: the root of a parse that was opened with no length but the rest of the file, under a node with no span.
+/// `nested`: the root of a document in another one.
 fn is_prefix(p: &N, f: &N, path: &str, nested: bool) -> Result<(), String> {
     // What an HDF5 object is, is not known before its header is there.
     if p.loaded && f.loaded && p.kind != f.kind && !(p.cut && p.kind == "unread") {
@@ -198,8 +198,8 @@ fn is_prefix(p: &N, f: &N, path: &str, nested: bool) -> Result<(), String> {
         return Ok(());
     }
     if !p.cut {
-        // The root of a document owns the trailing whitespace after its value, which a prefix cut
-        // before it cannot have seen: the span may only grow, at the same offset.
+        // The root of a document owns what fills it up behind its value: whitespace, or the zeros of a TAR's
+        // last record. A prefix cut before it cannot have seen that: the span may only grow, at the same offset.
         let grows = (path == "root" || nested) && matches!((p.span, f.span), (Some(a), Some(b)) if a.offset == b.offset && a.length <= b.length);
         if p.span != f.span && !grows {
             return Err(format!("{path}: span {:?} vs {:?}", p.span, f.span));
@@ -215,7 +215,7 @@ fn is_prefix(p: &N, f: &N, path: &str, nested: bool) -> Result<(), String> {
         return Err(format!("{path}: {} children vs {}", p.children.len(), f.children.len()));
     }
     for (i, (a, b)) in p.children.iter().zip(&f.children).enumerate() {
-        is_prefix(a, b, &format!("{path}/{i}"), p.span.is_none() && a.kind == "node")?;
+        is_prefix(a, b, &format!("{path}/{i}"), a.kind == "node")?;
     }
     Ok(())
 }

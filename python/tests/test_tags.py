@@ -49,6 +49,8 @@ def passes(data, at, c):
         return v in t.numbers
     if isinstance(t, msg.MaskTest):
         return v & t.mask == t.value
+    if isinstance(t, msg.MultipleTest):
+        return v % t.of == 0
     if isinstance(t, msg.FitsTest):
         return at + c.at + v + t.extra <= len(data)
     raise AssertionError("no tag uses %r yet" % t)

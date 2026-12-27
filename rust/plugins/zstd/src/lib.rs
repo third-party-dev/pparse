@@ -28,6 +28,8 @@ impl Decoder for Codec {
 }
 
 impl Make for Codec {
+    const VERSION: &'static str = "0.1.1";
+
     fn make(params: &[(Value, Value)]) -> Result<Self, &'static str> {
         match params {
             [] => Ok(Codec(Zstd::default())),

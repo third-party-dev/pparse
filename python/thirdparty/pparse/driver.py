@@ -1218,11 +1218,16 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin, StoppedMixin):
             if isinstance(req, msg.ChildReq):
                 self._check_refs(ctx, req.init_state)
                 self._source_known(req.span.source, "span names an unknown source")
-                version = self.plugins.version(req.parser)
+                parser, fixed = req.parser, req.fixed
+                version = self.plugins.version(parser)
+                if version is None and isinstance(fixed, msg.Empty):
+                    # The name of a format can be that of a profile, which says what its parser opens with.
+                    parser, fixed = self._profile_plugin(parser) or parser, msg.FromProfile(parser)
+                    version = self.plugins.version(parser)
                 if version is None:
                     requests.append(("unknown_parser", req))
                 else:
-                    requests.append(("child", req, version, self._resolve_fixed(ctx, req.fixed, req.parser)))
+                    requests.append(("child", req, parser, version, self._resolve_fixed(ctx, fixed, parser)))
             elif isinstance(req, msg.DerefReq):
                 if not self._allowed(ctx, req.node):
                     raise Invalid("scope", "deref of a reference the node was not given")
@@ -1247,7 +1252,7 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin, StoppedMixin):
                     self._source_known(r.source, "range names an unknown source")
                 requests.append(("plain", req))
             elif isinstance(req, msg.HUNT_REQUESTS):  # spec/hunting.md; this host cannot hunt
-                raise Invalid("unsupported", "sweep, judge and stats are only for a hunt")
+                raise Invalid("unsupported", "sweep, judge, stats and contents are only for a hunt")
             else:  # Skip, Scan, Digest, Identify
                 self._source_known(req.range.source, "range names an unknown source")
                 requests.append(("plain", req))
@@ -1276,7 +1281,7 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin, StoppedMixin):
                 settle(op[5])
         for r in requests:
             if r[0] == "child":
-                settle(r[3])
+                settle(r[4])
         return ops, requests
 
     # ---------- commit ----------
@@ -1361,10 +1366,10 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin, StoppedMixin):
                 self._record_request(node, preq[1])
                 self._serve(node, preq[1])
             else:
-                _, req, version, fixed = preq
+                _, req, parser, version, fixed = preq
                 self._record_request(node, req)
                 digest = self._put_fixed(fixed)
-                child = self.store.thunk_add(node, ParserIdentity(req.parser, version, digest), req.init_state, req.span, req.required, req.kind)
+                child = self.store.thunk_add(node, ParserIdentity(parser, version, digest), req.init_state, req.span, req.required, req.kind)
                 self._mark_past_end(child, req.span)
                 self._links[child.id] = _Link(node, req.id, req.want_value)
                 children.append(child)
@@ -1509,23 +1514,31 @@ class Driver(DerefMixin, DeriveMixin, IdentifyMixin, StoppedMixin):
         run = self._runs.get(node.id)
         return sum(len(i.data) for i in run.inbox if isinstance(i, _Window)) if run is not None else 0
 
+    def _in_hole(self, source: int, at: int) -> bool:
+        """Is this byte one that its codec could not produce? It never comes."""
+        try:
+            return any(h.offset <= at < h.offset + h.length for h in self.store.source(source).holes)
+        except StoreError:
+            return False
+
     def _serve_bytes(self, node: NodeRef, rid: int, ranges: List[Extent]) -> bool:
         """Deliver one window per range, tagged with the request id (rules 21 and 22). A range cut by a
-        final end gives a short window; ranges beyond a pending or unknown end are not answered until the
+        final end or a hole gives a short window; ranges beyond a pending or unknown end are not answered until the
         source grows; a range wholly beyond a final end can never be answered, so the node is marked
         truncated and keeps its request. All ranges are served or none."""
         plan: List[Tuple[Extent, int]] = []
         for r in ranges:
+            # Decoding up to the range can be what finds the end of a derived source, so the end is looked at after it.
+            have = self._available(r)
             try:
                 end = self.store.source(r.source).end
             except StoreError:
                 end = ("unknown",)
-            have = self._available(r)
             if end[0] == "final":
                 if r.offset >= end[1] and r.length > 0:
                     self._try(self._mark_truncated, node, True)
                     return False
-            elif have < r.length:
+            elif have < r.length and not self._in_hole(r.source, r.offset + have):
                 return False
             plan.append((r, have))
         self._try(self._mark_truncated, node, False)

@@ -174,7 +174,7 @@ def generate(plugins, bundles):
         out.append('menu "%s"\n' % title)
         for p in chosen:
             prompt = "%-18s %s" % (p.id, p.title) if p.title else p.id
-            out.extend(["config " + symbol("PLUGIN", p.id), '\ttristate "%s"' % prompt, *defaults])
+            out.extend(["config " + symbol("PLUGIN", p.id), '\ttristate "%s"' % prompt, *(["\tdepends on HUNT"] if p.id == "hunt" else []), *defaults])
             out.extend("\tselect %s if PLUGIN_DEPS" % symbol("PLUGIN", n) for n in p.needs)
             out.extend("\tselect %s if PLUGIN_DEPS" % symbol("BUNDLE", b) for b in p.bundles)
             out.extend(["\thelp", "\t  The plugin %s: rust/plugins/%s" % (p.id, p.id)])

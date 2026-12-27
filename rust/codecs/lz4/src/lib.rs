@@ -127,6 +127,11 @@ impl Framed {
             return Ok((0, Next::Done));
         }
         let need = |n: usize| if last { Err(truncated("the data ends inside a header")) } else { Ok((0, Next::More(n))) };
+        // What follows the last frame is for the caller, who knows how much was used.
+        let other = |m: [u8; 4]| data.iter().zip(m).any(|(a, b)| *a != b);
+        if self.frames > 0 && other(MAGIC) && other(LEGACY) && other([data[0] & 0x0f | 0x50, 0x2a, 0x4d, 0x18]) {
+            return Ok((0, Next::Done));
+        }
         let Some(magic) = data.first_chunk::<4>() else { return need(4) };
         if *magic == LEGACY {
             (self.at, self.frames) = (At::LegacyBlock, self.frames + 1);
@@ -138,7 +143,7 @@ impl Framed {
             return Ok((8, Next::Again));
         }
         if *magic != MAGIC {
-            return Err(malformed(if self.frames > 0 { "something else follows the last frame" } else { "it does not begin like an lz4 frame" }));
+            return Err(malformed("it does not begin like an lz4 frame"));
         }
         let Some(&[flags, block]) = data.get(4..6).and_then(|b| b.first_chunk()) else { return need(7) };
         let (sized, dictionary) = (flags & 8 != 0, flags & 1 != 0);

@@ -49,6 +49,8 @@ impl Decoder for Codec {
 }
 
 impl Make for Codec {
+    const VERSION: &'static str = "0.1.1";
+
     fn make(params: &[(Value, Value)]) -> Result<Self, &'static str> {
         let (mut format, mut props, mut numbers) = ("alone", &[][..], [None; 3]);
         for (k, v) in params {

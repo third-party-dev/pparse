@@ -92,7 +92,7 @@ pub struct Plugged {
 
 impl Plugin for Plugged {
     fn manifest() -> Manifest<'static> {
-        Manifest { roles: vec![Role::Parser, Role::Codec], unipath_drivers: vec!["dat+latin1"], ..manifest("latin1", 1) }
+        Manifest { roles: vec![Role::Parser, Role::Codec], unipath_drivers: vec!["dat+latin1"], ..manifest("latin1", "0.1.0", 1) }
     }
 
     fn new() -> Self {

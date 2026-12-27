@@ -98,6 +98,8 @@ pub enum ReplyResult<'a> {
     /// Tags that were found, and where to go on (spec/hunting.md).
     Sweep { hits: Vec<SweepHit<'a>>, next: Option<u64> },
     Judge(Vec<Verdict<'a>>),
+    /// `left`: items that are behind a limit of the hunt.
+    Contents { items: Vec<ContentItem<'a>>, next: Option<u64>, left: u64 },
     /// 1,024 bytes for each block: how often each byte value is in it, as u32 little-endian.
     Stats { counts: &'a [u8], next: Option<u64> },
     Error(StepError<'a>),
@@ -542,6 +544,10 @@ fn dec_reply<'a, const HUNT: bool>(d: &mut Decoder<'a>) -> Result<Reply<'a>> {
             want(2, n)?;
             ReplyResult::Sweep { hits: list(d, dec_hit)?, next: next(d)? }
         }
+        "contents" if HUNT => {
+            want(3, n)?;
+            ReplyResult::Contents { items: list(d, dec_item)?, next: next(d)?, left: u64_(d)? }
+        }
         "judge" if HUNT => {
             want(1, n)?;
             ReplyResult::Judge(list1(d, dec_verdict)?)
@@ -611,6 +617,12 @@ fn enc_reply(out: &mut Vec<u8>, r: &Reply) {
             w_variant(out, "sweep", 2);
             w_list(out, hits, enc_hit);
             w_opt(out, next, |o, n| w_u64(o, *n));
+        }
+        ReplyResult::Contents { items, next, left } => {
+            w_variant(out, "contents", 3);
+            w_list(out, items, enc_item);
+            w_opt(out, next, |o, n| w_u64(o, *n));
+            w_u64(out, *left);
         }
         ReplyResult::Judge(verdicts) => {
             w_variant(out, "judge", 1);
@@ -690,6 +702,8 @@ pub enum Request<'a> {
     Judge { id: u64, range: Range, hits: Vec<JudgeHit<'a>> },
     /// How often each byte value is in each block of a range.
     Stats { id: u64, range: Range, block: u64 },
+    /// What the container that a node is holds: at most `max` items, from the one with the number `after`.
+    Contents { id: u64, node: NodeRef, after: u64, max: u64 },
 }
 
 impl<'a> Reply<'a> {
@@ -737,7 +751,8 @@ impl Request<'_> {
             | Request::Identify { id, .. }
             | Request::Sweep { id, .. }
             | Request::Judge { id, .. }
-            | Request::Stats { id, .. } => *id,
+            | Request::Stats { id, .. }
+            | Request::Contents { id, .. } => *id,
         }
     }
 }
@@ -994,6 +1009,10 @@ fn dec_request<'a>(d: &mut Decoder<'a>) -> Result<Request<'a>> {
             want(3, n)?;
             Ok(Request::Stats { id: u64_(d)?, range: extent(d)?, block: within(d, 256, 1 << 24)? })
         }
+        "contents" => {
+            want(4, n)?;
+            Ok(Request::Contents { id: u64_(d)?, node: noderef(d)?, after: u64_(d)?, max: within(d, 1, MAX_CONTENTS)? })
+        }
         _ => Err(Error::Variant),
     }
 }
@@ -1079,6 +1098,13 @@ fn enc_request(out: &mut Vec<u8>, r: &Request) {
                 })
             });
             w_u64(out, *align);
+            w_u64(out, *max);
+        }
+        Request::Contents { id, node, after, max } => {
+            w_variant(out, "contents", 4);
+            w_u64(out, *id);
+            w_noderef(out, node);
+            w_u64(out, *after);
             w_u64(out, *max);
         }
         Request::Judge { id, range, hits } => {

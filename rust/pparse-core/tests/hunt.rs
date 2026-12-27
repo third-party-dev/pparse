@@ -8,6 +8,10 @@ use pparse_msg::{ErrorCode, Identification, Kind, Manifest, Request, Role, Statu
 use std::cell::RefCell;
 use std::rc::Rc;
 
+#[path = "../../pparse-hunt/tests/common/json.rs"]
+mod json;
+use json::J;
+
 /// One hunt plugin: `ask` gives the next request for a reply, or nothing at the end.
 struct Hunt {
     table: Rc<Scanner>,
@@ -101,6 +105,54 @@ fn ask(doc: &[u8], span: (u64, u64), hunt: bool, requests: Vec<Request<'static>>
     (state, got, error)
 }
 
+type Counted = std::result::Result<(Vec<u8>, Option<u64>), ErrorCode>;
+
+/// What a request for `stats` gives.
+fn stats(doc: &[u8], range: (u64, u64), block: u64) -> Counted {
+    let mut store = Store::new();
+    store.source_add("file:///t", SourceKind::File, EndState::Final(doc.len() as u64));
+    let got: Rc<RefCell<Option<Counted>>> = Rc::default();
+    let out = got.clone();
+    let ask = move |reply: Option<&msg::ReplyResult>| {
+        match reply {
+            Some(msg::ReplyResult::Stats { counts, next }) => *out.borrow_mut() = Some(Ok((counts.to_vec(), *next))),
+            Some(msg::ReplyResult::Error(e)) => *out.borrow_mut() = Some(Err(e.code)),
+            _ => return Some(output(1, vec![Request::Stats { id: 1, range: Extent { source: 1, offset: range.0, length: range.1 }, block }], Status::Wait)),
+        }
+        None
+    };
+    let mut d = Driver::new(store, Hunt { table: table(), ask: Rc::new(RefCell::new(ask)) }, Mem(doc.to_vec()), Unlimited, Config { hunt: true, ..Config::default() });
+    let root = d.add_root("hunt", &Value::Null, &Value::Null, Extent { source: 1, offset: 0, length: doc.len() as u64 }).unwrap();
+    d.load(root).unwrap();
+    got.take().unwrap()
+}
+
+/// Equal to counting one byte after the other, for blocks of any size and wherever a reply ends.
+#[test]
+fn stats_are_a_simple_count() {
+    let doc: Vec<u8> = (0..700_001u32).map(|n| (n.wrapping_mul(n) >> 7) as u8).collect();
+    for (from, length) in [(0, 700_001), (3, 1), (17, 299_999), (700_001, 0)] {
+        for block in [256, 257, 1000, 4096, 65_536, 1 << 24] {
+            let (mut at, end, mut replies) = (from, from + length, 0);
+            loop {
+                let (counts, next) = stats(&doc, (at, end - at), block).unwrap();
+                let to = next.unwrap_or(end);
+                let simple: Vec<u8> = doc[at as usize..to as usize].chunks(block as usize).flat_map(|b| {
+                    let mut n = [0u32; 256];
+                    b.iter().for_each(|b| n[usize::from(*b)] += 1);
+                    n.into_iter().flat_map(u32::to_le_bytes)
+                }).collect();
+                assert!(counts == simple, "{from} {length} {block} {at}");
+                assert!(counts.len() <= 256 * 1024 && (next.is_none() || to == at + 256 * block));
+                replies += 1;
+                let Some(n) = next else { break };
+                at = n;
+            }
+            assert_eq!(replies, length.div_ceil(256 * block).max(1));
+        }
+    }
+}
+
 fn sweep(offset: u64, length: u64, tags: Option<Vec<(&'static str, &'static str)>>, max: u64) -> Request<'static> {
     Request::Sweep { id: 1, range: Extent { source: 1, offset, length }, tags, align: 1, max }
 }
@@ -158,9 +210,119 @@ fn a_cut_file() {
 
 #[test]
 fn others_are_no_hunt() {
-    assert_eq!(ask(DOC, (0, 14), false, vec![sweep(0, 14, None, 1)]).2, Some(("unsupported".into(), "sweep, judge and stats are only for a hunt".into())));
+    assert_eq!(ask(DOC, (0, 14), false, vec![sweep(0, 14, None, 1)]).2, Some(("unsupported".into(), "sweep, judge, stats and contents are only for a hunt".into())));
     let range = Extent { source: 1, offset: 0, length: 14 };
-    let judge = Request::Judge { id: 1, range, hits: vec![msg::hunt::JudgeHit { entry: "zip", tag: "magic-0", offset: 0 }] };
-    let (state, got, _) = ask(DOC, (0, 14), true, vec![judge, Request::Stats { id: 1, range, block: 256 }]);
-    assert_eq!((state, got), (RunState::Done, vec![Err(ErrorCode::Unsupported), Err(ErrorCode::Unsupported)]));
+    let (state, _, error) = ask(DOC, (5, 8), true, vec![Request::Stats { id: 1, range, block: 256 }]);
+    assert_eq!((state, error), (RunState::Failed, Some(("scope".into(), "stats of a range outside the node's span".into()))));
+    let hits = vec![msg::hunt::JudgeHit { entry: "zip", tag: "magic-0", offset: 0 }];
+    let (state, _, error) = ask(DOC, (5, 8), true, vec![Request::Judge { id: 1, range, hits }]);
+    assert_eq!((state, error), (RunState::Failed, Some(("scope".into(), "judge in a range outside the node's span".into()))));
+    let node = msg::NodeRef { id: 1, generation: 0 };
+    let contents = |node| vec![Request::Contents { id: 1, node, after: 0, max: 1 }];
+    assert_eq!(ask(DOC, (0, 14), true, contents(node)).1, [Err(ErrorCode::Scope)], "of itself");
+    let (state, _, error) = ask(DOC, (0, 14), true, contents(msg::NodeRef { id: 2, ..node }));
+    assert_eq!((state, error), (RunState::Failed, Some(("scope".into(), "contents of a reference the node was not given".into()))));
+}
+
+/// The plugin `f` of the shared cases: each context answers with the outputs in order, the last one again and again. `hunt` asks once.
+struct Judging {
+    table: Rc<Scanner>,
+    outputs: Vec<Option<Vec<u8>>>,
+    ask: Vec<u8>,
+    got: Rc<RefCell<Vec<Vec<u8>>>>,
+    contexts: Rc<RefCell<usize>>,
+}
+
+struct Answers(Vec<Option<Vec<u8>>>);
+
+impl Context for Answers {
+    fn step(&mut self, _: &[u8]) -> std::result::Result<Vec<u8>, Trap> {
+        let out = if self.0.len() > 1 { self.0.remove(0) } else { self.0[0].clone() };
+        out.ok_or(Trap)
+    }
+}
+
+struct Asks(Option<Vec<u8>>, Rc<RefCell<Vec<Vec<u8>>>>);
+
+impl Context for Asks {
+    fn step(&mut self, input: &[u8]) -> std::result::Result<Vec<u8>, Trap> {
+        let i = msg::Input::decode(input, &Limits::DEFAULT).unwrap();
+        if let Some(msg::ReplyResult::Judge(verdicts)) = i.replies.first().map(|r| &r.result) {
+            self.1.borrow_mut().extend(verdicts.iter().map(|v| {
+                let mut out = vec![];
+                v.encode(&mut out);
+                out
+            }));
+        }
+        Ok(self.0.take().unwrap_or_else(|| output(0, vec![], Status::Done(0))))
+    }
+}
+
+impl Plugins for Judging {
+    fn version(&self, _: &str) -> Option<String> {
+        Some("1".into())
+    }
+    fn context(&mut self, id: &str) -> Option<Box<dyn Context>> {
+        if id == "hunt" {
+            return Some(Box::new(Asks(Some(self.ask.clone()), self.got.clone())));
+        }
+        *self.contexts.borrow_mut() += 1;
+        Some(Box::new(Answers(self.outputs.clone())))
+    }
+    fn scanner(&self) -> Option<Rc<Scanner>> {
+        Some(self.table.clone())
+    }
+}
+
+/// The verdict of a case, for each of `times` equal hits.
+fn judge(case: &J, times: usize) -> Vec<Vec<u8>> {
+    let judge = match case.get("judge") {
+        J::Text(t) if t == "step" => Some(msg::hunt::Judge::Step),
+        J::Text(_) => Some(msg::hunt::Judge::Probe),
+        _ => None,
+    };
+    let tags = Some(vec![msg::hunt::Tag::at("t", 8, b"abcd"), msg::hunt::Tag::anywhere("u", b"efgh")]);
+    let mut table = Scanner::new();
+    table.add_manifest(&Manifest {
+        id: "f",
+        version: "1",
+        kind: Kind::Native,
+        abi_version: 1,
+        architecture: None,
+        roles: vec![Role::Parser],
+        identification: Identification { tags, judge, ..Default::default() },
+        profiles: vec![],
+        unipath_drivers: vec![],
+        value_layout_cddl: None,
+        runtime_requirements: vec![],
+        inputs: 1,
+        takes: vec![],
+    });
+    let (from, to) = (case.get("space").list()[0].number(), case.get("space").list()[1].number());
+    let range = Extent { source: 1, offset: from, length: to - from };
+    let hit = msg::hunt::JudgeHit { entry: case.get("entry").text(), tag: case.get("tag").text(), offset: case.get("offset").number() };
+    let ask = output(1, vec![Request::Judge { id: 1, range, hits: vec![hit; times] }], Status::Wait);
+    let outputs: Vec<_> = case.get("outputs").list().iter().map(|o| (*o != J::Null).then(|| o.hex())).collect();
+    let (got, contexts) = (Rc::new(RefCell::new(vec![])), Rc::new(RefCell::new(0)));
+    let mut store = Store::new();
+    store.source_add("file:///t", SourceKind::File, EndState::Final(2000));
+    let plugins = Judging { table: Rc::new(table), outputs, ask, got: got.clone(), contexts: contexts.clone() };
+    let mut d = Driver::new(store, plugins, Mem(vec![0; 2000]), Unlimited, Config { hunt: true, ..Config::default() });
+    let root = d.add_root("hunt", &Value::Null, &Value::Null, Extent { source: 1, offset: 0, length: 2000 }).unwrap();
+    assert_eq!(d.load(root).unwrap(), RunState::Done);
+    let n = *contexts.borrow();
+    assert!(n == times || n == 0, "a context of its own for each hit: {n}");
+    got.borrow().clone()
+}
+
+#[test]
+fn shared_judges() {
+    let cases = json::cases("judges");
+    assert!(cases.len() > 40);
+    for case in &cases {
+        let want = case.get("verdict").hex();
+        assert_eq!(judge(case, 1), [want.clone()], "{}", case.get("name").text());
+        // Alone or with others, it is the same.
+        assert_eq!(judge(case, 5), vec![want; 5], "{} in a batch", case.get("name").text());
+    }
 }

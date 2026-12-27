@@ -1,0 +1,18 @@
+{"records": [
+{"record": "hunt", "version": 1, "pparse": "0.1.0", "plugins": [{"id": "zip", "version": "0.1.1"}]},
+{"record": "folder", "id": "1", "name": "models", "path": "file:///data/models"},
+{"record": "file", "id": "2", "parent": "1", "name": {"base64url": "Y2Fm6S56aXA"}, "path": "file:///data/models/caf%E9.zip", "size": 120},
+{"record": "other", "id": "3", "parent": "1", "name": "etc", "kind": "link", "target": "/etc"},
+{"record": "unreadable", "id": "4", "parent": "1", "name": "closed", "error": "Permission denied"},
+{"record": "finding", "id": "2.1", "parent": "2", "offset": 0, "length": 120, "format": "zip", "parser": {"id": "zip", "version": "0.1.1"}, "confidence": "sure", "end": "exact", "checked": 120, "evidence": ["end-record", "directory", "member"], "named": ["gguf"], "skipped": 22, "contents": 1, "path": "file:///data/models/caf%E9.zip#ns+zip:/?hint.by=end-record,directory,member&hint.name=gguf"},
+{"record": "content", "id": "2.2", "parent": "2.1", "name": "x.json", "kind": "entry", "at": [0], "length": 8, "path": "file:///data/models/caf%E9.zip#ns+zip:/x.json"},
+{"record": "content", "id": "2.3", "parent": "2.1", "name": "y", "kind": "entry", "at": [1], "path": "file:///data/models/caf%E9.zip#ns+zip:/y", "error": "truncated", "not_examined": true},
+{"record": "group", "parent": "1", "format": "safetensors_index", "anchor": "3", "by": ["names"], "members": ["2"], "missing": ["model-00002-of-00002.safetensors"], "outside": ["../x"]},
+{"record": "left", "parent": "2.1", "count": 7, "why": "limit"},
+{"record": "range", "parent": "2", "kind": "explained", "offset": 0, "length": 120, "by": ["2.1"]},
+{"record": "end", "files": 1, "folders": 1, "others": 1, "unreadable": 1, "sure": 1, "likely": 0, "weak": 0, "places": 1, "skipped": 22, "not_kept": 0, "not_examined": 8}
+], "invalid": [
+[{"record": "file", "id": "2", "path": "file:///x", "size": 1}, "a file has a name"],
+[{"record": "range", "parent": "2", "kind": "empty", "offset": 0, "length": 1}, "unknown kind"],
+[{"record": "left", "parent": "2", "count": -1, "why": "limit"}, "a count is unsigned"]
+]}

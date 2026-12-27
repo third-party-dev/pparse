@@ -133,6 +133,10 @@ impl Decoder for Framed {
         if !self.begun && kind != 0xff {
             return Err(malformed("it does not begin as a snappy stream"));
         }
+        // No chunk has such a type, so this is behind the last one: that is for the caller, who knows how much was used.
+        if (0x02..0x80).contains(&kind) {
+            return Ok((0, Next::Done));
+        }
         let Some(body) = data.get(4..4 + length) else { return more(4 + length) };
         let next = match kind {
             0xff if &data[..4 + length] != STREAM => return Err(malformed("the identifier of the snappy stream is not valid")),

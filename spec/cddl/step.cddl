@@ -39,7 +39,7 @@ fixed-source = ["inherit"] / ["empty"] / ["value", value] / ["span", span] / ["n
 
 request = bytes-request / child-request / derive-request / derived-request / child-at-request / node-value-request /
           skip-request / scan-request / digest-request / deref-request / identify-request /
-          sweep-request / judge-request / stats-request
+          sweep-request / judge-request / stats-request / contents-request
 bytes-request = ["bytes", id: u64, ranges: [+ source-range]]
 ; kind names the child's node kind before its first step; null gives "node".
 child-request = ["child", id: u64, parser: tstr, fixed: fixed-source,
@@ -76,12 +76,18 @@ sweep-request = ["sweep", id: u64, range: source-range, tags: null / [+ [entry: 
                  align: 1..18446744073709551615, max: 1..65536]
 judge-request = ["judge", id: u64, range: source-range, hits: [+ [entry: tstr, tag: tstr, offset: u64]]]
 stats-request = ["stats", id: u64, range: source-range, block: 256..16777216]
+; What the container that node is holds. after: 0, or next of the reply before.
+contents-request = ["contents", id: u64, node: noderef, after: u64, max: 1..4096]
 ; passed, unknown: a bit for each check of the tag. next: where to go on, null if the range is done.
 sweep-hit = [entry: tstr, tag: tstr, offset: u64, passed: u64, unknown: u64]
 ; Also the state of a judge step's done.
 verdict = ["no"] / ["undecided", reason: word] /
           ["candidate", start: u64, length: u64, end: "exact" / "claimed" / "open", checked: u64,
            part: bool, evidence: [+ word], variant: word / null]
+; range null: nothing can be read. formats: that have the extension of the name. same: an earlier item with equal bytes.
+; at: positions among the children, from the container on. occurrence: which one of those with that name, from 1, if there are several. to: where it ends in the container's source.
+content-item = [kind: "entry" / "gap" / "rest", range: source-range / null, name: tstr / bstr / null, formats: [* tstr],
+                error: tstr / null, same: source-range / null, at: [* u64], occurrence: u64 / null, to: u64 / null]
 word = tstr .regexp "[a-z0-9.-]{1,32}"
 deref-result = deref-item /
                ["len", u64, complete: bool] /
@@ -90,12 +96,14 @@ deref-result = deref-item /
 
 reply = [id: u64, result: reply-result]
 ; consumed: the length the child's done reported.
-reply-result = ["child", noderef, value / null, consumed: u64] / ["value", value] /
+child-result = ["child", noderef, value / null, consumed: u64]
+reply-result = child-result / ["value", value] /
                ["source", u64] / ["derived", length: u64, consumed: u64 / null, error: error / null] /
                ["skipped", available: u64] / ["scan", u64 / null] /
                ["digest", bstr] / ["deref", deref-result] / ["error", error] /
                ["sweep", hits: [* sweep-hit], next: u64 / null] / ["judge", [+ verdict]] /
-               ["stats", counts: bstr, next: u64 / null]
+               ["stats", counts: bstr, next: u64 / null] /
+               ["contents", items: [* content-item], next: u64 / null, left: u64]
 
 ; ["self"] is the step's own node; ["local", n] a node added earlier in this output.
 node-target = noderef / ["self"] / ["local", u64]

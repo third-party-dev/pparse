@@ -4,10 +4,11 @@
 use pparse_cbor::{Limits, Value};
 use pparse_core::*;
 use pparse_msg::{
-    Budget, ErrorCode, Fixed, FixedSource, Identification, Input, Kind, LoadPolicy, Manifest, NodeTarget, Op, Output, Rank, Request, Role,
+    Budget, ErrorCode, Fixed, FixedSource, Identification, Input, Kind, LoadPolicy, Manifest, NodeTarget, Op, Output, Profile, Rank, Request, Role,
     SourceEnd, Span, Status, StepError,
 };
 use pparse_sdk::Plugin;
+use std::rc::Rc;
 use std::result::Result;
 
 /// A plugin generic over a "schema": its fixed state. Every node records the schema it was
@@ -73,6 +74,13 @@ impl Plugin for Schema {
             requests.push(mk(2, FixedSource::Value(Value::Text("B"))));
             requests.push(mk(3, FixedSource::Span(Span { source: 1, offset: 4, length: 3 })));
         }
+        if input.state == Value::Int(2) {
+            // A profile by its name, one with a fixed state besides, and a name that nothing has.
+            for (id, parser, fixed) in [(1, "painted", FixedSource::Empty), (2, "painted", FixedSource::Inherit), (3, "other", FixedSource::Empty)] {
+                let span = Span { source: 1, offset: id * 10, length: 5 };
+                requests.push(Request::Child { id, parser, fixed, init_state: Value::Int(0), span, required: id == 1, want_value: false, kind: None });
+            }
+        }
         Output { live: false, state: Value::Int(0), ops, requests, status: Status::Done(input.span.length) }
     }
 }
@@ -120,6 +128,13 @@ struct SdkPlugins {
 impl Plugins for SdkPlugins {
     fn version(&self, parser: &str) -> Option<String> {
         (parser == "schema").then(|| "1".into())
+    }
+    fn scanner(&self) -> Option<Rc<Scanner>> {
+        let mut m = Schema::manifest();
+        m.profiles = vec![Profile { name: "painted", identification: Identification::default(), fixed: Value::Text("C"), bundle_file: None }];
+        let mut t = Scanner::new();
+        t.add_manifest(&m);
+        Some(Rc::new(t))
     }
     fn context(&mut self, parser: &str) -> Option<Box<dyn Context>> {
         (parser == "schema").then(|| Box::new(Sdk { ctx: pparse_sdk::Context::new(), corrupt: self.corrupt, calls: 0 }) as Box<dyn Context>)
@@ -321,4 +336,14 @@ fn the_host_caps_the_size_of_fixed_state() {
     assert_eq!(d.load(root).unwrap(), RunState::Failed);
     assert_eq!(d.store.errors(root).unwrap()[0].1.code, "limit");
     assert_eq!(d.store.node_count(), 1, "the oversized child was not created");
+}
+
+#[test]
+fn a_child_can_name_a_profile() {
+    let mut d = driver(SdkPlugins::default(), Config::default());
+    let root = d.add_root("schema", &Value::Text("A"), &Value::Int(2), root_span()).unwrap();
+    assert_eq!(d.load(root).unwrap(), RunState::Done);
+    assert_eq!(schemas(&d, root), [b"A".to_vec(), b"C".to_vec()]);
+    let child = d.store.children(root).unwrap().find(|c| d.store.node(*c).unwrap().kind != "schema").unwrap();
+    assert_eq!(d.store.node(child).unwrap().parser.id, "schema");
 }

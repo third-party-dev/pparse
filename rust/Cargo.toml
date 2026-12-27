@@ -24,6 +24,7 @@ members = [
     "codecs/snappy",
     "codecs/zstd",
     "plugins/json",
+    "plugins/hunt",
     "plugins/deflate",
     "plugins/bzip2",
     "plugins/lz4",

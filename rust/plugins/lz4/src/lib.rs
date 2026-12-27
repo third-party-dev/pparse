@@ -40,6 +40,8 @@ impl Decoder for Lz4 {
 }
 
 impl Make for Lz4 {
+    const VERSION: &'static str = "0.1.1";
+
     fn make(params: &[(Value, Value)]) -> Result<Self, &'static str> {
         match params {
             [] | [(Value::Text("format"), Value::Text("raw"))] => Ok(Lz4::Raw(Raw::default())),

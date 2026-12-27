@@ -87,7 +87,7 @@ def parse(parser, data):
 
 
 def is_prefix(p, f, path, nested=False):
-    """``nested``: the root of a parse that was opened with no length but the rest of the file, under a node with no span."""
+    """``nested``: the root of a document in another one. It owns what fills it up behind its value, such as the zeros of a TAR's last record."""
     # What an HDF5 object is, is not known before its header is there.
     if p.loaded and f.loaded and p.kind != f.kind and not (p.cut and p.kind == "unread"):
         return "%s: kind %s vs %s" % (path, p.kind, f.kind)
@@ -104,7 +104,7 @@ def is_prefix(p, f, path, nested=False):
     if len(p.children) > len(f.children):
         return "%s: %d children vs %d" % (path, len(p.children), len(f.children))
     for i, (a, b) in enumerate(zip(p.children, f.children)):
-        e = is_prefix(a, b, "%s/%d" % (path, i), p.span is None and a.kind == "node")
+        e = is_prefix(a, b, "%s/%d" % (path, i), a.kind == "node")
         if e:
             return e
     return None

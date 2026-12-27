@@ -1,4 +1,4 @@
-"""Generate hunt.json: the messages, identifications and sweeps of hunting.md. Standard library only; the output is deterministic.
+"""Generate hunt.json: the messages, identifications, sweeps and judges of hunting.md. Standard library only; the output is deterministic.
 
 The expected hits come from ``sweep`` below, which is slow and as close to the words of the specification as it can be. A host has another
 way to do it, and has to give the same."""
@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE.parent / "tools"))
 from validate import diagnostic, parse_diagnostic  # noqa: E402
 
 D = "h'" + "00" * 32 + "'"
-messages, identifications, sweeps = [], [], []
+messages, identifications, sweeps, judges = [], [], [], []
 
 
 def output(requests):
@@ -41,6 +41,8 @@ for name, item in (
     ("judge-256", '["judge", 1, %s, [%s]]' % (R, ", ".join(f'["zip", "local", {n}]' for n in range(256)))),
     ("stats-least", f'["stats", 1, {R}, 256]'),
     ("stats-most", f'["stats", 1, {R}, 16777216]'),
+    ("contents", '["contents", 1, 40004([2, 0]), 0, 256]'),
+    ("contents-more", '["contents", 1, 40004([2, 0]), 256, 4096]'),
 ):
     message(name, name.split("-")[0] + "-request", item)
 for name, item, reason, cddl in (
@@ -53,6 +55,9 @@ for name, item, reason, cddl in (
     ("judge-257", '["judge", 1, %s, [%s]]' % (R, ", ".join(f'["zip", "local", {n}]' for n in range(257))), "256 hits at most", None),
     ("judge-two-fields", f'["judge", 1, {R}, [["zip", 1000]]]', "a hit has an entry, a tag and an offset", "reject"),
     ("stats-255", f'["stats", 1, {R}, 255]', "a block is 256 or more", "reject"),
+    ("contents-max-0", '["contents", 1, 40004([2, 0]), 0, 0]', "max is 1 or more", "reject"),
+    ("contents-max-4097", '["contents", 1, 40004([2, 0]), 0, 4097]', "max is 4096 at most", "reject"),
+    ("contents-range", f'["contents", 1, {R}, 0, 1]', "the contents are those of a node", "reject"),
     ("stats-16777217", f'["stats", 1, {R}, 16777217]', "a block is 16777216 at most", "reject"),
 ):
     message(name, name.split("-")[0] + "-request", item, False, reason, cddl)
@@ -63,6 +68,9 @@ for name, item in (
     ("sweep-hits", '["sweep", [["zip", "local", 1000, 1, 0], ["zip", "end", 1326, 0, 1]], 1327]'),
     ("judge-verdicts", f'["judge", [["no"], ["undecided", "trap"], {C}, ["candidate", 0, 4096, "open", 0, true, ["probe"], null]]]'),
     ("stats-nothing", '["stats", h\'\', null]'),
+    ("contents-nothing", '["contents", [], null, 0]'),
+    ("contents-items", f'["contents", [["entry", {R}, "a.zip", ["pytorch", "zip"], null, null, [0], null, 4096], ["entry", null, "b", [], "unsupported", null, [1], 2, null], ["entry", {R}, h\'62ff\', [], null, {R}, [2, 0], null, 0], '
+                       f'["gap", {R}, null, [], null, null, [], null, null], ["rest", {R}, null, [], null, null, [], null, null]], 256, 3]'),
     ("stats-block", '["stats", h\'%s\', 4096]' % ("00010000" + "00" * 1020)),
 ):
     message("reply-" + name, "reply-result", item)
@@ -76,6 +84,7 @@ for name, rule, item, reason, cddl in (
 ):
     message("reply-" + name, "reply-result", '["sweep", [%s], null]' % item if rule == "sweep-hit" else '["judge", [%s]]' % item, False, reason, cddl, (rule, item))
 message("reply-judge-nothing", "reply-result", '["judge", []]', False, "one verdict for each hit", "reject")
+message("reply-contents-kind", "reply-result", '["contents", [["file", null, null, [], null, null, [], null, null]], null, 0]', False, "a kind that is not known", "reject")
 message("reply-stats-size", "reply-result", '["stats", h\'00\', null]', False, "a block has 1024 bytes", None)
 
 
@@ -232,7 +241,7 @@ def sweep(entries, data, space, range_, only, align, most):
                 if any(r is False and c[0] == "required" for r, c in zip(results, t.get("checks", []))):
                     continue
                 here.append([entry, t["name"], at, sum(1 << n for n, r in enumerate(results) if r), sum(1 << n for n, r in enumerate(results) if r is None)])
-        hits += sorted(here, key=lambda h: (h[0].encode(), h[1].encode()))
+        hits += sorted(here, key=lambda h: (not entries[h[0]].get("supersedes"), h[0].encode(), h[1].encode()))
         if len(hits) >= most:
             return hits, at + 1 if at + 1 < range_[1] and at + 1 < len(data) else None
     return hits, None
@@ -269,6 +278,7 @@ swept("zip-range", {"zip": tag(ZIP)}, zipped, range_=[8, 38])
 swept("zip-range-behind", {"zip": tag(ZIP)}, zipped, range_=[38, len(zipped)])
 two = {"b": ident('[[0, h\'01020304\']]'), "a": tag('{"name": "z", "bytes": h\'0102\', "at": 0}, {"name": "y", "bytes": h\'0102\', "at": 1}')}
 swept("order", two, bytes([0, 1, 2, 3, 4, 1, 2, 3, 4]))
+swept("order-of-one-that-supersedes", {"a": tag('{"name": "t", "bytes": h\'0102\', "at": 0}'), "b": ident(more='"tags": [{"name": "t", "bytes": h\'0102\', "at": 0}]', supersedes='["a"]')}, bytes([0, 1, 2, 1, 2]))
 swept("max", two, bytes([0, 1, 2, 3, 4, 1, 2, 3, 4]), most=1)
 swept("max-at-the-end", two, bytes([0, 1, 2, 3, 4, 1, 2, 3, 4]), range_=[2, 6], most=1)
 swept("align", two, bytes([0, 1, 2, 3, 4, 1, 2, 3, 4]), align=5)
@@ -313,6 +323,64 @@ flat("same-field", table(vtable=6, size=8, fields=(4, 4)))
 flat("field-outside", table(fields=(8,)))
 flat("over-the-table", table(root=8, vtable=6, fields=(4,)))
 
+
+# ---------- judge: what a host makes of what a plugin does ----------
+
+SPACE = [100, 1100]  # of a source with 2000 bytes
+STATE = '["judge", "t", 300]'
+
+
+def step(state=STATE, requests="", status='["wait"]', ops="", live="false"):
+    return '{"live": %s, "state": %s, "ops": [%s], "requests": [%s], "status": %s}' % (live, state, ops, requests, status)
+
+
+def ends(state):
+    return step(state, status='["done", 0]')
+
+
+def reads(offset, length, source=1):
+    return '["bytes", 1, [[%d, %d, %d]]]' % (source, offset, length)
+
+
+def candidate(start=292, length=808, end="open", checked=0, evidence='["magic"]', variant="null"):
+    return '["candidate", %d, %d, "%s", %d, false, %s, %s]' % (start, length, end, checked, evidence, variant)
+
+
+def judged(name, verdict, *outputs, judge="step", tag="t", offset=300, entry="f"):
+    """The plugin of the entry ``f`` answers each step with the next of ``outputs``, the last one again and again; ``None`` is a trap. ``f`` has a tag ``t`` at
+    8 and a tag ``u`` anywhere."""
+    judges.append(dict(name=name, space=SPACE, judge=judge, entry=entry, tag=tag, offset=offset, outputs=[o and diagnostic(o).hex() for o in outputs],
+                       diagnostic=verdict, verdict=diagnostic(verdict).hex()))
+
+
+for name, verdict in (("no", '["no"]'), ("undecided", '["undecided", "too-long"]'), ("candidate", candidate()), ("exact", candidate(400, 1, "exact", 1, variant='"zip64"')),
+                      ("up-to-the-end", candidate(100, 1000))):
+    judged(name, verdict, ends(verdict))
+judged("reads", candidate(), step(requests=reads(100, 1000)), step(requests=reads(1099, 1) + ", " + reads(1100, 0)), ends(candidate()))
+judged("8-steps", '["no"]', *[step(requests=reads(300, 1))] * 7, ends('["no"]'))
+judged("9-steps", '["undecided", "limit"]', *[step(requests=reads(300, 1))] * 8, ends('["no"]'))
+judged("all-the-bytes", '["no"]', *[step(requests=", ".join([reads(100, 1000)] * 131)), step(requests=", ".join([reads(100, 1000)] * 131 + [reads(100, 144)]))], ends('["no"]'))
+judged("too-many-bytes", '["undecided", "limit"]', *[step(requests=", ".join([reads(100, 1000)] * 131)), step(requests=", ".join([reads(100, 1000)] * 131 + [reads(100, 145)]))], ends('["no"]'))
+judged("trap", '["undecided", "trap"]', None)
+judged("trap-later", '["undecided", "trap"]', step(requests=reads(300, 1)), None)
+for name, *bad in (
+    ("before-the-space", step(requests=reads(99, 2))), ("behind-the-space", step(requests=reads(1100, 1))), ("another-source", step(requests=reads(300, 1, 2))),
+    ("another-request", step(requests='["scan", 1, h\'78\', [1, 100, 9]]')), ("sweeps", step(requests='["sweep", 1, [1, 100, 9], null, 1, 1]')),
+    ("again", step(status='["again"]')), ("failed", step(status='["failed", ["internal", "no"]]')), ("live", step('["no"]', status='["done", 0]', live="true")),
+    ("ops", step('["no"]', status='["done", 0]', ops='["set", ["self"], [], 1]')), ("no-verdict", ends("true")), ("two-verdicts", ends('["no", "no"]')),
+    ("word", ends('["undecided", "Too long"]')), ("no-evidence", ends(candidate(evidence="[]"))), ("start-before", ends(candidate(99))), ("start-at-the-end", ends(candidate(1100, 1))),
+    ("no-length", ends(candidate(300, 0))), ("too-long", ends(candidate(292, 809))), ("wraps", ends(candidate(300, 18446744073709551615))), ("checked-more", ends(candidate(checked=809))),
+):
+    judged(name, '["undecided", "invalid"]', *bad)
+for name, more in (("no-entry", dict(entry="g")), ("no-tag", dict(tag="v")), ("no-judge", dict(judge=None)), ("format-before-the-space", dict(offset=107)), ("hit-behind-the-space", dict(offset=1100)),
+                   ("probe-of-a-tag-anywhere", dict(judge="probe", tag="u"))):
+    judged(name, '["undecided", "unavailable"]', ends('["no"]'), **more)
+judged("tag-anywhere", '["no"]', ends('["no"]'), tag="u", offset=100)
+judged("at-the-first-byte", '["no"]', ends('["no"]'), offset=108)
+for name, answer, verdict in (("yes", "true", '["candidate", 292, 808, "open", 0, false, ["probe"], null]'), ("no", "false", '["no"]'), ("null", "null", '["undecided", "probe"]')):
+    judged("probe-" + name, verdict, ends(answer), judge="probe")
+judged("probe-trap", '["undecided", "probe"]', None, judge="probe")
+
 if __name__ == "__main__":
-    (HERE / "hunt.json").write_text(json.dumps(dict(messages=messages, identifications=identifications, sweeps=sweeps), indent=1) + "\n")
-    print(len(messages), "messages,", len(identifications), "identifications,", len(sweeps), "sweeps")
+    (HERE / "hunt.json").write_text(json.dumps(dict(messages=messages, identifications=identifications, sweeps=sweeps, judges=judges), indent=1) + "\n")
+    print(len(messages), "messages,", len(identifications), "identifications,", len(sweeps), "sweeps,", len(judges), "judges")

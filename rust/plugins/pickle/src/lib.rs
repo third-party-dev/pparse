@@ -31,6 +31,7 @@
 
 extern crate alloc;
 
+mod judge;
 mod state;
 mod tree;
 
@@ -39,9 +40,9 @@ use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::live::{Cx, Flow, Live};
 use pparse_sdk::msg::*;
-use pparse_sdk::msg::hunt::{Number, Tag, Test};
+use pparse_sdk::msg::hunt::{Judge, Number, Tag, Test};
 use pparse_sdk::pool::*;
-use pparse_sdk::{Plugin, Probe, export_plugin};
+use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 use state::{ELIDED, FIXED, It, Limits, MARK, St};
 use tree::{At, Emit, Frame};
 
@@ -857,6 +858,12 @@ impl Pickle {
                     cx.ops.push(POp::Error { node: NodeTarget::SelfNode, code: ErrorCode::Truncated, message: "the pickle ends inside an opcode" });
                     return Flow::Fail(ErrorCode::Truncated, "the pickle ends inside an opcode");
                 }
+                // Only a line has no length that is known before it is read. More of it than this is not asked for.
+                if buf.len() as u64 >= MAX_WINDOW {
+                    let message = "a line in the pickle is longer than is read";
+                    cx.ops.push(POp::Error { node: NodeTarget::SelfNode, code: ErrorCode::Limit, message });
+                    return Flow::Fail(ErrorCode::Limit, message);
+                }
                 st.win = (n as u64).max(st.win * 2).min(MAX_WINDOW);
             }
         }
@@ -919,7 +926,7 @@ impl Plugin for Pickle {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "pickle",
-            version: "0.1.0",
+            version: "0.1.1",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
@@ -941,6 +948,7 @@ impl Plugin for Pickle {
                     Tag::at("proto2", 0, &[0x80, 2]).required(2, Number::U8, Test::In(FIRST.iter().map(|c| u64::from(*c)).collect())),
                     Tag::at("proto3", 0, &[0x80, 3]).required(2, Number::U8, Test::In(FIRST.iter().map(|c| u64::from(*c)).collect())),
                 ]),
+                judge: Some(Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -993,6 +1001,12 @@ impl Plugin for Pickle {
             Flow::Fail(..) | Flow::Wait(_) => Probe::Unknown,
             _ => Probe::Is(true),
         }
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(offset, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

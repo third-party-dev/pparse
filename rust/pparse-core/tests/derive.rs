@@ -147,6 +147,20 @@ impl Context for Probe {
     }
 }
 
+/// Asks for ranges that end before a hole, begin in it, and are behind it; it ends after as many bytes as it got.
+struct Reader;
+
+impl Context for Reader {
+    fn step(&mut self, input: &[u8]) -> Result<Vec<u8>, Trap> {
+        let i = msg::Input::decode(input, &Limits::DEFAULT).unwrap();
+        let ranges = [(8, 16), (16, 4), (24, 4)].map(|(offset, length)| Extent { source: i.span.source, offset, length }).to_vec();
+        let (requests, status) = if i.windows.is_empty() { (vec![Request::Bytes { id: 1, ranges }], Status::Wait) } else { (vec![], Status::Done(i.windows.iter().map(|w| w.data.len() as u64).sum())) };
+        let mut b = Vec::new();
+        msg::Output { live: false, state: Value::Null, ops: vec![], requests, status }.encode(&mut b);
+        Ok(b)
+    }
+}
+
 impl Plugins for Plug {
     fn version(&self, _: &str) -> Option<String> {
         Some("1".into())
@@ -158,6 +172,7 @@ impl Plugins for Plug {
         // The codec's fixed state arrives on its first input; read it lazily.
         match parser {
             "mix" => Some(Box::new(Mix)),
+            "reader" => Some(Box::new(Reader)),
             "probe" => Some(Box::new(Probe { derive: self.derive.clone(), answer: self.answer.clone() })),
             _ => Some(Box::new(Lazy { inner: None })),
         }
@@ -301,6 +316,16 @@ fn a_hole_is_recorded_and_is_not_zero_bytes() {
     let holes = &r.d.store.source(r.derived).unwrap().holes;
     assert_eq!(holes.len(), 1);
     assert_eq!((holes[0].offset, holes[0].length, holes[0].error.code.as_str()), (16, 8, "malformed"));
+}
+
+/// The end of the source is not known yet, and these bytes don't come.
+#[test]
+fn nobody_waits_for_a_hole() {
+    let mut r = rig(64, params(8, false, Some(2)), Config::default());
+    let node = r.d.add_root("reader", &Value::Null, &Value::Null, ext(r.derived, 0, 64)).unwrap();
+    assert_eq!(r.d.load(node).unwrap(), RunState::Done);
+    assert_eq!(r.d.store.node(node).unwrap().span.unwrap().length, 8 + 4);
+    assert_eq!(r.d.store.source(r.derived).unwrap().end, StoreEnd::Unknown);
 }
 
 /// The codec of the host itself: any range of the spans, one after the other; the twin of `Join` in test_derive.py.

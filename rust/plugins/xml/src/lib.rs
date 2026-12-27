@@ -588,6 +588,7 @@ fn identification() -> Identification<'static> {
         container: None,
         // IANA has registered it.
         mime: Some("application/xml"),
+        judge: Some(pparse_sdk::msg::hunt::Judge::Probe),
         ..Default::default()
     }
 }

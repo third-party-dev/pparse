@@ -614,6 +614,7 @@ impl Plugin for Java {
                 container: Some(Container { enumerates: true, random_access: false }),
                 // Not registered, but in wide use: in Debian's media-types.
                 mime: Some("application/java-serialized-object"),
+                judge: Some(pparse_sdk::msg::hunt::Judge::Probe),
                 ..Default::default()
             },
             profiles: vec![],

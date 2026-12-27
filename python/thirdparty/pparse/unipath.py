@@ -890,8 +890,31 @@ class Resolver:
             elif key == "is.hash":
                 for one in want.split(","):
                     self._check_hash(p, at, one)
+            elif key == "is.variant" and self._check_variant(p, at, want):
+                pass
             elif key.startswith("is.") and key not in self.unchecked:
                 self.unchecked.append(key)
+
+    def _check_variant(self, p: Part, at: At, want: str) -> bool:
+        """The word that a hunt gives for the version or kind of a format; False if nothing there says it."""
+        if at.node is None:
+            return False
+        self._settle(at.node)
+        value = self.store.node(at.node).value
+
+        def text(key):
+            v = _field(value, key)
+            return v if isinstance(v, str) else str(v) if isinstance(v, int) and not isinstance(v, bool) else None
+
+        key, _, rest = want.partition("-")
+        have, right = text("variant"), want
+        if have is None:
+            have, right = text(key), rest
+            if have is None:
+                return False
+        if have != right:
+            raise UnipathError(p.text, "is.variant is %s, but it is %s" % (want, have if right is want else key + "-" + have))
+        return True
 
     def _check_hash(self, p: Part, at: At, one: str) -> None:
         fields = one.split(":")

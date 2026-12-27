@@ -25,6 +25,7 @@ pub mod dtype;
 pub mod glue;
 pub mod pool;
 pub mod live;
+pub mod look;
 pub mod names;
 pub mod nest;
 pub mod reads;
@@ -33,7 +34,8 @@ pub mod walk;
 mod sessions;
 pub mod zip;
 
-pub use context::{Arena, Context, Plugin, Probe};
+pub mod trial;
+pub use context::{Arena, Context, Judged, Plugin, Probe};
 pub use sessions::Sessions;
 pub use pparse_cbor as cbor;
 pub use pparse_msg as msg;

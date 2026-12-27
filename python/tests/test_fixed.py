@@ -6,6 +6,7 @@ import unittest
 from thirdparty.pparse import cbor, msg, sdk
 from thirdparty.pparse.cbor import NodeRef, Span
 from thirdparty.pparse.driver import DONE, FAILED, Config, Driver, DriverError, Plugins, Sources, Trap, Unlimited
+from thirdparty.pparse.scanner import Entry, FixedChoice, Scanner
 from thirdparty.pparse.store import Store, StoreError, final, fixed_digest
 
 DOC = bytes(range(100))
@@ -36,6 +37,9 @@ class Schema(sdk.Plugin):
                 return msg.ChildReq(id, "schema", fixed, 0, Span(1, id * 10, 5), True, False)
 
             requests = [mk(1, msg.Inherit()), mk(2, msg.FromValue("B")), mk(3, msg.FromSpan(Span(1, 4, 3)))]
+        if input.state == 2:
+            # A profile by its name, one with a fixed state besides, and a name that nothing has.
+            requests = [msg.ChildReq(1, "painted", msg.Empty(), 0, Span(1, 10, 5), True, False), msg.ChildReq(2, "painted", msg.Inherit(), 0, Span(1, 20, 5), False, False), msg.ChildReq(3, "other", msg.Empty(), 0, Span(1, 30, 5), False, False)]
         return msg.Output(0, ops, requests, msg.Done(input.span.length))
 
 
@@ -76,6 +80,11 @@ class SdkPlugins(Plugins):
 
     def version(self, parser):
         return "1" if parser == "schema" else None
+
+    def scanner(self):
+        table, i = Scanner(), msg.Identification([], [], "extension", [], "identify", [], None)
+        table.entries += [Entry.of("schema", "schema", FixedChoice.none(), i), Entry.of("painted", "schema", FixedChoice.value(cbor.encode("C")), i)]
+        return table
 
     def context(self, parser):
         return SessionContext(Schema(), self.corrupt) if parser == "schema" else None
@@ -126,6 +135,14 @@ class Fixed(unittest.TestCase):
         self.assertEqual(ids[0], d.store.node(root).parser.fixed)
         self.assertNotEqual(ids[1], ids[0])
         self.assertEqual(len(d.store.fixed_states()), 3, "A, B and the span's bytes")
+
+    def test_a_child_can_name_a_profile(self):
+        d = driver()
+        root = d.add_root("schema", "A", 2, ROOT_SPAN)
+        self.assertEqual(d.load(root), DONE)
+        self.assertEqual(schemas(d, root), [b"A", b"C"])
+        (child,) = non_schema_kids(d, root)
+        self.assertEqual(d.store.node(child).parser.id, "schema")
 
     def test_fresh_and_reused_contexts_give_identical_stores(self):
         def run(reuse):

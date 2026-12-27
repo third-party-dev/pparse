@@ -17,6 +17,9 @@ const SPACING: u64 = 1 << 20;
 
 /// Makes the decoder from the parameters; the key and value of each one that is not the harness's own.
 pub trait Make: Decoder {
+    /// Raised when the codec answers something else for the same bytes.
+    const VERSION: &'static str = "0.1.0";
+
     fn make(params: &[(Value, Value)]) -> Result<Self, &'static str>;
     /// The bytes of the inputs after the first, whole, before anything is decoded. Only for a codec whose manifest says that it
     /// takes several (`codec_plugin!` with a number).
@@ -142,7 +145,8 @@ impl<D: Make + Clone> Codec<D> {
     /// For [`crate::Plugin::step`].
     pub fn step<'a>(&'a mut self, input: &Input) -> Output<'a> {
         self.data.clear();
-        self.state.clear();
+        // It can have a dictionary of 64 MiB, and the next step has copied it by now.
+        self.state = Vec::new();
         let fail = |e| Output { live: false, state: Value::Null, ops: vec![], requests: vec![], status: Status::Failed(e) };
         let lost = StepError { code: ErrorCode::Internal, message: "unknown state" };
         let span_end = input.span.offset + input.span.length;
@@ -283,10 +287,10 @@ impl<D: Make + Clone> Codec<D> {
 }
 
 /// The manifest of a codec that takes up to `inputs` inputs.
-pub fn manifest(id: &'static str, inputs: u64) -> Manifest<'static> {
+pub fn manifest(id: &'static str, version: &'static str, inputs: u64) -> Manifest<'static> {
     Manifest {
         id,
-        version: "0.1.0",
+        version,
         kind: Kind::Native,
         abi_version: 1,
         architecture: None,
@@ -322,7 +326,7 @@ macro_rules! codec_plugin {
 
         impl $crate::Plugin for CodecPlugin {
             fn manifest() -> $crate::msg::Manifest<'static> {
-                $crate::codec::manifest($id, $inputs)
+                $crate::codec::manifest($id, <$decoder as $crate::codec::Make>::VERSION, $inputs)
             }
             fn new() -> Self {
                 Self::default()

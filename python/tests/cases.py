@@ -210,6 +210,17 @@ TAG_HITS = {
 #: No mark at all, one that is not where the file starts, or a comment first.
 UNTAGGED = {"sample-p0.pkl", "userblock.h5", "dot/grammar.dot", "dot/undirected.gv"}
 
+#: test_hunt_buried: {why a hunt does not find a file between foreign bytes: files}, or finds it as something else. All other files of CASES are found.
+NOT_FOUND = {
+    "text, or bytes that say nothing": {"mixed.json", "duplicates.json", "nested.json", "text.lzma", "text.zlib", "zarr/zarr.json", "state.msgpack", "sample-p0.pkl", "config.pbtxt",
+                                        "dot/undirected.gv", "ubjson/types.ubj", "bson/types.bson"},
+    "found as npz": {"sample.npz"},
+    "a comment first": {"dot/grammar.dot"},
+}
+#: Formats whose parsers stop with an error at the first foreign byte, so that a finding stays weak, and those whose end leaves out what follows, mostly padding.
+WEAK = {"java", "xml"}
+EARLY = {"dot"}
+
 #: test_http, test_scan and test_sources: files of formats of every kind.
 HTTP = ["mixed.json", "hdf5/external.h5", "matrix.npy", "weights.tar"]
 SCAN = ["mixed.json", "matrix.npy", "stored.zip", "weka/logistic.model", "new-latest.h5", "hdf5/filters.h5", "sklearn/pipeline-p4.pkl"]

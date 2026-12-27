@@ -45,6 +45,7 @@ mod codec;
 mod dataset;
 mod file;
 mod filters;
+mod judge;
 mod pieces;
 mod trees;
 mod types;
@@ -57,7 +58,7 @@ use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::msg::*;
 use pparse_sdk::pool::*;
 use pparse_sdk::reads::Reads;
-use pparse_sdk::{Plugin, Probe, export_plugin};
+use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 
 use codec::Params;
 use dataset::*;
@@ -706,8 +707,9 @@ impl Plugin for Hdf5 {
                 supersedes: vec![],
                 load_policy: LoadPolicy::Full,
                 // What an external link leads to.
-                claims: vec![Claim { anchor: "*.h5", members: vec![("file", "*")], required: vec![], parts: None, tree: None }],
+                claims: vec![Claim { anchor: "*.h5", members: vec![("file", "*")], required: vec![], parts: None, tree: None, by_name: false }],
                 container: None,
+                judge: Some(pparse_sdk::msg::hunt::Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -744,6 +746,12 @@ impl Plugin for Hdf5 {
             return Probe::Read([0, 512, 1024, 2048, 4096].into_iter().filter(|at| span.length >= at + 8).map(read).collect());
         }
         Probe::Is(false)
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(offset, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

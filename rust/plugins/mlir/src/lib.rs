@@ -21,6 +21,7 @@ extern crate alloc;
 
 mod entries;
 mod ir;
+mod judge;
 mod tables;
 
 use alloc::rc::Rc;
@@ -33,7 +34,7 @@ use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::msg::*;
 use pparse_sdk::pool::*;
 use pparse_sdk::reads::{Miss, Reads};
-use pparse_sdk::{Plugin, export_plugin};
+use pparse_sdk::{Judged, Plugin, export_plugin};
 use tables::{ENTRIES, IR, PROPERTIES, R, RESOURCE, SECTIONS, STRING, Section, Stop, Tables, header};
 
 const MAGIC: &[u8] = b"ML\xEFR";
@@ -299,6 +300,7 @@ impl Plugin for Mlir {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                judge: Some(pparse_sdk::msg::hunt::Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -312,6 +314,12 @@ impl Plugin for Mlir {
 
     fn new() -> Self {
         Mlir::default()
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(offset, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

@@ -14,7 +14,7 @@ from thirdparty.pparse.discovery import Registry, _add_bundle, _add_plugin, _Fou
 from thirdparty.pparse.scanner import Sample, Scanner
 
 #: which damaged messages and identifications are still good. pparse-msg/tests/hunt.rs has the same number.
-DAMAGED = "c0beb2c7c9a42751679a49680ceab26eabdc14e1b229ff5e3d90d6bcad2d67da"
+DAMAGED = "d94276d02cb7e8d3c7ae134f0183aae9c705d32b8aa057a1c3bbaaff72d2cd8a"
 
 
 def vectors():

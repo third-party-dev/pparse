@@ -19,6 +19,8 @@
 
 extern crate alloc;
 
+mod judge;
+
 use alloc::vec;
 use alloc::vec::Vec;
 use pparse_digest::crc32;
@@ -27,7 +29,7 @@ use pparse_sdk::live::{Flow, Live, State};
 use pparse_sdk::msg::*;
 use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
-use pparse_sdk::{Plugin, export_plugin};
+use pparse_sdk::{Judged, Plugin, export_plugin};
 
 const HEADER_WINDOW: u64 = 4096;
 const MAX_HEADER: u64 = 1 << 20;
@@ -54,6 +56,7 @@ const E_NONE: u64 = 0;
 const E_TRUNC_STREAM: u64 = 1;
 const E_BAD_STREAM: u64 = 2;
 const E_TRUNC_TRAILER: u64 = 3;
+const E_LIMIT: u64 = 4;
 
 #[derive(Default)]
 pub struct Gzip {
@@ -298,7 +301,12 @@ impl Gzip {
                         st.phase = TRAILER;
                     }
                     (_, Some(e)) => {
-                        st.end = if e.code == ErrorCode::Truncated { E_TRUNC_STREAM } else { E_BAD_STREAM };
+                        st.end = match e.code {
+                            ErrorCode::Truncated => E_TRUNC_STREAM,
+                            // The host stopped, and nothing is known to be wrong.
+                            ErrorCode::Limit => E_LIMIT,
+                            _ => E_BAD_STREAM,
+                        };
                         st.phase = IDENTIFY;
                     }
                     _ => return Flow::Fail(ErrorCode::Internal, "unexpected reply"),
@@ -448,11 +456,12 @@ impl Gzip {
         let (code, msg) = match st.end {
             E_TRUNC_STREAM => (Some(ErrorCode::Truncated), "the file ends inside the deflate stream"),
             E_BAD_STREAM => (Some(ErrorCode::Malformed), "the deflate stream is not valid"),
+            E_LIMIT => (Some(ErrorCode::Limit), "the data is not decoded to its end: a limit is reached"),
             E_TRUNC_TRAILER => (Some(ErrorCode::Truncated), "the file ends inside the gzip trailer"),
             _ => (None, ""),
         };
         if let Some(code) = code {
-            if st.end == E_TRUNC_STREAM || st.end == E_BAD_STREAM {
+            if st.end != E_TRUNC_TRAILER {
                 // The decoded data is as long as the stream got: it is cut itself, not just its member.
                 ops.push(POp::Error { node: NodeTarget::Local(data), code, message: msg });
             }
@@ -485,7 +494,7 @@ impl Plugin for Gzip {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "gzip",
-            version: "0.1.0",
+            version: "0.1.1",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
@@ -504,6 +513,7 @@ impl Plugin for Gzip {
                 ]),
                 // IANA has registered it.
                 mime: Some("application/gzip"),
+                judge: Some(hunt::Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -513,6 +523,12 @@ impl Plugin for Gzip {
             inputs: 1,
             takes: vec![],
         }
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(offset, input)
     }
 
     fn new() -> Self {

@@ -131,8 +131,14 @@ pub struct Entry {
     /// Older names that find it, too.
     pub aliases: Vec<String>,
     /// Where it could be in unknown bytes. Identification does not look at them.
+    /// Which files belong together.
+    #[cfg(feature = "hunt")]
+    pub claims: Vec<OwnClaim>,
     #[cfg(feature = "hunt")]
     pub tags: Vec<pparse_hunt::OwnTag>,
+    /// Who can tell whether a hit is the format.
+    #[cfg(feature = "hunt")]
+    pub judge: Option<pparse_msg::hunt::Judge>,
 }
 
 impl Entry {
@@ -149,6 +155,7 @@ impl Entry {
             companions: i
                 .claims
                 .iter()
+                .filter(|c| !c.by_name)
                 .flat_map(|c| c.members.iter().map(|m| (c.anchor, m)))
                 .map(|(anchor, (role, pattern))| Companion { field: role.to_string(), anchor: pattern.starts_with("<stem>").then(|| anchor.to_string()) })
                 .collect(),
@@ -157,7 +164,11 @@ impl Entry {
             drivers: Vec::new(),
             aliases: i.aliases.iter().map(|a| a.to_string()).collect(),
             #[cfg(feature = "hunt")]
+            claims: i.claims.iter().map(OwnClaim::new).collect(),
+            #[cfg(feature = "hunt")]
             tags: pparse_hunt::tags_of(i),
+            #[cfg(feature = "hunt")]
+            judge: i.judge,
         }
     }
 }
@@ -196,6 +207,31 @@ pub struct Match {
     pub fixed: FixedChoice,
     pub load_policy: LoadPolicy,
     pub supersedes: Vec<String>,
+}
+
+/// A claim of a manifest, for the list that relates files (spec/hunting.md).
+#[cfg(feature = "hunt")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnClaim {
+    pub anchor: String,
+    pub members: Vec<(String, String)>,
+    pub required: Vec<String>,
+    pub by_name: bool,
+    /// How the names of numbered parts end.
+    pub parts: Option<String>,
+}
+
+#[cfg(feature = "hunt")]
+impl OwnClaim {
+    fn new(c: &pparse_msg::Claim) -> OwnClaim {
+        OwnClaim {
+            anchor: c.anchor.into(),
+            members: c.members.iter().map(|(r, p)| (r.to_string(), p.to_string())).collect(),
+            required: c.required.iter().map(|r| r.to_string()).collect(),
+            by_name: c.by_name,
+            parts: c.parts.map(|p| p.name.into()),
+        }
+    }
 }
 
 /// The identification table: entries from manifests and bundles.
@@ -267,6 +303,14 @@ impl Scanner {
     /// An entry by its name, or by an alias.
     pub fn entry(&self, name: &str) -> Option<&Entry> {
         self.entries.iter().find(|e| e.name == name).or_else(|| self.entries.iter().find(|e| e.aliases.iter().any(|a| a == name)))
+    }
+
+    /// The entries with an extension that a name has. Those that any program uses for anything say nothing.
+    pub fn named(&self, name: &[u8]) -> impl Iterator<Item = &Entry> {
+        let name = String::from_utf8_lossy(name);
+        let base = name.rsplit('/').next().unwrap_or(&name).to_ascii_lowercase();
+        let says = !base.rsplit_once('.').is_some_and(|(_, x)| ["bin", "dat", "data"].contains(&x));
+        self.entries.iter().filter(move |e| says && e.extensions.iter().any(|x| !x.is_empty() && base.ends_with(&x.to_ascii_lowercase())))
     }
 
     /// What opens a unipath part `kind+name:`: the plugin that declares it, or for `ns` a profile.

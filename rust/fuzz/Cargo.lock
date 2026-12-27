@@ -92,9 +92,18 @@ dependencies = [
  "libfuzzer-sys",
  "pparse-cbor",
  "pparse-deflate",
+ "pparse-hunt",
  "pparse-msg",
  "pparse-plugin-conformance",
+ "pparse-plugin-zip",
  "pparse-sdk",
+]
+
+[[package]]
+name = "pparse-hunt"
+version = "0.1.0"
+dependencies = [
+ "pparse-msg",
 ]
 
 [[package]]
@@ -106,6 +115,13 @@ dependencies = [
 
 [[package]]
 name = "pparse-plugin-conformance"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
+name = "pparse-plugin-zip"
 version = "0.1.0"
 dependencies = [
  "pparse-sdk",

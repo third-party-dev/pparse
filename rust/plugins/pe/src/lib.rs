@@ -13,6 +13,8 @@
 
 extern crate alloc;
 
+mod judge;
+
 use alloc::vec;
 use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
@@ -21,7 +23,7 @@ use pparse_sdk::msg::*;
 use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::walk::*;
-use pparse_sdk::{Plugin, Probe, export_plugin};
+use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 const BATCH: u64 = 24;
 const MACHINES: [(u64, &str); 8] = [(0x14c, "x86"), (0x1c0, "ARM"), (0x1c4, "ARMNT"), (0x8664, "x86-64"), (0xaa64, "ARM64"), (0xa641, "ARM64EC"), (0xa64e, "ARM64X"), (0x200, "IA64")];
 const DIRECTORIES: [&str; 16] = [
@@ -331,6 +333,7 @@ impl Plugin for Pe {
                 ]),
                 // IANA has registered it.
                 mime: Some("application/vnd.microsoft.portable-executable"),
+                judge: Some(pparse_sdk::msg::hunt::Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -348,6 +351,12 @@ impl Plugin for Pe {
 
     fn probe(&mut self, _name: &str, input: &Input) -> Probe {
         probe_head(input, 4096, |b| look(b, input.span.length))
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(offset, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

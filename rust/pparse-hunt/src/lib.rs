@@ -2,7 +2,7 @@
 //!
 //! Each pattern has two bytes beside each other that have to be there, its *anchor*. The data is looked through once for anchors,
 //! two bytes at a time in a table of 65,536 bits, and only where one is found the whole pattern and its checks are tried.
-//! Shapes have no pattern and are not looked for yet.
+//! A shape has no pattern: it is tried at every place where it could start.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -12,13 +12,15 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use alloc::{format, vec};
 use pparse_msg::Identification;
-use pparse_msg::hunt::{Check, Need, Number, Pattern, Test};
+use pparse_msg::hunt::{Check, Need, Number, Pattern, Shape, Test};
 
 /// How much of a range one reply covers at most.
 pub const WORK: u64 = 67_108_864;
 /// How far from its pattern a check can read: 4,096 bytes before it, and a number of 8 bytes at 4,096 behind it.
 const NEAR: u64 = 4096;
 const BEHIND: u64 = NEAR + 8;
+/// The same for a shape: the last vtable that it allows.
+const SHAPED: u64 = 65_532 + 2048;
 /// Bytes that are looked through at a time.
 const BLOCK: u64 = 1 << 18;
 /// If a block has more hits than this, it is tried again in smaller pieces, so that memory stays bounded.
@@ -28,31 +30,39 @@ const MANY: usize = 65_536;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OwnTag {
     pub name: String,
+    /// Empty for a shape.
     pub bytes: Vec<u8>,
     /// As long as `bytes`; empty is all bits.
     pub mask: Vec<u8>,
     pub at: Option<u64>,
     pub align: u64,
     pub checks: Vec<Check>,
+    pub shape: Option<Shape>,
+    /// Of an entry that names others in `supersedes`: its hits come first at an offset.
+    pub before: bool,
 }
 
 /// The tags of an entry: its own, or else one for each signature of `magic` that is long enough to be one.
 pub fn tags_of(i: &Identification) -> Vec<OwnTag> {
+    let before = !i.supersedes.is_empty();
     if let Some(tags) = &i.tags {
         return tags
             .iter()
-            .filter_map(|t| {
-                let Pattern::Bytes { bytes, mask } = t.pattern else { return None };
-                Some(OwnTag { name: t.name.to_string(), bytes: bytes.to_vec(), mask: mask.unwrap_or_default().to_vec(), at: t.at, align: t.align, checks: t.checks.clone() })
+            .map(|t| {
+                let (bytes, mask, shape) = match t.pattern {
+                    Pattern::Bytes { bytes, mask } => (bytes.to_vec(), mask.unwrap_or_default().to_vec(), None),
+                    Pattern::Shape(s) => (Vec::new(), Vec::new(), Some(s)),
+                };
+                OwnTag { name: t.name.to_string(), bytes, mask, at: t.at, align: t.align, checks: t.checks.clone(), shape, before }
             })
             .collect();
     }
-    if !i.supersedes.is_empty() {
+    if before {
         return Vec::new();
     }
     let strong = |b: &[u8]| b.len() >= 4 && b.iter().filter(|c| **c != 0).count() >= 3;
     let magic = i.magic.iter().enumerate().filter(|(_, (_, b))| strong(b));
-    magic.map(|(n, (at, b))| OwnTag { name: format!("magic-{n}"), bytes: b.to_vec(), mask: Vec::new(), at: Some(*at), align: 1, checks: Vec::new() }).collect()
+    magic.map(|(n, (at, b))| OwnTag { name: format!("magic-{n}"), bytes: b.to_vec(), mask: Vec::new(), at: Some(*at), align: 1, checks: Vec::new(), shape: None, before }).collect()
 }
 
 /// A tag that was found.
@@ -76,34 +86,39 @@ pub struct Bounds {
 
 /// A set of tags to look for.
 pub struct Matcher {
-    /// Sorted by entry and name.
+    /// Sorted: those of entries that supersede others first, then by entry and name.
     tags: Vec<(String, OwnTag)>,
     /// A bit for each pair of bytes that is an anchor.
     pairs: Vec<u64>,
     /// (pair, tag, place of the pair in the pattern), sorted.
     anchors: Vec<(u16, u32, u8)>,
+    /// Where those of a pair begin in `anchors`, and one more for the end.
+    begins: Vec<u32>,
+    /// The tags with a shape.
+    shapes: Vec<u32>,
 }
 
-/// How rarely a byte is seen in ordinary files, roughly: the anchor should be rare.
-fn rare(b: u8) -> u32 {
-    match b {
-        0 => 0,
-        1 | 255 => 2,
-        2..=31 | b' ' | b'a'..=b'z' => 4,
-        b'0'..=b'9' => 5,
-        _ => 6,
-    }
+/// How rarely a byte is seen in ordinary files, roughly: the anchor should be rare. Zeros are the most by far, and less than half of a byte says little.
+fn rare(b: u8, mask: u8) -> u32 {
+    let all = match b {
+        0 => 3,
+        1 | 255 => 8,
+        2..=31 | b' ' | b'a'..=b'z' => 10,
+        b'0'..=b'9' => 11,
+        _ => 12,
+    };
+    all * mask.count_ones()
 }
 
 impl Matcher {
     pub fn new(mut tags: Vec<(String, OwnTag)>) -> Self {
         // A pattern of one byte or a mask of another length can't come from a manifest. Such a tag finds nothing.
-        tags.retain(|(_, t)| t.bytes.len() >= 2 && t.bytes.len() <= 255 && (t.mask.is_empty() || t.mask.len() == t.bytes.len()) && t.align > 0 && t.checks.len() <= 64);
-        tags.sort_by(|a, b| (&a.0, &a.1.name).cmp(&(&b.0, &b.1.name)));
+        tags.retain(|(_, t)| t.shape.is_some() || t.bytes.len() >= 2 && t.bytes.len() <= 255 && (t.mask.is_empty() || t.mask.len() == t.bytes.len()) && t.align > 0 && t.checks.len() <= 64);
+        tags.sort_by(|a, b| (!a.1.before, &a.0, &a.1.name).cmp(&(!b.1.before, &b.0, &b.1.name)));
+        let shapes = (0..tags.len()).filter(|n| tags[*n].1.shape.is_some()).map(|n| n as u32).collect();
         let (mut pairs, mut anchors) = (vec![0u64; 1024], Vec::new());
-        for (n, (_, t)) in tags.iter().enumerate() {
-            let full = |k: usize| t.mask.get(k).is_none_or(|m| *m == 255);
-            let score = |k: &usize| [*k, k + 1].iter().map(|k| if full(*k) { 100 + rare(t.bytes[*k]) } else { 0 }).sum::<u32>();
+        for (n, (_, t)) in tags.iter().enumerate().filter(|(_, (_, t))| t.shape.is_none()) {
+            let score = |k: &usize| [*k, k + 1].iter().map(|k| rare(t.bytes[*k], t.mask.get(*k).copied().unwrap_or(255))).sum::<u32>();
             let Some(k) = (0..t.bytes.len() - 1).max_by_key(score) else { continue };
             let masks = [k, k + 1].map(|k| t.mask.get(k).copied().unwrap_or(255));
             let (want, mask) = (u16::from_le_bytes([t.bytes[k], t.bytes[k + 1]]), u16::from_le_bytes(masks));
@@ -114,7 +129,14 @@ impl Matcher {
             }
         }
         anchors.sort_unstable();
-        Matcher { tags, pairs, anchors }
+        let mut begins = vec![0u32; 65_537];
+        for (pair, ..) in &anchors {
+            begins[usize::from(*pair) + 1] += 1;
+        }
+        for n in 1..begins.len() {
+            begins[n] += begins[n - 1];
+        }
+        Matcher { tags, pairs, anchors, begins, shapes }
     }
 
     /// The entry and the name of a tag that was hit.
@@ -144,8 +166,8 @@ impl Matcher {
                 continue;
             }
             let i = from + i;
-            let anchors = &self.anchors[self.anchors.partition_point(|a| a.0 < pair)..];
-            for (_, n, k) in anchors.iter().take_while(|a| a.0 == pair) {
+            let [low, high] = [0, 1].map(|n| self.begins[usize::from(pair) + n] as usize);
+            for (_, n, k) in &self.anchors[low..high] {
                 let Some(start) = i.checked_sub(usize::from(*k)).filter(|s| *s >= from) else { continue };
                 let offset = at + start as u64;
                 if offset >= starts.to {
@@ -161,6 +183,25 @@ impl Matcher {
                 }
             }
         }
+        if !self.shapes.is_empty() {
+            let offset = space.from + (starts.from - space.from).next_multiple_of(4);
+            let (from, to) = ((offset - at) as usize, ((starts.to - at) as usize).saturating_add(3).min(data.len()));
+            for (n, w) in data.get(from..to).unwrap_or_default().chunks_exact(4).enumerate() {
+                // Almost every place fails at the first number.
+                let root = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
+                if root & 0xffff_0003 != 0 || root == 0 {
+                    continue;
+                }
+                let (i, offset) = (from + 4 * n, offset + 4 * n as u64);
+                if table(&data[i..], root as usize, space.to - offset) && (offset - space.from) % align == 0 {
+                    if out.len() - first + self.shapes.len() > most {
+                        out.truncate(first);
+                        return false;
+                    }
+                    out.extend(self.shapes.iter().map(|n| Hit { offset, tag: *n, passed: 0, unknown: 0 }));
+                }
+            }
+        }
         out[first..].sort_unstable();
         true
     }
@@ -170,10 +211,11 @@ impl Matcher {
     pub fn sweep(&self, mut read: impl FnMut(u64, u64) -> Vec<u8>, space: Bounds, range: Bounds, align: u64, max: usize, work: u64) -> (Vec<Hit>, Option<u64>) {
         let (mut hits, mut pos, mut size) = (Vec::new(), range.from, BLOCK);
         let end = range.to.min(range.from.saturating_add(work.max(1)));
+        let behind = if self.shapes.is_empty() { BEHIND } else { SHAPED };
         while pos < end {
             let to = end.min(pos.saturating_add(BLOCK));
             let low = pos.saturating_sub(NEAR).max(space.from).min(pos);
-            let data = read(low, to.saturating_add(BEHIND).min(space.to.max(to)) - low);
+            let data = read(low, to.saturating_add(behind).min(space.to.max(to)) - low);
             if (data.len() as u64) <= pos - low {
                 return (hits, None);
             }
@@ -198,6 +240,35 @@ impl Matcher {
         }
         (hits, (pos < range.to).then_some(pos))
     }
+}
+
+/// The rest of the shape `flatbuffer` (spec/hunting.md, "Shapes"): the root table at `root`, and its vtable.
+fn table(b: &[u8], root: usize, end: u64) -> bool {
+    let word = |at: usize| b.get(at..).and_then(|b| b.first_chunk::<2>()).map(|b| usize::from(u16::from_le_bytes(*b)));
+    let Some(back) = b.get(root..).and_then(|b| b.first_chunk::<4>()).map(|b| i64::from(i32::from_le_bytes(*b))) else { return false };
+    let v = root as i64 - back;
+    if back == 0 || !(4..=65_532).contains(&v) || v % 2 != 0 {
+        return false;
+    }
+    let v = v as usize;
+    let (Some(size), Some(length)) = (word(v), word(v + 2)) else { return false };
+    if !(6..=2048).contains(&size) || size % 2 != 0 || length < 4 || (v < root + length && root < v + size) || (v + size).max(root + length) as u64 > end {
+        return false;
+    }
+    let field = |at: usize| matches!(word(at), Some(n) if n == 0 && at + 2 < v + size || (4..length).contains(&n));
+    if !(v + 4..v + size).step_by(2).all(field) {
+        return false;
+    }
+    // No two are at the same place.
+    let mut seen = [0u64; 1024];
+    for at in (v + 4..v + size).step_by(2) {
+        match word(at) {
+            Some(0) if at + 2 < v + size => {}
+            Some(n) if (4..length).contains(&n) && seen[n >> 6] >> (n & 63) & 1 == 0 => seen[n >> 6] |= 1 << (n & 63),
+            _ => return false,
+        }
+    }
+    true
 }
 
 /// How many bytes, and if the first one is the lowest.
@@ -229,20 +300,21 @@ fn number(data: &[u8], at: u64, offset: u64, space: Bounds, off: i64, n: Number)
 impl OwnTag {
     /// If the tag is at `offset`: the bits of the checks that passed, and of those that could not be tried.
     fn fits(&self, data: &[u8], at: u64, offset: u64, space: Bounds, align: u64) -> Option<(u64, u64)> {
+        let i = usize::try_from(offset.checked_sub(at)?).ok()?;
+        let here = data.get(i..i.checked_add(self.bytes.len())?)?;
+        // Almost every place fails here.
+        let same = if self.mask.is_empty() { here == self.bytes } else { here.iter().zip(&self.bytes).zip(&self.mask).all(|((h, b), m)| (h ^ b) & m == 0) };
+        if !same {
+            return None;
+        }
+        if offset < space.from || offset + self.bytes.len() as u64 > space.to {
+            return None;
+        }
         if let Some(before) = self.at {
             let start = offset.checked_sub(before)?.checked_sub(space.from)?;
             if start % align != 0 || start % self.align != 0 {
                 return None;
             }
-        }
-        let i = usize::try_from(offset.checked_sub(at)?).ok()?;
-        let here = data.get(i..i.checked_add(self.bytes.len())?)?;
-        if offset < space.from || offset + self.bytes.len() as u64 > space.to {
-            return None;
-        }
-        let same = if self.mask.is_empty() { here == self.bytes } else { here.iter().zip(&self.bytes).zip(&self.mask).all(|((h, b), m)| (h ^ b) & m == 0) };
-        if !same {
-            return None;
         }
         let (mut passed, mut unknown) = (0, 0);
         for (n, c) in self.checks.iter().enumerate() {

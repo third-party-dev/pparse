@@ -390,7 +390,7 @@ impl OwnedReply {
                 d.encode(&mut out);
                 OwnedReply::Deref(out)
             }
-            R::Sweep { .. } | R::Judge(_) | R::Stats { .. } => {
+            R::Sweep { .. } | R::Judge(_) | R::Stats { .. } | R::Contents { .. } => {
                 let mut out = Vec::new();
                 msg::Reply { id: 0, result: r.clone() }.encode(&mut out);
                 OwnedReply::Hunt(out)

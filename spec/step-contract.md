@@ -92,7 +92,7 @@ unknown or out-of-scope ids as an invalid output.
 | `child_at(id, ordinal)` | `["value", noderef]` of the asking node's own child with that ordinal (0, 1, 2, ... in creation order), or `["error", ["scope", ...]]`. Lets a plugin name a node it added in an earlier step, for an overlay or a `deref` |
 | `deref(id, ref, path, op, load)` | `["deref", result]`: part of a committed tree (see "Reading trees" below). Answered at once from the store, except that `load: true` on an unloaded node answers after that node has loaded |
 
-Three more, `sweep`, `judge` and `stats`, are only for a hunt ([hunting.md](hunting.md)). In any other parse they are an invalid output.
+Four more, `sweep`, `judge`, `stats` and `contents`, are only for a hunt ([hunting.md](hunting.md)). In any other parse they are an invalid output.
 
 Any request may instead be answered with `["error", error]`, for example a
 child that failed or a range past a final end.
@@ -255,7 +255,8 @@ from:
 
 - `["inherit"]`: the parent's fixed state. Allowed only when the child's
   parser is the parent's parser; otherwise the host rejects the output.
-- `["empty"]`: `null`.
+- `["empty"]`: `null`. In a `child` request, the parser can then also be the name of a profile, since the names of formats are unique
+  (hunting.md): the child gets the profile's parser and what the profile opens with, as if both had been asked for.
 - `["profile", name]`: what a profile of the child's parser opens with, by the name an `identify` reply gave.
 - `["value", v]`: `v` itself.
 - `["span", s]`: the host reads the span, checks the decode limits and

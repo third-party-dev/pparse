@@ -532,6 +532,11 @@ impl Store {
         self.values.footprint() + self.n_alive.len() as u64 * ROW + children
     }
 
+    /// The same without the lists of children, which takes no walk over the rows.
+    pub fn held_by_rows(&self) -> u64 {
+        self.values.footprint() + self.n_alive.len() as u64 * 128
+    }
+
     /// Give back what removed nodes and replaced values and states held: the rows of removed nodes are taken out, and the arena is built
     /// again from the values that something still names. Nothing that can be read changes: a [`NodeRef`] names the same node as before, one
     /// to a removed node is still stale, ids are not used again, and the dump is the same. A [`ValueId`] of before means nothing after.
@@ -888,9 +893,11 @@ impl Store {
             return;
         }
         self.reshaped += 1;
-        self.thunks.retain(|k, _| !dead.contains(k));
-        self.errors.retain(|k, _| !dead.contains(&k.0));
-        self.requests.retain(|k, _| !dead.contains(&k.0));
+        for id in &dead {
+            self.thunks.remove(id);
+            drop_rows(&mut self.errors, *id);
+            drop_rows(&mut self.requests, *id);
+        }
         self.overlays.retain(|_, o| !dead.contains(&o.target.id) && !dead.contains(&o.by.id));
     }
 
@@ -907,8 +914,8 @@ impl Store {
         self.n_value[i] = Values::NULL;
         self.n_flags[i] = if t.required { REQUIRED } else { 0 };
         self.n_next_ordinal[i] = 0;
-        self.errors.retain(|k, _| k.0 != r.id);
-        self.requests.retain(|k, _| k.0 != r.id);
+        drop_rows(&mut self.errors, r.id);
+        drop_rows(&mut self.requests, r.id);
         Ok(())
     }
 
@@ -928,8 +935,8 @@ impl Store {
         let v = self.values.intern(value)?;
         self.remove_descendants(i);
         self.thunks.remove(&r.id);
-        self.errors.retain(|k, _| k.0 != r.id);
-        self.requests.retain(|k, _| k.0 != r.id);
+        drop_rows(&mut self.errors, r.id);
+        drop_rows(&mut self.requests, r.id);
         self.overlays.retain(|_, o| o.target.id != r.id && o.by.id != r.id);
         self.reshaped += 1;
         self.n_generation[i] += 1;
@@ -1159,5 +1166,13 @@ pub fn edit_value<'a>(cur: Value<'a>, path: &[Value<'a>], new: &Value<'a>) -> Re
             }
         }
         _ => Err(Error::BadPath),
+    }
+}
+
+/// Take out the rows of one node, without a look at those of all others.
+fn drop_rows<T>(rows: &mut BTreeMap<(u64, u64), T>, id: u64) {
+    let keys: Vec<(u64, u64)> = rows.range((id, 0)..=(id, u64::MAX)).map(|(k, _)| *k).collect();
+    for k in keys {
+        rows.remove(&k);
     }
 }

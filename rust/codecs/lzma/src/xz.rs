@@ -165,13 +165,17 @@ impl Xz {
             if zeros >= 4 {
                 return Ok((zeros / 4 * 4, Next::Again));
             }
+            // What follows the last stream is for the caller, who knows how much was used.
+            if data.iter().zip(MAGIC).any(|(a, b)| *a != b) && (last || data.len() > 3) {
+                return Ok((0, Next::Done));
+            }
         }
         let Some(h) = data.first_chunk::<12>() else {
             let begins = MAGIC.starts_with(&data[..data.len().min(6)]);
             return if !last { Ok((0, Next::More(12))) } else if begins { Err(SHORT) } else { Err(malformed("it does not begin like an xz stream")) };
         };
         if h[..6] != MAGIC {
-            return Err(malformed(if self.streams > 0 { "something else follows the last stream" } else { "it does not begin like an xz stream" }));
+            return Err(malformed("it does not begin like an xz stream"));
         }
         if crc32(&h[6..8]).to_le_bytes() != h[8..] {
             return Err(malformed("the header of a stream is damaged"));
