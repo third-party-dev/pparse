@@ -47,6 +47,16 @@ config HUNT
 
 	  Cargo feature: hunt
 
+config HUNT_CATALOG
+	bool "Names for formats without a parser"
+	depends on HUNT
+	default y
+	help
+	  The hunt says what some 2,500 other formats are called, by a few of their bytes or by the extension, and opens none of them. About
+	  390 KB in the binary. Without it, hunt --catalog FILE still takes such a list.
+
+	  Cargo feature: catalog
+
 endmenu
 
 menu "Binary"

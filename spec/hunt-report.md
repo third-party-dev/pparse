@@ -29,6 +29,18 @@ repeated. `not_examined` is there if nothing was looked for in it, for the reaso
 
 A name is text, or if it isn't UTF-8, an object with its bytes: `{"base64url": "Y2Fm6S56aXA"}`.
 
+## Names from a catalog
+
+A `named` record is about something that no parser read, and that a catalog has a name for (hunting.md, "The catalog"). It isn't a finding: it has no `id`, and the map doesn't count it. `parent` is the file or content that it is in, `offset` counts from there, and `length` goes to
+where the next finding or the file ends, which says nothing about the format, unless there is a frame. `format`, `title` and `mime` are from the catalog, and `evidence` is one or two of `bytes`, `extension` and `name-disagrees`. `path` gives the bytes, and no parser. The records come after the findings of their file or content.
+
+If the format has a frame (hunting.md, "Frames") that says something about these bytes, the record has `confidence` and `end`, too: `sure`, `likely` or `weak`, and `exact`, `claimed` or `open`. Then `length` is where the frame ends, or if `end` is `open`, as above. The words of the frame come after those in `evidence`:
+`size`, `chunks`, `table`, `mark` or `cut`, and `sum`, `sum-of-header`, `sum-wrong` or `sum-not-tested`. `holds` has the ids of the `sure` and `likely` findings of the file that lie inside, at most 16; it is only there for what lies in the file itself, and not for what is in a content.
+
+The tree says `framed` instead of `named`, then the confidence, the length if it isn't all of the file or content, `cut` and `a sum is wrong` if so, and how many findings it holds. The list has `framed` and the confidence in the fourth column.
+
+`catalogs` in the first record has the id and version of each catalog, and is missing without any. With one, `end` counts the `named` records, and in `named_more` what was more than is kept.
+
 ## Memory and other sources
 
 What a [source](source.md) gives is a `source` record, and like a folder it has records in it: a `region` for each piece of memory that was hunted, in the order of the addresses, and a `skipped` for
@@ -40,7 +52,8 @@ what was not read. These records, and the fields named here, are only in the rep
   counts from the beginning of the region.
 - `stability` is what the source says of itself. In one that is `moving`, `read` says when the region was read, in seconds since 1970: the memory can have something else there now. `state` counts how often the hunt saw that
   a source that is `watched` or halted had changed, and is missing for 0: findings of two states are not of one moment.
-- `partial` is there if the map has more than the host takes.
+- `partial` is there if the map or the list has more than the host takes.
+- A source that holds names has a `file` for each instead of regions, with the name as the source gives it, and a `path` that is its locator: `s3:bucket/models/a%20b.zip`. One that can't be read is `unreadable`, as in a folder. What is a link, or neither that nor bytes, is `other`, with the `kind` `link` or `special`.
 - `skipped` says `why`: the source calls the range `unreadable` or `unsafe`, a read of it failed (`error`), it was not among the ranges that were asked for (`range`), or the `time` was up. It has
   an `address`, or for the end of a file an `offset`, or for a file that nobody began with a `name`. Findings that were not complete when the time was up are not in the report, and what is behind the first of them is skipped, too.
 - `end` has the number of `regions`, and `not_read` counts the `skipped` records.

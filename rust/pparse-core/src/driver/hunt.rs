@@ -64,6 +64,12 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     /// Tags in `range`, which is inside of `space`, without a node: what a `sweep` request gives a hunt plugin.
     pub fn sweep_range(&mut self, space: Extent, range: Extent, tags: Option<&[(&str, &str)]>, align: u64, max: u64) -> Swept {
         let matcher = self.matcher(tags);
+        let (hits, next) = self.sweep_with(&matcher, space, range, align, max);
+        Swept { matcher, hits, next }
+    }
+
+    /// The same with tags of the caller, and where to go on.
+    pub fn sweep_with(&mut self, matcher: &Matcher, space: Extent, range: Extent, align: u64, max: u64) -> (Vec<Hit>, Option<u64>) {
         let bounds = |e: Extent| Bounds { from: e.offset, to: e.offset.saturating_add(e.length) };
         let there = match self.store.source(range.source).map(|s| s.end) {
             Ok(EndState::Final(n) | EndState::Pending(n)) => n,
@@ -72,8 +78,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         // The hits are judged next, and what they read of a source that is decoded should still be there.
         let work = if self.derived.contains_key(&range.source) { WORK.min(self.config.derived_keep as u64 / 2) } else { WORK };
         let read = |offset, length: u64| self.read_range(Extent { source: range.source, offset, length: length.min(there.saturating_sub(offset)) });
-        let (hits, next) = matcher.sweep(read, bounds(space), bounds(range), align.max(1), max as usize, work);
-        Swept { matcher, hits, next }
+        matcher.sweep(read, bounds(space), bounds(range), align.max(1), max as usize, work)
     }
 
     pub(super) fn sweep(&mut self, node: NodeRef, range: Extent, tags: Option<&[(&str, &str)]>, align: u64, max: u64) -> OwnedReply {

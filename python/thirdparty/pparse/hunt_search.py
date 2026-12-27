@@ -18,19 +18,18 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Iterator, List, NamedTuple, Optional, Tuple
 
 from . import __version__, cbor, msg
+from .catalog import Catalog, CatalogError
 from .cbor import PairMap, Span
 from .driver import IDLE, Driver, DriverError
 from .hunt_relate import Row, gather, relate
 from .hunt_report import LEVELS, Counts, File, Record, Region, Report, Style, label_bytes, named, place, shown, slice_url
-from .memory import Watched, addresses, cut, scheme, unknown
+from .memory import AGAIN, Watched, addresses, cut, inside, scheme, unknown
 from .scanner import FixedChoice, ScanPolicy
 from .sources import SourceSet, is_url
 from .store import Store
 from .unipath import is_source
 
 PLUGIN = "hunt"
-#: How often a region that changes while it is read is begun again.
-AGAIN = 3
 #: Files that may be ahead of the one whose report is next, for each that is worked on.
 AHEAD = 4
 
@@ -40,6 +39,7 @@ hunting:
                    [--everything] [--least sure|likely|weak] [--memory MIB] [--decoded MIB] [--contents N] [--levels N]
                    [--time SECONDS] [--range FROM-TO]... [--unsafe FROM-TO]...
                    [--parser hunt-disk|hunt-memory] [--plugins DIR]... [the other options of parse]   (what begins where in a file that no parser knows, such as an image of a disk)
+                   [--catalog FILE]... [--no-catalog]
   pparse hunt FILE --raw | --judge [--plugins DIR]... [--stats]   (each place where something could begin: offset, format, tag, checks)
 
 A finding has the range that the format can have at most, and says how sure it is: sure, likely or weak. Its end is exact, claimed by a
@@ -53,6 +53,8 @@ What is behind a limit, encrypted or damaged is listed as not examined.
 A PATH can also be memory that a source gives, if this pparse has one for it, such as dump:/tmp/core: each region of its map is hunted, and what is found has an address.
 --range says which addresses (also FROM+LENGTH, and with 0x hexadecimal), and --unsafe which may be read though reading them can do harm. --time is when nothing more
 is read: what was found until then is kept, and the report says what was not reached.
+What no parser reads gets a name from a catalog, by some of its bytes or its extension: it is called named and not sure, likely or weak, and was not opened. --no-catalog
+leaves out the catalogs that come with pparse and its plugins, and --catalog adds one that tools/catalog/make_catalog.py made.
 With --raw there is a character for each check of the tag: + it passed, - it failed, ? it could not be tried, because the bytes are
 not there. --judge adds what the plugin of the format says: no, undecided and why, or candidate with start, length, end, how much of it
 was checked, and the evidence.
@@ -79,6 +81,8 @@ class Choices:
     ranges: List[tuple] = field(default_factory=list)
     allowed: List[tuple] = field(default_factory=list)
     time: Optional[int] = None
+    catalogs: List[str] = field(default_factory=list)  # files with more formats without a parser
+    no_catalog: bool = False  # pparse's own are left out
 
 
 def option(h: Choices, a: str, value) -> bool:
@@ -127,6 +131,10 @@ def option(h: Choices, a: str, value) -> bool:
         h.form = one(("tree", "list", "json"), "tree, list or json")
     elif a == "--reasons":
         h.reasons = one(("auto", "always", "never"), "auto, always or never")
+    elif a == "--no-catalog":
+        h.no_catalog = True
+    elif a == "--catalog":
+        h.catalogs.append(value(a))
     elif a == "--range":
         h.ranges.append(between())
     elif a == "--unsafe":
@@ -334,6 +342,12 @@ def _walk(o, opened, until) -> Iterator[Item]:
             opened = None
             memory.until(until)
             yield Item(id, None, path, path, 0, "sources", memory)
+            for name, kind, _, _ in memory.names.items if memory.names is not None else ():
+                count += 1
+                item = Item(count, id, os.fsencode(inside(given, name)), name, 1, "files", (memory, name), name)
+                if kind == "namespace":
+                    item = item._replace(kind="failed", what="names in names are not opened")
+                yield item._replace(kind="others", what=(kind, None)) if kind in ("link", "special") else item
             for p in memory.pieces(o.hunt.ranges, o.hunt.allowed):
                 count += 1
                 # Its name, for what belongs together: a file that is mapped can name others that are.
@@ -369,6 +383,7 @@ class Hunter:
         self.o, self.reg, self.config = o, reg, _config(o)
         self.scanner = reg.scanner()
         self.plugins, _ = reg.plugin_set()
+        self.catalog = Catalog.load(o.hunt.catalogs, not o.hunt.no_catalog, o.plugins, self.scanner)
 
     def one(self, item: Item, until: Optional[float], reader=None, region: Optional[Region] = None, more: str = "") -> Tuple[str, Counts, Row, bool]:
         """Hunt one file, or bytes of memory: the report, what was counted, its row, and whether the time was up."""
@@ -409,11 +424,13 @@ class Hunter:
         for _, e in store.errors(root)[:1]:
             raise Failed("the hunt failed: " + e.message)
         given = os.fsdecode(item.path)
-        url = slice_url(region.locator, region.address, span.length) if region is not None else _url(given)
+        url = slice_url(region.locator, region.address, span.length) if region is not None else given if _object(item) else _url(given)
         file = File("%d%s" % (item.id, more), None if item.parent is None else str(item.parent), item.name, item.depth, url, span.length, late, region)
         how = style(o)
         how.quiet = item.parent is not None and not how.all and how.form == "tree"
         r = Report(store, scanner, _versions(self.reg), how, file)
+        if self.catalog is not None and not late:
+            r.names = self.catalog.names(driver, root, item.name.rsplit(b"/", 1)[-1] if region is None else None)
         r.related = {l.of: relate(self.reg, scanner, self.plugins, l.rows, l.left) for l in lists}
         text = r.run(root)
         if how.form == "list" and item.parent is not None and text:
@@ -483,6 +500,11 @@ class Hunter:
         return text, counts, row, len(pieces) - 1, len(holes)
 
 
+def _object(item: Item) -> bool:
+    """Whether it is a file that a source has a name for."""
+    return item.kind == "files" and item.what is not None
+
+
 def _empty(item: Item) -> Row:
     """A file that nobody looked at, but which is there."""
     return Row(item.id, item.way or b"")
@@ -504,7 +526,15 @@ def _file(hunter: Hunter, item: Item, until: Optional[float]) -> Made:
     try:
         if item.kind == "regions":
             return Made(*hunter.region(item, until))
-        text, counts, row, late = hunter.one(item, until)
+        reader = None
+        if _object(item):
+            memory, name = item.what
+            try:
+                reader = memory.object(name, until)
+            except OSError as e:
+                raise Failed(e.strerror) from None
+        # What was copied in time is judged, however long that takes.
+        text, counts, row, late = hunter.one(item, until if reader is None else None, reader)
         return Made(text, counts, row, 0, int(late))
     except Failed as e:
         return Made("", Counts(), None, failed=str(e))
@@ -554,12 +584,16 @@ def search(o, out) -> int:
     until = None if o.hunt.time is None else time.monotonic() + o.hunt.time
     late = lambda: until is not None and time.monotonic() >= until
     # What is wrong for all files is said once.
-    hunter = Hunter(o, reg)
+    try:
+        hunter = Hunter(o, reg)
+    except CatalogError as e:
+        raise CliError(str(e)) from None
     chosen = hunter.scanner.match_for(o.parser)
     if chosen is None:
         raise CliError("no plugin provides %s" % o.parser)
     choose(o, chosen, b"", hunter.scanner)
-    out.write(_head(o, reg.plugins()))
+    catalogs = hunter.catalog.about if hunter.catalog is not None else ()
+    out.write(_head(o, reg.plugins(), catalogs))
     counts, walked, rows, named_one = Counts(), Walked(), [], 0
     jobs = min(max(o.jobs or 1, 1), 64)
     pool = None
@@ -604,7 +638,7 @@ def search(o, out) -> int:
                     memory, p = item.what
                     item = item._replace(kind="not_read", what=(memory, p._replace(label=p.region.parts[0][3], region=None, why="time")))
             setattr(walked, item.kind, getattr(walked, item.kind) + 1)
-            if item.kind == "files" and pool is not None:
+            if item.kind == "files" and item.what is None and pool is not None:
                 waiting.append((item, pool.submit(_there, item, until)))
             elif item.kind in ("files", "regions"):
                 waiting.append((item, None))
@@ -620,7 +654,7 @@ def search(o, out) -> int:
         if pool is not None:
             pool.shutdown(cancel_futures=True)
     out.write(groups())
-    out.write(_foot(o, counts, walked))
+    out.write(_foot(o, counts, walked, catalogs))
     print_stats(o)
     return 1 if walked.failed else 0
 
@@ -670,7 +704,7 @@ def _other(o, item: Item) -> str:
         return "# not followed: %s: a %s\n" % (whole, item.what[0]) if is_list else "%s%s  a %s, not followed\n" % (pad, name, item.what[0])
     if late:
         return "# not reached: %s: the time was up (--time)\n" % whole if is_list else "%s%s  not reached: the time was up\n" % (pad, name)
-    return ("" if is_list else "%s%s\n" % (pad, name)) + ("" if item.what.whole else "# the map has more ranges than are read\n")
+    return ("" if is_list else "%s%s\n" % (pad, name)) + ("" if item.what.whole else "# the map has more ranges than are read\n" if item.what.names is None else "# it has more names than are read\n")
 
 
 def _skipped(o, id: Optional[int], item: Item, start: int, to: int, why: str, error: Optional[str]) -> str:
@@ -693,30 +727,36 @@ def _skipped(o, id: Optional[int], item: Item, start: int, to: int, why: str, er
     return "# %s: %s\n" % (where, said) if o.hunt.form == "list" else "%s%s  %s\n" % (" " * (2 * item.depth), where, said)
 
 
-def _head(o, plugins) -> str:
+def _head(o, plugins, catalogs=()) -> str:
+    """``catalogs``: the id and version of those that give names."""
     if o.hunt.form != "json":
         return "# offset, length, format, confidence, end, evidence, in\n" if o.hunt.form == "list" else ""
     r = Record("hunt")
     r.int("version", 1)
     r.text("pparse", __version__)
-    r.raw("plugins", "[%s]" % ",".join(_plugin(p) for p in plugins))
+    r.raw("plugins", "[%s]" % ",".join(_about(p.id, p.version) for p in plugins))
+    if catalogs:
+        r.raw("catalogs", "[%s]" % ",".join(_about(*c) for c in catalogs))
     return r.end()
 
 
-def _plugin(p) -> str:
+def _about(id: str, version: str) -> str:
     r = Record(None)
-    r.text("id", p.id)
-    r.text("version", p.version)
+    r.text("id", id)
+    r.text("version", version)
     return r.close()
 
 
-def _foot(o, c: Counts, w: Walked) -> str:
+def _foot(o, c: Counts, w: Walked, catalogs=()) -> str:
     sure, likely, weak = c.levels
     if o.hunt.form == "json":
         r = Record("end")
         numbers = [("files", w.files), ("folders", w.folders), ("others", w.others), ("unreadable", w.failed), ("sure", sure), ("likely", likely), ("weak", weak)]
         for k, n in numbers + [("places", c.places), ("skipped", c.skipped), ("not_kept", c.left), ("not_examined", c.unseen)]:
             r.int(k, n)
+        if catalogs:
+            r.int("named", c.named)
+            r.int("named_more", c.named_more)
         if w.sources + w.not_read > 0 or o.hunt.time is not None:
             r.int("regions", w.regions)
             r.int("not_read", w.not_read)
@@ -731,6 +771,8 @@ def _foot(o, c: Counts, w: Walked) -> str:
         out += ", %d not read" % w.failed if w.failed else ""
         out += "\n"
     out += "# %d sure, %d likely, %d weak; %d places looked at, %d bytes skipped\n" % (sure, likely, weak, c.places, c.skipped)
+    if c.named > 0:
+        out += "# %d named by a catalog and not opened%s\n" % (c.named, "; %d more were not kept" % c.named_more if c.named_more else "")
     if c.hidden > 0:
         out += "# %d are not shown: %s shows all\n" % (c.hidden, "--least weak" if o.hunt.form == "list" else "--all")
     if c.left > 0:

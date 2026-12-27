@@ -144,6 +144,11 @@ impl Matcher {
         self.tags.get(n as usize).map_or(("", ""), |(e, t)| (e.as_str(), t.name.as_str()))
     }
 
+    /// Where a tag is in its format; 0 for one that can be anywhere.
+    pub fn place(&self, n: u32) -> u64 {
+        self.tags.get(n as usize).and_then(|(_, t)| t.at).unwrap_or(0)
+    }
+
     /// The entry, the name and the number of checks of a tag.
     pub fn about(&self, n: u32) -> (&str, &str, usize) {
         let (entry, name) = self.tag(n);
@@ -298,6 +303,11 @@ fn number(data: &[u8], at: u64, offset: u64, space: Bounds, off: i64, n: Number)
 }
 
 impl OwnTag {
+    /// If a format that begins where `head` does has this tag. `head` are the first bytes of `length`.
+    pub fn begins(&self, head: &[u8], length: u64) -> bool {
+        self.fits(head, 0, self.at.unwrap_or(0), Bounds { from: 0, to: length }, 1).is_some()
+    }
+
     /// If the tag is at `offset`: the bits of the checks that passed, and of those that could not be tried.
     fn fits(&self, data: &[u8], at: u64, offset: u64, space: Bounds, align: u64) -> Option<(u64, u64)> {
         let i = usize::try_from(offset.checked_sub(at)?).ok()?;

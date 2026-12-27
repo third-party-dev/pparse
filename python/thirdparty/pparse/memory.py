@@ -3,18 +3,22 @@
 
 from __future__ import annotations
 
+import copy
 import os
 import re
 import tempfile
 import time
 from typing import Any, Callable, List, NamedTuple, Optional, Tuple
+from urllib.parse import quote_from_bytes
 
-from .source import Session, Trouble, TOP
+from .source import Found, Session, Trouble, TOP
 from .store import final
 from .unipath import UnipathError, parse_part, slice_of
 
 #: What is said when something in memory refers to another file.
 NO_FILES = "memory has no files beside it"
+#: How often what changes while it is read is begun again.
+AGAIN = 3
 
 
 class Region(NamedTuple):
@@ -179,6 +183,38 @@ def scheme(locator: str) -> str:
     return locator.partition(":")[0]
 
 
+def inside(locator: str, name: bytes) -> str:
+    """The locator of what has a name in a namespace (spec/source.md, "list")."""
+    end = "%2F" if name.endswith(b"/") else ""
+    return locator + ("" if locator.endswith("/") else "/") + quote_from_bytes(name[:-1] if end else name, "/") + end
+
+
+def credentials(locator: str) -> Optional[list]:
+    """What the user has for a source: the lines NAME=VALUE of the file that PPARSE_CREDENTIALS_SCHEME names. ``OSError`` if it can't be read."""
+    path = os.environ.get("PPARSE_CREDENTIALS_" + re.sub("[^A-Z0-9]", "_", scheme(locator).upper()))
+    if not path:
+        return None
+    try:
+        with open(path, "rb") as f:
+            lines = f.read(1 << 20).split(b"\n")
+    except OSError:
+        raise OSError(0, "the file with its credentials can't be read") from None
+    out = []
+    for n, line in enumerate(lines, 1):
+        line = line.strip(b" \t\r")
+        if line and not line.startswith(b"#"):
+            name, is_, value = line.partition(b"=")
+            try:
+                text = name.strip(b" \t").decode("ascii") if is_ else ""
+            except UnicodeDecodeError:
+                text = ""
+            # The line itself could be a password.
+            if not text:
+                raise OSError(0, "line %d of its credentials is not NAME=VALUE" % n)
+            out.append([text, value.strip(b" \t")])
+    return out or None
+
+
 def unknown(locator: str) -> str:
     """What a host says that has no source for a scheme."""
     return "pparse opens file:, dat+CODEC: and ns+FORMAT: parts, not %s:" % scheme(locator)
@@ -204,27 +240,75 @@ def joined(parts: List[tuple]) -> List[Region]:
 class Memory:
     """``exchange`` is what a ``Session`` talks to. ``OSError`` says why it can't be opened."""
 
-    def __init__(self, exchange: Callable[[bytes], bytes], locator: str):
+    def __init__(self, exchange: Callable[[bytes], bytes], locator: str, credentials: Optional[list] = None):
         self._exchange = exchange
+        self.names: Optional[Found] = None  # if it holds names and no bytes
         self.state = 0  # how often the source has changed since it was opened
         try:
             self.session = s = Session(exchange)
             try:
                 if scheme(locator) not in s.hello.schemes:
                     raise OSError(0, "the source %s does not open %s:" % (s.hello.name, scheme(locator)))
-                self.handle, kind = s.open(["locator", locator])
-                if kind == "namespace":
-                    raise OSError(0, "it holds names and no bytes")
+                self.handle, kind = s.open(["locator", locator], (), credentials)
                 self.about = s.about(self.handle)
-                found = s.map(self.handle)
+                if kind == "namespace":
+                    self.names = s.list(self.handle)
+                found = Found([], self.names.whole) if self.names is not None else s.map(self.handle)
             except BaseException:
                 s.end()
                 raise
         except Trouble as t:
             raise OSError(0, str(t)) from None
+        self._has(found)
+
+    def _has(self, found: Found) -> None:
         self.regions = joined([r for r in found.items if r[2] == "readable"])
         self.closed = [r for r in found.items if r[2] != "readable"]
         self.whole = found.whole
+
+    def entry(self, name: bytes) -> "Memory":
+        """What has this name in it, in the same session. ``finish`` it. ``OSError`` says why it can't be opened."""
+        m = copy.copy(self)
+        m.names, m.state = None, 0
+        try:
+            m.handle, kind = self.session.open(["entry", self.handle, name])
+            try:
+                m.about = self.session.about(m.handle)
+                if kind == "namespace":
+                    raise OSError(0, "it holds names and no bytes")
+                m._has(self.session.map(m.handle))
+            except BaseException:
+                m.finish()
+                raise
+        except Trouble as t:
+            raise OSError(0, str(t)) from None
+        return m
+
+    def finish(self) -> None:
+        """Close what ``entry`` opened, and not the session."""
+        try:
+            self.session.close(self.handle)
+        except Trouble:
+            pass  # whoever asks next hears of it
+
+    def object(self, name: bytes, until: Optional[float]) -> Copied:
+        """A copy of all that has this name. ``OSError`` says why there is none: a file with a hole would not be that file."""
+        for _ in range(AGAIN + 1):
+            m = self.entry(name)
+            try:
+                length = m.about.length
+                if length == 0:
+                    return Copied(0, 0, bytearray(), 0)
+                if length is None or [(r.start, r.to) for r in m.regions] != [(0, length)]:
+                    raise OSError(0, "not all of its bytes are there")
+                got = m.copy(0, length, False, until)
+            finally:
+                m.finish()
+            if got is not None:
+                for _, _, why in got[1][:1]:
+                    raise OSError(0, "the time was up" if why is None else why)
+                return got[0][0]
+        raise OSError(0, "it changed %d times while it was read" % (AGAIN + 1))
 
     def leaves(self) -> bool:
         """Whether the target stays as the source leaves it, such as halted. The user has to know."""
@@ -330,6 +414,8 @@ class Memory:
 
     def named(self, part: str) -> Window:
         """The bytes that a first part names: ``LOCATOR``, or ``LOCATOR#dat+slice:/?offset=N&length=N``."""
+        if self.names is not None:
+            raise OSError(0, "it holds names and no bytes")
         _, mark, text = part.partition("#")
         if not mark:
             if len(self.regions) != 1:

@@ -13,6 +13,8 @@ static-plugins = ["pparse-platform/static-plugins"]
 plugin-signatures = ["pparse-platform/plugin-signatures"]
 # The command `hunt`: where in unknown bytes something could begin.
 hunt = ["pparse-core/hunt", "pparse-platform/hunt"]
+# pparse's own catalog of formats that no plugin reads (`hunt --catalog formats`), 390 KB in the binary.
+catalog = ["hunt"]
 # Sources of bytes that are not files (spec/source.md): programs beside the plugins.
 sources = []
 # Sources inside the binary.

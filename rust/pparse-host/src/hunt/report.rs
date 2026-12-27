@@ -8,6 +8,7 @@ use pparse_cbor::Value;
 use pparse_core::identity::quote;
 use pparse_core::{Entry, Extent, NodeRef, Scanner, Store};
 
+use super::catalog::{Named, Names};
 use super::relate::{Related, Who};
 use pparse_msg::source::Mapped;
 use crate::json;
@@ -61,6 +62,9 @@ pub struct Counts {
     /// Findings that were not kept, and contents that nobody looked at.
     pub left: u64,
     pub unseen: u64,
+    /// What the catalog has a name for, and what is more than it keeps.
+    pub named: u64,
+    pub named_more: u64,
 }
 
 impl Counts {
@@ -73,20 +77,22 @@ impl Counts {
         self.skipped += o.skipped;
         self.left += o.left;
         self.unseen += o.unseen;
+        self.named += o.named;
+        self.named_more += o.named_more;
     }
 }
 
 /// Fields of a value.
 #[derive(Clone, Copy)]
-struct Map<'a>(&'a Value<'a>);
+pub struct Map<'a>(pub &'a Value<'a>);
 
 impl<'a> Map<'a> {
-    fn get(&self, name: &str) -> Option<&'a Value<'a>> {
+    pub fn get(&self, name: &str) -> Option<&'a Value<'a>> {
         let Value::Map(pairs) = self.0 else { return None };
         pairs.iter().find(|(k, _)| *k == Value::Text(name)).map(|(_, v)| v).filter(|v| **v != Value::Null)
     }
 
-    fn text(&self, name: &str) -> Option<&'a str> {
+    pub fn text(&self, name: &str) -> Option<&'a str> {
         if let Some(Value::Text(t)) = self.get(name) { Some(t) } else { None }
     }
 
@@ -110,7 +116,7 @@ impl<'a> Map<'a> {
         self.list(name).iter().filter_map(|v| if let Value::Int(n) = v { u64::try_from(*n).ok() } else { None }).collect()
     }
 
-    fn name(&self) -> Option<&'a [u8]> {
+    pub fn name(&self) -> Option<&'a [u8]> {
         match self.get("name") {
             Some(Value::Text(t)) => Some(t.as_bytes()),
             Some(Value::Bytes(b)) => Some(b),
@@ -206,6 +212,8 @@ pub struct Report<'a> {
     /// The groups in containers, by their findings, and the numbers of the contents.
     pub related: BTreeMap<NodeRef, Related>,
     ids: BTreeMap<NodeRef, String>,
+    /// What the catalog calls something, by the file or content that it is in.
+    pub names: Names,
     /// Findings of the file itself: range, how sure, number, format.
     claims: Vec<(u64, u64, usize, u64, String)>,
 }
@@ -245,7 +253,7 @@ struct Line {
 impl<'a> Report<'a> {
     pub fn new(store: &'a Store, scanner: &'a Scanner, version: &'a dyn Fn(&str) -> Option<String>, style: Style, file: File<'a>) -> Self {
         let (out, first, wanted) = (String::new(), BTreeMap::new(), BTreeSet::new());
-        Report { out, counts: Counts::default(), store, scanner, version, style, file, next: 0, first, wanted, missed: false, behind: (0, 0), related: BTreeMap::new(), ids: BTreeMap::new(), claims: Vec::new() }
+        Report { out, counts: Counts::default(), store, scanner, version, style, file, next: 0, first, wanted, missed: false, behind: (0, 0), related: BTreeMap::new(), ids: BTreeMap::new(), names: Names::default(), claims: Vec::new() }
     }
 
     /// The whole report about the file whose hunt is `root`.
@@ -258,6 +266,8 @@ impl<'a> Report<'a> {
             self.claims.clear();
             self.once(root);
         }
+        self.counts.named = self.names.of.values().map(|n| n.len() as u64).sum();
+        self.counts.named_more = self.names.more;
     }
 
     fn once(&mut self, root: NodeRef) {
@@ -312,7 +322,7 @@ impl<'a> Report<'a> {
         // But the map can have a hint: weights without a header are no finding.
         let hint = |r: NodeRef| self.store.node(r).is_ok_and(|v| v.span.is_some_and(|s| s.length >= RESEMBLES) && Map(&v.value).text("resembles").is_some());
         let hinted = self.style.map && self.below(root, "region").into_iter().any(hint);
-        if self.style.quiet && !self.file.late && !hinted && !self.below(root, "finding").into_iter().any(|f| self.level(f) <= least || self.below(f, "content").into_iter().any(|c| self.speaks(c))) {
+        if self.style.quiet && !self.file.late && !hinted && !self.names.of.contains_key(&root) && !self.below(root, "finding").into_iter().any(|f| self.level(f) <= least || self.below(f, "content").into_iter().any(|c| self.speaks(c))) {
             self.counts_only(root);
             return;
         }
@@ -373,7 +383,7 @@ impl<'a> Report<'a> {
     fn speaks(&self, c: NodeRef) -> bool {
         let Ok(v) = self.store.node(c) else { return false };
         let v = Map(&v.value);
-        if self.style.all || v.get("not_examined").is_some() || v.get("error").is_some() || v.get("not_kept").is_some() {
+        if self.style.all || self.names.of.contains_key(&c) || v.get("not_examined").is_some() || v.get("error").is_some() || v.get("not_kept").is_some() {
             return true;
         }
         if let [a, b, c] = v.ints("same")[..] {
@@ -422,8 +432,14 @@ impl<'a> Report<'a> {
         let tree = self.style.form == Form::Tree;
         // One finding for all of it is on the line of the space.
         let whole = findings.iter().copied().find(|f| store.node(*f).is_ok_and(|v| v.span == Some(space.range)) && (self.level(*f) <= self.style.least || self.style.all));
+        let mut names = self.names.of.get(&n).cloned().unwrap_or_default();
         if let (true, Some(head)) = (tree, head) {
-            let about = whole.map(|f| self.about(f, space, true)).unwrap_or_default();
+            let about = match whole {
+                Some(f) => self.about(f, space, true),
+                // Something else can begin there without being all of it.
+                None if names.first().is_some_and(|f| f.offset == 0 && (f.length == space.range.length || f.confidence.is_some())) => names.remove(0).about(Some(space.range.length)),
+                None => String::new(),
+            };
             self.line(space.depth, Line { text: head, about });
         }
         let mut held = BTreeSet::new();
@@ -497,12 +513,62 @@ impl<'a> Report<'a> {
         if more > 0 {
             self.line(space.depth + 1, Line { text: format!("({more} more here: --all shows them)"), about: String::new() });
         }
+        self.catalogued(&names, space);
         if left > 0 && self.style.form == Form::Json {
             let mut r = Record::new("left", "");
             r.text("parent", &space.id);
             r.int("count", left);
             r.text("why", "memory");
             self.out += &r.end();
+        }
+    }
+
+    /// What only the catalog knows, after all that a parser does.
+    fn catalogued(&mut self, names: &[Named], space: &Space) {
+        for f in names {
+            let at = self.at(&space.way, f.offset);
+            // The findings of the file that are inside of something with a frame. Nobody opened that.
+            let inside = |c: &&(u64, u64, usize, u64, String)| f.confidence.is_some() && space.way.is_empty() && c.2 < 2 && f.offset <= c.0 && c.0.saturating_add(c.1) <= f.offset + f.length;
+            let holds: Vec<u64> = self.claims.iter().filter(inside).map(|c| c.3).collect();
+            match self.style.form {
+                Form::Tree => {
+                    let mut about = f.about(None);
+                    if !holds.is_empty() {
+                        about += &format!("; holds {} finding{}", holds.len(), if holds.len() == 1 { "" } else { "s" });
+                    }
+                    self.line(space.depth + 1, Line { text: format!("@{at}"), about });
+                }
+                Form::List => {
+                    let _ = write!(self.out, "{at}\t{}\t{}\t{}\t{}\t{}", f.length, f.format, f.confidence.map_or("named".into(), |c| format!("framed {c}")), f.end, f.evidence.join(","));
+                    let _ = if space.way.is_empty() { writeln!(self.out) } else { writeln!(self.out, "\t{}", space.way) };
+                }
+                Form::Json => {
+                    let mut r = Record::new("named", "");
+                    r.text("parent", &space.id);
+                    r.int("offset", f.offset);
+                    r.int("length", f.length);
+                    r.text("format", &f.format);
+                    r.text("title", &f.title);
+                    r.opt("mime", f.mime.as_deref());
+                    r.opt("confidence", f.confidence);
+                    r.opt("end", f.confidence.map(|_| f.end));
+                    r.words("evidence", &f.evidence);
+                    r.words("also", &f.also.iter().map(String::as_str).collect::<Vec<_>>());
+                    r.opt("by_name", f.by_name.as_deref());
+                    r.words("holds", &holds.iter().take(CLAIMS).map(|n| format!("{}.{n}", self.file.id)).collect::<Vec<_>>().iter().map(String::as_str).collect::<Vec<_>>());
+                    let region = self.file.region.as_ref().filter(|_| space.way.is_empty());
+                    if let Some(region) = region {
+                        r.address("address", region.address.saturating_add(f.offset));
+                    }
+                    let path = match region {
+                        _ if (f.offset, f.length) == (0, space.range.length) => space.url.clone(),
+                        Some(region) => slice(region.locator, region.address.saturating_add(f.offset), f.length),
+                        None => slice(&space.url, f.offset, f.length),
+                    };
+                    r.text("path", &path);
+                    self.out += &r.end();
+                }
+            }
         }
     }
 

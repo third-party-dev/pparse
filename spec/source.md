@@ -82,7 +82,7 @@ It comes first, and once. `version` is 1, in both directions. A source that does
 `target` is `["locator", text]` or `["entry", handle, name]`, for a name that `list` gave. `kind` is `bytes`, `namespace` or `both`. The source never uses a number for a handle again.
 
 - `options` are pairs of names and texts, from the user. The source refuses those that it doesn't know, since a wrong name could be about safety.
-- `credentials` are null, or pairs of a name and bytes. **Credentials are nowhere else.** The host takes them from the environment or a file and never from an argument. It refuses a locator with a user and password in it. No message, log, report, recording or unipath has them.
+- `credentials` are null, or pairs of a name and bytes. **Credentials are nowhere else.** The host takes them from a file that the user names in the environment, `PPARSE_CREDENTIALS_SCHEME` (the scheme in capitals, with `_` for `+` and `-`), and never from an argument. The file has a line `NAME=VALUE` for each, up to 1 MiB in all; blanks around either, empty lines and those that begin with `#` don't count. If it can't be read or has another line, nothing is opened, and the message doesn't quote the line. They go to the source of that scheme and to no other. It refuses a locator with a user and password in it. No message, log, report, recording or unipath has them.
 - A source opens what the user named and nothing else. A link that leads to another target isn't followed.
 
 ### about
@@ -133,6 +133,7 @@ Up to `max` entries, 1 to 4,096, in an order that the source chooses: `[name, ki
 - **Names are bytes**, 1 to 4,096 of them, of any value. They aren't text, and no path: the host never opens a file of its own by such a name.
 - `kind` is `bytes`, `namespace`, `both`, `link` or `special`. Only the first three are opened.
 - `size` is null if the source doesn't know it, and `modified` is in seconds since 1970, or null. Both are hints.
+- **The locator of an entry** is that of the namespace, a `/` if it doesn't end with one, and the name: letters, digits and `-._~/` as they are, every other byte as `%XX` in capitals, and a `/` at the end of the name as `%2F`. A source that has `list` opens it as it opens the entry. So what a report names can be asked for again, without the list.
 
 ### cancel
 
@@ -180,6 +181,7 @@ Some answers are right by these rules, and could still go on for ever or take al
 - **After `unreadable`** inside a range that the map calls readable, the host can go on at the next multiple of `align`, and at that of `block` after 16 times in a row. The map was made before the read, so it can be wrong.
 - **`changed`:** the host asks `about` again and begins anew with the region or file that it was reading, up to 3 times for each. What it kept of that from the old snapshot is dropped. What it had finished before stays: a report names the state that each region was read in, so that findings of two snapshots never look as if they were of one.
 - **A `moving` source** is copied before it is judged: every check of a finding sees the same bytes, once read. The report says that it was moving.
+- **A namespace** that is given to a hunt is like a folder. Each entry of the kind `bytes` or `both` is opened by its name, copied whole and closed, in the order of the list. If a part of it can't be read, or the time is up, it is reported as not read: a file with a hole would not be that file. Namespaces in it are not opened, and are reported.
 - **`write`** is reserved. No host sends it, and no option of a host turns it on. If a later version defines it, it is a permission of its own that the user gives for one source. Parsers and the hunt never get it.
 - **A source that is slow or far away** is copied, too, since a hunt reads most bytes more than once. Copies are in memory, or if they are large, in a temporary file that has no name; a region has a copy of at most 16 GiB. A region in which 65,536 reads failed is not read further. The report says so.
 - **Ranges and time:** a sweep of slow memory can take days, so the user can choose ranges, and a time after which nothing more is read. What was copied until then is still judged. The report says what was not reached. That is a matter of the hunt; the protocol needs nothing for it.

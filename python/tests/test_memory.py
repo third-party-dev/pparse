@@ -41,7 +41,7 @@ DUMPS = {
 
 DUMP = os.path.join(HERE, "..", "..", "rust", "target", "release", "pparse-source-dump" + (".exe" if os.name == "nt" else ""))
 PROCESS = os.path.join(os.path.dirname(DUMP), "pparse-source-process")
-MISSING = "no command with hunting and the source for dumps: (cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features hunt,source-dump)"
+MISSING = "no command with hunting and the source for dumps: (cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features catalog,source-dump)"
 
 
 def ready():

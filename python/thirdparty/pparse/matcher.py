@@ -36,6 +36,10 @@ class OwnTag(NamedTuple):
     shape: Optional[str]
     before: bool  # of an entry that names others in ``supersedes``: its hits come first at an offset
 
+    def begins(self, head: bytes, length: int) -> bool:
+        """If a format that begins where ``head`` does has this tag. ``head`` are the first bytes of ``length``."""
+        return _fits(self, head, 0, self.at or 0, (0, length), 1) is not None
+
 
 class Hit(NamedTuple):
     offset: int  # of the first byte of the pattern
@@ -44,11 +48,16 @@ class Hit(NamedTuple):
     unknown: int  # and for each that could not be tried
 
 
+def own(tags, before: bool = False) -> tuple:
+    """Tags as they are in a message."""
+    return tuple(OwnTag(t.name, bytes(t.bytes or b""), bytes(t.mask or b""), t.at, t.align or 1, tuple(t.checks or ()), t.shape, before) for t in tags)
+
+
 def tags_of(i: msg.Identification) -> tuple:
     """The tags of an entry: its own, or else one for each signature of ``magic`` that is long enough to be one."""
     before = bool(i.supersedes)
     if i.tags is not None:
-        return tuple(OwnTag(t.name, bytes(t.bytes or b""), bytes(t.mask or b""), t.at, t.align or 1, tuple(t.checks or ()), t.shape, before) for t in i.tags)
+        return own(i.tags, before)
     if before:
         return ()
     return tuple(OwnTag("magic-%d" % n, bytes(b), b"", at, 1, (), None, False) for n, (at, b) in enumerate(i.magic) if len(b) >= 4 and len(b) - bytes(b).count(0) >= 3)

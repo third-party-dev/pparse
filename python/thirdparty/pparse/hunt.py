@@ -100,13 +100,16 @@ class HuntMixin(ContentsMixin):
     def sweep_range(self, space, r, tags: Optional[list], align: int, most: int) -> Swept:
         """Tags in ``r``, which is inside of ``space``, without a node: what a ``sweep`` request gives a hunt plugin."""
         matcher = self._matcher(tags)
+        return Swept(matcher, *self.sweep_with(matcher, space, r, align, most))
+
+    def sweep_with(self, matcher: Matcher, space, r, align: int, most: int):
+        """The same with tags of the caller: the hits, and where to go on."""
         end = self.store.source(r.source).end
         there = end[1] if end[0] in ("final", "pending") else (1 << 64) - 1
         # The hits are judged next, and what they read of a source that is decoded should still be there.
         work = min(WORK, self.config.derived_keep // 2) if r.source in self._derived else WORK
         read = lambda offset, length: self.read_range(Span(r.source, offset, min(length, max(there - offset, 0))))
-        hits, following = matcher.sweep(read, (space.offset, space.offset + space.length), (r.offset, r.offset + r.length), max(align, 1), most, work)
-        return Swept(matcher, hits, following)
+        return matcher.sweep(read, (space.offset, space.offset + space.length), (r.offset, r.offset + r.length), max(align, 1), most, work)
 
     def _sweep(self, node, req) -> msg.SweepReply:
         span = self.store.node(node).span or req.range

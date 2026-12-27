@@ -9,6 +9,7 @@ import struct
 import sys
 import tarfile
 import zipfile
+import zlib
 
 os.chdir(sys.argv[1] if len(sys.argv) > 1 else ".")
 
@@ -59,6 +60,14 @@ other = random.Random(2007).randbytes
 archive = zipped([("fur.safetensors", model(fur=[3.0] * 4)), ("labels.json", b'["cat", "dog"]')])
 backup = gzip.compress(tar([("old/fur.zip", archive)]), mtime=0)
 write("drive/disk.img", other(4096) + archive + other(3000) + backup + other(1500) + archive[:190] + other(700))
+# What no parser reads: a picture of one pixel, a table, and both the picture and the first page of a database in a file of random bytes.
+part = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+png = b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)) + part(b"IDAT", zlib.compress(b"\0\x80")) + part(b"IEND", b"")
+page = b"SQLite format 3\0" + struct.pack(">HBBBBBBIII", 4096, 1, 1, 0, 64, 32, 32, 1, 1, 0) + bytes(4060)
+write("attic/pixel.png", png)
+write("attic/rent.csv", b"month,paid\nmay,yes\njune,no\n")
+write("attic/cover.jpg", png)
+write("attic/old.bin", other(1000) + png + other(2000) + archive + other(500) + page)
 # What a program held in memory: weights without a header, twice, between an archive and random bytes.
 draw = random.Random(7)
 weights = [draw.gauss(0, 0.05) for _ in range(1 << 16)]

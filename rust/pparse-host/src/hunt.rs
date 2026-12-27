@@ -1,6 +1,8 @@
 //! `pparse hunt FILE`: what begins where in a file (spec/hunting.md). That is a parse by the plugin `hunt`, whose findings are the nodes. With
 //! `--raw` there are only the places where a tag is, and with `--judge` what the plugins say to each of them.
 
+mod catalog;
+mod frames;
 mod relate;
 mod report;
 mod search;
@@ -24,6 +26,7 @@ hunting (an option of the build):
                    [--everything] [--least sure|likely|weak] [--memory MIB] [--decoded MIB] [--contents N] [--levels N]
                    [--time SECONDS] [--range FROM-TO]... [--unsafe FROM-TO]...
                    [--parser hunt-disk|hunt-memory] [--plugins DIR]... [the other options of parse]   (what begins where in a file that no parser knows, such as an image of a disk)
+                   [--catalog FILE]... [--no-catalog]
   pparse hunt FILE --raw | --judge [--plugins DIR]... [--stats]   (each place where something could begin: offset, format, tag, checks)
 
 A finding has the range that the format can have at most, and says how sure it is: sure, likely or weak. Its end is exact, claimed by a
@@ -37,6 +40,8 @@ What is behind a limit, encrypted or damaged is listed as not examined.
 A PATH can also be memory that a source gives, if this pparse has one for it, such as dump:/tmp/core: each region of its map is hunted, and what is found has an address.
 --range says which addresses (also FROM+LENGTH, and with 0x hexadecimal), and --unsafe which may be read though reading them can do harm. --time is when nothing more
 is read: what was found until then is kept, and the report says what was not reached.
+What no parser reads gets a name from a catalog, by some of its bytes or its extension: it is called named and not sure, likely or weak, and was not opened. --no-catalog
+leaves out the catalogs that come with pparse and its plugins, and --catalog adds one that tools/catalog/make_catalog.py made.
 With --raw there is a character for each check of the tag: + it passed, - it failed, ? it could not be tried, because the bytes are
 not there. --judge adds what the plugin of the format says: no, undecided and why, or candidate with start, length, end, how much of it
 was checked, and the evidence.";
@@ -63,6 +68,9 @@ pub struct Choices {
     /// For sources with addresses: what is hunted, if not all, and what may be read though the map calls it unsafe.
     pub ranges: Vec<Addresses>,
     pub allowed: Vec<Addresses>,
+    /// Files with more formats without a parser, and whether pparse's own are left out.
+    pub catalogs: Vec<String>,
+    pub no_catalog: bool,
     /// Seconds after which nothing more is read.
     pub time: Option<u64>,
 }
@@ -171,7 +179,7 @@ pub fn print(out: &mut impl Write, store: &Store, root: NodeRef, o: &Options, sc
     r.file(root);
     r.end();
     let counts = r.counts;
-    let _ = out.write_all((search::head(o, &[]) + &r.out + &search::foot(o, &counts, &search::Walked { files: 1, ..Default::default() })).as_bytes());
+    let _ = out.write_all((search::head(o, &[], &[]) + &r.out + &search::foot(o, &[], &counts, &search::Walked { files: 1, ..Default::default() })).as_bytes());
 }
 
 fn raw(o: Options) -> Result<ExitCode, String> {

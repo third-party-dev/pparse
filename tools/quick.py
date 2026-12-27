@@ -74,9 +74,9 @@ HOST_CRATES = ["pparse-cbor", "pparse-msg", "pparse-core", "pparse-platform", "p
 
 #: Parts of the host that are not in a default build: tests in Python, and what cargo tests. They have a target folder of their own.
 AREAS = {
-    "hunt": (["test_hunt", "test_hunt_buried", "test_hunt_inside", "test_hunt_relate", "test_hunt_report"],
+    "hunt": (["test_hunt", "test_hunt_buried", "test_hunt_catalog", "test_hunt_frames", "test_hunt_inside", "test_hunt_relate", "test_hunt_report"],
              [["-p", "pparse-core", "-p", "pparse-host", "--features", "hunt", "--test", "hunt", "--test", "live_codec"]]),
-    "sources": (["test_source", "test_source_vectors", "test_memory"],
+    "sources": (["test_source", "test_source_vectors", "test_memory", "test_source_s3"],
                 [["-p", "pparse-msg", "-p", "pparse-platform", "-p", "pparse-source-dump", "--test", "source", "--test", "memory", "--test", "dump"]]),
 }
 
@@ -239,7 +239,7 @@ def main():
         ok = ok and cargo("build", "--offline", "--release", "--target", "wasm32v1-none", *flags(["pparse-plugin-" + n for n in mine]))
     hunts = os.path.join(HOST_RUST, "target", "hunt")
     if areas:
-        ok = ok and cargo("build", "--offline", "--release", "-p", "pparse-host", "--features", "hunt,source-dump", target=hunts) and cargo("build", "--offline", "--release", "-p", "pparse-source-dump", "-p", "pparse-source-process")
+        ok = ok and cargo("build", "--offline", "--release", "-p", "pparse-host", "--features", "catalog,source-dump", target=hunts) and cargo("build", "--offline", "--release", "-p", "pparse-source-dump", "-p", "pparse-source-process")
     if not ok:
         return 1
     prepare()

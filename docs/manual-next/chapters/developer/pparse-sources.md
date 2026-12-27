@@ -93,6 +93,12 @@ The ZIP parser knows nothing of this. It asked for bytes and got them.
 
 A source is a program that pparse starts, so it's treated as one. If you demand signatures, it needs one like a plugin. From a remote store that you don't trust, no source is used at all.
 
+## Names, and a password
+
+A store with names answers `open` with `namespace` instead of `bytes`, and `list` gives the names, a page at a time. The host then opens each by its name, copies it and closes it. `python/thirdparty/pparse/source_s3.py` is one of about 300 lines, without any library beside Python's own.
+
+What about the key to the store? It must not be in the locator, because a locator ends up in reports, in logs and in the history of a shell. So it has a field of its own in `open`, and is nowhere else. The user writes a file with lines `NAME=VALUE`, and `PPARSE_CREDENTIALS_S3` names it. For another scheme the end of that name is another. The host reads the file and passes the pairs on without knowing what they mean. Your source should do its part: an error says that a key is wrong, and never which one it was.
+
 ## Say what you couldn't read
 
 If a source has fewer bytes than it was asked for, it has to say why. `end` is the end. `unreadable` means that there is something, and it can't be read. `changed` means that the bytes aren't those that the host knows any more, and then it gives none.
@@ -107,7 +113,7 @@ If a source has fewer bytes than it was asked for, it has to say why. `end` is t
 
 ## Leave the target alone
 
-The two sources that come with pparse are in `rust/sources`. `dump` reads core files. `process` halts a running program on Linux, and that takes more care than all the reading.
+Two of the sources that come with pparse are in `rust/sources`. `dump` reads core files. `process` halts a running program on Linux, and that takes more care than all the reading.
 
 The obvious way is to send the program a stop signal, and another to go on. But if the source is killed in between, the second signal never comes, and a server stands still until somebody finds out why. So `process` uses `PTRACE_SEIZE`. The program is then halted *by* the source, and when the source is gone, for whatever reason, the kernel lets it go on. There's no code for the case that matters most.
 

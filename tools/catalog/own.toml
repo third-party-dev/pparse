@@ -1,0 +1,548 @@
+# What make_catalog.py adds to the rules of libmagic, and what it changes in them. The facts are from the specifications and headers of the formats.
+version = "1"
+
+# Types of libmagic that are left out, by the names that they would have.
+# The last two have marks that few of these files have, and are below by their extension.
+leave_out = ["ro-ro", "pl-pl", "scrshot", "javascript", "tex"]
+
+# Text and marks that are ordinary parts of other files: tried only where a file begins.
+known_start_only = []
+
+# {the name from libmagic: the name here}, so that a type has the name of the parser that pparse has, or will have.
+[names]
+ogg-data = "ogg"
+colorsync = "icc"
+webassembly = "wasm"
+bytecode-python = "pyc"
+audio-file-with-id3 = "mp3"
+java-applet = "java-class"
+device-tree-blob-version = "fdt"
+android-sparse-image = "android_sparse"
+erofs-filesystem = "erofs"
+f2fs-filesystem = "f2fs"
+u-boot-legacy-uimage = "uimage"
+microsoft-cabinet-archive-data = "cab"
+romfs-filesystem = "romfs"
+sgi-xfs-filesystem-data = "xfs"
+iccprofile = "icc"
+
+# {an extension that several types of libmagic have: whose it is}
+[extensions]
+blend = "blender"
+bmp = "bmp"
+dcm = "dicom"
+gif = "gif"
+hdf = "hdf5"
+ipk = "debian-binary-package"
+iso = "iso9660"
+jpg = "jpeg"
+msg = "msg"
+nc = "netcdf"
+pdf = "pdf"
+prg = "commodore-exec"
+pub = "ssh-public-key"
+rdata = "rda"
+rs = "rust"
+sdb = "sqlite3"
+sqlite = "sqlite3"
+tif = "tiff"
+z = "compress"
+
+# A pattern is hex, `??` for any byte, and text in quotes. `at` is where it is in the format. A check is [need, place from the pattern's first byte, type, test, ...], as in
+# spec/hunting.md. `sweep` overrides whether the pattern is looked for at every place.
+
+# ----- disks, flash and Android (yannt-lfp3) -----
+
+[[format]]
+name = "squashfs"
+title = "SquashFS file system"
+tags = [{ bytes = "'hsqs'", sweep = true, checks = [["required", 28, "u16le", "range", 1, 4], ["required", 20, "u16le", "range", 1, 6]] }]
+
+[[format]]
+name = "ext"
+title = "ext2, ext3 or ext4 file system"
+# The mark is only two bytes, so the numbers around it have to make sense: state, what to do on errors, the revision, and the size of a block.
+tags = [{ bytes = "53 ef", at = 1080, sweep = true, checks = [["required", 2, "u16le", "range", 1, 7], ["required", 4, "u16le", "range", 1, 3], ["required", 20, "u32le", "range", 0, 1], ["required", 16, "u32le", "range", 0, 4], ["required", -32, "u32le", "range", 0, 6], ["required", -36, "u32le", "range", 0, 1]] }]
+
+[[format]]
+name = "gpt"
+title = "GUID partition table"
+tags = [{ bytes = "'EFI PART' 00 00 01 00", at = 512, checks = [["required", 12, "u32le", "range", 92, 4096], ["required", 24, "u64le", "range", 1, 1]] }] # the copy at the end says another sector
+
+[[format]]
+name = "erofs"
+title = "EROFS file system"
+tags = [{ bytes = "e2 e1 f5 e0", at = 1024, sweep = true, checks = [["required", 12, "u8", "range", 9, 16]] }]
+
+[[format]]
+name = "f2fs"
+title = "F2FS file system"
+tags = [{ bytes = "10 20 f5 f2 01 00", at = 1024, checks = [["required", 8, "u32le", "range", 9, 12]] }]
+
+[[format]]
+name = "cpio"
+title = "cpio archive"
+extensions = ["cpio"]
+tags = [{ bytes = "'070701'", sweep = true, checks = [["required", 6, "u8", "range", 48, 102], ["required", 94, "u16be", "range", 12336, 12336]] }, { bytes = "'070702'", sweep = true, checks = [["required", 6, "u8", "range", 48, 102], ["required", 94, "u16be", "range", 12336, 12336]] }, { bytes = "'070707'", sweep = false }]
+
+[[format]]
+name = "android_sparse"
+title = "Android sparse image"
+tags = [{ bytes = "3a ff 26 ed 01 00", checks = [["required", 8, "u16le", "range", 28, 28], ["required", 10, "u16le", "range", 12, 12]] }]
+
+[[format]]
+name = "android_boot"
+title = "Android boot image"
+tags = [{ bytes = "'ANDROID!'" }, { bytes = "'VNDRBOOT'" }]
+
+[[format]]
+name = "avb_footer"
+title = "Android verified boot"
+tags = [{ bytes = "'AVBf' 00 00 00 01" }, { bytes = "'AVB0' 00 00 00 01" }]
+
+[[format]]
+name = "android_ota"
+title = "Android OTA payload"
+tags = [{ bytes = "'CrAU' 00 00 00 00 00 00 00 02" }]
+
+[[format]]
+name = "android_super"
+title = "Android super partition"
+tags = [{ bytes = "'gDla'", at = 4096, checks = [["required", 4, "u32le", "range", 52, 52]] }]
+
+[[format]]
+name = "uimage"
+title = "U-Boot image"
+tags = [{ bytes = "27 05 19 56", sweep = true, checks = [["required", 28, "u8", "range", 0, 40], ["required", 29, "u8", "range", 0, 40], ["required", 30, "u8", "range", 1, 40], ["required", 31, "u8", "range", 0, 10]] }]
+
+[[format]]
+name = "fdt"
+title = "Flattened device tree"
+extensions = ["dtb", "dtbo", "itb"]
+tags = [{ bytes = "d0 0d fe ed", checks = [["required", 20, "u32be", "range", 16, 17], ["required", 24, "u32be", "range", 1, 17]] }]
+
+[[format]]
+name = "ubi"
+title = "UBI volume"
+tags = [{ bytes = "'UBI#' 01 00 00 00" }]
+
+[[format]]
+name = "ubifs"
+title = "UBIFS node"
+tags = [{ bytes = "31 18 10 06", checks = [["required", 20, "u8", "range", 0, 11], ["required", 21, "u8", "range", 0, 2], ["required", 22, "u16le", "range", 0, 0]] }]
+
+[[format]]
+name = "jffs2"
+title = "JFFS2 file system"
+tags = [{ bytes = "85 19 03 20 0c 00 00 00", sweep = true }]
+
+[[format]]
+name = "iso9660"
+title = "ISO 9660 file system"
+mime = "application/x-iso9660-image"
+extensions = ["iso"]
+tags = [{ bytes = "01 'CD001' 01 00", at = 32768 }]
+
+[[format]]
+name = "fat"
+title = "FAT file system"
+tags = [{ bytes = "'FAT12   '", at = 54 }, { bytes = "'FAT16   '", at = 54 }, { bytes = "'FAT32   '", at = 82 }]
+
+[[format]]
+name = "exfat"
+title = "exFAT file system"
+tags = [{ bytes = "eb 76 90 'EXFAT   ' 00" }]
+
+[[format]]
+name = "ntfs"
+title = "NTFS file system"
+tags = [{ bytes = "eb 52 90 'NTFS    '" }]
+
+[[format]]
+name = "qcow2"
+title = "QEMU disk image"
+extensions = ["qcow2"]
+tags = [{ bytes = "'QFI' fb 00 00 00", checks = [["required", 7, "u8", "range", 2, 3]] }]
+
+[[format]]
+name = "vmdk"
+title = "VMware disk image"
+extensions = ["vmdk"]
+tags = [{ bytes = "'KDMV'", checks = [["required", 4, "u32le", "range", 1, 3]] }]
+
+[[format]]
+name = "luks"
+title = "LUKS encrypted volume"
+tags = [{ bytes = "'LUKS' ba be 00", checks = [["required", 7, "u8", "range", 1, 2]] }]
+
+[[format]]
+name = "lvm2"
+title = "LVM physical volume"
+tags = [{ bytes = "'LABELONE'", at = 512, checks = [["required", 24, "u64be", "range", 5500668872563372081, 5500668872563372081]] }]
+
+[[format]]
+name = "dex"
+title = "Android bytecode"
+extensions = ["dex"]
+tags = [{ bytes = "'dex' 0a '0' ?? ?? 00", checks = [["required", 36, "u32le", "range", 112, 112]] }]
+
+# ----- sound and pictures in RIFF -----
+
+[[format]]
+name = "wav"
+title = "WAVE sound"
+mime = "audio/vnd.wave"
+extensions = ["wav"]
+tags = [{ sweep = true, bytes = "'RIFF' ?? ?? ?? ?? 'WAVE'" }]
+
+[[format]]
+name = "webp"
+title = "WebP picture"
+mime = "image/webp"
+extensions = ["webp"]
+tags = [{ sweep = true, bytes = "'RIFF' ?? ?? ?? ?? 'WEBP'" }]
+
+[[format]]
+name = "avi"
+title = "AVI video"
+mime = "video/vnd.avi"
+extensions = ["avi"]
+tags = [{ sweep = true, bytes = "'RIFF' ?? ?? ?? ?? 'AVI '" }]
+
+# ----- fonts -----
+
+[[format]]
+name = "sfnt"
+title = "TrueType or OpenType font"
+mime = "font/sfnt"
+extensions = ["ttf", "otf"]
+# The number of tables, and what follows from it: the largest power of two that is not more, times 16.
+tags = [{ bytes = "00 01 00 00 00", sweep = false, checks = [["required", 5, "u8", "range", 4, 64], ["required", 6, "u16be", "in", 64, 128, 256, 512, 1024]] }, { bytes = "'OTTO' 00", sweep = false, checks = [["required", 5, "u8", "range", 4, 64], ["required", 6, "u16be", "in", 64, 128, 256, 512, 1024]] }]
+
+# ----- text -----
+
+[[format]]
+name = "html"
+title = "HTML page"
+mime = "text/html"
+extensions = ["html", "htm"]
+tags = [{ bytes = "'<!DOCTYPE html'", sweep = false }, { bytes = "'<!doctype html'", sweep = false }, { bytes = "'<!DOCTYPE HTML'", sweep = false }, { bytes = "'<html'", sweep = false }, { bytes = "'<HTML'", sweep = false }]
+
+# These have no mark, so that only the extension speaks for them.
+
+[[format]]
+name = "matlab_script"
+title = "MATLAB or Octave script"
+extensions = ["m"]
+
+[[format]]
+name = "javascript"
+title = "JavaScript"
+mime = "text/javascript"
+extensions = ["js", "mjs", "cjs"]
+
+[[format]]
+name = "typescript"
+title = "TypeScript"
+extensions = ["tsx"]
+
+[[format]]
+name = "css"
+title = "style sheet"
+mime = "text/css"
+extensions = ["css"]
+
+[[format]]
+name = "csv"
+title = "table with commas"
+mime = "text/csv"
+extensions = ["csv"]
+
+[[format]]
+name = "tsv"
+title = "table with tabs"
+mime = "text/tab-separated-values"
+extensions = ["tsv"]
+
+[[format]]
+name = "markdown"
+title = "Markdown text"
+mime = "text/markdown"
+extensions = ["md", "markdown"]
+
+[[format]]
+name = "rst"
+title = "reStructuredText"
+extensions = ["rst"]
+
+[[format]]
+name = "tex"
+title = "TeX or LaTeX source"
+extensions = ["tex", "sty", "ltx", "dtx"]
+
+[[format]]
+name = "bibtex"
+title = "BibTeX references"
+extensions = ["bib"]
+
+[[format]]
+name = "python"
+title = "Python source"
+extensions = ["py", "pyi", "pyw"]
+
+[[format]]
+name = "ruby"
+title = "Ruby source"
+extensions = ["rb", "gemspec"]
+
+[[format]]
+name = "lua"
+title = "Lua source"
+extensions = ["lua"]
+
+[[format]]
+name = "c"
+title = "C source or header"
+extensions = ["c", "h"]
+
+[[format]]
+name = "cpp"
+title = "C++ source or header"
+extensions = ["cc", "cpp", "cxx", "hh", "hpp", "hxx"]
+
+[[format]]
+name = "java-source"
+title = "Java source"
+extensions = ["java"]
+
+[[format]]
+name = "go"
+title = "Go source"
+extensions = ["go"]
+
+[[format]]
+name = "rust"
+title = "Rust source"
+extensions = ["rs"]
+
+[[format]]
+name = "csharp"
+title = "C# source"
+extensions = ["cs"]
+
+[[format]]
+name = "r"
+title = "R script"
+extensions = ["r"]
+
+[[format]]
+name = "julia"
+title = "Julia source"
+extensions = ["jl"]
+
+[[format]]
+name = "sql"
+title = "SQL"
+mime = "application/sql"
+extensions = ["sql"]
+
+[[format]]
+name = "toml"
+title = "TOML"
+mime = "application/toml"
+extensions = ["toml"]
+
+[[format]]
+name = "yaml"
+title = "YAML"
+mime = "application/yaml"
+extensions = ["yaml", "yml"]
+
+[[format]]
+name = "cmake"
+title = "CMake script"
+extensions = ["cmake"]
+
+[[format]]
+name = "tcl"
+title = "Tcl script"
+extensions = ["tcl"]
+
+[[format]]
+name = "opencl"
+title = "OpenCL source"
+extensions = ["cl"]
+
+[[format]]
+name = "cuda-source"
+title = "CUDA source"
+extensions = ["cu", "cuh"]
+
+[[format]]
+name = "glsl"
+title = "GLSL shader"
+extensions = ["glsl", "vert", "frag", "comp"]
+
+# ----- marks that are longer here than those of libmagic, so that they can be looked for everywhere -----
+
+[[format]]
+name = "jpeg"
+title = "JPEG image data"
+tags = [{ bytes = "ff d8 ff e0 00 10 'JFIF' 00" }, { bytes = "ff d8 ff e1 ?? ?? 'Exif' 00 00" }]
+
+[[format]]
+name = "gif"
+title = "GIF image data"
+tags = [{ bytes = "'GIF89a'", checks = [["required", 6, "u16le", "range", 1, 16384], ["required", 8, "u16le", "range", 1, 16384]] }]
+
+[[format]]
+name = "cab"
+title = "Microsoft Cabinet archive data"
+tags = [{ bytes = "'MSCF' 00 00 00 00", sweep = true, checks = [["required", 24, "u8", "range", 3, 3], ["required", 25, "u8", "range", 1, 1]] }]
+
+[[format]]
+name = "cramfs"
+title = "cramfs file system"
+tags = [{ bytes = "45 3d cd 28 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 'Compressed ROMFS'" }]
+
+[[format]]
+name = "dex"
+title = "Android bytecode"
+tags = [{ bytes = "'dex' 0a '0' ?? ?? 00", sweep = true, checks = [["required", 36, "u32le", "range", 112, 112]] }]
+
+[[format]]
+name = "midi"
+title = "Standard MIDI data"
+tags = [{ bytes = "'MThd' 00 00 00 06", sweep = true, checks = [["required", 8, "u16be", "range", 0, 2]] }]
+
+[[format]]
+name = "iso-media"
+title = "MP4, QuickTime or another file of ISO media"
+tags = [
+    { bytes = "00 00 00 ?? 'ftyp' 'isom'" }, { bytes = "00 00 00 ?? 'ftyp' 'iso' ??" }, { bytes = "00 00 00 ?? 'ftyp' 'mp4' ??" }, { bytes = "00 00 00 ?? 'ftyp' 'avc1'" },
+    { bytes = "00 00 00 ?? 'ftyp' 'M4A '" }, { bytes = "00 00 00 ?? 'ftyp' 'M4V '" }, { bytes = "00 00 00 ?? 'ftyp' 'qt  '" }, { bytes = "00 00 00 ?? 'ftyp' 'heic'" },
+    { bytes = "00 00 00 ?? 'ftyp' 'mif1'" }, { bytes = "00 00 00 ?? 'ftyp' 'avif'" }, { bytes = "00 00 00 ?? 'ftyp' '3gp' ??" },
+]
+
+[[format]]
+name = "ogg"
+title = "Ogg data"
+tags = [{ bytes = "'OggS' 00 02 00 00 00 00 00 00 00 00 ?? ?? ?? ?? 00 00 00 00", sweep = true }]
+
+[[format]]
+name = "woff"
+title = "Web Open Font Format"
+tags = [{ bytes = "'wOFF' 00 01 00 00", sweep = true }, { bytes = "'wOFF' 'OTTO'", sweep = true }]
+
+[[format]]
+name = "woff2"
+title = "Web Open Font Format"
+tags = [{ bytes = "'wOF2' 00 01 00 00", sweep = true }, { bytes = "'wOF2' 'OTTO'", sweep = true }]
+
+[[format]]
+name = "xfs"
+title = "XFS file system"
+tags = [{ bytes = "'XFSB' 00 00 ?? 00", sweep = true, checks = [["required", 4, "u32be", "range", 512, 65536], ["required", 8, "u32be", "range", 0, 65535]] }]
+
+# ----- where they end (spec/hunting.md, "Frames") -----
+# Bytes have a colon in front, and are written as above. A recipe is for all rows with the name, so formats of both byte orders have one only if their
+# rows here are apart.
+
+[frames.png]
+size = ["chunks", { at = 8, add = 12, align = 1, length = [0, "u32be"], sum = ["crc32", 4, "u32be"], last = [4, ":'IEND'"] }]
+
+[frames.jpeg]
+# A preview is inside of a segment, so its end is not found. Behind the first scan, ff d9 is not in the data.
+size = ["chunks", { at = 2, add = 2, align = 1, length = [2, "u16be"], last = [0, ":ff da"], mark = ":ff d9", only = [0, [":ff"]] }]
+
+[frames.wav]
+size = ["number", ["add", 8, ["swap", ["field", 4, "u32le"], 0xffffffff, "2^64-1"]]] # RF64 has it somewhere else
+
+[frames.webp]
+size = ["number", ["add", 8, ["field", 4, "u32le"]]]
+
+[frames.avi]
+size = ["number", ["add", 8, ["field", 4, "u32le"]]] # the first of several, if it is larger than 1 GB
+
+[frames.iso-media]
+size = ["chunks", { at = 0, add = 0, align = 1, length = [0, "u32be"], long = [1, 8, "u64be"], only = [4, [":'ftyp'", ":'moov'", ":'mdat'", ":'free'", ":'skip'", ":'wide'", ":'moof'", ":'mfra'", ":'sidx'", ":'ssix'", ":'styp'", ":'meta'", ":'uuid'", ":'pdin'", ":'emsg'", ":'prft'", ":'pnot'", ":'udta'"]] }]
+
+[frames.quicktime]
+size = ["chunks", { at = 0, add = 0, align = 1, length = [0, "u32be"], long = [1, 8, "u64be"], only = [4, [":'ftyp'", ":'moov'", ":'mdat'", ":'free'", ":'skip'", ":'wide'", ":'uuid'", ":'pnot'", ":'udta'", ":'PICT'"]] }]
+
+[frames.ogg]
+size = ["chunks", { at = 0, add = 27, align = 1, length = ["bytes", 26, 27], only = [0, [":'OggS' 00"]] }]
+
+[frames.midi]
+size = ["chunks", { at = 0, add = 8, align = 1, length = [4, "u32be"], only = [0, [":'MThd'", ":'MTrk'"]] }]
+
+[frames.pdf]
+size = ["mark", ":'%%EOF'", 0, "last"] # each change that was saved has one
+
+[frames.sqlite3]
+size = ["number", ["mul", ["swap", ["field", 16, "u16be"], 1, 65536], ["field", 28, "u32be"]]]
+
+[frames.sfnt]
+size = ["table", { at = 12, count = ["field", 4, "u16be"], each = 16, offset = [8, "u32be"], length = [12, "u32be"], align = 1 }]
+
+[frames.woff]
+size = ["number", ["field", 8, "u32be"]]
+
+[frames.woff2]
+size = ["number", ["field", 8, "u32be"]]
+
+[frames.icc]
+size = ["number", ["field", 0, "u32be"]]
+
+[frames.bmp]
+size = ["number", ["field", 2, "u32le"]]
+
+[frames.cab]
+size = ["number", ["field", 8, "u32le"]]
+
+[frames.dex]
+size = ["number", ["field", 32, "u32le"]]
+sums = [{ kind = "adler32", from = 12, length = ["sub", ["field", 32, "u32le"], 12], at = [8, "u32le"] }]
+
+[frames.squashfs]
+size = ["number", ["field", 40, "u64le"]] # without what fills it up to a multiple of 4,096
+
+[frames.cramfs]
+size = ["number", ["field", 4, "u32le"]]
+sums = [{ kind = "crc32", from = 0, length = ["field", 4, "u32le"], at = [32, "u32le"], zero = [32, 4] }]
+
+[frames.romfs]
+size = ["number", ["field", 8, "u32be"]]
+
+[frames.ext]
+size = ["number", ["shl", ["field", 1028, "u32le"], ["add", 10, ["field", 1048, "u32le"]]]]
+
+[frames.erofs]
+size = ["number", ["shl", ["field", 1060, "u32le"], ["field", 1036, "u8"]]]
+
+[frames.f2fs]
+size = ["number", ["shl", ["field", 1060, "u64le"], ["field", 1040, "u32le"]]]
+
+[frames.xfs]
+size = ["number", ["mul", ["field", 4, "u32be"], ["field", 8, "u64be"]]]
+
+[frames.ntfs]
+size = ["number", ["mul", ["add", 1, ["field", 40, "u64le"]], ["field", 11, "u16le"]]] # with the copy of the first sector
+
+[frames.iso9660]
+size = ["number", ["mul", ["field", 32848, "u32le"], ["field", 32896, "u16le"]]]
+
+[frames.gpt]
+# For sectors of 512 bytes. The second header is in the last one.
+size = ["number", ["mul", 512, ["add", 1, ["field", 544, "u64le"]]]]
+sums = [{ kind = "crc32", from = 512, length = ["field", 524, "u32le"], at = [528, "u32le"], zero = [528, 4] }, { kind = "crc32", from = ["mul", 512, ["field", 584, "u64le"]], length = ["mul", ["field", 592, "u32le"], ["field", 596, "u32le"]], at = [600, "u32le"] }]
+
+[frames.android_sparse]
+size = ["chunks", { at = 28, add = 0, align = 1, length = [8, "u32le"], count = ["field", 20, "u32le"] }]
+
+[frames.uimage]
+size = ["number", ["add", 64, ["field", 12, "u32be"]]]
+sums = [{ kind = "crc32", from = 0, length = 64, at = [4, "u32be"], zero = [4, 4] }, { kind = "crc32", from = 64, length = ["field", 12, "u32be"], at = [24, "u32be"] }]
+
+[frames.fdt]
+size = ["number", ["field", 4, "u32be"]]

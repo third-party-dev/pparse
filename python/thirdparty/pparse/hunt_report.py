@@ -10,6 +10,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Set, Tuple
 from urllib.parse import quote_from_bytes
 
 from . import cbor
+from .catalog import Named, Names
 from .cbor import NodeRef, PairMap, Span
 from .contents import value_field
 from .store import Store, StoreError
@@ -46,10 +47,12 @@ class Counts:
     skipped: int = 0
     left: int = 0  # findings that were not kept, and contents that nobody looked at
     unseen: int = 0
+    named: int = 0  # what the catalog has a name for, and what is more than it keeps
+    named_more: int = 0
 
     def add(self, o: "Counts") -> None:
         self.levels = [a + b for a, b in zip(self.levels, o.levels)]
-        for k in ("hidden", "places", "skipped", "left", "unseen"):
+        for k in ("hidden", "places", "skipped", "left", "unseen", "named", "named_more"):
             setattr(self, k, getattr(self, k) + getattr(o, k))
 
 
@@ -253,6 +256,7 @@ class Report:
         self.behind = [0, 0]
         self.related: dict = {}  # the groups in containers, by their findings, and the numbers of the contents
         self.ids: Dict[NodeRef, str] = {}
+        self.names = Names()  # what the catalog calls something, by the file or content that it is in
         self.claims: List[tuple] = []  # findings of the file itself: offset, length, how sure, number, format
 
     def run(self, root: NodeRef) -> str:
@@ -262,6 +266,7 @@ class Report:
             # Now the first of each is known.
             self.missed, self.next, self.behind, self.counts, self.out, self.claims = False, 0, [0, 0], Counts(), [], []
             self._once(root)
+        self.counts.named, self.counts.named_more = sum(map(len, self.names.of.values())), self.names.more
         if self.behind[1] > 0 and self.style.form != "json":
             self.out.append("# not examined: %d more in %d other containers: a limit is reached (--levels, --contents, --memory)\n" % (self.behind[1], self.behind[0] - NAMED))
         return "".join(self.out)
@@ -323,7 +328,7 @@ class Report:
         # A folder can have thousands of files with nothing in them. But the map can have a hint: weights without a header are no finding.
         if style.quiet and not file.late:
             hinted = style.map and any(self._hint(r) for r in self._below(root, "region"))
-            if not hinted and not any(self._level(f) <= style.least or any(map(self._speaks, self._below(f, "content"))) for f in self._below(root, "finding")):
+            if not hinted and root not in self.names.of and not any(self._level(f) <= style.least or any(map(self._speaks, self._below(f, "content"))) for f in self._below(root, "finding")):
                 self._counts_only(root)
                 return
         if file.region is not None:
@@ -376,7 +381,7 @@ class Report:
     def _speaks(self, c: NodeRef) -> bool:
         """Whether the tree has something to say about a content."""
         v = self._map_of(c)
-        if self.style.all or any(v.get(k) is not None for k in ("not_examined", "error", "not_kept")):
+        if self.style.all or c in self.names.of or any(v.get(k) is not None for k in ("not_examined", "error", "not_kept")):
             return True
         same = v.ints("same")
         if len(same) == 3:
@@ -415,8 +420,15 @@ class Report:
         tree = style.form == "tree"
         # One finding for all of it is on the line of the space.
         whole = next((f for f in findings if store.node(f).span == space.range and (self._level(f) <= style.least or style.all)), None)
+        names = list(self.names.of.get(n, ()))
         if tree and head is not None:
-            self._line(space.depth, head, self._about(whole, space, True) if whole is not None else "")
+            about = ""
+            if whole is not None:
+                about = self._about(whole, space, True)
+            # Something else can begin there without being all of it.
+            elif names and names[0].offset == 0 and (names[0].length == space.range.length or names[0].confidence is not None):
+                about = names.pop(0).about(space.range.length)
+            self._line(space.depth, head, about)
         held: Set[tuple] = set()
         if tree:
             # By place, but what is on the line of the space comes first. The other forms have the order in which they were found.
@@ -478,8 +490,50 @@ class Report:
             self._contents(f, value, span, _Space(span, b"", inner, space.way, id, depth), offset, quiet)
         if more > 0:
             self._line(space.depth + 1, "(%d more here: --all shows them)" % more)
+        self._catalogued(names, space)
         if left > 0 and style.form == "json":
             self._left(space.id, left, "memory")
+
+    def _holds(self, f: Named, space: _Space, said: bool):
+        """The findings of the file inside of something that has a frame: their ids, or how many there are."""
+        inside = [] if space.way or f.confidence is None else [c for c in self.claims if c[2] < 2 and f.offset <= c[0] and c[0] + c[1] <= f.offset + f.length]
+        if said:
+            return "; holds %d finding%s" % (len(inside), "" if len(inside) == 1 else "s") if inside else ""
+        return ["%s.%d" % (self.file.id, c[3]) for c in inside[:CLAIMS]]
+
+    def _catalogued(self, names: List[Named], space: _Space) -> None:
+        """What only the catalog knows, after all that a parser does."""
+        region = self.file.region if not space.way else None
+        for f in names:
+            at = self._at(space.way, f.offset)
+            if self.style.form == "tree":
+                self._line(space.depth + 1, "@" + at, f.about(-1) + self._holds(f, space, True))
+            elif self.style.form == "list":
+                self.out.append("\t".join([at, str(f.length), f.format, "named" if f.confidence is None else "framed " + f.confidence, f.end, ",".join(f.evidence)] + ([space.way] if space.way else [])) + "\n")
+            else:
+                r = Record("named")
+                r.text("parent", space.id)
+                r.int("offset", f.offset)
+                r.int("length", f.length)
+                r.text("format", f.format)
+                r.text("title", f.title)
+                r.text("mime", f.mime)
+                r.text("confidence", f.confidence)
+                r.text("end", f.end if f.confidence is not None else None)
+                r.all("evidence", f.evidence)
+                r.all("also", f.also)
+                r.text("by_name", f.by_name)
+                r.all("holds", self._holds(f, space, False))
+                if region is not None:
+                    r.address("address", min(region.address + f.offset, _TOP))
+                if (f.offset, f.length) == (0, space.range.length):
+                    path = space.url
+                elif region is not None:
+                    path = slice_url(region.locator, min(region.address + f.offset, _TOP), f.length)
+                else:
+                    path = slice_url(space.url, f.offset, f.length)
+                r.text("path", path)
+                self.out.append(r.end())
 
     def _left(self, parent: str, count: int, why: str) -> None:
         r = Record("left")

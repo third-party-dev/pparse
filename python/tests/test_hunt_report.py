@@ -58,8 +58,9 @@ class Base(unittest.TestCase):
         return os.fsdecode(path)
 
     def run_it(self, *args):
+        """Without names from the catalog, which test_hunt_catalog.py is about: what they are belongs to its version."""
         where = [a for p in BURY.PLUGINS[False] for a in ("--plugins", p)]
-        return subprocess.run([BURY.PPARSE, *args, *where], capture_output=True)
+        return subprocess.run([BURY.PPARSE, *args, *where, *(["--no-catalog"] if args[0] == "hunt" else [])], capture_output=True)
 
     def hunt(self, *args, code=0):
         r = self.run_it("hunt", *args)

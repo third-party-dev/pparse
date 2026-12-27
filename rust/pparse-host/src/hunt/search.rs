@@ -11,11 +11,12 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use pparse_core::identity::quote;
 use pparse_core::{Driver, EndState, Extent, Match, RunState, ScanPolicy, Scanner, Store};
-use pparse_msg::source::{Reason, Stability};
-use pparse_platform::memory::{Memory, Piece};
+use pparse_msg::source::{Entry, Kind, Reason, Stability};
+use pparse_platform::memory::{AGAIN, Memory, Piece, inside};
 use pparse_platform::source::NoByte;
 use pparse_platform::{PluginSet, ReadAt, Registry, SourceSet};
 
+use super::catalog::{Catalog, Names};
 use super::relate::{Row, Who, gather, relate};
 use super::report::{Record, Region, place, shown, slice};
 use super::*;
@@ -47,12 +48,11 @@ enum What {
     /// A source of memory, and a piece of its map.
     Source(Arc<Memory>),
     Piece(Arc<Memory>, Piece),
+    /// A file that a source has this name for.
+    Object(Arc<Memory>, Vec<u8>),
     /// The time was up before anybody looked at it.
     Late,
 }
-
-/// How often a region that changes while it is read is begun again.
-const AGAIN: usize = 3;
 
 struct Item {
     /// Its place in the walk, from 1.
@@ -98,6 +98,8 @@ struct Walk {
     count: u64,
     /// The source that it is in: its number, what it is, and what is left of its map, the next at the end.
     memory: Option<(u64, String, Arc<Memory>, Vec<Piece>)>,
+    /// The same for one that holds names.
+    names: Option<(u64, String, Arc<Memory>, std::vec::IntoIter<Entry>)>,
     /// One that was opened before the walk.
     opened: Option<Memory>,
     ranges: Vec<Addresses>,
@@ -153,6 +155,19 @@ impl Iterator for Walk {
             }
             self.memory = None;
         }
+        if let Some((parent, locator, memory, names)) = &mut self.names {
+            if let Some(Entry { name, kind, .. }) = names.next() {
+                self.count += 1;
+                let what = match kind {
+                    Kind::Namespace => What::Failed("names in names are not opened".into()),
+                    Kind::Link => What::Other("link", None),
+                    Kind::Special => What::Other("special", None),
+                    Kind::Bytes | Kind::Both => What::Object(memory.clone(), name.clone()),
+                };
+                return Some(Item { id: self.count, parent: Some(*parent), path: inside(locator, &name).into(), way: Some(name.clone()), name, depth: 1, what });
+            }
+            self.names = None;
+        }
         while let Some((id, depth, names)) = self.folders.last_mut() {
             let (id, depth) = (*id, *depth);
             match names.pop() {
@@ -165,11 +180,13 @@ impl Iterator for Walk {
             self.count += 1;
             let id = self.count;
             let what = match self.opened.take().map_or_else(|| source::open(&self.programs, &given), Ok) {
-                Ok(m) => {
+                Ok(mut m) => {
                     m.until(self.until);
+                    let names = m.names.as_mut().map(std::mem::take);
                     let (m, mut pieces) = { let pieces = m.pieces(&self.ranges, &self.allowed); (Arc::new(m), pieces) };
                     pieces.reverse();
                     self.memory = Some((id, given.clone(), m.clone(), pieces));
+                    self.names = names.map(|n| (id, given.clone(), m.clone(), n.into_iter()));
                     What::Source(m)
                 }
                 Err(e) => What::Failed(e),
@@ -244,6 +261,9 @@ pub fn search(o: Options) -> Result<ExitCode, String> {
         }
     }
     let reg = discover(&o)?;
+    let catalog = Catalog::load(&o.hunt.catalogs, !o.hunt.no_catalog, &o.plugins, &reg.scanner())?;
+    let catalog = catalog.as_ref();
+    let about = catalog.map_or(&[][..], |c| &c.about);
     let programs = o.programs.get().cloned().unwrap_or_default();
     let mut opened = None;
     if let [one] = &o.positional[..] {
@@ -264,23 +284,23 @@ pub fn search(o: Options) -> Result<ExitCode, String> {
     let folders = memory || o.positional.iter().any(|p| Path::new(p).is_dir());
     let jobs = o.jobs.unwrap_or(if folders { std::thread::available_parallelism().map_or(1, |n| n.get().min(4)) } else { 1 }).clamp(1, 64);
     let plugins: Vec<(String, String)> = reg.plugins().map(|p| (p.id.clone(), p.version.clone())).collect();
-    print!("{}", head(&o, &plugins));
-    let walk = Walk { given: o.positional.clone().into_iter(), folders: Vec::new(), top: PathBuf::new(), count: 0, programs, memory: None, opened, ranges: o.hunt.ranges.clone(), allowed: o.hunt.allowed.clone(), until };
+    print!("{}", head(&o, about, &plugins));
+    let walk = Walk { given: o.positional.clone().into_iter(), folders: Vec::new(), top: PathBuf::new(), count: 0, programs, memory: None, names: None, opened, ranges: o.hunt.ranges.clone(), allowed: o.hunt.allowed.clone(), until };
     let shared = Mutex::new(Shared { walk, taken: 0, written: 0, ready: BTreeMap::new(), rows: Vec::new(), folder: 0, counts: Counts::default(), walked: Walked::default(), failed: None });
     let room = Condvar::new();
     std::thread::scope(|s| {
         for _ in 1..jobs {
             // As much as the main thread has, for the same reason.
-            let _ = std::thread::Builder::new().stack_size(super::super::STACK).spawn_scoped(s, || run(&o, &reg, jobs, until, &shared, &room));
+            let _ = std::thread::Builder::new().stack_size(super::super::STACK).spawn_scoped(s, || run(&o, &reg, catalog, jobs, until, &shared, &room));
         }
-        run(&o, &reg, jobs, until, &shared, &room);
+        run(&o, &reg, catalog, jobs, until, &shared, &room);
     });
     let mut s = shared.into_inner().unwrap_or_else(|e| e.into_inner());
     if let Some(e) = s.failed {
         return Err(e);
     }
     print!("{}", s.groups(&o, &reg));
-    print!("{}", foot(&o, &s.counts, &s.walked));
+    print!("{}", foot(&o, about, &s.counts, &s.walked));
     std::io::stdout().flush().map_err(super::super::written)?;
     print_stats(&o);
     Ok(if s.walked.failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS })
@@ -304,7 +324,8 @@ impl Shared {
 }
 
 /// One job: take what is next, make its report, and write all that is due.
-fn run(o: &Options, reg: &Registry, jobs: usize, until: Option<Instant>, shared: &Mutex<Shared>, room: &Condvar) {
+#[allow(clippy::too_many_arguments)]
+fn run(o: &Options, reg: &Registry, catalog: Option<&Catalog>, jobs: usize, until: Option<Instant>, shared: &Mutex<Shared>, room: &Condvar) {
     let (scanner, mut set) = (reg.scanner(), None);
     let lock = || shared.lock().unwrap_or_else(|e| e.into_inner());
     loop {
@@ -320,7 +341,7 @@ fn run(o: &Options, reg: &Registry, jobs: usize, until: Option<Instant>, shared:
             s.taken += 1;
             if until.is_some_and(|t| Instant::now() >= t) {
                 item.what = match item.what {
-                    What::File => What::Late,
+                    What::File | What::Object(..) => What::Late,
                     What::Piece(m, Piece::Region { region: r, .. }) => What::Piece(m, Piece::Not { from: r.from, to: r.to, label: r.parts.first().and_then(|p| p.label.clone()), why: "time" }),
                     other => other,
                 };
@@ -332,17 +353,24 @@ fn run(o: &Options, reg: &Registry, jobs: usize, until: Option<Instant>, shared:
         let made = match item.what {
             What::File => {
                 let own = set.take().unwrap_or_else(|| reg.plugin_set().0);
-                one(o, reg, &scanner, own, &item, None, until).map(|m| {
+                one(o, reg, &scanner, catalog, own, &item, None, until).map(|m| {
                     set = Some(m.set);
                     (m.text, m.counts, Some(m.row), (0, m.late as u64))
                 })
             }
             What::Piece(ref memory, Piece::Region { ref region, allowed }) => {
                 let mut own = set.take();
-                let made = hunted(o, reg, &scanner, &mut own, &item, memory, region, allowed, until);
+                let made = hunted(o, reg, &scanner, catalog, &mut own, &item, memory, region, allowed, until);
                 set = own;
                 made
             }
+            // What was copied in time is judged, however long that takes.
+            What::Object(ref memory, ref name) => memory.object(name, until).and_then(|copy| {
+                let own = set.take().unwrap_or_else(|| reg.plugin_set().0);
+                let m = one(o, reg, &scanner, catalog, own, &item, Some((Box::new(copy), None, String::new())), None)?;
+                set = Some(m.set);
+                Ok((m.text, m.counts, Some(m.row), (0, m.late as u64)))
+            }),
             // It is there, whatever it leads to.
             What::Other("link", _) => Ok((other(o, &item), Counts::default(), Some(empty(&item)), (0, 0))),
             _ => Ok((other(o, &item), Counts::default(), None, (0, 0))),
@@ -384,7 +412,7 @@ fn run(o: &Options, reg: &Registry, jobs: usize, until: Option<Instant>, shared:
 impl Walked {
     fn count(&mut self, what: &What) -> &mut u64 {
         match what {
-            What::File => &mut self.files,
+            What::File | What::Object(..) => &mut self.files,
             What::Folder => &mut self.folders,
             What::Other(..) => &mut self.others,
             What::Failed(_) => &mut self.failed,
@@ -439,11 +467,11 @@ fn other(o: &Options, item: &Item) -> String {
         What::Source(m) => {
             let mut out = if list { String::new() } else { format!("{:pad$}{name}\n", "") };
             if !m.whole {
-                out += "# the map has more ranges than are read\n";
+                out += if m.names.is_some() { "# it has more names than are read\n" } else { "# the map has more ranges than are read\n" };
             }
             out
         }
-        What::File | What::Piece(..) => String::new(),
+        What::File | What::Object(..) | What::Piece(..) => String::new(),
     }
 }
 
@@ -490,7 +518,7 @@ type Said = (String, Counts, Option<Row>, (u64, u64));
 
 /// Hunt a region of memory. First as it is; if a read fails or the source is slow or moving, a copy of what can be read.
 #[allow(clippy::too_many_arguments)]
-fn hunted(o: &Options, reg: &Registry, scanner: &Scanner, set: &mut Option<PluginSet>, item: &Item, memory: &Memory, r: &pparse_platform::memory::Region, allowed: bool, until: Option<Instant>) -> Result<Said, String> {
+fn hunted(o: &Options, reg: &Registry, scanner: &Scanner, catalog: Option<&Catalog>, set: &mut Option<PluginSet>, item: &Item, memory: &Memory, r: &pparse_platform::memory::Region, allowed: bool, until: Option<Instant>) -> Result<Said, String> {
     let locator = item.path.to_string_lossy();
     let label = Some(item.name.as_slice()).filter(|n| !n.is_empty());
     let mut copied = memory.copied();
@@ -507,7 +535,7 @@ fn hunted(o: &Options, reg: &Registry, scanner: &Scanner, set: &mut Option<Plugi
             w.allowed = allowed;
             let missed = w.missed.clone();
             let region = Region { address: r.from, locator: &locator, label, parts: &r.parts, state, read: None };
-            let made = one(o, reg, scanner, own(set), item, Some((Box::new(w), region, String::new())), until);
+            let made = one(o, reg, scanner, catalog, own(set), item, Some((Box::new(w), Some(region), String::new())), until);
             match missed.lock().unwrap_or_else(|e| e.into_inner()).take() {
                 Some((_, NoByte::Reason(Reason::Changed))) => {
                     changed(&mut tries)?;
@@ -540,7 +568,7 @@ fn hunted(o: &Options, reg: &Registry, scanner: &Scanner, set: &mut Option<Plugi
             let region = Region { address: piece.from, locator: &locator, label, parts: &parts, state, read: (memory.about.stability == Stability::Moving).then_some(read) };
             let more = if n > 0 { format!(":{}", n + 1) } else { String::new() };
             // What was copied in time is judged, however long that takes: nothing is read for it.
-            let m = one(o, reg, scanner, own(set), item, Some((Box::new(piece), region, more)), None)?;
+            let m = one(o, reg, scanner, catalog, own(set), item, Some((Box::new(piece), Some(region), more)), None)?;
             *set = Some(m.set);
             text += &m.text;
             counts.add(&m.counts);
@@ -564,14 +592,15 @@ struct Hunted {
     late: bool,
 }
 
-/// The bytes of memory, where they are, and what is added to the number of the item.
-type Bytes<'a> = (Box<dyn ReadAt>, Region<'a>, String);
+/// The bytes that a source gave, where they are if that is memory, and what is added to the number of the item.
+type Bytes<'a> = (Box<dyn ReadAt>, Option<Region<'a>>, String);
 
 /// Hunt one file, or bytes of memory. The plugins come back, to be used for the next one.
-fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &Item, memory: Option<Bytes>, until: Option<Instant>) -> Result<Hunted, String> {
+#[allow(clippy::too_many_arguments)]
+fn one(o: &Options, reg: &Registry, scanner: &Scanner, catalog: Option<&Catalog>, set: PluginSet, item: &Item, memory: Option<Bytes>, until: Option<Instant>) -> Result<Hunted, String> {
     let (mut store, mut sources) = (Store::new(), SourceSet::new());
     let given = item.path.to_str().filter(|p| is_web(p));
-    let (reader, region, more) = memory.map_or((None, None, String::new()), |(b, r, m)| (Some(b), Some(r), m));
+    let (reader, region, more) = memory.map_or((None, None, String::new()), |(b, r, m)| (Some(b), r, m));
     let source = match (reader, given) {
         (Some(b), _) => sources.add_reader(&mut store, &item.path.to_string_lossy(), b, false),
         (_, Some(u)) => sources.add_url(&mut store, u),
@@ -602,6 +631,10 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &It
     let late = driver.stopped();
     // What belongs together is only known of what was read.
     let (row, lists) = if late { (empty(item), Vec::new()) } else { gather(&mut driver, scanner, root, item.id, item.way.as_deref().unwrap_or(&[])) };
+    let names = match catalog {
+        Some(c) if !late => c.names(&mut driver, root, region.is_none().then_some(base)),
+        _ => Names::default(),
+    };
     let (store, mut set, _) = driver.into_parts();
     // Nothing found and nothing looked for are not the same.
     if let Some((_, e)) = store.errors(root).unwrap_or_default().first() {
@@ -615,6 +648,7 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &It
         depth: item.depth,
         url: match &region {
             Some(r) => slice(r.locator, r.address, size),
+            None if matches!(item.what, What::Object(..)) => item.path.to_string_lossy().into_owned(),
             None => given.map_or_else(|| file_url(&item.path), String::from),
         },
         size,
@@ -631,6 +665,7 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &It
     }
     let mut r = Report::new(&store, scanner, &version, style, file);
     r.related = groups;
+    r.names = names;
     r.file(root);
     r.end();
     let (mut text, counts, region) = r.region();
@@ -641,7 +676,8 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, set: PluginSet, item: &It
     Ok(Hunted { text, counts, row, set, late })
 }
 
-pub fn head(o: &Options, plugins: &[(String, String)]) -> String {
+/// `catalogs`: the id and version of those that give names.
+pub fn head(o: &Options, catalogs: &[(String, String)], plugins: &[(String, String)]) -> String {
     match o.hunt.form {
         Form::Tree => String::new(),
         Form::List => "# offset, length, format, confidence, end, evidence, in\n".into(),
@@ -649,20 +685,27 @@ pub fn head(o: &Options, plugins: &[(String, String)]) -> String {
             let mut r = Record::new("hunt", "");
             r.int("version", 1);
             r.text("pparse", env!("CARGO_PKG_VERSION"));
-            let plugins: Vec<Value> = plugins.iter().map(|(id, v)| Value::Map(vec![(Value::Text("id"), Value::Text(id)), (Value::Text("version"), Value::Text(v))])).collect();
-            r.raw("plugins", &crate::json::to_string(&Value::List(plugins)));
+            let list = |l: &[(String, String)]| crate::json::to_string(&Value::List(l.iter().map(|(id, v)| Value::Map(vec![(Value::Text("id"), Value::Text(id)), (Value::Text("version"), Value::Text(v))])).collect()));
+            r.raw("plugins", &list(plugins));
+            if !catalogs.is_empty() {
+                r.raw("catalogs", &list(catalogs));
+            }
             r.end()
         }
     }
 }
 
-pub fn foot(o: &Options, c: &Counts, w: &Walked) -> String {
+pub fn foot(o: &Options, catalogs: &[(String, String)], c: &Counts, w: &Walked) -> String {
     let [sure, likely, weak] = c.levels;
     if o.hunt.form == Form::Json {
         let mut r = Record::new("end", "");
         let numbers = [("files", w.files), ("folders", w.folders), ("others", w.others), ("unreadable", w.failed), ("sure", sure), ("likely", likely), ("weak", weak)];
         for (k, n) in numbers.into_iter().chain([("places", c.places), ("skipped", c.skipped), ("not_kept", c.left), ("not_examined", c.unseen)]) {
             r.int(k, n);
+        }
+        if !catalogs.is_empty() {
+            r.int("named", c.named);
+            r.int("named_more", c.named_more);
         }
         if w.sources + w.not_read > 0 || o.hunt.time.is_some() {
             r.int("regions", w.regions);
@@ -686,6 +729,10 @@ pub fn foot(o: &Options, c: &Counts, w: &Walked) -> String {
         out.push('\n');
     }
     out += &format!("# {sure} sure, {likely} likely, {weak} weak; {} places looked at, {} bytes skipped\n", c.places, c.skipped);
+    if c.named > 0 {
+        let more = if c.named_more > 0 { format!("; {} more were not kept", c.named_more) } else { String::new() };
+        out += &format!("# {} named by a catalog and not opened{more}\n", c.named);
+    }
     if c.hidden > 0 {
         let how = if o.hunt.form == Form::List { "--least weak" } else { "--all" };
         out += &format!("# {} are not shown: {how} shows all\n", c.hidden);

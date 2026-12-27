@@ -129,7 +129,7 @@ fn w_texts(out: &mut Vec<u8>, v: &[&str]) {
 }
 
 /// A plugin id forms a native symbol: `[a-z][a-z0-9_]{0,62}`.
-fn valid_id(s: &str) -> bool {
+pub(crate) fn valid_id(s: &str) -> bool {
     let b = s.as_bytes();
     !b.is_empty()
         && b.len() <= 63

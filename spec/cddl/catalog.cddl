@@ -1,0 +1,30 @@
+; Compile alongside manifest.cddl, step.cddl and value.cddl. A list of formats without a parser (hunting.md, "The catalog").
+catalog = {
+  "id": plugin-id, "version": tstr,
+  "sources": [+ tstr],                 ; where the rows are from, with the license
+  "rows": [* catalog-row]              ; at most 65536
+}
+catalog-row = {
+  "name": tstr .regexp "[a-z0-9][a-z0-9_.+-]{0,62}", "title": tstr .size (1..80),
+  "source": u64, "sweep": bool, "tags": [* tag], ; at most 16; `at` is never null, and there is no shape
+  ? "mime": tstr, ? "extensions": [+ tstr], ? "frame": frame
+}
+
+; Where a format ends, and what can be tested without a parser (hunting.md, "Frames").
+frame = { ? "sums": [1*8 frame-sum], "size": frame-size }
+frame-size = ["number", frame-num] / ["chunks", frame-chunks] / ["table", frame-table] / ["mark", bstr .size (2..16), u64, "first" / "last"]
+frame-num = u64 / ["field", u64, frame-type] / [frame-op, frame-num, frame-num] / ["swap", frame-num, u64, u64]
+frame-op = "add" / "sub" / "mul" / "shl" / "align"
+frame-type = "u8" / "u16le" / "u16be" / "u32le" / "u32be" / "u64le" / "u64be"
+frame-chunks = {
+  "at": u64, "add": u64, "align": u64 .ge 1, "length": [u64, frame-type] / ["bytes", u64, u64],
+  ? "long": [u64, u64, frame-type],            ; a length of this value is at this place instead
+  ? "sum": [frame-kind, u64, frame-type],      ; from this place in a chunk to its last bytes, which are the sum
+  ? "last": [u64, bstr .size (1..8)],          ; the chunk with these bytes there is the last one
+  ? "only": [u64, [1*32 bstr .size (1..8)]],   ; each chunk has one of these there
+  ? "mark": bstr .size (2..16),                ; behind the last chunk, all to this mark belongs to it
+  ? "count": frame-num                         ; or there are so many
+}
+frame-table = { "at": frame-num, "count": frame-num, "each": u64 .ge 1, "offset": [u64, frame-type], "length": [u64, frame-type], "align": u64 .ge 1 }
+frame-sum = { "kind": frame-kind, "from": frame-num, "length": frame-num, "at": [u64, frame-type], ? "zero": [u64, u64] }
+frame-kind = "crc32" / "crc32c" / "adler32"

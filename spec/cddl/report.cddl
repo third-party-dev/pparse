@@ -1,13 +1,13 @@
 ; The records of `pparse hunt --as json` (hunt-report.md), a JSON object in each line.
 
-hunt-report-record = report-hunt / report-folder / report-file / report-other / report-unreadable / report-finding / report-content / report-group / report-left / report-range / report-end / report-source / report-region / report-skipped
+hunt-report-record = report-hunt / report-folder / report-file / report-other / report-unreadable / report-finding / report-content / report-group / report-left / report-range / report-end / report-source / report-region / report-skipped / report-named
 
-report-hunt = { "record": "hunt", "version": 1, "pparse": tstr, "plugins": [* report-parser] }
+report-hunt = { "record": "hunt", "version": 1, "pparse": tstr, "plugins": [* report-parser], ? "catalogs": [+ report-parser] }
 report-parser = { "id": tstr, "version": tstr }
 report-folder = { "record": "folder", "id": tstr, ? "parent": tstr, "name": report-name, "path": tstr }
 report-file = { "record": "file", "id": tstr, ? "parent": tstr, "name": report-name, "path": tstr, "size": uint }
 report-other = { "record": "other", "id": tstr, ? "parent": tstr, "name": report-name, "kind": report-special, ? "target": report-name }
-report-special = "link" / "pipe" / "socket" / "device"
+report-special = "link" / "pipe" / "socket" / "device" / "special"
 report-unreadable = { "record": "unreadable", "id": tstr, ? "parent": tstr, "name": report-name, "error": tstr }
 report-finding = { "record": "finding", "id": tstr, "parent": tstr, "offset": uint, "length": uint, "format": tstr, ? "on": tstr, ? "variant": tstr, ? "also": [+ tstr], ? "parser": report-parser, "confidence": report-sure, "end": report-ends, ? "confirmed": true, ? "checked": uint, ? "evidence": [+ tstr], ? "named": [+ tstr], ? "parts": uint, ? "skipped": uint, ? "contents": uint, ? "error": tstr, ? "address": report-address, "path": tstr }
 report-sure = "sure" / "likely" / "weak"
@@ -20,7 +20,11 @@ report-why = "limit" / "memory" / "list"
 report-range = { "record": "range", "parent": tstr, "kind": report-kind, "offset": uint, ? "address": report-address, "length": uint, ? "by": [+ tstr], ? "resembles": report-resembles }
 report-resembles = "filled" / "text" / "random" / "f32" / "bf16" / "f16" / "i8" / "i4" / "packed"
 report-kind = "explained" / "suspected" / "unexplained" / "not-examined"
-report-end = { "record": "end", "files": uint, "folders": uint, "others": uint, "unreadable": uint, "sure": uint, "likely": uint, "weak": uint, "places": uint, "skipped": uint, "not_kept": uint, "not_examined": uint, ? "regions": uint, ? "not_read": uint }
+report-end = { "record": "end", "files": uint, "folders": uint, "others": uint, "unreadable": uint, "sure": uint, "likely": uint, "weak": uint, "places": uint, "skipped": uint, "not_kept": uint, "not_examined": uint, ? "named": uint, ? "named_more": uint, ? "regions": uint, ? "not_read": uint }
+
+; What only a catalog knows (hunting.md, "The catalog").
+report-named = { "record": "named", "parent": tstr, "offset": uint, "length": uint, "format": tstr, "title": tstr, ? "mime": tstr, ? "confidence": report-sure, ? "end": report-ends, "evidence": [+ report-named-by], ? "also": [+ tstr], ? "by_name": tstr, ? "holds": [+ tstr], ? "address": report-address, "path": tstr }
+report-named-by = "bytes" / "extension" / "name-disagrees" / "size" / "chunks" / "table" / "mark" / "cut" / "sum" / "sum-of-header" / "sum-wrong" / "sum-not-tested"
 
 ; Memory, and what else a source gives (source.md).
 report-source = { "record": "source", "id": tstr, "name": report-name, "path": tstr, "stability": report-stability, ? "partial": true }

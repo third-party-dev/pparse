@@ -127,7 +127,7 @@ The fingerprint check read only: first 4 KiB of `.net` and `.weights`, last 4 Ki
 - Bias blob size 4x `C*4`: padding per channel (16 B per channel?), a different layout (4 float per channel), or does Netron mis-shape it. Check bytes of blob 1 against `blob_biases` of conv1.
 - Even keys with size 0 and blob 0 of 56 B: what are they (placeholder slots, per-layer metadata)? Check whether any `.net` key references them.
 - Whether blobs are aligned in other files: the arXiv summary reports data at 0xc0 in a 208-byte file, which does not equal `8+16*N` for any integer N (192 = 8 + 16*11.5); either padding/alignment or a different header in newer files.
-- Exact `pbze` header (field at 8..15, 20..27) and whether the 4-byte magic is the only wrapper variant; need a system model (not public) or the Apple-licensed samples; plan an LZFSE decoder via codec layer.
+- `pbze` header: probably that of `pbzx` with another compressor: the magic, u64 size of a block, then for each block u64 raw size and u64 compressed size, all big-endian, which makes 28 bytes and fits the two places that mdaiter/ane found (inferred 2026-12-27; no file by Apple's tools checked). The fourth letter names the compressor: a public reader of `pbzx` maps `e` to LZFSE. Open: whether the 4-byte magic is the only wrapper variant; need a system model (not public) or the Apple-licensed samples; plan an LZFSE decoder via codec layer.
 - Layer parameter vocabularies per `type` for `format_version` 200 vs 300; quantised inner_product storage (`quantization_mode`, lookup tables, scales).
 - Graph input/output naming (no explicit lists in Netron's reader); `loop`/`branch`/`subnetworks` structure.
 - Version history of `format_version` (200 -> 300) and which Xcode/OS versions emit them.

@@ -365,7 +365,7 @@ def plan(kconf, plugins, bundles):
     if not re.fullmatch(r"[\w.-]+", name):
         raise Problem("CONFIG_NAME is the name of a file, not %s" % name)
     linked = inside if on("BUILTIN_NATIVE") else []
-    features = [f for f, there in (("wasm-wasmi", on("WASM")), ("plugin-signatures", on("PLUGIN_SIGNATURES")), ("hunt", on("HUNT")), ("static-plugins", linked)) if there]
+    features = [f for f, there in (("wasm-wasmi", on("WASM")), ("plugin-signatures", on("PLUGIN_SIGNATURES")), ("hunt", on("HUNT")), ("catalog", on("HUNT_CATALOG")), ("static-plugins", linked)) if there]
     sources = [(s.id, kconf.syms[symbol("SOURCE", s.id)].tri_value) for s in offered(read_sources()).values()]
     sources_in, sources_beside = [id for id, v in sources if v == 2], [id for id, v in sources if v == 1]
     features += ["sources"] * bool(sources_beside) + ["source-" + id for id in sources_in]

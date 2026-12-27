@@ -5,8 +5,10 @@
 
 extern crate alloc;
 
+pub mod catalog;
 mod codec;
 pub mod fields;
+pub mod frame;
 pub mod hunt;
 mod manifest;
 pub mod source;

@@ -7,7 +7,7 @@ Each round makes one file from the seed: fixtures at odd offsets between random 
 short, some are in a stored ZIP. What is in it is known, so that what is missing, wrong or false can be listed. The same seed gives the same file.
 Exit code 1 if something is not as expected. It needs tools/build.sh and the command with hunting:
 
-    cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features hunt
+    cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features catalog
 """
 
 import argparse

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use pparse_platform::memory::{Memory, scheme, unknown};
+use pparse_platform::memory::{Memory, credentials, scheme, unknown};
 use pparse_platform::source::{Process, Source, Times};
 use pparse_platform::RpcCommand;
 
@@ -21,12 +21,14 @@ pub const INSIDE: &[Inside] = &[
 ];
 
 /// Whether this host has a source for what a user names. Everything else is a path.
+#[cfg(feature = "hunt")]
 pub fn known(programs: &Programs, name: &str) -> bool {
     cfg!(feature = "sources") && pparse_core::is_source(name) && (programs.contains_key(scheme(name)) || INSIDE.iter().any(|i| i.0 == scheme(name)))
 }
 
 /// A program in a folder takes the place of a source inside, as plugins do.
 pub fn open(programs: &Programs, locator: &str) -> Result<Memory, String> {
+    let known = credentials(locator)?;
     let source: Box<dyn Source> = if let Some(p) = programs.get(scheme(locator)) {
         let command = RpcCommand { program: p.to_string_lossy().into_owned(), args: Vec::new(), env: Vec::new() };
         Box::new(Process::start(&command, Times::default()).map_err(|e| format!("cannot start {}: {}", p.display(), super::os_error(e)))?)
@@ -35,7 +37,7 @@ pub fn open(programs: &Programs, locator: &str) -> Result<Memory, String> {
     } else {
         return Err(unknown(locator));
     };
-    let memory = Memory::open(source, locator, Vec::new(), None)?;
+    let memory = Memory::open(source, locator, Vec::new(), known)?;
     if memory.leaves() {
         eprintln!("pparse: when this ends, the target stays as the source leaves it: it can be halted");
     }

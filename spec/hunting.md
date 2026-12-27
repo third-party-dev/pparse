@@ -97,6 +97,9 @@ specification. A shape tag has `at: 0`, no `mask` and no `checks`, and `align` a
 If one of the numbers is not completely inside the space, it is no hit. The shape says "some FlatBuffers buffer". Which one is for the judge of the profile. All 20 FlatBuffers
 fixtures of pparse and pparse-models pass; in 6.5 GB of programs and libraries of a Linux system, 1,365 places did (2026-12-26).
 
+The bare `flatbuffers` plugin has no tag for that reason. Without a schema, the shape is all that can be tested, and it fits at about 210 places in each GB that have nothing to do with a model, where a format may be falsely `likely` once. A judge couldn't sort them out: the numbers behind the vtable mean
+nothing without a schema, and no number says where the buffer ends. So only a profile, which knows its identifier or its fields, finds a FlatBuffers buffer. The bare plugin opens one that somebody points it at.
+
 ## Requests
 
 `range` and all offsets are absolute in their source, as everywhere. The range has to be in a source that the node was given, or the output is invalid (host-semantics rule 3).
@@ -261,6 +264,78 @@ where the latter are those with neither a range nor an equal one, and those that
 
 The value of the hunt's root is `{searched, hits, undecided, skipped, sure, likely, weak}`, and `not_kept` if it is not 0. That of a finding is `{format, confidence, end, checked, evidence}`,
 and `on`, `variant`, `also` (the formats, if several fit in rule 6), `parts`, `confirmed`, `skipped` (bytes) and `error` (why the parser failed) where they say something.
+
+## The catalog: formats without a parser
+
+A **catalog** is a list of formats that no plugin reads, with their marks and extensions. The hunt can name them, and no more: nobody opened them. A host can have pparse's own (`formats`), takes each `*.pparse-catalog` in the folders of its plugins, can load others, and can have none. **Without a catalog every
+result is as it was**, to the byte, and nothing but a hunt asks it.
+
+### The file
+
+`*.pparse-catalog` has one map (cddl/catalog.cddl), deterministic like all messages, of at most 16 MiB and 65,536 rows:
+
+| Field of a row | Meaning |
+|---|---|
+| `name` | what the format is called, by the rules below. Several rows can have the same name: they are one format |
+| `title` | words for a person, ASCII, 1 to 80 bytes |
+| `mime`, `extensions` | as in a manifest; extensions in lower case, without a dot |
+| `tags` | as in a manifest, at most 16, and `at` is always a number |
+| `sweep` | the tags say enough to be looked for at every place |
+| `source` | which of `sources` it is from |
+| `frame` | how to find the end, and what to test: see "Frames" |
+
+A host leaves a row out if its name is the name or alias of an entry that is loaded, or if all of its tags are those of such an entry: a tag is, if an entry has one at the same place whose bytes both begin with, as far as the shorter of the two goes, and both have no mask.
+Of rows with the same name, the title and the first MIME type that there is are taken, and all tags and extensions. What is left out says nothing, not even by its extension. A file that isn't a catalog is an error, and nothing is hunted.
+
+### Frames
+
+For many formats a few numbers say where a file ends, and a checksum says that nothing in between was changed. That needs no parser: a **frame** is a recipe for it, and it's data. Its places are counted from the start of the format, and all numbers in it are unsigned. A **num** is a number, `["field", at, type]`, or one
+of these with nums in it, at most 6 deep: `add`, `sub`, `mul` and `shl` (by at most 63) of two; `align`, the first rounded up to a multiple of the second; `["swap", num, a, b]`, which is *b* if the num is *a*. A num has no value if a field isn't in the range, a result is below 0 or needs more than 64 bits, or something is aligned to 0.
+
+`size` is one of these:
+
+| | The end is | |
+|---|---|---|
+| `["number", num]` | `claimed` | at the num |
+| `["chunks", {...}]` | `exact` if a last chunk was found, else `claimed` | chunks follow each other from `at` on. The next one begins `add` + the `length` field after this one, rounded up to a multiple of `align` from `at`. If `count` is given there are so many, or else they go on until one is the `last`. Without these, they go on as long as each has one of the bytes of `only`, or if there is no `only`, up to the end of the range. A chunk with a `long` has its length somewhere else if the usual one has that value. `["bytes", n, first]` instead of a `length` is the byte at *n* plus the sum of so many bytes from *first* on |
+| `["table", {...}]` | `claimed` | at the greatest `offset` + `length` of the entries, which are `each` bytes long, rounded up to a multiple of `align`, and not before the end of the table |
+| `["mark", bytes, extra, which]` | `claimed` | `extra` bytes behind the first or the last place of these bytes |
+
+A chunk with a length of 0 for all of it, a table with more than 4,096 entries, and a num without a value make the frame **no frame**: the thing is only named. So does an end at 0. A `mark` that is looked for as the `last` one makes no frame if the range has more than 64 MiB. `mark` in `chunks` looks for the first such bytes behind the start of the last chunk; the end is behind them, and `exact`.
+
+`sums` are tested if the end is in the range. Each covers `length` bytes from `from`, and those of `zero` (place and length) count as zeros. A chunk's `sum` covers the chunk from that place to its last bytes, which hold it.
+
+The evidence and the confidence are:
+
+| | Evidence | Confidence |
+|---|---|---|
+| The end is behind that of the range, or a chunk or mark that has to come does not | `cut`; the end is `open`, and it goes to the end of the range | `weak`, and `likely` if a chunk's sum was right |
+| The end is in the range | `size`, `chunks`, `table` or `mark` | `likely`; with `mark` as the size `weak` |
+| All sums are right, and together they cover the format from its first 64 bytes to its end, or each chunk has one | `sum` as well | `sure` |
+| All sums are right, and cover less | `sum-of-header` as well | `likely` |
+| One is wrong | `sum-wrong` as well | `weak` |
+| One was not tested, since a limit was reached | `sum-not-tested` as well | as without sums |
+
+For all frames of a file together there are 2^20 steps, which are chunks and entries of tables, and 256 MiB that sums and marks may read. What is behind that limit is only named, or its sum isn't tested.
+
+A named thing with a frame is **framed**: it has `confidence` and `end`, its length is that of the frame, and the evidence of the frame comes after that of the name. Its confidence is about the frame. Nobody opened it, so it hides nothing: the hunt has looked inside of it, and `holds` has the ids of the findings in its range, at most 16.
+Several framed things can overlap, and all are there.
+
+### In the hunt
+
+The catalog is applied by the **host, when the hunt of a file is over**. The hunt plugin knows nothing of it, no message has it, and the nodes of the store are those that they were. What gets a name is only in the report (hunt-report.md), so `parse`, `scan`, and a hunt
+that is about one parse (`--dump`, `--depth`, `--raw` and `--judge`) have none. If the time was up, no names are looked for.
+
+13. **What begins somewhere known.** The file itself and each content of kind `entry` that was looked at is asked about if no finding begins where it does; memory that a source gives is no file. All rows are tried: a row fits **by its bytes** if one of its tags does, with the start as that
+    of the format, the file or entry as the space, and every required check passed; and **by its extension** if the name, without its folders and with ASCII letters made small, ends with a point and one of the extensions, and has something before it. If no format fits by its bytes, those that have tags are taken out: their marks are known, and are not there. Of the formats that fit, those by
+    bytes come before those by extension alone, then those that fit by both, then those whose longest fitting pattern has more bytes, then the names in the order of their bytes. The first gives **one** named thing for the whole range. Its `evidence` is `bytes`, `extension` or both. `also` has
+    the names of the others that fit by bytes too, or by the extension if that is all there is: at most 8. If the first fits only by its bytes, and the extension belongs to others, there is `name-disagrees`, too, and `by_name` is the first of those.
+14. **What begins anywhere.** In the file itself, or the region of memory, the tags of the rows with `sweep` are looked for in each range that no `sure` or `likely` finding covers, as a sweep with `align` 1 whose space is that range. A named thing goes from where the format would begin to the end of
+    its range, with the evidence `bytes`. A format is named once at a place, and not where rule 13 named the file so. At most 100 of a format are kept in a file, in the order of their places in the ranges; the others are counted, and hits that follow each other at one place once. Contents are not searched.
+
+Then the frames of what has a name are looked at, in the order of their places. If the first row of a format that fits has none, the first with one is taken.
+
+Neither of them hides or explains anything: the findings, their numbers and the map are the same as without a catalog.
 
 ## Relating findings
 

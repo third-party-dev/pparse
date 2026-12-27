@@ -12,3 +12,6 @@ requires-python = ">=3.9"
 where = ["."]
 include = ["thirdparty.pparse*"]
 namespaces = true
+
+[tool.setuptools.package-data]
+"thirdparty.pparse" = ["*.pparse-catalog"]

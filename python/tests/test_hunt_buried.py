@@ -29,7 +29,7 @@ def load():
 
 
 BURY = load()
-MISSING = "no command with hunting: (cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features hunt)"
+MISSING = "no command with hunting: (cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features catalog)"
 
 
 @unittest.skipUnless(os.path.exists(BURY.PPARSE), MISSING)

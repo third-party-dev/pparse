@@ -1,0 +1,891 @@
+{
+ "cases": [
+  {
+   "name": "a-number",
+   "frame": "a16473697a6582666e756d62657207",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 7,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "all-of-it",
+   "frame": "a16473697a6582666e756d6265720c",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 12,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "too-far",
+   "frame": "a16473697a6582666e756d6265720d",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "nothing",
+   "frame": "a16473697a6582666e756d62657200",
+   "data": "0403020105060708090a0b0c",
+   "says": null
+  },
+  {
+   "name": "u8",
+   "frame": "a16473697a6582666e756d62657283656669656c6401627538",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 3,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "u16",
+   "frame": "a16473697a6582666e756d626572836373756283656669656c6400657531366c65190300",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 4,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "u16be",
+   "frame": "a16473697a6582666e756d626572836373756283656669656c6400657531366265190400",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 3,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "u32",
+   "frame": "a16473697a6582666e756d626572836373756283656669656c6400657533326c651a01020300",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 4,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "u32be",
+   "frame": "a16473697a6582666e756d626572836373756283656669656c64006575333262651a04030200",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 1,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "u64",
+   "frame": "a16473697a6582666e756d626572836373756283656669656c6400657536346c651b0807000000000000",
+   "data": "050000000000070809",
+   "says": {
+    "length": 5,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "u64be",
+   "frame": "a16473697a6582666e756d62657283656669656c6400657536346265",
+   "data": "000000000000000900000000",
+   "says": {
+    "length": 9,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "field-behind-the-end",
+   "frame": "a16473697a6582666e756d62657283656669656c6409657533326c65",
+   "data": "0403020105060708090a0b0c",
+   "says": null
+  },
+  {
+   "name": "field-far-behind",
+   "frame": "a16473697a6582666e756d62657283656669656c641bffffffffffffffff657536346c65",
+   "data": "0403020105060708090a0b0c",
+   "says": null
+  },
+  {
+   "name": "add-mul",
+   "frame": "a16473697a6582666e756d62657283636164640283636d756c0283656669656c6401627538",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 8,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "add-too-large",
+   "frame": "a16473697a6582666e756d62657283636164641bffffffffffffffff01",
+   "data": "0403020105060708090a0b0c",
+   "says": null
+  },
+  {
+   "name": "mul-too-large",
+   "frame": "a16473697a6582666e756d62657283636d756c1b00000001000000001b0000000100000000",
+   "data": "0403020105060708090a0b0c",
+   "says": null
+  },
+  {
+   "name": "sub-below-0",
+   "frame": "a16473697a6582666e756d62657283637375620102",
+   "data": "0403020105060708090a0b0c",
+   "says": null
+  },
+  {
+   "name": "shl",
+   "frame": "a16473697a6582666e756d626572836373686c0183656669656c6401627538",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 8,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "shl-64",
+   "frame": "a16473697a6582666e756d626572836373686c001840",
+   "data": "0403020105060708090a0b0c",
+   "says": null
+  },
+  {
+   "name": "shl-too-large",
+   "frame": "a16473697a6582666e756d626572836373686c02183f",
+   "data": "0403020105060708090a0b0c",
+   "says": null
+  },
+  {
+   "name": "align",
+   "frame": "a16473697a6582666e756d6265728365616c69676e0504",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 8,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "align-0",
+   "frame": "a16473697a6582666e756d6265728365616c69676e0500",
+   "data": "0403020105060708090a0b0c",
+   "says": null
+  },
+  {
+   "name": "swap",
+   "frame": "a16473697a6582666e756d62657284647377617083656669656c6400627538040b",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 11,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "swap-another",
+   "frame": "a16473697a6582666e756d62657284647377617083656669656c6400627538050b",
+   "data": "0403020105060708090a0b0c",
+   "says": {
+    "length": 4,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size"
+    ]
+   }
+  },
+  {
+   "name": "to-the-last",
+   "frame": "a16473697a6582666368756e6b73a5626174006361646402646c6173748200414565616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a45006d6f7265",
+   "says": {
+    "length": 9,
+    "end": "exact",
+    "confidence": "likely",
+    "evidence": [
+     "chunks"
+    ]
+   }
+  },
+  {
+   "name": "no-last",
+   "frame": "a16473697a6582666368756e6b73a5626174006361646402646c6173748200414565616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "cut-in-a-chunk",
+   "frame": "a16473697a6582666368756e6b73a5626174006361646402646c6173748200414565616c69676e01666c656e6774688201627538",
+   "data": "480278794101",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "to-the-end",
+   "frame": "a16473697a6582666368756e6b73a462617400636164640265616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a4500",
+   "says": {
+    "length": 9,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "chunks"
+    ]
+   }
+  },
+  {
+   "name": "to-the-end-with-more",
+   "frame": "a16473697a6582666368756e6b73a462617400636164640265616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a45006d6f",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "counted",
+   "frame": "a16473697a6582666368756e6b73a562617400636164640265616c69676e0165636f756e7402666c656e6774688201627538",
+   "data": "4802787941017a4500",
+   "says": {
+    "length": 7,
+    "end": "exact",
+    "confidence": "likely",
+    "evidence": [
+     "chunks"
+    ]
+   }
+  },
+  {
+   "name": "counted-0",
+   "frame": "a16473697a6582666368756e6b73a562617403636164640265616c69676e0165636f756e7400666c656e6774688201627538",
+   "data": "4802787941017a4500",
+   "says": {
+    "length": 3,
+    "end": "exact",
+    "confidence": "likely",
+    "evidence": [
+     "chunks"
+    ]
+   }
+  },
+  {
+   "name": "counted-too-far",
+   "frame": "a16473697a6582666368756e6b73a562617400636164640265616c69676e0165636f756e7404666c656e6774688201627538",
+   "data": "4802787941017a4500",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "count-without-a-value",
+   "frame": "a16473697a6582666368756e6b73a562617400636164640265616c69676e0165636f756e7483656669656c641863627538666c656e6774688201627538",
+   "data": "4802787941017a4500",
+   "says": null
+  },
+  {
+   "name": "only-these",
+   "frame": "a16473697a6582666368756e6b73a5626174006361646402646f6e6c798200824148414165616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a4500",
+   "says": {
+    "length": 7,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "chunks"
+    ]
+   }
+  },
+  {
+   "name": "only-others",
+   "frame": "a16473697a6582666368756e6b73a5626174006361646402646f6e6c79820081414165616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a4500",
+   "says": null
+  },
+  {
+   "name": "only-these-to-the-last",
+   "frame": "a16473697a6582666368756e6b73a6626174006361646402646c61737482004145646f6e6c798200824148414565616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a4500",
+   "says": null
+  },
+  {
+   "name": "only-these-cut",
+   "frame": "a16473697a6582666368756e6b73a6626174006361646402646c61737482004145646f6e6c7982008341484141414565616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "nothing-in-it",
+   "frame": "a16473697a6582666368756e6b73a462617400636164640065616c69676e01666c656e6774688201627538",
+   "data": "4800480048004800",
+   "says": null
+  },
+  {
+   "name": "aligned",
+   "frame": "a16473697a6582666368756e6b73a5626174006361646402646c6173748200414565616c69676e04666c656e6774688201627538",
+   "data": "4803616263000000450161002e2e",
+   "says": {
+    "length": 12,
+    "end": "exact",
+    "confidence": "likely",
+    "evidence": [
+     "chunks"
+    ]
+   }
+  },
+  {
+   "name": "long",
+   "frame": "a16473697a6582666368756e6b73a6626174006361646402646c61737482004145646c6f6e678318ff0265753136626565616c69676e01666c656e6774688201627538",
+   "data": "48ff00066162636445002e2e",
+   "says": {
+    "length": 10,
+    "end": "exact",
+    "confidence": "likely",
+    "evidence": [
+     "chunks"
+    ]
+   }
+  },
+  {
+   "name": "bytes",
+   "frame": "a16473697a6582666368756e6b73a5626174006361646402646c6173748200414565616c69676e01666c656e677468836562797465730102",
+   "data": "480203016162636445002e2e",
+   "says": {
+    "length": 10,
+    "end": "exact",
+    "confidence": "likely",
+    "evidence": [
+     "chunks"
+    ]
+   }
+  },
+  {
+   "name": "bytes-cut",
+   "frame": "a16473697a6582666368756e6b73a5626174006361646402646c6173748200414565616c69676e01666c656e677468836562797465730102",
+   "data": "48040301",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "mark",
+   "frame": "a16473697a6582666368756e6b73a6626174006361646402646c61737482004141646d61726b42ffd965616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a4500ff00ffd92e2e",
+   "says": {
+    "length": 13,
+    "end": "exact",
+    "confidence": "likely",
+    "evidence": [
+     "chunks"
+    ]
+   }
+  },
+  {
+   "name": "mark-cut",
+   "frame": "a16473697a6582666368756e6b73a6626174006361646402646c61737482004141646d61726b42ffd965616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a4500ff00ff",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "sums-of-chunks",
+   "frame": "a16473697a6582666368756e6b73a66261740063616464066373756d8365637263333200657533326265646c6173748200414565616c69676e01666c656e6774688201627538",
+   "data": "48027879b25f41c641017a27d297864500ccd7a9bf2e2e",
+   "says": {
+    "length": 21,
+    "end": "exact",
+    "confidence": "sure",
+    "evidence": [
+     "chunks",
+     "sum"
+    ]
+   }
+  },
+  {
+   "name": "adler-of-chunks",
+   "frame": "a16473697a6582666368756e6b73a66261740063616464066373756d836761646c6572333200657533326265646c6173748200414565616c69676e01666c656e6774688201627538",
+   "data": "480278790293013c41017a014200bd4500008c0046",
+   "says": {
+    "length": 21,
+    "end": "exact",
+    "confidence": "sure",
+    "evidence": [
+     "chunks",
+     "sum"
+    ]
+   }
+  },
+  {
+   "name": "a-wrong-sum",
+   "frame": "a16473697a6582666368756e6b73a66261740063616464066373756d8365637263333200657533326265646c6173748200414565616c69676e01666c656e6774688201627538",
+   "data": "48027879b25f41c641017a27d297874500ccd7a9bf",
+   "says": {
+    "length": 21,
+    "end": "exact",
+    "confidence": "weak",
+    "evidence": [
+     "chunks",
+     "sum-wrong"
+    ]
+   }
+  },
+  {
+   "name": "sums-and-cut",
+   "frame": "a16473697a6582666368756e6b73a66261740063616464066373756d8365637263333200657533326265646c6173748200414565616c69676e01666c656e6774688201627538",
+   "data": "48027879b25f41c641017a27d2978645",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "likely",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "a-wrong-sum-and-cut",
+   "frame": "a16473697a6582666368756e6b73a66261740063616464066373756d8365637263333200657533326265646c6173748200414565616c69676e01666c656e6774688201627538",
+   "data": "48027879b25f41c741017a27d2978645",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut",
+     "sum-wrong"
+    ]
+   }
+  },
+  {
+   "name": "no-room-for-a-sum",
+   "frame": "a16473697a6582666368756e6b73a66261740063616464026373756d8365637263333200657533326265646c6173748200414565616c69676e01666c656e6774688201627538",
+   "data": "4802787941017a4500",
+   "says": {
+    "length": 9,
+    "end": "exact",
+    "confidence": "weak",
+    "evidence": [
+     "chunks",
+     "sum-wrong"
+    ]
+   }
+  },
+  {
+   "name": "table",
+   "frame": "a16473697a6582657461626c65a66261740464656163680465616c69676e0165636f756e7402666c656e6774688202657531366c65666f66667365748200657531366c65",
+   "data": "686561640e0003000c0002006162636465666768",
+   "says": {
+    "length": 17,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "table"
+    ]
+   }
+  },
+  {
+   "name": "table-aligned",
+   "frame": "a16473697a6582657461626c65a66261740464656163680465616c69676e0465636f756e7402666c656e6774688202657531366c65666f66667365748200657531366c65",
+   "data": "686561640e0003000c0002006162636465666768",
+   "says": {
+    "length": 20,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "table"
+    ]
+   }
+  },
+  {
+   "name": "table-0",
+   "frame": "a16473697a6582657461626c65a66261740464656163680465616c69676e0165636f756e7400666c656e6774688202657531366c65666f66667365748200657531366c65",
+   "data": "686561640e0003000c0002006162636465666768",
+   "says": {
+    "length": 4,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "table"
+    ]
+   }
+  },
+  {
+   "name": "table-not-before-its-end",
+   "frame": "a16473697a6582657461626c65a66261740864656163680465616c69676e0165636f756e7401666c656e6774688202657531366c65666f66667365748200657531366c65",
+   "data": "2e2e2e2e2e2e2e2e000000002e2e2e2e",
+   "says": {
+    "length": 12,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "table"
+    ]
+   }
+  },
+  {
+   "name": "table-cut",
+   "frame": "a16473697a6582657461626c65a66261740464656163680465616c69676e0165636f756e7402666c656e6774688202657531366c65666f66667365748200657531366c65",
+   "data": "686561640e0003000c000200616263",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "table-cut-in-an-entry",
+   "frame": "a16473697a6582657461626c65a66261740464656163680465616c69676e0165636f756e7402666c656e6774688202657531366c65666f66667365748200657531366c65",
+   "data": "686561640e0003000c00",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "table-4097",
+   "frame": "a16473697a6582657461626c65a66261740464656163680465616c69676e0165636f756e74191001666c656e6774688202657531366c65666f66667365748200657531366c65",
+   "data": "686561640e0003000c0002006162636465666768",
+   "says": null
+  },
+  {
+   "name": "table-count-without-a-value",
+   "frame": "a16473697a6582657461626c65a66261740464656163680465616c69676e0165636f756e7483656669656c641863627538666c656e6774688202657531366c65666f66667365748200657531366c65",
+   "data": "686561640e0003000c0002006162636465666768",
+   "says": null
+  },
+  {
+   "name": "first-mark",
+   "frame": "a16473697a6584646d61726b42252500656669727374",
+   "data": "6125256225252563",
+   "says": {
+    "length": 3,
+    "end": "claimed",
+    "confidence": "weak",
+    "evidence": [
+     "mark"
+    ]
+   }
+  },
+  {
+   "name": "last-mark",
+   "frame": "a16473697a6584646d61726b42252500646c617374",
+   "data": "6125256225252563",
+   "says": {
+    "length": 7,
+    "end": "claimed",
+    "confidence": "weak",
+    "evidence": [
+     "mark"
+    ]
+   }
+  },
+  {
+   "name": "mark-and-more",
+   "frame": "a16473697a6584646d61726b42252501646c617374",
+   "data": "6125256225252563",
+   "says": {
+    "length": 8,
+    "end": "claimed",
+    "confidence": "weak",
+    "evidence": [
+     "mark"
+    ]
+   }
+  },
+  {
+   "name": "mark-and-too-much",
+   "frame": "a16473697a6584646d61726b42252502646c617374",
+   "data": "6125256225252563",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "no-mark",
+   "frame": "a16473697a6584646d61726b42252600646c617374",
+   "data": "6125256225252563",
+   "says": {
+    "length": null,
+    "end": "open",
+    "confidence": "weak",
+    "evidence": [
+     "cut"
+    ]
+   }
+  },
+  {
+   "name": "sum",
+   "frame": "a26473697a6582666e756d6265720c6473756d7381a46261748200657533326c656466726f6d04646b696e64656372633332666c656e67746808",
+   "data": "9f68aa8800010203040506072e2e",
+   "says": {
+    "length": 12,
+    "end": "claimed",
+    "confidence": "sure",
+    "evidence": [
+     "size",
+     "sum"
+    ]
+   }
+  },
+  {
+   "name": "sum-crc32c",
+   "frame": "a26473697a6582666e756d6265720d6473756d7381a46261748200657533326c656466726f6d04646b696e6466637263333263666c656e67746809",
+   "data": "839206e3313233343536373839",
+   "says": {
+    "length": 13,
+    "end": "claimed",
+    "confidence": "sure",
+    "evidence": [
+     "size",
+     "sum"
+    ]
+   }
+  },
+  {
+   "name": "sum-adler32",
+   "frame": "a26473697a6582666e756d6265720d6473756d7381a46261748200657533326c656466726f6d04646b696e646761646c65723332666c656e67746809",
+   "data": "de011e09313233343536373839",
+   "says": {
+    "length": 13,
+    "end": "claimed",
+    "confidence": "sure",
+    "evidence": [
+     "size",
+     "sum"
+    ]
+   }
+  },
+  {
+   "name": "sum-wrong",
+   "frame": "a26473697a6582666e756d6265720c6473756d7381a46261748200657533326c656466726f6d04646b696e64656372633332666c656e67746808",
+   "data": "9f68aa880001020304050678",
+   "says": {
+    "length": 12,
+    "end": "claimed",
+    "confidence": "weak",
+    "evidence": [
+     "size",
+     "sum-wrong"
+    ]
+   }
+  },
+  {
+   "name": "sum-with-zeros",
+   "frame": "a26473697a6582666e756d626572086473756d7381a56261748200657533326c656466726f6d00646b696e64656372633332647a65726f820004666c656e67746808",
+   "data": "64cde4a961626364",
+   "says": {
+    "length": 8,
+    "end": "claimed",
+    "confidence": "sure",
+    "evidence": [
+     "size",
+     "sum"
+    ]
+   }
+  },
+  {
+   "name": "sum-of-less",
+   "frame": "a26473697a6582666e756d62657218646473756d7381a46261748200657533326c656466726f6d04646b696e64656372633332666c656e67746808",
+   "data": "9f68aa88000102030405060700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "says": {
+    "length": 100,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size",
+     "sum-of-header"
+    ]
+   }
+  },
+  {
+   "name": "sum-to-the-end",
+   "frame": "a26473697a6582666e756d62657218506473756d7381a46261748200657533326c656466726f6d1840646b696e64656372633332666c656e67746810",
+   "data": "554bbbec00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "says": {
+    "length": 80,
+    "end": "claimed",
+    "confidence": "sure",
+    "evidence": [
+     "size",
+     "sum"
+    ]
+   }
+  },
+  {
+   "name": "sum-from-65",
+   "frame": "a26473697a6582666e756d62657218516473756d7381a46261748200657533326c656466726f6d1841646b696e64656372633332666c656e67746810",
+   "data": "554bbbec0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "says": {
+    "length": 81,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size",
+     "sum-of-header"
+    ]
+   }
+  },
+  {
+   "name": "two-sums-with-a-gap",
+   "frame": "a26473697a6582666e756d626572185a6473756d7382a46261748200657533326c656466726f6d1832646b696e64656372633332666c656e6774680aa46261748200657533326c656466726f6d1850646b696e64656372633332666c656e6774680a",
+   "data": "76688ae30000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "says": {
+    "length": 90,
+    "end": "claimed",
+    "confidence": "likely",
+    "evidence": [
+     "size",
+     "sum-of-header"
+    ]
+   }
+  },
+  {
+   "name": "sum-too-far",
+   "frame": "a26473697a6582666e756d6265720c6473756d7381a46261748200657533326c656466726f6d04646b696e64656372633332666c656e67746809",
+   "data": "9f68aa880001020304050607",
+   "says": {
+    "length": 12,
+    "end": "claimed",
+    "confidence": "weak",
+    "evidence": [
+     "size",
+     "sum-wrong"
+    ]
+   }
+  },
+  {
+   "name": "sum-without-a-value",
+   "frame": "a26473697a6582666e756d6265720c6473756d7381a46261748200657533326c656466726f6d04646b696e64656372633332666c656e67746883656669656c641863627538",
+   "data": "9f68aa880001020304050607",
+   "says": {
+    "length": 12,
+    "end": "claimed",
+    "confidence": "weak",
+    "evidence": [
+     "size",
+     "sum-wrong"
+    ]
+   }
+  },
+  {
+   "name": "sum-and-mark",
+   "frame": "a26473697a6584646d61726b420607006566697273746473756d7381a46261748200657533326c656466726f6d04646b696e64656372633332666c656e67746808",
+   "data": "9f68aa880001020304050607",
+   "says": {
+    "length": 12,
+    "end": "claimed",
+    "confidence": "sure",
+    "evidence": [
+     "mark",
+     "sum"
+    ]
+   }
+  }
+ ]
+}

@@ -10,6 +10,8 @@
 {"record": "group", "parent": "1", "format": "safetensors_index", "anchor": "3", "by": ["names"], "members": ["2"], "missing": ["model-00002-of-00002.safetensors"], "outside": ["../x"]},
 {"record": "left", "parent": "2.1", "count": 7, "why": "limit"},
 {"record": "range", "parent": "2", "kind": "explained", "offset": 0, "length": 120, "by": ["2.1"]},
+{"record": "named", "parent": "2", "offset": 0, "length": 120, "format": "png", "title": "PNG image data", "mime": "image/png", "evidence": ["bytes", "name-disagrees"], "also": ["mng"], "by_name": "jpeg", "path": "file:///data/a.jpg"},
+{"record": "named", "parent": "2", "offset": 500, "length": 332, "format": "squashfs", "title": "SquashFS file system", "confidence": "likely", "end": "claimed", "evidence": ["bytes", "size"], "holds": ["2.1"], "path": "file:///data/f#dat+slice:/?offset=500&length=332"},
 {"record": "end", "files": 1, "folders": 1, "others": 1, "unreadable": 1, "sure": 1, "likely": 0, "weak": 0, "places": 1, "skipped": 22, "not_kept": 0, "not_examined": 8},
 {"record": "source", "id": "5", "name": "dump:/tmp/core", "path": "dump:/tmp/core", "stability": "still"},
 {"record": "region", "id": "6", "parent": "5", "name": "[heap]", "address": "0x7f1200000000", "size": 8192, "parts": [{"address": "0x7f1200000000", "size": 4096, "name": "[heap]"}, {"address": "0x7f1200001000", "size": 4096}], "path": "dump:/tmp/core#dat+slice:/?offset=139715286138880&length=8192"},

@@ -1,0 +1,264 @@
+"""Where a format without a parser ends (spec/hunting.md, "Frames"): the shared cases, a sample of each recipe that comes with pparse, and hunts with both hosts."""
+
+import dataclasses
+import hashlib
+import json
+import os
+import random
+import struct
+import subprocess
+import sys
+import unittest
+import zlib
+
+from tests.test_hunt_buried import BURY, MISSING
+from tests.test_hunt_catalog import NOTHING, PNG, SPEC, Both, row, tag
+from tests.test_hunt_inside import zipped
+from thirdparty.pparse import frames, msg
+from thirdparty.pparse.catalog import FORMATS
+
+#: What damaged frames say about their bytes, and frames about damaged ones. rust/pparse-host/src/hunt/frames.rs has the same numbers.
+DAMAGED = "b1c57970cbda7e39fa2e497c8f40536176eafd4bdd09b0885bfea8e29074507e"
+DAMAGED_DATA = "7680fb3710e9ea30a30d675fd440dd9f19bb244b3b5d386806ad4c1f56bd7af4"
+
+
+def says(frame, data):
+    f = frames.look(frame, lambda at, n: data[at : at + n], len(data), frames.Budget())
+    return None if f is None else {"length": f.length, "end": f.end, "confidence": f.confidence, "evidence": f.evidence}
+
+
+def line(said):
+    return "none\n" if said is None else "%s %s %s %s\n" % (said["length"], said["end"], said["confidence"], ",".join(said["evidence"]))
+
+
+def changed(data):
+    for n in range(len(data)):
+        yield data[:n]
+        for change in (1, 0x20, 0xFF):
+            yield data[:n] + bytes([data[n] ^ change]) + data[n + 1 :]
+
+
+class Cases(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(SPEC, "vectors", "frames.json")) as f:
+            cls.all = [(v["name"], bytes.fromhex(v["frame"]), bytes.fromhex(v["data"]), v["says"]) for v in json.load(f)["cases"]]
+
+    def test_they_are_as_generated(self):
+        r = subprocess.run([sys.executable, os.path.join(SPEC, "vectors", "generate_frames.py"), "--check"], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+
+    def test_each(self):
+        for name, frame, data, want in self.all:
+            with self.subTest(name):
+                self.assertEqual(says(msg.decode_frame(frame), data), want)
+
+    def test_damaged(self):
+        """Of each frame and of all bytes, one is changed or the rest is missing."""
+        out, data_out = hashlib.sha256(), hashlib.sha256()
+        for _, frame, data, _ in self.all:
+            for bad in changed(frame):
+                try:
+                    out.update(line(says(msg.decode_frame(bad), data)).encode())
+                except msg.CborError:
+                    out.update(b"bad\n")
+            good = msg.decode_frame(frame)
+            for bad in changed(data):
+                data_out.update(line(says(good, bad)).encode())
+        self.assertEqual((out.hexdigest(), data_out.hexdigest()), (DAMAGED, DAMAGED_DATA))
+
+    def test_the_limits(self):
+        def chunks(**more):
+            return frames.read({"size": ["chunks", {"at": 0, "add": 1, "align": 1, "length": [0, "u8"], **more}]})
+
+        # All frames of a file have them together.
+        budget, data = frames.Budget(), bytes(600_000)
+        get = lambda at, n: data[at : at + n]  # noqa: E731
+        self.assertEqual(frames.look(chunks(), get, len(data), budget).length, len(data))
+        self.assertIsNone(frames.look(chunks(), get, len(data), budget))
+        budget.bytes = 10
+        whole = {"kind": "crc32", "from": 4, "length": 7, "at": [0, "u32le"]}
+        f = frames.look(frames.read({"size": ["number", 11], "sums": [whole, whole]}), get, 11, budget)
+        self.assertEqual((f.confidence, f.evidence), ("weak", ["size", "sum-wrong"]))
+        budget.bytes = 6
+        f = frames.look(frames.read({"size": ["number", 11], "sums": [whole]}), get, 11, budget)
+        self.assertEqual((f.confidence, f.evidence), ("likely", ["size", "sum-not-tested"]))
+        last = frames.read({"size": ["mark", b"%%", 0, "last"]})
+        self.assertIsNone(frames.look(last, get, (64 << 20) + 1, frames.Budget()))
+
+
+def chunk(kind, data=b""):
+    return struct.pack(">I", len(data)) + kind + data
+
+
+def le(n, width=4):
+    return n.to_bytes(width, "little")
+
+
+def at(size, *parts):
+    out = bytearray(size)
+    for where, data in parts:
+        out[where : where + len(data)] = data
+    return bytes(out)
+
+
+def riff(kind):
+    return b"RIFF" + le(24) + kind + b"abcd" + le(12) + b"0123456789ab"
+
+
+def box(kind, data=b""):
+    return struct.pack(">I", 8 + len(data)) + kind + data
+
+
+def with_sum(data, where, start, stop, order, kind=zlib.crc32):
+    return data[:where] + kind(data[start:stop]).to_bytes(4, order) + data[where + 4 :]
+
+
+def gpt():
+    d = at(40 * 512, (512, b"EFI PART\0\0\1\0" + le(92)), (512 + 24, le(1, 8) + le(39, 8)), (512 + 72, le(2, 8) + le(8) + le(128)), (1024, b"a partition"))
+    d = with_sum(d, 512 + 88, 1024, 2048, "little")
+    return with_sum(d, 512 + 16, 512, 512 + 92, "little")
+
+
+def uimage():
+    d = at(64 + 40, (0, b"\x27\5\x19\x56"), (12, struct.pack(">I", 40)), (28, bytes([5, 2, 2, 1])), (64, b"a kernel"))
+    return with_sum(with_sum(d, 24, 64, 104, "big"), 4, 0, 64, "big")
+
+
+def sparse():
+    return struct.pack("<IHHHHIIII", 0xED26FF3A, 1, 0, 28, 12, 4096, 3, 2, 0) + struct.pack("<HHII", 0xCAC1, 0, 1, 12 + 20) + b"a" * 20 + struct.pack("<HHII", 0xCAC3, 0, 2, 12)
+
+
+def table():
+    return b"\0\1\0\0\0\2\0\0\0\0\0\0" + b"cmap" + struct.pack(">III", 0, 44, 8) + b"head" + struct.pack(">III", 0, 52, 6) + b"abcdefghijklmn"
+
+
+#: A small one of each, that is only as good as a frame can see.
+SAMPLES = {
+    "png": PNG,
+    "jpeg": b"\xff\xd8\xff\xe0\0\x10JFIF\0" + bytes(9) + b"\xff\xe1\0\x08\xff\xd8\xff\xd9ab" + b"\xff\xda\0\x04ab" + b"scan\xff\0scan\xff\xd9",
+    "wav": riff(b"WAVE"),
+    "webp": riff(b"WEBP"),
+    "avi": riff(b"AVI "),
+    "iso-media": box(b"ftyp", b"isom\0\0\2\0") + box(b"free") + struct.pack(">I4sQ", 1, b"mdat", 30) + bytes(14) + box(b"moov", b"abc"),
+    "quicktime": box(b"wide") + box(b"mdat", b"abc") + box(b"moov", b"abc"),
+    "ogg": b"OggS\0\2" + bytes(20) + b"\2\3\4" + b"abcdefg" + b"OggS\0\4" + bytes(20) + b"\1\5" + b"abcde",
+    "midi": b"MThd" + struct.pack(">IHHH", 6, 0, 1, 96) + b"MTrk" + struct.pack(">I", 4) + b"\0\xff\x2f\0",
+    "pdf": b"%PDF-1.4\n1 0 obj\nendobj\n%%EOF\n2 0 obj\nendobj\n%%EOF",
+    "sqlite3": at(2048, (0, b"SQLite format 3\0\2\0\1\1\0\x40\x20\x20"), (28, b"\0\0\0\4")),
+    "sfnt": table(),
+    "woff": at(60, (0, b"wOFF\0\1\0\0"), (8, struct.pack(">I", 60))),
+    "woff2": at(60, (0, b"wOF2\0\1\0\0"), (8, struct.pack(">I", 60))),
+    "icc": at(140, (0, struct.pack(">I", 140)), (36, b"acsp")),
+    "bmp": at(70, (0, b"BM" + le(70)), (10, le(54) + le(40))),
+    "cab": at(80, (0, b"MSCF"), (8, le(80)), (24, b"\3\1")),
+    "dex": with_sum(at(120, (0, b"dex\n035\0"), (32, le(120) + le(112))), 8, 12, 120, "little", zlib.adler32),
+    "squashfs": at(200, (0, b"hsqs"), (20, b"\1\0"), (28, b"\4\0\0\0"), (40, le(200, 8))),
+    "cramfs": with_sum(at(100, (0, le(0x28CD3D45) + le(100) + le(3)), (16, b"Compressed ROMFS")), 32, 0, 100, "little"),
+    "romfs": at(80, (0, b"-rom1fs-" + struct.pack(">I", 80))),
+    "ext": at(4096, (1024 + 4, le(4)), (1024 + 56, b"\x53\xef\1\0\1\0"), (1024 + 76, le(1))),
+    "erofs": at(8192, (1024, b"\xe2\xe1\xf5\xe0"), (1024 + 12, b"\x0c"), (1024 + 36, le(2))),
+    "f2fs": at(8192, (1024, b"\x10\x20\xf5\xf2\1\0"), (1024 + 8, le(9) + le(3) + le(12)), (1024 + 36, le(2, 8))),
+    "xfs": at(2048, (0, b"XFSB\0\0\2\0" + struct.pack(">Q", 4))),
+    "ntfs": at(5 * 512, (0, b"\xeb\x52\x90NTFS    \0\2\x08"), (40, le(4, 8)), (510, b"\x55\xaa")),
+    "iso9660": at(20 * 2048, (32768, b"\1CD001\1\0"), (32768 + 80, le(20)), (32768 + 128, le(2048, 2))),
+    "gpt": gpt(),
+    "android_sparse": sparse(),
+    "uimage": uimage(),
+    "fdt": at(60, (0, struct.pack(">IIIIIII", 0xD00DFEED, 60, 56, 56, 40, 17, 16))),
+}
+#: Those whose sums cover all of it.
+SURE = {"png", "dex", "cramfs", "uimage"}
+#: Those that end where the next one does not begin: a cut one can look whole.
+OPEN = {"iso-media", "quicktime", "ogg", "midi", "pdf"}
+
+
+class Recipes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.frames = {}
+        for r in msg.decode_catalog(FORMATS.read_bytes()).rows:
+            if r.frame is not None:
+                cls.frames.setdefault(r.name, frames.read(r.frame))
+
+    def test_there_is_a_sample_of_each(self):
+        self.assertEqual(set(SAMPLES), set(self.frames))
+
+    def test_between_other_bytes(self):
+        for name, data in SAMPLES.items():
+            for behind in (b"", NOTHING[:300]):
+                with self.subTest(name, behind=len(behind)):
+                    got = says(self.frames[name], data + behind)
+                    self.assertEqual((got["length"], got["end"]), (len(data), "exact" if name in ("png", "jpeg", "android_sparse") else "claimed"))
+                    self.assertEqual(got["confidence"], "sure" if name in SURE else "weak" if name == "pdf" else "likely")
+
+    def test_cut(self):
+        for name, data in SAMPLES.items():
+            for n in sorted({*range(0, len(data), max(1, len(data) // 97)), len(data) - 1}):
+                got = says(self.frames[name], data[:n])
+                if got is not None:
+                    self.assertNotEqual(got["confidence"], "sure", (name, n))
+                    self.assertNotEqual(got["end"], "exact", (name, n))
+                    self.assertTrue(got["length"] is None or name in OPEN and got["length"] <= n, (name, n, got))
+
+    def test_damaged(self):
+        for name in SURE:
+            data = SAMPLES[name]
+            for n in range(8 if name in ("png", "dex") else 0, len(data)):
+                got = says(self.frames[name], data[:n] + bytes([data[n] ^ 0x10]) + data[n + 1 :])
+                self.assertNotEqual((got or {}).get("confidence"), "sure", (name, n))
+
+    def test_random_bytes_behind_a_mark(self):
+        r = random.Random(3)
+        for name, frame in self.frames.items():
+            for _ in range(200):
+                got = says(frame, SAMPLES[name][:8] + r.getrandbits(8 * 3000).to_bytes(3000, "little"))
+                self.assertNotEqual((got or {}).get("confidence"), "sure", name)
+
+
+@unittest.skipUnless(os.path.exists(BURY.PPARSE), MISSING)
+class Framed(Both):
+    def framed(self, *path):
+        return [r for r in self.records(*path) if r["record"] == "named"]
+
+    def test_where_they_are(self):
+        buried = ("png", "jpeg", "webp", "iso-media", "ogg", "midi", "pdf", "sqlite3", "woff", "cab", "dex", "squashfs", "cramfs", "romfs", "ext", "erofs", "xfs", "ntfs", "iso9660", "gpt", "android_sparse", "uimage", "fdt")
+        data, want = bytearray(NOTHING[:700]), []
+        for name in buried:
+            if name != "pdf":  # the last mark is all that it has
+                want.append((len(data), len(SAMPLES[name]), name))
+            data += SAMPLES[name] + NOTHING[:300]
+        got = self.framed(self.file("f", bytes(data)))
+        self.assertEqual([(r["offset"], r["length"], r["format"]) for r in got if r["format"] != "pdf"], want)
+        self.assertTrue(all("confidence" in r for r in got))
+
+    def test_what_is_inside(self):
+        """Nobody has opened it, so the hunt goes on in there."""
+        z = zipped([("x.txt", b"hello")])
+        disk = at(5000, (0, SAMPLES["squashfs"][:40] + le(5000, 8)), (1000, z))
+        path = self.file("f", NOTHING[:300] + disk + NOTHING[:200] + z)
+        got = self.framed(path)
+        self.assertEqual([(r["offset"], r["length"], r["format"]) for r in got], [(300, 5000, "squashfs")])
+        inside = [r for r in self.records(path) if r["record"] == "finding" and r["offset"] == 1300]
+        self.assertEqual(got[0]["holds"], [inside[0]["id"]])
+        self.assertRegex(self.hunt(path), r"(?m)^ *@300 +squashfs, framed, likely, 5000 bytes \(SquashFS file system\); holds 1 finding$")
+
+    def test_a_file_that_is_longer_cut_or_damaged(self):
+        self.file("a.png", PNG + b"more")
+        self.file("b.png", PNG[:-14])
+        self.file("c.png", PNG[:30] + b"!" + PNG[31:])
+        out = self.hunt(self.top)
+        for name, words in (("a", "sure, %d bytes" % len(PNG)), ("b", "likely, cut"), ("c", "weak, a sum is wrong")):
+            self.assertRegex(out, r"(?m)^  %s\.png +png, framed, %s \(PNG image data\)$" % (name, words))
+
+    def test_two_over_each_other(self):
+        """A frame of an own catalog, and a thing in a thing."""
+        size = {"size": ["number", ["field", 4, "u32le"]]}
+        own = self.catalog(dataclasses.replace(row("sized", tag(b"SIZE"), sweep=True), frame=size))
+        data = NOTHING[:100] + b"SIZE" + le(50) + b"...." + b"SIZE" + le(60) + bytes(200)
+        got = self.framed(self.file("f", data), *own)
+        self.assertEqual([(r["offset"], r["length"], r["confidence"], r["end"], r["evidence"]) for r in got], [(100, 50, "likely", "claimed", ["bytes", "size"]), (112, 60, "likely", "claimed", ["bytes", "size"])])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -90,7 +90,8 @@ class Config(unittest.TestCase):
 
     def test_hunting_is_chosen(self):
         got = self.lines("CONFIG_HUNT=y\n")
-        self.assertEqual(got["features"], ["wasm-wasmi", "plugin-signatures", "hunt"])
+        self.assertEqual(got["features"], ["wasm-wasmi", "plugin-signatures", "hunt", "catalog"])
+        self.assertEqual(self.lines("CONFIG_HUNT=y\n# CONFIG_HUNT_CATALOG is not set\n")["features"], ["wasm-wasmi", "plugin-signatures", "hunt"])
         self.assertEqual(got["plugins beside, native"], [str(len(PLUGINS)), *sorted(PLUGINS)])
         for name in b.presets():
             self.assertNotIn("hunt", self.preset(name)["features"], name)

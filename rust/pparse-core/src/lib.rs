@@ -16,6 +16,10 @@ mod values;
 
 pub mod identity;
 pub use driver::*;
+#[cfg(feature = "hunt")]
+pub use pparse_digest as digest;
+#[cfg(feature = "hunt")]
+pub use pparse_hunt as matcher;
 pub use probe::*;
 pub use scanner::*;
 pub use store::*;

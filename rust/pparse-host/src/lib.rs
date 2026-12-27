@@ -202,6 +202,10 @@ fn parse_args(args: Vec<String>) -> Result<Options, String> {
             #[cfg(feature = "hunt")]
             "--unsafe" => o.hunt.allowed.push(hunt::addresses("--unsafe", &value("--unsafe")?)?),
             #[cfg(feature = "hunt")]
+            "--catalog" => o.hunt.catalogs.push(value("--catalog")?),
+            #[cfg(feature = "hunt")]
+            "--no-catalog" => o.hunt.no_catalog = true,
+            #[cfg(feature = "hunt")]
             "--time" => o.hunt.time = Some(hunt::count("--time", &value("--time")?)?),
             #[cfg(feature = "hunt")]
             "--batch" => o.hunt.batch = Some(value("--batch")?.parse().map_err(|_| "--batch takes a number")?),

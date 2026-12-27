@@ -10,10 +10,13 @@ Checked:
 - the messages, identifications and verdicts of vectors/hunt.json, and the tags in hunting.md;
 - the records of vectors/hunt-report.json, valid and not, and the rows of vectors/relate.json;
 - the messages of vectors/source.json, and those of its sessions;
+- the files of vectors/catalog.json;
 - the manifest example, the step examples in step-contract.md (input and
   output alternately), each record of store-dump-example.cbor-diag;
 - NEGATIVE: messages that must be rejected, so a validator that accepts
   everything is caught.
+
+With arguments, only the examples whose names begin with one of them: `validate.py catalog report`.
 
 Also usable as a library: `validate(rule, cbor_bytes)` returns (ok, detail).
 """
@@ -29,7 +32,7 @@ from pathlib import Path
 
 SPEC = Path(__file__).resolve().parents[1]
 CHECK = os.environ.get("PPARSE_CDDL", "pparse-cddl")
-UNITS = ("value.cddl", "step.cddl", "store.cddl", "manifest.cddl", "report.cddl", "source.cddl")
+UNITS = ("value.cddl", "step.cddl", "store.cddl", "manifest.cddl", "report.cddl", "source.cddl", "catalog.cddl")
 D = "h'" + "00" * 32 + "'"
 
 
@@ -365,6 +368,9 @@ def examples():
                 said.setdefault(("source-reply", step["say_hex"]), (f"source session {v['name']}, reply {n}", True))
     for (rule, hex_), (label, good) in said.items():
         yield label, rule, bytes.fromhex(hex_), good
+    for v in json.loads((SPEC / "vectors" / "catalog.json").read_text())["files"]:
+        if v["valid"] or v["cddl"] == "reject":
+            yield f"catalog {v['name']}", "catalog", bytes.fromhex(v["hex"]), v["valid"]
     report = json.loads((SPEC / "vectors" / "hunt-report.json").read_text())
     # Each against the rule of its own kind: the gem's cost grows with the number of alternatives.
     for number, r in enumerate(report["records"], 1):
@@ -410,7 +416,7 @@ def main():
             raise RuntimeError(f"{label}: {e}") from None
         return next((r for r in results if not r[0]), results[0])
 
-    everything = list(examples())
+    everything = [e for e in examples() if e[0].startswith(tuple(sys.argv[1:]) or "")]
     # Each is a process of its own that this thread waits for. They share the memory of the container.
     with ThreadPoolExecutor(int(os.environ.get("PPARSE_CDDL_JOBS", "6"))) as pool:
         for (label, rule, _, expected), (ok, detail) in zip(everything, pool.map(check, everything)):

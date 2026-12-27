@@ -1,11 +1,11 @@
 //! What a source gives as ranges of addresses (spec/source.md): regions that can be read, and what is between them. A read never goes over a gap.
 
 use crate::ReadAt;
-use crate::source::{NoByte, Session, Source, Trouble, Window};
+use crate::source::{Found, NoByte, Session, Source, Trouble, Window};
 use pparse_core::{parse_part, slice_of};
-use pparse_msg::source::{About, AtExit, Credentials, Mapped, Reason, Speed, Stability, State, Target};
+use pparse_msg::source::{About, AtExit, Credentials, Entry, Mapped, Reason, Speed, Stability, State, Target};
 use std::fs::File;
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
@@ -29,6 +29,8 @@ pub struct Memory {
     pub closed: Vec<Mapped>,
     /// False if the map has more than the host takes.
     pub whole: bool,
+    /// What is in it, if it holds names and no bytes.
+    pub names: Option<Vec<Entry>>,
     /// How often the source has changed since it was opened.
     state: AtomicU64,
 }
@@ -154,6 +156,42 @@ pub fn scheme(locator: &str) -> &str {
     locator.split(':').next().unwrap_or(locator)
 }
 
+/// The locator of what has a name in a namespace (spec/source.md, "list").
+pub fn inside(locator: &str, name: &[u8]) -> String {
+    let mut out = format!("{locator}{}", if locator.ends_with('/') { "" } else { "/" });
+    let own = name.strip_suffix(b"/");
+    pparse_core::identity::quote(&mut out, own.unwrap_or(name), b"/");
+    if own.is_some() {
+        out += "%2F";
+    }
+    out
+}
+
+/// What the user has for a source: the lines NAME=VALUE of the file that PPARSE_CREDENTIALS_SCHEME names.
+pub fn credentials(locator: &str) -> Result<Option<Credentials>, String> {
+    let scheme: String = scheme(locator).chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' }).collect();
+    let Some(path) = std::env::var_os(format!("PPARSE_CREDENTIALS_{scheme}")).filter(|p| !p.is_empty()) else { return Ok(None) };
+    let mut text = Vec::new();
+    File::open(path).and_then(|f| f.take(1 << 20).read_to_end(&mut text)).map_err(|_| "the file with its credentials can't be read")?;
+    let trim = |b: &[u8]| -> Vec<u8> {
+        let blank = |c: &u8| b" \t\r".contains(c);
+        let from = b.iter().position(|c| !blank(c)).unwrap_or(b.len());
+        b[from..b.iter().rposition(|c| !blank(c)).map_or(from, |n| n + 1)].to_vec()
+    };
+    let mut out = Vec::new();
+    for (n, line) in text.split(|c| *c == b'\n').enumerate() {
+        let line = trim(line);
+        if line.is_empty() || line[0] == b'#' {
+            continue;
+        }
+        let pair = line.iter().position(|c| *c == b'=').map(|i| (trim(&line[..i]), trim(&line[i + 1..])));
+        // The line itself could be a password.
+        let (name, value) = pair.filter(|(name, _)| !name.is_empty() && name.is_ascii()).ok_or_else(|| format!("line {} of its credentials is not NAME=VALUE", n + 1))?;
+        out.push((String::from_utf8(name).unwrap_or_default(), value));
+    }
+    Ok(Some(Credentials(out)).filter(|c| !c.0.is_empty()))
+}
+
 /// What a host says that has no source for a scheme.
 pub fn unknown(locator: &str) -> String {
     format!("pparse opens file:, dat+CODEC: and ns+FORMAT: parts, not {}:", scheme(locator))
@@ -183,13 +221,60 @@ impl Memory {
             return Err(format!("the source {} does not open {}:", s.hello.name, scheme(locator)));
         }
         let (handle, kind) = s.open(Target::Locator(locator.into()), options, credentials).map_err(say)?;
-        if !kind.has_bytes() {
-            return Err("it holds names and no bytes".into());
-        }
         let about = s.about(handle).map_err(say)?;
-        let map = s.map(handle).map_err(say)?;
+        let (names, map) = if kind.has_bytes() {
+            (None, s.map(handle).map_err(say)?)
+        } else {
+            let names = s.list(handle).map_err(say)?;
+            (Some(names.items), Found { items: Vec::new(), whole: names.whole })
+        };
+        Ok(Self::has(Arc::new(Mutex::new(s)), handle, about, map, names))
+    }
+
+    fn has(session: Arc<Mutex<Session>>, handle: u64, about: About, map: Found<Mapped>, names: Option<Vec<Entry>>) -> Memory {
         let (open, closed) = map.items.into_iter().partition(|m| m.state == State::Readable);
-        Ok(Memory { session: Arc::new(Mutex::new(s)), handle, about, regions: joined(open), closed, whole: map.whole, state: AtomicU64::new(0) })
+        Memory { session, handle, about, regions: joined(open), closed, whole: map.whole, names, state: AtomicU64::new(0) }
+    }
+
+    /// What has this name in it, in the same session. `finish` it.
+    fn entry(&self, name: &[u8]) -> Result<Memory, String> {
+        let mut s = self.session();
+        let (handle, kind) = s.open(Target::Entry(self.handle, name.to_vec()), Vec::new(), None).map_err(|t| t.to_string())?;
+        let mut asked = || {
+            let about = s.about(handle).map_err(|t| t.to_string())?;
+            if !kind.has_bytes() {
+                return Err(NAMES.into());
+            }
+            Ok((about, s.map(handle).map_err(|t| t.to_string())?))
+        };
+        match asked() {
+            Ok((about, map)) => Ok(Self::has(self.session.clone(), handle, about, map, None)),
+            Err(e) => {
+                // Whoever asks next hears of it.
+                let _ = s.close(handle);
+                Err(e)
+            }
+        }
+    }
+
+    /// A copy of all that has this name. A file with a hole would not be that file.
+    pub fn object(&self, name: &[u8], until: Option<Instant>) -> Result<Copied, String> {
+        for _ in 0..=AGAIN {
+            let m = self.entry(name)?;
+            let got = match (m.about.length, &m.regions[..]) {
+                (Some(0), _) => Ok((vec![Copied { from: 0, to: 0, kept: Arc::new(Kept::Memory(Vec::new())), at: 0 }], Vec::new())),
+                (Some(length), [r]) if (r.from, r.to) == (0, length) => m.copy(0, length, false, until),
+                _ => Ok((Vec::new(), vec![Hole { from: 0, to: 0, why: Some("not all of its bytes are there".into()) }])),
+            };
+            let _ = self.session().close(m.handle);
+            if let Ok((mut copies, holes)) = got {
+                return match holes.into_iter().next() {
+                    Some(h) => Err(h.why.unwrap_or_else(|| "the time was up".into())),
+                    None => copies.pop().ok_or_else(|| "not all of its bytes are there".into()),
+                };
+            }
+        }
+        Err(format!("it changed {} times while it was read", AGAIN + 1))
     }
 
     fn session(&self) -> MutexGuard<'_, Session> {
@@ -331,6 +416,9 @@ impl Memory {
 
     /// The bytes that a first part names: `LOCATOR`, or `LOCATOR#dat+slice:/?offset=N&length=N`.
     pub fn named(&self, part: &str) -> Result<Window, String> {
+        if self.names.is_some() {
+            return Err(NAMES.into());
+        }
         let Some((_, slice)) = part.split_once('#') else {
             return match &self.regions[..] {
                 [one] => Ok(self.window(one.from, one.to)),
@@ -348,3 +436,7 @@ impl Memory {
 
 /// What is said when something in memory refers to another file.
 pub const NO_FILES: &str = "memory has no files beside it";
+const NAMES: &str = "it holds names and no bytes";
+
+/// How often what changes while it is read is begun again.
+pub const AGAIN: usize = 3;

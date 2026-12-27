@@ -196,7 +196,7 @@ Not every option takes something away. `Hunt for formats in unknown bytes` adds 
 ```console
 $ echo CONFIG_HUNT=y > hunt.config
 $ python3 $PPNXT/buildconfig/buildconfig.py show --with $PPNXT/../pparse-models --config hunt.config --out . | head -1
-  features                        wasm-wasmi plugin-signatures hunt
+  features                        wasm-wasmi plugin-signatures hunt catalog
 ```
 
 `pparse parse` asks what a file is. `pparse hunt` asks what begins where in it. Here is a file with 5,000 bytes of `ff`, a tiny safetensors model of 130 bytes, 3,000 bytes of `ff` again, and the first 81 bytes of a ZIP archive that has 121:
@@ -206,7 +206,9 @@ $ pparse hunt firmware.bin --as list
 # offset, length, format, confidence, end, evidence, in
 5000	130	safetensors	likely	claimed	header,offsets
 8130	49	zip	likely	claimed	header,next
+0	15	markdown	named	open	extension	8130/a.md
 # 0 sure, 2 likely, 0 weak; 2 places looked at, 0 bytes skipped
+# 1 named by a catalog and not opened
 ```
 
 Both are where they should be. Of the archive there is one member that is whole, 49 bytes, and the evidence says how that is known: a header, and the next one where the header said that it would be.

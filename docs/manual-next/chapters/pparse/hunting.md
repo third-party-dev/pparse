@@ -6,7 +6,7 @@ Digital lockers get emptied, too. A drive comes back from a lab, a server is swi
 
 > **The question.** You have a heap of files, or a disk image that no program opens. Which models are in it, where are they, and how far can you trust the answer?
 
-`pparse parse` begins with one file and asks what it is. `pparse hunt` goes through bytes and asks what begins where in them. It's an option of the build, so your pparse may not have it. [Building pparse](../developer/pparse-building.md) says how to switch it on.
+`pparse parse` begins with one file and asks what it is. `pparse hunt` goes through bytes and asks what begins where in them. In the pparse written in Rust it's an option of the build, so yours may not have it. [Building pparse](../developer/pparse-building.md) says how to switch it on. The one written in Python always can, as long as it finds the plugin `hunt`.
 
 ## One command for a drive
 
@@ -77,6 +77,51 @@ $ pparse hunt drive/disk.img --as list | head -4
 ```
 
 An archive with an `end-record` that leads to a `directory`, which leads to a `member`, wasn't made by chance. A lone `header` would be a different matter.
+
+## What only has a name
+
+Most files are no models. Another folder has a picture, a table, and a lump of old bytes:
+
+```console
+$ pparse hunt attic
+attic/
+  cover.jpg                                     png, framed, sure (PNG image data); the name says jpeg
+  old.bin
+    @3067                                       zip, sure, 328 bytes
+      fur.safetensors                           safetensors, sure
+      labels.json                               json, sure
+    @1000                                       png, framed, sure, 67 bytes (PNG image data)
+    @3895                                       sqlite3, framed, likely, 4096 bytes (SQLite 3.x)
+  pixel.png                                     png, framed, sure (PNG image data)
+  rent.csv                                      csv, named (table with commas); only by its extension
+# 4 files in 1 folder
+# 4 sure, 0 likely, 0 weak; 4 places looked at, 102 bytes skipped
+# 5 named by a catalog and not opened
+# 1 are not shown: --all shows all
+```
+
+pparse has no parser for PNG, CSV or SQLite. But it has a **catalog**: a list of some 2,500 formats, each with the few bytes that it begins with, or the extension that it usually has. Most of it comes from `libmagic`, which is what the program `file` uses. So these files get a name.
+
+`named` comes below `weak`. A parser that says `weak` has looked at the format, and wasn't convinced. Here nobody has looked at all: the first bytes fit, or only the extension does, and that's everything we know.
+
+*Then how does pparse know how long the picture is?* A PNG file is a chain of chunks. Each has a length, and a checksum at its end, and the last one is called `IEND`. To follow such a chain nobody has to know what a pixel is. For some 30 formats the catalog has a recipe of this kind, a **frame**, and then the line says `framed`. It comes with the same three words as a parser's finding, but they are about the frame:
+
+- `sure`: checksums cover all of it, and they are right. Nothing was changed or lost.
+- `likely`: the header, a table or the chunks say where it ends, and that much is there.
+- `weak`: it is cut off, a checksum is wrong, or the end is only a mark that was found, as for PDF.
+
+A frame has a start and an end, so you can cut the thing out. But nobody has opened it. The hunt goes on in there, and a file system image that has a model in it `holds 1 finding`. The map still calls the rest of its bytes unexplained.
+
+*Why is `cover.jpg` a PNG picture?* Because its bytes say so. If the name and the bytes disagree, the bytes win, and the line says what the name would have been.
+
+Two rules keep the noise down:
+
+- **Where something begins, everything counts.** A file or an entry of an archive has a known start, so two bytes can be enough, or the extension. The extension alone is only believed for formats without such a mark. A `.png` that doesn't begin like one gets no name.
+- **In the middle of a file, only long marks count.** That's how the picture and the database in `old.bin` were found. A mark of two bytes would be found there thousands of times by chance.
+
+A name never hides anything. If you install a parser for one of these formats, it takes over, and the name is gone. `--no-catalog` leaves the names out, and the report is then what the parsers alone say.
+
+You can have a catalog of your own, for the formats of your camera or your company. Write them down like those in `tools/catalog/own.toml` of pparse, let `make_catalog.py --from` turn that into a file, and give it to the hunt with `--catalog`.
 
 ## Files that belong together
 
@@ -219,7 +264,30 @@ sure 112 model-00003-of-00003.safetensors
 
 There are more lines here than in the tree. The records keep a finding even if the tree would show it only once, because a program can sort that out better than a person can. Nothing is left out for being weak, either.
 
+What only has a name is a record of its own kind, `named`, so this program doesn't trip over it.
+
 If a file can't be read, the hunt says so and goes on, and the exit code is 1. So a script can tell *nothing there* from *couldn't look*.
+
+## Which pparse, and how many at once
+
+There are [two hosts](hosts-and-plugins.md), one in Rust and one in Python. Both can hunt, and for the same bytes they print the same report. So it doesn't matter which one you ask, except for the time that it takes.
+
+The one in Python needs about 20 times as long. On an image of a disk we measured 4.7 MB/s, where Rust did 84. For one gigabyte that's three and a half minutes against twelve seconds. For a folder of downloads you may not care. For a whole drive, build the one in Rust.
+
+`--jobs` says how many files are hunted at the same time:
+
+```text
+pparse hunt /mnt/drive --jobs 8
+```
+
+The report stays the same, in the same order, whatever the number is. If you say nothing, Rust takes up to four for a folder, and Python takes one.
+
+*Why not always as many as there are processors?* There are two reasons:
+
+- **Each job needs its own memory.** The 256 MiB for the findings are for one file, so eight jobs may take eight times as much. In Python each job is also a process of its own, with its own plugins to load. For a handful of small files that costs more than it saves.
+- **A job is a whole file.** One large image isn't cut up, so there `--jobs` changes nothing.
+
+The limit for memory is also the one place where the two hosts can differ. The same tree takes more room in Python, so it reaches the limit earlier, and then it drops details that Rust still keeps. If that matters to you, raise `--memory`.
 
 ## What it leaves out on purpose
 
@@ -237,7 +305,7 @@ Not every format is found in the middle of a file. Most that have a mark are, so
 
 ## Summary
 
-`pparse hunt` takes files, folders and images, and says what begins where. Believe `sure`, check `likely`, and look at the evidence if it matters. The tree is for reading, the paths open each finding, the map shows what's left over, and the records are for programs. What was not examined is always said, since that isn't the same as nothing.
+`pparse hunt` takes files, folders and images, and says what begins where. Believe `sure`, check `likely`, look at the evidence if it matters, and take `named` as a hint. The tree is for reading, the paths open each finding, the map shows what's left over, and the records are for programs. What was not examined is always said, since that isn't the same as nothing.
 
 Maloof had to go through the box by hand. The heap got its name from one envelope, and with files it's often the same: one index, or one archive with names in it, and the rest falls into place.
 

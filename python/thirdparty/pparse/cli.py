@@ -18,7 +18,7 @@ from . import cbor, identity
 from .discovery import Discovery
 from .driver import DONE, FAILED, IDLE, WAITING, Config, Driver, DriverError
 from .fields import NoFields
-from .memory import Memory, scheme, unknown
+from .memory import Memory, credentials, scheme, unknown
 from .record import RecordingPlugins, replay as replay_recording
 from . import hunt_search, scan, xmlproj
 from .probe import PluginProber
@@ -449,11 +449,12 @@ def _open_source(o: Options, part: str) -> Memory:
     program = o.programs.get(scheme(locator))
     if program is None:
         raise OSError(0, unknown(locator))
+    known = credentials(locator)
     try:
         process = Process([program])
     except OSError as e:
         raise OSError(0, "cannot start %s: %s" % (program, e.strerror)) from None
-    memory = Memory(process, locator)
+    memory = Memory(process, locator, known)
     o.memories.append(memory)
     if memory.leaves():
         print("pparse: when this ends, the target stays as the source leaves it: it can be halted", file=sys.stderr)

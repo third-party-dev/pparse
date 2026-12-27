@@ -1352,6 +1352,106 @@ IDENTIFICATION = Message(
     },
     optional=("tags", "judge", "aliases", "mime"),
 )
+
+
+@dataclass(frozen=True)
+class CatalogRow:
+    """A format that no plugin reads (spec/hunting.md, "The catalog")."""
+
+    name: str
+    title: str
+    source: int
+    sweep: bool
+    tags: list
+    mime: Optional[str] = None
+    extensions: Optional[list] = None
+    frame: Any = None  # as it is in the file: ``frames.read`` makes something of it
+
+
+@dataclass(frozen=True)
+class Catalog:
+    id: str
+    version: str
+    sources: list
+    rows: list
+
+
+MAX_CATALOG, MAX_ROWS = 16 << 20, 65536
+_FORMAT = re.compile(r"[a-z0-9][a-z0-9_.+-]{0,62}\Z")
+_TITLE = re.compile(r"[ -~]{1,80}\Z")
+
+
+def _row_tags_rule(tags):
+    _tags_rule(tags)
+    _need(all(t.at is not None and t.shape is None for t in tags), "a tag of a catalog has a place and bytes")
+
+
+def _dec_plain(r, depth=1):
+    """Numbers, bytes, text, lists and native maps with text keys, which become dicts."""
+    major, _, n = r.head()
+    if major == 0:
+        return n
+    if major in (2, 3):
+        b = r.string(n)
+        try:
+            return b if major == 2 else b.decode()
+        except UnicodeDecodeError:
+            raise MessageError("invalid UTF-8") from None
+    if major not in (4, 5) or depth > 16:
+        raise MessageError("this does not belong in a frame")
+    if major == 4:
+        return [_dec_plain(r, depth + 1) for _ in range(r.count(n))]
+    out, last = {}, b""
+    for _ in range(r.count(n)):
+        key = r.text()
+        if cbor.encode(key) <= last:
+            raise MessageError("the fields are not in order")
+        last = cbor.encode(key)
+        out[key] = _dec_plain(r, depth + 1)
+    return out
+
+
+def _enc_plain(out, v):
+    if isinstance(v, dict):
+        out += head(5, len(v))
+        for k in sorted(v, key=cbor.encode):
+            out += cbor.encode(k)
+            _enc_plain(out, v[k])
+    elif isinstance(v, list):
+        out += head(4, len(v))
+        for x in v:
+            _enc_plain(out, x)
+    else:
+        out += cbor.encode(v)
+
+
+def _frame_rule(v):
+    from .frames import read
+
+    read(v)
+
+
+def _catalog_rule(c):
+    _need(re.match(r"[a-z][a-z0-9_]{0,62}\Z", c.id), "the id is not a name")
+    _need(len(c.rows) <= MAX_ROWS, "too many rows")
+    _need(all(r.source < len(c.sources) for r in c.rows), "a row has a source that is not there")
+
+
+CATALOG_ROW = Message(
+    CatalogRow,
+    {
+        "name": ("name", checked(TEXT, lambda v: _need(_FORMAT.match(v), "the name of a format is not one"))),
+        "title": ("title", checked(TEXT, lambda v: _need(_TITLE.match(v), "a title is 1 to 80 bytes of ASCII"))),
+        "source": ("source", U64),
+        "sweep": ("sweep", BOOL),
+        "tags": ("tags", checked(lst(TAG), _row_tags_rule)),
+        "mime": ("mime", MIME),
+        "extensions": ("extensions", lst(TEXT, nonempty=True)),
+        "frame": ("frame", checked(_Fn(_dec_plain, _enc_plain), _frame_rule)),
+    },
+    optional=("mime", "extensions", "frame"),
+)
+CATALOG = Message(Catalog, {"id": ("id", TEXT), "version": ("version", TEXT), "sources": ("sources", lst(TEXT, nonempty=True)), "rows": ("rows", lst(CATALOG_ROW))})
 PROFILE = Message(
     Profile,
     {
@@ -1482,6 +1582,28 @@ def decode_bundle(data, limits: Limits = DEFAULT_LIMITS) -> SchemaBundle:
 
 def encode_bundle(v: SchemaBundle) -> bytes:
     return SCHEMA_BUNDLE.encode(v)
+
+
+def decode_frame(data):
+    """A frame alone, as ``frames.look`` takes it. The files have it in a row."""
+    from .frames import read
+
+    r = Reader(bytes(data))
+    v = read(_dec_plain(r))
+    r.finish()
+    return v
+
+
+def decode_catalog(data) -> Catalog:
+    _need(len(data) <= MAX_CATALOG, "the catalog is too large")
+    c = CATALOG.decode(data, DEFAULT_LIMITS)
+    _catalog_rule(c)
+    return c
+
+
+def encode_catalog(v: Catalog) -> bytes:
+    _catalog_rule(v)
+    return CATALOG.encode(v)
 
 
 def decode_input(data, limits: Limits = DEFAULT_LIMITS) -> Input:

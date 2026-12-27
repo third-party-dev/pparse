@@ -129,6 +129,35 @@ A few things to know before you do that to a program that matters:
 - **You need the right to do it.** Many systems allow only a debugger that started the program, or root. pparse then says `denied`, and names the setting: `kernel.yama.ptrace_scope`.
 - **Nothing is written,** and memory that belongs to a device isn't read, since reading alone can change what a device does. `--unsafe` allows it for a range that you name.
 
+## A bucket
+
+A source can also bring names instead of addresses. `s3:` is one, for objects in Amazon's S3 or in a store that speaks like it. It's written in Python, and to have it you put a short program among your plugins:
+
+```sh
+cat > sources/pparse-source-s3 <<'EOF'
+#!/usr/bin/env python3
+from thirdparty.pparse.source_s3 import main
+main()
+EOF
+chmod +x sources/pparse-source-s3
+```
+
+`s3:BUCKET` is then like a folder, `s3:BUCKET/models/` is a part of it, and `s3:BUCKET/models/cat.zip` is one object. The report names each object that way, and `pparse get` opens it by that name. Each is copied whole before pparse looks into it, so a hunt in a bucket costs what it costs to download it.
+
+A public bucket needs no more. For another, write your keys into a file that only you can read, and say where it is:
+
+```sh
+cat keys
+# access-key = ...
+# secret-key = ...
+# session-token = ...
+export PPARSE_CREDENTIALS_S3=keys AWS_REGION=eu-central-1
+```
+
+The third line is only for keys that expire. pparse doesn't look for the keys of other programs, such as those in `~/.aws`: which account it uses is for you to say. It gives them to this source alone, and no report or message has them. For a store that isn't Amazon's, `AWS_ENDPOINT_URL` is its address, and keys go only to one with `https:` or to your own computer.
+
+We have tried this with a server of our own that checks every signature, and with the two signatures that Amazon published as examples. We have not tried it with an account at Amazon.
+
 ## What can't be found
 
 - **A model in pieces.** Many programs copy each tensor to a place of its own. The pieces are there, at best with a hint, and nobody can put them together again without knowing how the program did it.
@@ -139,7 +168,7 @@ We tried it with 249 files, among them twelve published models, in a dump of 2.7
 
 ## Summary
 
-Memory is a set of regions with addresses, and a source brings them to pparse: `dump:` from a file, `process:` from a program that is halted meanwhile. Whole models are found there as in the image of a disk, mostly as `likely`. A model without its header is only a hint, and one that was copied in pieces is lost. Always look at what wasn't read, since a mapped model is often missing from a dump. And a dump is as secret as the most secret thing in it.
+Memory is a set of regions with addresses, and a source brings them to pparse: `dump:` from a file, `process:` from a program that is halted meanwhile. `s3:` brings the objects of a bucket, which are like the files of a folder. Whole models are found there as in the image of a disk, mostly as `likely`. A model without its header is only a hint, and one that was copied in pieces is lost. Always look at what wasn't read, since a mapped model is often missing from a dump. And a dump is as secret as the most secret thing in it.
 
 ## Try it
 

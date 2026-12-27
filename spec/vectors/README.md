@@ -46,6 +46,14 @@ The expected hits are from a slow search in the generator that follows the words
 `python3 generate_fields.py` writes `fields.json`, for [fields.md](../fields.md): what a host makes of the answers of a plugin, also of a hostile one. `outputs` are its
 answers in turn, the last one again and again; `null` is a trap. `answer` is a reason, or the fields as `get --fields` prints them. The node that is asked about is in the generator.
 
+# Catalog vectors
+
+`python3 generate_catalog.py` writes `catalog.json`, for "The catalog" in [hunting.md](../hunting.md): files, good and bad, with `diagnostic`, `hex`, `valid`, `reason` and `cddl` as above. `--check` only compares.
+
+# Frame vectors
+
+`python3 generate_frames.py` writes `frames.json`, for "Frames" in [hunting.md](../hunting.md): a recipe (`frame`, as CBOR), the bytes it is used on, and what both hosts have to say. `--check` only compares.
+
 # Source vectors
 
 `python3 generate_source.py` writes `source.json`, for [source.md](../source.md); `--check` only compares.

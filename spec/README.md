@@ -59,6 +59,8 @@ accepts wrong tag contents inside a type choice (a two-field span under
 exits non-zero on failure. A dependency-free validator would mean
 maintaining our own CDDL parser.
 
+`validate.py catalog report` checks only the examples whose names begin like that.
+
 ### Validator limits
 
 The gem backtracks over the members of a CBOR map. A *valid* message validates in about half a second,
