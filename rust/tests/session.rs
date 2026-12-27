@@ -838,3 +838,69 @@ fn what_no_parser_knows_is_unexplained_and_rules_hold_for_all_files() {
     }
     assert!(n > 20, "{n}");
 }
+
+/// The values of a tar entry are found in the header before it, and a byte of the header leads back to the value.
+#[test]
+fn fields_lead_to_bytes_and_bytes_to_fields() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    let entry = s.go(&["(content)", "model.safetensors"])["node"].clone();
+    let tensor = s.go(&["(content)", "model.safetensors", "layer1.weight"])["node"].clone();
+    let before = s.s.dump();
+    let f = s.ask(json!({"ask": "fields", "node": entry}));
+    let size = f["fields"].as_array().unwrap().iter().find(|f| f["path"] == "size").unwrap_or_else(|| panic!("{f}")).clone();
+    assert_eq!((&size["range"], &size["value"], &size["key"], &size["layer"]), (&json!([1148, 12]), &json!("312"), &json!("size"), &json!(2)));
+    let sel = s.ask(json!({"ask": "select", "node": entry, "field": size["i"]}));
+    assert_eq!((&sel["link"], &sel["node"], &sel["field"]["name"], &sel["trail"][1]["range"]), (&json!("field"), &entry, &json!("size"), &json!([1148, 12])));
+    // The way back: the header lies before the entry, in no node but the archive. Its last 12 bytes are nothing's.
+    for (layer, at, name, of) in [(2, 1148, "size", "model.safetensors"), (2, 1159, "size", "model.safetensors"), (2, 1024, "name", "model.safetensors"), (2, 0, "name", "config.json"), (1, 1, "magic", "run.tar.gz")] {
+        let b = s.ask(json!({"ask": "field", "layer": layer, "offset": at}));
+        assert_eq!((&b["field"]["name"], &b["name"]), (&json!(name), &json!(of)), "{at} {b}");
+    }
+    for at in [511, 5000] {
+        assert_eq!(s.ask(json!({"ask": "field", "layer": 2, "offset": at}))["field"], Json::Null, "{at}");
+    }
+    let t = s.ask(json!({"ask": "fields", "node": tensor}));
+    if !plugins().iter().any(|d| d.join("libpparse_plugin_safetensors.so").exists()) {
+        println!("SKIPPED: the fields of a tensor, without the safetensors plugin");
+    } else if t["fields"].as_array().unwrap().is_empty() {
+        // The name is there twice: as a member of the header, and as the tensor.
+        let row = s.go(&["(content)", "model.safetensors"]);
+        let rows = s.ask(json!({"ask": "rows", "node": row["node"]}));
+        let shapes: Vec<Json> = rows["rows"].as_array().unwrap().iter().flat_map(|r| s.ask(json!({"ask": "fields", "node": r["node"]}))["fields"].as_array().unwrap().clone()).filter(|f| f["path"] == "shape").collect();
+        assert_eq!(shapes.iter().map(|f| &f["range"]).collect::<Vec<_>>(), [&json!([1584, 5]), &json!([1651, 3])]);
+    } else {
+        assert!(t["fields"].as_array().unwrap().iter().any(|f| f["path"] == "shape" && f["range"] == json!([1584, 5])), "{t}");
+    }
+    assert!(s.s.dump() == before, "nothing of it is in the parse");
+    // Turned off, there are none, and the selection goes back to the node.
+    s.ask(json!({"ask": "select", "node": entry, "field": size["i"]}));
+    s.s.news.clear();
+    s.ask(json!({"ask": "fields", "on": false}));
+    assert!(s.s.news.iter().any(|n| n["selection"]["link"] == "exact") && s.s.news.iter().any(|n| n["on"] == false));
+    assert_eq!(s.ask(json!({"ask": "fields", "node": entry}))["fields"], json!([]));
+    assert_eq!(s.ask(json!({"ask": "field", "layer": 2, "offset": 1148}))["field"], Json::Null);
+    assert!(s.try_ask(json!({"ask": "select", "node": entry, "field": 0})).is_err());
+}
+
+/// Whatever a file says, the places of its values are in the bytes of a layer, and a byte leads to a field that has it.
+#[test]
+fn fields_hold_for_every_archive() {
+    let mut seen = 0;
+    for f in std::fs::read_dir(at("../pparse/fixtures")).unwrap() {
+        let path = f.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().to_string();
+        if ![".zip", ".npz", ".tar", ".gz", ".tgz"].iter().any(|e| name.ends_with(e)) {
+            continue;
+        }
+        let mut s = open(&path);
+        for r in walk(&mut s, 60) {
+            let all = s.ask(json!({"ask": "fields", "node": r["node"]}));
+            for f in all["fields"].as_array().unwrap().iter().take(60) {
+                let b = s.ask(json!({"ask": "bytes", "layer": f["layer"], "offset": f["range"][0], "length": f["range"][1].as_u64().unwrap().min(65536)}));
+                assert_eq!(b["bytes"].as_str().unwrap().len() as u64 / 2, f["range"][1].as_u64().unwrap().min(65536), "{name} {f}");
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 100, "{seen}");
+}

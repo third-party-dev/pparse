@@ -2,6 +2,7 @@
 
 use crate::engine::{Engine, Fail, Stop, Tick};
 use crate::export::{self, Export};
+use crate::fields::{self, Fields, Known};
 use crate::notes::{self, Notes};
 use crate::overview::{self, Overview};
 use crate::places::Places;
@@ -37,7 +38,7 @@ struct Selection {
     by: String,
     node: Option<NodeRef>,
     /// `exact`: the bytes of the node. `frame`: the node is around a byte that no node has for its own. `range`: bytes that somebody marked.
-    /// `none`: the node has no bytes.
+    /// `none`: the node has no bytes. `field`: the bytes that a value of the node was read from.
     link: &'static str,
     /// The places from the file to the selected bytes, one for each layer.
     trail: Vec<Extent>,
@@ -45,6 +46,8 @@ struct Selection {
     active: usize,
     /// The byte that was clicked.
     at: Option<u64>,
+    /// With the link `field`: which one.
+    field: Option<Json>,
 }
 
 pub enum Answer {
@@ -61,6 +64,9 @@ pub struct Session {
     places: Option<Places>,
     overview: Option<Overview>,
     selection: Option<Selection>,
+    known: Known,
+    /// Whether the parsers are asked where values were read.
+    asking: bool,
     count: u64,
     /// Every node is a row: nothing is folded.
     all: bool,
@@ -102,7 +108,7 @@ fn pair(q: &Json, key: &str) -> Res<(u64, u64)> {
 
 impl Session {
     pub fn new(registry: Registry, stop: Stop, tick: Tick) -> Self {
-        Session { formats: Formats::new(&registry), registry, stop, tick, engine: None, places: None, overview: None, selection: None, count: 0, all: false, kept: Default::default(), notes: Notes::default(), unsaved: None, data: None, about: None, seen: Default::default(), news: Vec::new() }
+        Session { formats: Formats::new(&registry), registry, stop, tick, engine: None, places: None, overview: None, selection: None, known: Known::default(), asking: true, count: 0, all: false, kept: Default::default(), notes: Notes::default(), unsaved: None, data: None, about: None, seen: Default::default(), news: Vec::new() }
     }
 
     /// Save notes in this folder. Without it they last as long as the session.
@@ -150,6 +156,8 @@ impl Session {
             "search" => self.search(q)?,
             "overview" => self.overview(q)?,
             "gap" => self.gap(q)?,
+            "fields" => self.fields(q)?,
+            "field" => self.field(q)?,
             "select" => self.select(view, q)?,
             "step" => self.step(view, q)?,
             "go" => self.go(view, q)?,
@@ -204,7 +212,7 @@ impl Session {
 
     /// Everything that a view needs to begin.
     fn attach(&mut self, view: &str) -> Res<Json> {
-        let mut out = json!({"protocol": PROTOCOL, "open": self.engine.is_some(), "kept": self.kept.get(view), "all": self.all});
+        let mut out = json!({"protocol": PROTOCOL, "open": self.engine.is_some(), "kept": self.kept.get(view), "all": self.all, "fields": self.asking});
         if let Some(e) = &self.engine {
             let file = self.file_name();
             out["file"] = json!(file);
@@ -341,7 +349,7 @@ impl Session {
 
     /// What was made from the tree: it is another one now.
     fn forget(&mut self) {
-        (self.places, self.overview) = (None, None);
+        (self.places, self.overview, self.known) = (None, None, Known::default());
     }
 
     /// Bytes from `offset` on, as many as there are up to `length`, and what of them is only filled in: from, to.
@@ -536,7 +544,10 @@ impl Session {
         let view = if q["follow"] == true { "" } else { view };
         if !q["node"].is_null() {
             let node = self.node(q, "node")?;
-            self.choose(view, node, None)?;
+            match uint(&q["field"]) {
+                Some(i) => self.choose_field(view, node, i)?,
+                None => self.choose(view, node, None)?,
+            }
         } else if !q["range"].is_null() {
             let (layer, (offset, length)) = (self.layer(q)?, pair(q, "range")?);
             let around = self.found(layer, offset, offset.saturating_add(length.max(1)))?.first().copied();
@@ -757,7 +768,9 @@ impl Session {
             let codec = store.source(p.source).ok().and_then(|r| r.derivation.as_ref()).map(|d| named(&store, d));
             json!({"range": [p.offset, p.length], "codec": codec, "end": self.engine.as_ref().and_then(|e| e.end(p.source))})
         }).collect();
-        let anchor = json!({"positions": positions, "node": s.node.is_some() && s.link != "range", "link": s.link, "active": s.active, "at": s.at, "trail": trail, "sha256": sha});
+        // The bytes of a field are kept as bytes that somebody marked: the numbers of fields can change with the plugin.
+        let link = if s.link == "field" { "range" } else { s.link };
+        let anchor = json!({"positions": positions, "node": s.node.is_some() && link != "range", "link": link, "active": s.active, "at": s.at, "trail": trail, "sha256": sha});
         let chain = rows::chain(store, node);
         let row = rows::row(store, node, &file);
         let mut parsers: Vec<String> = Vec::new();
@@ -997,6 +1010,7 @@ impl Session {
         let all = q["all"].as_bool().ok_or_else(|| bad("all has to be true or false"))?;
         if all != self.all {
             self.all = all;
+            self.known = Known::default();
             self.news.push(json!({"tell": "folded", "all": all}));
             // The same bytes stay selected.
             if let Some(n) = self.selection.as_ref().filter(|s| s.link != "range").and_then(|s| s.node) {
@@ -1109,7 +1123,96 @@ impl Session {
     fn set(&mut self, view: &str, node: Option<NodeRef>, link: &'static str, trail: Vec<Extent>, at: Option<u64>) {
         self.count += 1;
         let active = trail.len().saturating_sub(1);
-        self.selection = Some(Selection { count: self.count, by: view.into(), node, link, trail, active, at });
+        self.selection = Some(Selection { count: self.count, by: view.into(), node, link, trail, active, at, field: None });
+    }
+
+    fn choose_field(&mut self, view: &str, node: NodeRef, i: u64) -> Res<()> {
+        let row = rows::row_of(self.store()?, node);
+        let all = self.fields_of(row)?;
+        let f = usize::try_from(i).ok().and_then(|i| all.get(i)).ok_or_else(|| bad("this field is not there"))?;
+        let trail = self.trail(f.1.span)?;
+        let told = fields::told(self.store()?, i as usize, f);
+        self.set(view, Some(row), "field", trail, None);
+        if let Some(s) = &mut self.selection {
+            s.field = Some(told);
+        }
+        Ok(())
+    }
+
+    /// Where the values of a row were read. Empty if its parsers do not say, or are not to be asked.
+    fn fields_of(&mut self, row: NodeRef) -> Res<Fields> {
+        if !self.asking {
+            return Ok(Fields::default());
+        }
+        if let Some(f) = self.known.get(row) {
+            return Ok(f);
+        }
+        let chain = rows::chain(self.store()?, row);
+        let e = self.engine()?;
+        let all: Fields = std::rc::Rc::new(chain.into_iter().flat_map(|n| e.fields(n).into_iter().map(move |f| (n, f))).collect());
+        self.known.put(row, all.clone());
+        Ok(all)
+    }
+
+    /// The fields of a `node`; or `on`, whether views get any.
+    fn fields(&mut self, q: &Json) -> Res<Json> {
+        if let Some(on) = q["on"].as_bool() {
+            if on != self.asking {
+                self.asking = on;
+                self.known = Known::default();
+                self.news.push(json!({"tell": "fields", "on": on}));
+                if let Some(n) = self.selection.as_ref().filter(|s| s.link == "field").and_then(|s| s.node) {
+                    self.choose("", n, None)?;
+                    self.news.push(self.told()?);
+                }
+            }
+            return Ok(json!({"on": on}));
+        }
+        let node = self.node(q, "node")?;
+        let row = rows::row_of(self.store()?, node);
+        let all = self.fields_of(row)?;
+        let store = self.store()?;
+        Ok(json!({"on": self.asking, "node": node_id(row), "fields": all.iter().enumerate().map(|(i, f)| fields::told(store, i, f)).collect::<Vec<_>>()}))
+    }
+
+    /// The field that a byte belongs to. Asked are the rows that have the byte, from the narrowest on as long as they come from the same parser, and what lies beside it
+    /// there: a header is often outside of what it describes. Then the others in that row, one after the other, for a short time.
+    fn field(&mut self, q: &Json) -> Res<Json> {
+        let (layer, offset) = (self.layer(q)?, want(q, "offset")?);
+        let nothing = json!({"field": null});
+        if !self.asking {
+            return Ok(nothing);
+        }
+        let Some(around) = self.found(layer, offset, offset.saturating_add(1))?.first().copied() else { return Ok(nothing) };
+        let store = self.store()?;
+        let mut rows_ = vec![rows::row_of(store, around)];
+        for n in self.places.as_ref().map(|p| p.beside(store.store, layer, offset)).unwrap_or_default() {
+            let above = fields::up_to(store, n, around);
+            // One that is somewhere else in the tree says nothing about this place.
+            if above.last().is_some_and(|top| store.parent(*top).ok().flatten().is_some_and(|p| rows::row_of(store, p) == rows_[0])) {
+                rows_.extend(above.into_iter().rev());
+            }
+        }
+        let began = std::time::Instant::now();
+        let mut others = store.children(around).map(|c| c.take(10_000).collect::<Vec<_>>()).unwrap_or_default().into_iter();
+        let mut i = 0;
+        loop {
+            let row = match rows_.get(i) {
+                Some(r) => *r,
+                None if began.elapsed() > TURN / 2 => return Ok(nothing),
+                None => match others.next() {
+                    Some(n) => rows::row_of(self.store()?, n),
+                    None => return Ok(nothing),
+                },
+            };
+            i += 1;
+            let all = self.fields_of(row)?;
+            let hit = all.iter().enumerate().filter(|(_, (_, f))| fields::has(f, layer, offset)).min_by_key(|(_, (_, f))| f.span.length);
+            if let Some((i, f)) = hit {
+                let (store, file) = (self.store()?, self.file_name());
+                return Ok(json!({"field": fields::told(store, i, f), "node": node_id(row), "name": rows::title(store, row, &file)}));
+            }
+        }
     }
 
     fn told(&self) -> Res<Json> {
@@ -1144,7 +1247,7 @@ impl Session {
         }).collect();
         Ok(json!({
             "count": s.count, "by": s.by, "node": s.node.map(node_id), "link": if s.active < last { "encoded" } else { s.link },
-            "active": s.active, "at": s.at.filter(|_| s.active == last).map(num), "trail": trail,
+            "active": s.active, "at": s.at.filter(|_| s.active == last).map(num), "trail": trail, "field": s.field,
         }))
     }
 

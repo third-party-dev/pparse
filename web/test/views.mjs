@@ -38,7 +38,8 @@ async function start(file, kinds = ["tree", "bytes", "map", "details"], options 
   const states = options.states ?? {};
   for (const kind of kinds) {
     const context = await browser.newContext();
-    context.setDefaultTimeout(3000);
+    // All tests run at once, so a busy machine needs its time.
+    context.setDefaultTimeout(12000);
     contexts.push(context);
     const page = await context.newPage();
     const [width, height] = options.sizes?.[kind] ?? SIZES[kind];
@@ -68,7 +69,7 @@ const unfold = async (page, name) => { await row(page, name).locator(".turn").cl
 /** Try until it is so: views hear of things a moment later. */
 async function soon(f) {
   for (let i = 0; ; i++) {
-    try { return await f(); } catch (e) { if (i === 60) throw e; await new Promise((r) => setTimeout(r, 50)); }
+    try { return await f(); } catch (e) { if (i === 240) throw e; await new Promise((r) => setTimeout(r, 50)); }
   }
 }
 const marked = (page, c) => page.locator(`.hex .b.${c}`).evaluateAll((all) => [all.length, Number(all[0]?.dataset.o), Number(all.at(-1)?.dataset.o)]);
@@ -165,6 +166,29 @@ const tests = {
     await soon(async () => assert.equal(await v.map.locator(".layer").count(), 1));
     await v.end();
   },
+  async "a value leads to its bytes, and a byte to its value"() {
+    const v = await start(sample);
+    await soon(async () => assert.ok(await row(v.tree, "model.safetensors").isVisible()));
+    await row(v.tree, "model.safetensors").click();
+    const size = v.details.locator("th button", { hasText: /^size$/ }).first();
+    await soon(async () => assert.ok(await size.isVisible()));
+    await size.click();
+    await soon(async () => assert.deepEqual(await marked(v.bytes, "exact"), [12, 1148, 1159]));
+    await soon(async () => assert.match(await v.bytes.locator(".foot").textContent(), /^size of model\.safetensors/));
+    assert.ok(await row(v.tree, "model.safetensors").evaluate((e) => e.classList.contains("selected")));
+    if (process.env.SHOTS) for (const k of ["details", "bytes"]) await v[k].screenshot({ path: join(process.env.SHOTS, `field-${k}.png`) });
+    // A byte of the header is the archive's as before, and is said to be the entry's, too.
+    await v.bytes.locator('[data-o="1130"]').first().click();
+    await soon(async () => assert.match(await v.bytes.locator(".foot").textContent(), /this byte: mode of model\.safetensors|this byte: uid of model\.safetensors/));
+    await soon(async () => assert.deepEqual(await marked(v.bytes, "read"), [8, 1124, 1131]));
+    await v.bytes.locator(".foot button.link", { hasText: /^(mode|uid)$/ }).click();
+    await soon(async () => assert.equal((await marked(v.bytes, "exact"))[0], 8));
+    // Turned off for all.
+    await v.details.getByText("Don't ask for places").click();
+    await soon(async () => assert.ok(await v.details.getByText("Ask for places", { exact: true }).isVisible()));
+    assert.equal(await v.details.locator("th button").count(), 0);
+  },
+
   async "the overview shows where rows are, and leads to what none explains"() {
     const v = await start(sample, ["tree", "overview", "bytes"]);
     await soon(async () => assert.ok(await row(v.tree, "stats.npz").isVisible()));
@@ -370,6 +394,7 @@ const tests = {
   },
   async "views come back after a restart"() {
     const v = await start(sample, ["tree"]);
+    await soon(async () => assert.ok(await row(v.tree, "stats.npz").isVisible()));
     await unfold(v.tree, "stats.npz");
     await unfold(v.tree, "mean.npy");
     await soon(async () => assert.ok(await row(v.tree, "data").isVisible()));

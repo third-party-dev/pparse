@@ -35,6 +35,10 @@ In VS Code and the app:
 **Overview** shows a whole layer in the width of the view, one lane for each level of the tree. What no parser explains is hatched. It knows the nodes that were opened, and says how many
 were not.
 
+**Where a value was read**: in the details, a value that is underlined leads to its bytes; one more click goes to the next place if the file says it twice, as zip does. The
+other way, the line under the bytes says which value the clicked byte is part of. So far tar, zip, gzip and safetensors tell. The parser is asked for one node at a time, and
+reads only its few bytes again; "Don't ask for places" in the details turns it off. In a terminal: `f` and `F` in the details.
+
 **Notes** are saved by themselves in `~/.local/share/pparse-view/notes`, never beside the file. **Export** in the Notes view makes one file for another analyst, who opens it
 like any other file. It has the tree as far as it was opened and all notes, but not the file and not its folder. pparse reads no parse of more than 64 MB again (some 650,000 nodes), so a larger
 one is refused.

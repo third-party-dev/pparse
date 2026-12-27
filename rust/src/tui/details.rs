@@ -4,6 +4,13 @@ use super::*;
 pub struct Details {
     lines: Vec<Line<'static>>,
     row: Json,
+    /// Where its values were read.
+    fields: Vec<Json>,
+    /// The one that was asked for last, and how many selections are still to come from that: keys can be faster than these.
+    at: Option<usize>,
+    asked: usize,
+    /// Bring the selected one into view.
+    jump: bool,
     top: usize,
     seen: usize,
 }
@@ -43,12 +50,25 @@ pub fn wrap(name: &str, s: &str, width: usize, style: Style) -> Vec<Line<'static
 
 impl View for Details {
     fn help(&self) -> &'static str {
-        "Up and Down scroll · y copy the path for pparse get · s save the bytes"
+        "Up and Down scroll · y copy the path for pparse get · s save the bytes · f and F: the bytes that a value was read from, one after the other"
     }
     fn begin(&mut self, _c: &mut Ctx, _a: &Json) {}
     fn selected(&mut self, c: &mut Ctx) {
-        self.top = 0;
-        self.row = Json::Null;
+        self.jump = true;
+        // With one of its values selected it stays the same.
+        if c.selection["link"] != "field" || self.row["row"]["node"] != c.selection["node"] {
+            self.top = 0;
+            self.row = Json::Null;
+            self.fields.clear();
+            self.asked = 0;
+        }
+        let i = if c.selection["link"] == "field" { c.selection["field"]["i"].as_u64().map(|i| i as usize) } else { None };
+        // Each key that was asked for comes back as a selection; one that nobody asked for here is from another view.
+        if self.asked == 0 || i == self.at {
+            (self.at, self.asked) = (i, 0);
+        } else {
+            self.asked -= 1;
+        }
         if c.selection["node"].is_null() {
             self.lines = Vec::new();
         } else {
@@ -65,6 +85,12 @@ impl View for Details {
             ("node", _) if q["count"] != c.selection["count"] => {}
             ("node", Ok((d, _))) => {
                 self.row = d;
+                self.lines.clear();
+                c.ask("fields", json!({"node": self.row["row"]["node"], "count": c.selection["count"]}));
+            }
+            ("fields", _) if q["count"] != c.selection["count"] => {}
+            ("fields", Ok((f, _))) => {
+                self.fields = list(&f["fields"]).to_vec();
                 self.lines.clear();
             }
             ("address", Ok((p, _))) => {
@@ -92,6 +118,22 @@ impl View for Details {
             KeyCode::PageUp => self.top = self.top.saturating_sub(self.seen),
             KeyCode::PageDown => self.top += self.seen,
             KeyCode::Home => self.top = 0,
+            KeyCode::Char(x @ ('f' | 'F')) if self.row.is_object() => {
+                let n = self.fields.len();
+                if n == 0 {
+                    c.say("This parser doesn't say where it read the values");
+                    return;
+                }
+                let i = match (self.at, x) {
+                    (None, 'f') => 0,
+                    (None, _) => n - 1,
+                    (Some(i), 'f') => (i + 1) % n,
+                    (Some(i), _) => (i + n - 1) % n,
+                };
+                self.at = Some(i);
+                self.asked += 1;
+                c.ask("select", json!({"node": self.row["row"]["node"], "field": i}));
+            }
             KeyCode::Char('y') if self.row.is_object() => c.ask("address", json!({"node": self.row["row"]["node"]})),
             KeyCode::Char('s') if num(&t["range"][1]) > 0 => {
                 // A name out of the file is no path.
@@ -112,6 +154,7 @@ impl View for Details {
     fn draw(&mut self, c: &mut Ctx, area: Rect, b: &mut Buffer) {
         let width = area.width as usize;
         let mut l = Vec::new();
+        let mut chosen = None;
         let t = list(&c.selection["trail"]).last().cloned().unwrap_or_default();
         if c.selection["link"] == "range" || c.selection["node"].is_null() {
             l.push(Line::from(vec![chip(&t["depth"]), Span::raw(format!(" {} at {}", size(num(&t["range"][1])), place(num(&t["range"][0]))))]));
@@ -123,6 +166,9 @@ impl View for Details {
             l.push(Line::from(vec![chip(&row["depth"]), Span::raw(" "), Span::styled(str_of(&row["name"]), BOLD)]));
             if let Some(e) = row["error"].as_str() {
                 l.extend(wrap("", e, width, BAD));
+            }
+            if !self.fields.is_empty() {
+                l.push(Line::styled(format!("read from {} places: f, F", self.fields.len()), DIM));
             }
             let mut add = |k: &str, v: &str, st: Style| l.extend(wrap(k, v, width, st));
             for n in list(&d["nodes"]) {
@@ -151,8 +197,26 @@ impl View for Details {
             } else {
                 add("", "This node has no bytes of its own.", DIM);
             }
+            if !self.fields.is_empty() {
+                add("", "", Style::new());
+                add("", "Where it was read", BOLD);
+            }
+            let on = if c.selection["link"] == "field" { c.selection["field"]["i"].clone() } else { Json::Null };
+            for f in &self.fields {
+                let style = if f["i"] == on { Style::new().reversed() } else if f["path"].is_null() { DIM } else { Style::new() };
+                if f["i"] == on {
+                    chosen = Some(l.len());
+                }
+                l.extend(wrap("", &format!("{}: {} at {}", str_of(&f["name"]), size(num(&f["range"][1])), place(num(&f["range"][0]))), width, style));
+            }
         }
+        self.jump |= self.seen != area.height as usize;
         self.seen = area.height as usize;
+        if let Some(i) = chosen.filter(|_| std::mem::take(&mut self.jump)) {
+            if i < self.top || i >= self.top + self.seen {
+                self.top = i.saturating_sub(self.seen / 2);
+            }
+        }
         self.top = self.top.min(l.len().saturating_sub(self.seen));
         self.lines = l;
         put(b, area, self.lines[self.top..].to_vec());

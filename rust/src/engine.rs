@@ -78,6 +78,9 @@ impl Plugins for Watched {
     fn takes(&self, parser: &str) -> Vec<String> {
         self.inner.takes(parser)
     }
+    fn fields(&self, parser: &str) -> bool {
+        self.inner.fields(parser)
+    }
 }
 
 type D = Driver<Watched, SourceSet, ScanPolicy>;
@@ -254,6 +257,11 @@ impl Engine {
 
     pub fn version(&mut self, parser: &str) -> Option<String> {
         self.d().plugins_mut().version(parser)
+    }
+
+    /// Where the value of a node was read, if its parser says so.
+    pub fn fields(&mut self, node: NodeRef) -> Vec<pparse_core::FieldOwned> {
+        if self.away.is_some() { Vec::new() } else { self.d().fields(node).unwrap_or_default() }
     }
 
     /// Open a node: run its parser. What the parser needs is loaded, too, and the rest of its children stays closed.

@@ -380,7 +380,10 @@ impl View for Bytes {
             Some("range") => ('R', Style::new().reversed()),
             _ => ('=', Style::new().reversed()),
         };
-        let frames: Vec<String> = list(&stop["frames"]).iter().map(|f| str_of(&f["name"])).collect();
+        let mut frames: Vec<String> = list(&stop["frames"]).iter().map(|f| str_of(&f["name"])).collect();
+        if c.selection["link"] == "field" && here.is_some_and(|i| i + 1 == trail.len()) {
+            frames.push(str_of(&c.selection["field"]["name"]));
+        }
         let head = match self.end {
             Some(e) => size(e),
             None => format!("at least {} (m finds the end)", size(self.known)),

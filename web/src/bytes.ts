@@ -1,4 +1,4 @@
-import { Attached, Cancelled, Selection, Session, Stop, bytesText, chip, count, el } from "./session";
+import { Attached, Cancelled, Field, Selection, Session, Stop, bytesText, chip, count, el } from "./session";
 import { Note, pin, pins } from "./notes";
 import { Scroller } from "./scroller";
 import { gaps, seek } from "./seek";
@@ -22,6 +22,8 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
   let cursor = 0;
   let pages = new Map<number, Page | "asked">();
   let latest = 0;
+  /** The field that has the byte which was clicked here. */
+  let read: { field: Field; node: Selection["node"]; name: string; at: number } | null = null;
 
   const list = new Scroller(20, draw);
   list.box.tabIndex = 0;
@@ -197,6 +199,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
         if (!past) {
           if (o >= at && o < at + len && mark !== "none") c += ` ${mark}${o === at || i === 0 ? " l" : ""}${o === at + len - 1 || i === WIDE - 1 ? " r" : ""}`;
           else if (around && o >= around[0] && o < around[0] + around[1]) c += " around";
+          if (read && read.field.layer === layer && o >= read.field.range[0] && o < read.field.range[0] + read.field.range[1]) c += " read";
           if (o >= lo && o <= hi) c += " drag";
           if (o === selection?.at || o === cursor) c += o === cursor ? " cursor" : "";
           if (hole || (data && v === undefined)) c += " hole";
@@ -233,9 +236,27 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     };
     if (before) parts.push(" · ", link(`◂ made from ${bytesText(before.range[1])} of L${before.depth}`, i - 1));
     if (after) parts.push(" · ", link(`decoded in L${after.depth} ▸`, i + 1));
-    const words = { frame: "around the byte, which no node has for its own", none: "this node has no bytes; the frame around it is shown", exact: "", encoded: "", range: "marked bytes" };
+    const words = { frame: "around the byte, which no node has for its own", none: "this node has no bytes; the frame around it is shown", exact: "", encoded: "", range: "marked bytes", field: "" };
     if (words[selection.link]) parts.push(` · ${words[selection.link]}`);
+    const f = selection.link === "field" ? selection.field : null;
+    if (f) parts.unshift(el("b", "", f.name), ` of ${stop.frames.at(-1)?.name ?? "the node"} · `);
+    else if (read && read.field.layer === layer) {
+      const { field, node, name } = read;
+      const b = el("button", "link", field.name);
+      b.title = `${field.value !== null ? `${field.path} = ${field.value}` : "In no value"}\n${bytesText(field.range[1])} at ${count(field.range[0])}`;
+      b.onclick = () => s.ask("select", { node, field: field.i }).catch((e) => { note.textContent = e.message; });
+      parts.push(" · this byte: ", b, ` of ${name}`);
+    }
     foot.replaceChildren(...parts);
+  }
+
+  /** Which value the byte is part of. It comes after the selection, which doesn't wait for it. */
+  async function ofWhat(offset: number) {
+    const got = await s.ask("field", { layer, offset }).catch(() => null);
+    if (clicked !== offset || !got?.field || got.field.layer !== layer || selection?.link === "field") return;
+    read = { ...got, at: offset };
+    describe();
+    list.redraw();
   }
 
   function follow(sel: Selection) {
@@ -243,6 +264,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     latest = sel.count;
     const mine = sel.by === s.me;
     selection = sel;
+    if (sel.at !== clicked || sel.link === "field") read = null;
     const stop = sel.trail[sel.active];
     if (stop && (!locked || mine) ) {
       change(stop.layer, stop.depth, stop.end);
@@ -275,6 +297,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     outward = offset === clicked ? outward + 1 : 0;
     clicked = offset;
     s.ask("select", { layer, offset, outward }).catch((e) => { note.textContent = e.message; });
+    void ofWhat(offset);
   };
 
   const offsetOf = (e: Event) => { const o = (e.target as HTMLElement).dataset?.o; return o === undefined ? -1 : Number(o); };

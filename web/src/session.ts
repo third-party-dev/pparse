@@ -12,10 +12,14 @@ export interface Row {
 export interface Frame { node?: Id; name: string; range: Range; encoded?: boolean }
 export interface Stop { layer: number; depth: number; range: Range; end: number | null; codec: string | null; inputs: number | null; frames: Frame[] }
 export interface Selection {
-  count: number; by: string; node: Id | null; link: "exact" | "frame" | "encoded" | "range" | "none"; active: number; at: number | null; trail: Stop[];
+  count: number; by: string; node: Id | null; link: "exact" | "frame" | "encoded" | "range" | "none" | "field"; active: number; at: number | null; trail: Stop[];
+  /** With the link "field": which one. */
+  field?: Field | null;
 }
+/** Bytes that a value was read from; `key` is the line of the value, and `path` is null for bytes that are in no value. */
+export interface Field { i: number; node: Id; name: string; path: string | null; key: string | null; value: string | null; layer: number; range: Range }
 export interface Attached {
-  open: boolean; file?: string; root?: Row; parse?: string; unidentified?: string | null; selection?: Selection; kept: any; all?: boolean; away?: boolean;
+  open: boolean; file?: string; root?: Row; parse?: string; unidentified?: string | null; selection?: Selection; kept: any; all?: boolean; fields?: boolean; away?: boolean;
   about?: { name: string; length: number; sha256: string | null; others: string[]; wrong: number } | null;
 }
 export interface Host { post(message: unknown): void; getState(): any; setState(state: any): void }

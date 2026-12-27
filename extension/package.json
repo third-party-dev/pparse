@@ -2,7 +2,7 @@
   "name": "pparse-view",
   "displayName": "pparse view",
   "description": "Look into files as pparse sees them: the tree of nodes, the bytes of every layer, and the way between them.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "yannt",
   "private": true,
   "engines": { "vscode": "^1.90.0" },

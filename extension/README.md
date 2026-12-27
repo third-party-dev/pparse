@@ -6,6 +6,8 @@ Right-click a file and choose **Open with pparse**. The tree, the bytes, the ove
 Click the same byte again to go one row further out in the tree; after the file itself comes the innermost row again.
 Alt+Left goes to the encoded bytes, Alt+Right back to the decoded ones.
 
+In the details, an underlined value leads to the bytes it was read from, for tar, zip, gzip and safetensors. The line under the bytes says which value the clicked byte is part of.
+
 Shift+N bookmarks what is selected, and Ctrl+F searches the tree, or in the bytes for text and bytes like `50 4b ?? 04`. U goes to the next bytes that no parser explains.
 The overview shows a whole layer at once, with these bytes hatched. Your notes stay on this computer until you export them: **Export** in the Notes view makes one file with the
 parse and the notes for somebody else, who opens it with pparse, too.

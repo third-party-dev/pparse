@@ -40,8 +40,11 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 | `search` | `layer`, `what` (text, `"quoted text"`, `50 4b ?? 04` or `0x504b`; at most 1000 bytes), `from`, `until`, `back` | `at` (or null), `length`; `text` or `bytes`: how it was read; `missing` if not all bytes could be read. If `next` is there, a turn of about 100 ms was over: ask again from there |
 | `overview` | `layer`, `offset`, `length` (without them all of it), `width` in pixels, `lanes` | `lanes`: for each level blocks `start`, `end`, with a row, or `into` (the layer made from it), or a count if they are too narrow to be drawn alone; `more`: deeper lanes; `gaps`, `unexplained` (`count`, `bytes`), `closed` (nodes not opened yet), `end` with `known` |
 | `gap` | `layer`, `from`, `back`, `least` (bytes), `zeros`: also those with zeros only | the next `range` that no row explains, or null, and the node `around` it; `next` as in `search`, `passed`: how many were passed over for being zeros |
+| `fields` | `node` | `fields` of the row, with the bytes that each was read from: `i`, `node`, `name`, `path` in the value (null for bytes in no value, such as a checksum), `key`: the line of the value, `value`, `layer`, `range`. Empty if the parser doesn't say. Nothing of it is in the parse or in an export |
+| `fields` | `on` | whether parsers are asked for them; told to all as `{"tell": "fields", "on": ...}` |
+| `field` | `layer`, `offset` | the `field` that has this byte, or null, with its row: `node`, `name`. Looks at the node around the byte, at its neighbours, and for 50 ms at the other nodes there |
 | `claims` | `layer`, `offset` | the rows that have this byte, narrowest first, and where the `next` one starts |
-| `select` | `node`; or `layer`, `offset`, `outward` (so many rows further out; after the outermost the innermost comes again); or `layer`, `range` | the selection. With `follow` it is by nobody, so that the view that asks goes there, too |
+| `select` | `node`; or `node` and `field`, a number from `fields`; or `layer`, `offset`, `outward` (so many rows further out; after the outermost the innermost comes again); or `layer`, `range` | the selection. With `follow` it is by nobody, so that the view that asks goes there, too |
 | `step` | `by` (-1 is towards the file) or `to` | the selection |
 | `go` | `positions` from the root | the selection; opens what is on the way |
 | `layers` | | all layers with their codecs and inputs; `closed`: how many nodes were not opened, which can have more |
@@ -55,13 +58,14 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 `{"tell": "notes", ...}` as the answer to `notes`, and `{"tell": "refresh"}`: attach again.
 
 The selection: `count` (goes up; drop an older one), `by` (the view), `node`, `at` (the byte that was clicked), `active` (which layer of the trail is shown), `trail` (from the
-file to the selected bytes: `layer`, `depth`, `range`, `end`, `codec`, `frames`), and `link`:
+file to the selected bytes: `layer`, `depth`, `range`, `end`, `codec`, `frames`), `field` (with the link `field`), and `link`:
 
 | `link` | The marked bytes are |
 |---|---|
 | `exact` | those of the node |
 | `frame` | those of the node around a byte that no node has for its own |
 | `encoded` | what the next layer was made from |
+| `field` | those that a value of the node was read from |
 | `range` | what somebody marked |
 | `none` | of the frame around a node without bytes |
 

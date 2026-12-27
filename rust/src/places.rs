@@ -47,6 +47,14 @@ impl Places {
         hits.iter().filter_map(|s| store.node_ref(s.node).ok()).collect()
     }
 
+    /// The nodes nearest to an offset that is in none of them: the outermost one that starts next, and the last one that started before.
+    pub fn beside(&self, store: &Store, layer: u64, offset: u64) -> Vec<NodeRef> {
+        let Some(spans) = self.layers.get(&layer) else { return Vec::new() };
+        let after = spans.partition_point(|s| s.start <= offset);
+        let before = spans[..after].iter().rev().take(1000).find(|s| s.end <= offset);
+        spans.get(after).into_iter().chain(before).filter_map(|s| store.node_ref(s.node).ok()).collect()
+    }
+
     /// Where the next node after `offset` starts, if there is one.
     pub fn next(&self, layer: u64, offset: u64) -> Option<u64> {
         let spans = self.layers.get(&layer)?;

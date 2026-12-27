@@ -50,7 +50,20 @@ impl T {
             }).filter(|(v, _)| ["tree", "bytes", "map", "details", "notes"].contains(&v.as_str())).collect();
             (panes.len() == 5, format!("{panes:?}"))
         });
+        self.settled();
         panes
+    }
+    /// tmux tells programs their new size a moment after a pane was split: until then a click is taken for one elsewhere.
+    fn settled(&self) {
+        soon("the size of each pane", || {
+            let all = self.ask(&["list-panes", "-a", "-F", "#{pane_tty} #{pane_height} #{pane_width}"]);
+            let late: Vec<&str> = all.lines().filter(|l| {
+                let (tty, size) = l.split_once(' ').unwrap();
+                let is = Command::new("stty").args(["-F", tty, "size"]).output().unwrap();
+                String::from_utf8_lossy(&is.stdout).trim() != size
+            }).collect();
+            (late.is_empty(), format!("{late:?}"))
+        });
     }
     fn screen(&self, pane: &str) -> String {
         String::from_utf8_lossy(&self.tmux(&["capture-pane", "-p", "-t", pane]).stdout).into_owned()
@@ -402,4 +415,33 @@ fn bytes_are_found_and_the_overview_leads_to_gaps() {
     // Larger, and a click selects.
     t.keys(&o, &["0", "+"]);
     t.see(&o, &["stats.n", "2,560 (0xa00) to 7,680"]);
+}
+
+#[test]
+fn values_lead_to_their_bytes() {
+    if no_tmux() {
+        return;
+    }
+    let t = T::new("fields", "400");
+    let p = t.window(Path::new(SAMPLE));
+    t.see(&p["tree"], &["stats.npz"]);
+    t.keys(&p["tree"], &["Home", "Down", "Down", "Right", "Down"]);
+    let d = &p["details"];
+    t.see(d, &["read from 15 places"]);
+    t.keys(d, &["f"]);
+    t.see(&p["bytes"], &["› name"]);
+    t.keys(d, &["F"]);
+    t.keys(d, &["f", "f", "f"]);
+    t.see(&p["bytes"], &["› uid"]);
+    t.see(d, &["uid: 8 bytes at 1,132"]);
+    // It stays in sight in a smaller pane.
+    t.ask(&["resize-pane", "-t", d, "-y", "30"]);
+    t.see(d, &["Where it was read", "uid: 8 bytes at 1,132"]);
+    t.ask(&["resize-pane", "-t", d, "-y", "9"]);
+    t.see(d, &["uid: 8 bytes at 1,132"]);
+    // With another node it begins again.
+    t.keys(&p["tree"], &["Up", "Up", "Up"]);
+    t.see(d, &["config.json", "read from 15 places"]);
+    t.keys(d, &["f"]);
+    t.see(&p["bytes"], &["config.json › name"]);
 }

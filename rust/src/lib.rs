@@ -4,6 +4,7 @@
 pub mod cli;
 pub mod engine;
 pub mod export;
+pub mod fields;
 pub mod frames;
 pub mod notes;
 pub mod overview;
