@@ -108,7 +108,7 @@ It was busy, even for our small file. The recordings know how busy:
 $ for p in deflate gzip tar zip safetensors json; do pparse replay steps/$p.steps --plugin $p; done
 4 step(s) in 2 context(s) replayed against deflate
 12 step(s) in 1 context(s) replayed against gzip
-8 step(s) in 1 context(s) replayed against tar
+40 step(s) in 1 context(s) replayed against tar
 16 step(s) in 1 context(s) replayed against zip
 13 step(s) in 1 context(s) replayed against safetensors
 2 step(s) in 1 context(s) replayed against json

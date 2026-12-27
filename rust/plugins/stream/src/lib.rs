@@ -8,12 +8,14 @@
 //!   `block` child `{index, data_offset, data_length, check}` for each, with a `data` leaf.
 //!   The data of the stream is those of the blocks joined, so reading a part of it decodes only the blocks that it is in.
 //! * zlib and `.lzma` files begin with nothing that is only theirs. They need the right extension.
+//! * What follows the stream and is none of it is a `trailing` child of the root, with its span.
 //! * If the file is damaged, `data` is what could be decoded, and it and the stream have the error.
 #![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
 extern crate alloc;
 
+mod judge;
 mod xz;
 
 use alloc::vec;
@@ -23,7 +25,7 @@ use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::msg::*;
 use pparse_sdk::msg::hunt::{Number, Tag, Test};
 use pparse_sdk::pool::*;
-use pparse_sdk::{Plugin, Probe, export_plugin};
+use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 
 const HEAD: u64 = 16;
 const R_HEAD: u64 = 1;
@@ -95,6 +97,8 @@ struct St {
     /// The place in `CODES` of why decoding stopped early.
     error: Option<u64>,
     done: bool,
+    /// How much of the file the stream took.
+    used: u64,
     /// For xz: how much of the end was asked for, and that the index is of no use.
     tail: u64,
     lost: bool,
@@ -112,8 +116,8 @@ impl State for St {
         let format = r.u64()?.checked_sub(1).map(|n| n as usize);
         let source = r.u64()?.checked_sub(1);
         let (length, done, code) = (r.u64()?, r.u64()? != 0, r.u64()?);
-        let (tail, lost) = (r.u64()?, r.u64()? != 0);
-        Some(St { format, source, length, done, error: code.checked_sub(1), tail, lost, blocks: xz::decode(r.list()?)? })
+        let (used, tail, lost) = (r.u64()?, r.u64()?, r.u64()? != 0);
+        Some(St { format, source, length, done, used, error: code.checked_sub(1), tail, lost, blocks: xz::decode(r.list()?)? })
     }
 
     fn encode(&self, _: &mut Pool) -> PV {
@@ -124,6 +128,7 @@ impl State for St {
             PV::int(self.length),
             PV::int(self.done.into()),
             PV::int(self.error.map_or(0, |e| e + 1)),
+            PV::int(self.used),
             PV::int(self.tail),
             PV::int(self.lost.into()),
             xz::encode(&self.blocks),
@@ -146,7 +151,7 @@ fn message(code: ErrorCode) -> &'static str {
         ErrorCode::Truncated => "the file ends inside the compressed stream",
         ErrorCode::Malformed => "the compressed stream is damaged",
         ErrorCode::Unsupported => "the compressed stream uses something that is not supported",
-        ErrorCode::Limit => "the compressed stream needs more memory than is allowed",
+        ErrorCode::Limit => "the data is not decoded to its end: a limit is reached",
         _ => "the compressed stream could not be decoded",
     }
 }
@@ -184,7 +189,7 @@ fn advance(cx: &mut Cx, st: &mut St, input: &Input) -> Flow {
                 return wait(n);
             }
             Some(xz::Found::Blocks(b)) => {
-                (st.length, st.done) = (b.iter().map(|b| b.plain).sum(), true);
+                (st.length, st.done, st.used) = (b.iter().map(|b| b.plain).sum(), true, span.length);
                 st.blocks = b;
             }
             _ => st.lost = true,
@@ -225,8 +230,8 @@ fn advance(cx: &mut Cx, st: &mut St, input: &Input) -> Flow {
     };
     if !st.done {
         let Some(r) = reply(input, R_DERIVED) else { return Flow::Wait(vec![PReq::Derived { id: R_DERIVED, source }]) };
-        let ReplyResult::Derived { length, error, .. } = r else { return Flow::Fail(ErrorCode::Internal, "unexpected reply") };
-        (st.length, st.done) = (*length, true);
+        let ReplyResult::Derived { length, consumed, error } = r else { return Flow::Fail(ErrorCode::Internal, "unexpected reply") };
+        (st.length, st.done, st.used) = (*length, true, consumed.unwrap_or(span.length).min(span.length));
         st.error = error.as_ref().map(|e| CODES.iter().position(|c| *c == e.code).unwrap_or(5) as u64);
         return Flow::Again;
     }
@@ -236,7 +241,7 @@ fn advance(cx: &mut Cx, st: &mut St, input: &Input) -> Flow {
         return Flow::Wait(vec![PReq::Identify { id: R_IDENT, name, range: Range { source, offset: 0, length: st.length } }]);
     }
     let value = PV::map(vec![("index", PV::int(0)), ("data_length", PV::int(st.length))]);
-    cx.ops.push(POp::Add { local: 0, parent: me, kind: "stream", span: Some(span), value });
+    cx.ops.push(POp::Add { local: 0, parent: me, kind: "stream", span: Some(Span { length: st.used, ..span }), value });
     cx.ops.push(POp::Add { local: 1, parent: NodeTarget::Local(0), kind: "data", span: Some(data), value: PV::Null });
     if let Some((parser, fixed)) = cx.pool.identified(input, R_IDENT) {
         cx.ops.push(POp::Thunk { local: 2, parent: NodeTarget::Local(1), parser, fixed, init: PV::Null, span: data, required: false, kind: None });
@@ -259,6 +264,10 @@ fn advance(cx: &mut Cx, st: &mut St, input: &Input) -> Flow {
         cx.ops.push(POp::Error { node: NodeTarget::Local(0), code, message: message(code) });
         return Flow::Fail(code, message(code));
     }
+    if st.used < span.length {
+        let rest = Span { offset: span.offset + st.used, length: span.length - st.used, ..span };
+        cx.ops.push(POp::Add { local: cx.ops.len() as u64, parent: me, kind: "trailing", span: Some(rest), value: PV::Null });
+    }
     Flow::Done(span.length)
 }
 
@@ -266,7 +275,7 @@ impl Plugin for Stream {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "stream",
-            version: "0.1.0",
+            version: "0.1.1",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
@@ -289,6 +298,7 @@ impl Plugin for Stream {
                     Tag::at("lz4-legacy", 0, b"\x02\x21\x4c\x18"),
                     Tag::at("xz", 0, b"\xfd7zXZ\0"),
                 ]),
+                judge: Some(pparse_sdk::msg::hunt::Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -316,6 +326,12 @@ impl Plugin for Stream {
             None if cut(w.data) || FORMATS.iter().flat_map(|f| f.extensions).any(ends) => Probe::Unknown,
             None => Probe::Is(false),
         }
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, tag: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(tag, offset, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

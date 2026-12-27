@@ -30,6 +30,7 @@
 extern crate alloc;
 
 mod cur;
+mod judge;
 mod onnx;
 mod text;
 
@@ -42,7 +43,7 @@ use pparse_sdk::cbor::Value;
 use pparse_sdk::live::*;
 use pparse_sdk::msg::*;
 use pparse_sdk::pool::*;
-use pparse_sdk::{Plugin, Probe, export_plugin};
+use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 
 /// Messages in messages, as many as protobuf's own readers take.
 const MAX_DEPTH: u64 = 100;
@@ -861,7 +862,7 @@ impl Plugin for Protobuf {
                 supersedes: vec![],
                 load_policy: LoadPolicy::Full,
                 // The weights of an ONNX tensor, in a file beside the model.
-                claims: vec![Claim { anchor: "*.onnx", members: vec![("location", "*")], required: vec![], parts: None, tree: None }],
+                claims: vec![Claim { anchor: "*.onnx", members: vec![("location", "*")], required: vec![], parts: None, tree: None, by_name: false }],
                 container: None,
                 ..Default::default()
             },
@@ -941,6 +942,12 @@ impl Plugin for Protobuf {
             }
         }
         if unknown { Probe::Unknown } else { Probe::Is(true) }
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        self.judged(offset, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

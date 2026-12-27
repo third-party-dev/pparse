@@ -247,6 +247,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-hunt"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-java"
 version = "0.1.0"
 dependencies = [

@@ -87,7 +87,9 @@ impl ReadAt for Vec<u8> {
 #[cfg(unix)]
 impl ReadAt for File {
     fn len(&self) -> io::Result<u64> {
-        Ok(self.metadata()?.len())
+        let m = self.metadata()?;
+        // A disk says 0 there.
+        if m.is_file() { Ok(m.len()) } else { io::Seek::seek(&mut &*self, io::SeekFrom::End(0)) }
     }
     fn read_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
         std::os::unix::fs::FileExt::read_at(self, buf, offset)

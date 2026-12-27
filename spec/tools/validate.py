@@ -7,7 +7,8 @@ PPARSE_CDDL). Standard library only. Exits non-zero on any unexpected result.
 Checked:
 - every valid Value vector in vectors/cases.json (root `value`);
 - every invalid vector marked `"cddl": "reject"` must be rejected;
-- the messages and identifications of vectors/hunt.json, and the tags in hunting.md;
+- the messages, identifications and verdicts of vectors/hunt.json, and the tags in hunting.md;
+- the records of vectors/hunt-report.json, valid and not, and the rows of vectors/relate.json;
 - the manifest example, the step examples in step-contract.md (input and
   output alternately), each record of store-dump-example.cbor-diag;
 - NEGATIVE: messages that must be rejected, so a validator that accepts
@@ -27,7 +28,7 @@ from pathlib import Path
 
 SPEC = Path(__file__).resolve().parents[1]
 CHECK = os.environ.get("PPARSE_CDDL", "pparse-cddl")
-UNITS = ("value.cddl", "step.cddl", "store.cddl", "manifest.cddl")
+UNITS = ("value.cddl", "step.cddl", "store.cddl", "manifest.cddl", "report.cddl")
 D = "h'" + "00" * 32 + "'"
 
 
@@ -284,7 +285,7 @@ NEGATIVE = [
     # `reply`, `deref-result`), never inside an `output` or `input` map: the cddl gem's
     # backtracking over map members makes a rejected item inside a message cost seconds to
     # gigabytes (README, "Validator limits").
-    ("reply", '[1, ["child", 40004([8, 0]), null]]', "child reply without consumed"),
+    ("child-result", '["child", 40004([8, 0]), null]', "child reply without consumed"),
     ("deref-result", '["array", 3, 40004([8, 0]), false]', "array result needs the node's value"),
     ("deref-result", '["unloaded", 40004([8, 0])]', "unloaded result needs a kind"),
     ("dump-record", '["header", 2]', "unknown dump version"),
@@ -324,7 +325,15 @@ def examples():
     hunt = json.loads((SPEC / "vectors" / "hunt.json").read_text())
     for v in hunt["messages"]:
         if v["valid"] or v["cddl"] == "reject":
-            yield f"hunt message {v['name']}", v["rule"], bytes.fromhex(v["item"]), v["valid"]
+            # The other alternatives of `reply-result` cost the gem up to 8 GB for `["judge", []]` (README, "Validator limits").
+            if v["name"].startswith("reply-contents-"):
+                # So do the choices of several items. Each is checked alone, and the reply with none.
+                kind, items, *more = parse_diagnostic(v["diagnostic"])
+                parts = [("content-item", encode(i)) for i in items] + [('["contents", [* content-item], u64 / null, u64]', encode([kind, [], *more]))]
+                yield f"hunt message {v['name']}", parts, None, v["valid"]
+                continue
+            rule = '["judge", [+ verdict]]' if v["name"].startswith("reply-judge-") else v["rule"]
+            yield f"hunt message {v['name']}", rule, bytes.fromhex(v["item"]), v["valid"]
     for v in hunt["identifications"]:
         if v["valid"] or v["cddl"] == "reject":
             yield f"hunt identification {v['name']}", pieces("identification", parse_diagnostic(v["diagnostic"])), None, v["valid"]
@@ -338,6 +347,23 @@ def examples():
         ("an empty path", '[["size", [], 40002([1, 2, 3])]]', False), ("no name", '[["", null, 40002([1, 2, 3])]]', False), ("no span", '[["size", null]]', False),
     ):
         yield f"fields answer: {name}", "fields-answer", diagnostic(item), good
+    for v in hunt["judges"]:
+        yield f"hunt judge {v['name']}", "verdict", bytes.fromhex(v["verdict"]), True
+    report = json.loads((SPEC / "vectors" / "hunt-report.json").read_text())
+    # Each against the rule of its own kind: the gem's cost grows with the number of alternatives.
+    for number, r in enumerate(report["records"], 1):
+        yield f"report record {number}", "report-" + r["record"], encode(r), True
+    relate = json.loads((SPEC / "vectors" / "relate.json").read_text())
+    bytes_of = lambda v: bytes.fromhex(v["hex"]) if isinstance(v, dict) else [bytes_of(i) for i in v] if isinstance(v, list) else v  # noqa: E731
+    seen = {encode(bytes_of(row)): case["name"] for case in relate["cases"] for row in case["rows"]}
+    json_of = {encode(bytes_of(row)): row for case in relate["cases"] for row in case["rows"]}
+    for row, name in seen.items():
+        kind, *rest = json_of[row]
+        # A claim at a time: several have choices that the gem goes through together.
+        parts = [("relate-claims", encode([kind, rest[0], [c]])) for c in rest[1]] if kind == "claims" else [("relate-file", row)]
+        yield f"row of {name}", parts, None, True
+    for r, why in report["invalid"]:
+        yield f"report: {why}", "report-" + r["record"], encode(r), False
     for number, block in enumerate((SPEC / "hunting.md").read_text().split("```cbor-diag\n")[1:], 1):
         yield f"tag example {number}", pieces("tag", parse_diagnostic(block.split("```", 1)[0])), None, True
     yield "manifest example", "manifest", diagnostic((SPEC / "manifest-example.cbor-diag").read_text()), True

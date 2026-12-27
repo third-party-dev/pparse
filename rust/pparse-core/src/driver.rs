@@ -22,6 +22,8 @@ mod deref;
 mod derive;
 mod fields;
 #[cfg(feature = "hunt")]
+mod contents;
+#[cfg(feature = "hunt")]
 mod hunt;
 mod identify;
 mod resolve;
@@ -50,6 +52,11 @@ pub trait Plugins {
     fn context(&mut self, parser: &str) -> Option<Box<dyn Context>>;
     /// A context for a probe. Only differs where contexts are observed: a probe is not recorded.
     fn probe_context(&mut self, parser: &str) -> Option<Box<dyn Context>> {
+        self.context(parser)
+    }
+    /// A context for one judge step of a hunt, which is recorded.
+    #[cfg(feature = "hunt")]
+    fn judge_context(&mut self, parser: &str) -> Option<Box<dyn Context>> {
         self.context(parser)
     }
     /// The identification table of these plugins, for `identify` requests and the fixed state of
@@ -167,6 +174,18 @@ pub struct Config {
     /// This parse is a hunt: its plugin may send `sweep`, `judge` and `stats` (spec/hunting.md).
     #[cfg(feature = "hunt")]
     pub hunt: bool,
+    /// What the store of a hunt may hold, in bytes (`Store::footprint`, and what the driver knows of each node): near it, what is below its findings is unloaded, and then no more
+    /// findings are kept.
+    #[cfg(feature = "hunt")]
+    pub hunt_memory: u64,
+    /// How many contents of containers may be in one another, and how many there may be in all.
+    #[cfg(feature = "hunt")]
+    pub hunt_levels: usize,
+    #[cfg(feature = "hunt")]
+    pub hunt_contents: u64,
+    /// Bytes that a hunt may decode; `None`: 256 MiB and 20 times what its files have.
+    #[cfg(feature = "hunt")]
+    pub hunt_decoded: Option<u64>,
 }
 
 impl Default for Config {
@@ -181,6 +200,14 @@ impl Default for Config {
             derived_depth: 16,
             #[cfg(feature = "hunt")]
             hunt: false,
+            #[cfg(feature = "hunt")]
+            hunt_memory: 256 << 20,
+            #[cfg(feature = "hunt")]
+            hunt_levels: 16,
+            #[cfg(feature = "hunt")]
+            hunt_contents: 100_000,
+            #[cfg(feature = "hunt")]
+            hunt_decoded: None,
         }
     }
 }
@@ -316,7 +343,7 @@ struct Run {
     restarted: bool,
     /// The digest of the last step's input, to see a step that gets nowhere (rule 11a), and how many steps in a row
     /// were given the same and added nothing.
-    last: Option<[u8; 32]>,
+    last: Option<[u64; 2]>,
     idle: u64,
     /// Requests that need bytes which are not there yet, and those after them.
     unserved: Vec<u64>,
@@ -327,6 +354,27 @@ struct Run {
 /// Rule 11a: how many steps in a row may be given the same and add nothing, with the state in the store (where the
 /// next would be the same again) and with a live state (which may change where the host does not see it).
 const STUCK_STORED: u64 = 1;
+
+/// To see that a step is given the same as the one before: megabytes each time, so SHA-256 took a third of some parses. It stays in the host, and a file
+/// that is made so that two inputs look alike only makes its own parse end sooner.
+fn glance(parts: &[&[u8]]) -> [u64; 2] {
+    let mix = |a: u64, b: u64| {
+        let n = u128::from(a) * u128::from(b);
+        n as u64 ^ (n >> 64) as u64
+    };
+    let (mut one, mut two) = (0x9e37_79b9_7f4a_7c15_u64, 0xd1b5_4a32_d192_ed03_u64);
+    for part in parts {
+        for c in part.chunks(16) {
+            let mut b = [0; 16];
+            b[..c.len()].copy_from_slice(c);
+            let n = u128::from_le_bytes(b);
+            one = mix(one ^ n as u64, 0xa076_1d64_78bd_642f ^ (n >> 64) as u64);
+            two = two.rotate_left(23).wrapping_add(one);
+        }
+        one = mix(one ^ part.len() as u64, 0xe703_7ed1_a0b4_28db);
+    }
+    [one, two]
+}
 const STUCK_LIVE: u64 = 100_000;
 
 #[derive(Clone, Copy)]
@@ -430,7 +478,7 @@ static NULL: Value<'static> = Value::Null;
 
 enum PReq<'o> {
     Plain(&'o Request<'o>),
-    Child { req: &'o Request<'o>, version: String, fixed: FixedPlan },
+    Child { req: &'o Request<'o>, parser: String, version: String, fixed: FixedPlan },
     /// The parser is unknown: the request is answered with an error, no node is made.
     UnknownParser { req: &'o Request<'o> },
 }
@@ -491,6 +539,10 @@ pub struct Driver<P: Plugins, S: Sources, L: Policy> {
     /// All tags of the table, once something has asked for them.
     #[cfg(feature = "hunt")]
     matcher: Option<Rc<pparse_hunt::Matcher>>,
+    #[cfg(feature = "hunt")]
+    room: hunt::Room,
+    #[cfg(feature = "hunt")]
+    inside: contents::Inside,
     scanner: Option<Rc<Scanner>>,
     /// Nodes a deref asked to load, to be queued on the frame that loads them.
     pending_loads: Vec<NodeRef>,
@@ -580,6 +632,10 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             scanner: None,
             #[cfg(feature = "hunt")]
             matcher: None,
+            #[cfg(feature = "hunt")]
+            room: hunt::Room::default(),
+            #[cfg(feature = "hunt")]
+            inside: contents::Inside::default(),
             pending_loads: Vec::new(),
             ready: VecDeque::new(),
             stopped: None,
@@ -909,6 +965,8 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 }
             }
         }
+        #[cfg(feature = "hunt")]
+        self.make_room(node);
         if let Some(waiters) = self.deref_waiters.remove(&node.id) {
             for (asker, req) in waiters {
                 let r = match state {
@@ -1100,6 +1158,10 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     }
 
     fn try_step(&mut self, node: NodeRef) -> core::result::Result<StepResult, Invalid> {
+        #[cfg(feature = "hunt")]
+        if self.crowded(node) {
+            return Err(invalid(ErrorCode::Limit, "the parse takes more memory than there is for a hunt"));
+        }
         let limits = self.config.limits;
         let budget = self.config.budget;
         let view = self.store.node(node).map_err(|_| internal("stale node"))?;
@@ -1119,6 +1181,10 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         let window_bytes: u64 = inbox.iter().map(|i| if let Inbound::Window { data, .. } = i { data.len() as u64 } else { 0 }).sum();
         if window_bytes > budget.bytes {
             return Err(invalid(ErrorCode::Limit, "windows exceed the byte budget"));
+        }
+        // Nothing at all is only given behind the end of a source (`serve_bytes`), and a parser would ask for it again and again.
+        if self.hunts() && inbox.iter().any(|i| matches!(i, Inbound::Window { range, data, .. } if data.is_empty() && range.length > 0)) {
+            return Err(invalid(ErrorCode::Truncated, "the source ends before the bytes that are needed"));
         }
         let mut ends = Vec::new();
         let mut sources = Vec::from([span.source]);
@@ -1178,7 +1244,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             budget,
             inputs: Vec::new(),
         };
-        let seen = sha256(&[parts.encode(false).as_slice(), init_enc.as_deref().unwrap_or(&[])].concat());
+        let seen = glance(&[&parts.encode(false), init_enc.as_deref().unwrap_or(&[])]);
         let key: CtxKey = (parser.id.clone(), parser.version.clone(), parser.fixed);
         let held = self.runs.get_mut(&node.id).and_then(|r| r.output.take());
         let checked = held.is_some();
@@ -1512,11 +1578,20 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 Request::Child { parser, fixed, init_state, span, .. } => {
                     self.check_refs(ctx, init_state)?;
                     self.store.source(span.source).map_err(|_| internal("span names an unknown source"))?;
-                    match self.plugins.version(parser) {
+                    // The name of a format can be that of a profile, which says what its parser opens with.
+                    let of = match (self.plugins.version(parser), fixed) {
+                        (None, msg::FixedSource::Empty) => self.profile_plugin(parser),
+                        _ => None,
+                    };
+                    let (plugin, fixed) = match &of {
+                        Some(plugin) => (plugin.as_str(), &msg::FixedSource::Profile(parser)),
+                        None => (*parser, fixed),
+                    };
+                    match self.plugins.version(plugin) {
                         None => requests.push(PReq::UnknownParser { req }),
                         Some(version) => {
-                            let fixed = self.resolve_fixed(ctx, fixed, parser)?;
-                            requests.push(PReq::Child { req, version, fixed });
+                            let fixed = self.resolve_fixed(ctx, fixed, plugin)?;
+                            requests.push(PReq::Child { req, parser: plugin.into(), version, fixed });
                         }
                     }
                 }
@@ -1555,13 +1630,25 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 #[cfg(feature = "hunt")]
                 Request::Sweep { range, .. } | Request::Judge { range, .. } | Request::Stats { range, .. } if self.config.hunt => {
                     self.store.source(range.source).map_err(|_| internal("range names an unknown source"))?;
-                    if matches!(req, Request::Sweep { .. }) && !hunt::inside(ctx.span, *range) {
-                        return Err(invalid(ErrorCode::Scope, "sweep of a range outside the node's span"));
+                    if !hunt::inside(ctx.span, *range) {
+                        let what = match req {
+                            Request::Sweep { .. } => "sweep of a range outside the node's span",
+                            Request::Judge { .. } => "judge in a range outside the node's span",
+                            _ => "stats of a range outside the node's span",
+                        };
+                        return Err(invalid(ErrorCode::Scope, what));
                     }
                     requests.push(PReq::Plain(req));
                 }
-                Request::Sweep { .. } | Request::Judge { .. } | Request::Stats { .. } => {
-                    return Err(invalid(ErrorCode::Unsupported, "sweep, judge and stats are only for a hunt"));
+                #[cfg(feature = "hunt")]
+                Request::Contents { node, .. } if self.config.hunt => {
+                    if !self.allowed(ctx, *node) {
+                        return Err(invalid(ErrorCode::Scope, "contents of a reference the node was not given"));
+                    }
+                    requests.push(PReq::Plain(req));
+                }
+                Request::Sweep { .. } | Request::Judge { .. } | Request::Stats { .. } | Request::Contents { .. } => {
+                    return Err(invalid(ErrorCode::Unsupported, "sweep, judge, stats and contents are only for a hunt"));
                 }
                 Request::Skip { range, .. } | Request::Scan { range, .. } | Request::Digest { range, .. } | Request::Identify { range, .. } => {
                     self.store.source(range.source).map_err(|_| internal("range names an unknown source"))?;
@@ -1705,8 +1792,14 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                     self.record_request(node, req)?;
                     self.serve(node, req);
                 }
-                PReq::Child { req, version, fixed } => {
-                    let Request::Child { id, parser, init_state, span, required, want_value, kind, .. } = req else { continue };
+                PReq::Child { req, parser, version, fixed } => {
+                    let Request::Child { id, init_state, span, required, want_value, kind, .. } = req else { continue };
+                    #[cfg(feature = "hunt")]
+                    if self.room.full && matches!(*kind, Some(hunt::FINDING | hunt::CONTENT)) {
+                        self.record_request(node, req)?;
+                        early.push((*id, OwnedReply::Error(ErrorCode::Limit, String::from("the hunt has no memory left for more findings"))));
+                        continue;
+                    }
                     self.record_request(node, req)?;
                     let digest = self.put_fixed(fixed)?;
                     let identity = ParserIdentity { id: parser, version, fixed: digest };
@@ -1819,7 +1912,11 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 self.deposit(node, *id, OwnedReply::Scan(found));
             }
             Request::Digest { id, algorithm, range } => {
-                let reply = match self.digest(*algorithm, *range) {
+                #[cfg(feature = "hunt")]
+                let digest = if self.config.hunt { self.digest_once(*algorithm, *range) } else { self.digest(*algorithm, *range) };
+                #[cfg(not(feature = "hunt"))]
+                let digest = self.digest(*algorithm, *range);
+                let reply = match digest {
                     Some(d) => OwnedReply::Digest(d),
                     None => OwnedReply::Error(ErrorCode::Truncated, String::from("range extends past the end of the source")),
                 };
@@ -1868,32 +1965,57 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 self.deposit(node, *id, reply);
             }
             #[cfg(feature = "hunt")]
-            Request::Judge { id, .. } | Request::Stats { id, .. } => {
-                self.deposit(node, *id, OwnedReply::Error(ErrorCode::Unsupported, String::from("this host does not answer judge and stats yet")));
+            Request::Judge { id, range, hits } => {
+                let reply = self.judge(*range, hits);
+                self.deposit(node, *id, reply);
+            }
+            #[cfg(feature = "hunt")]
+            Request::Contents { id, node: of, after, max } => {
+                let reply = self.contents(node, *of, *after, *max);
+                self.deposit(node, *id, reply);
+            }
+            #[cfg(feature = "hunt")]
+            Request::Stats { id, range, block } => {
+                let reply = self.stats(*range, *block);
+                self.deposit(node, *id, reply);
             }
             // The plan refused them.
             #[cfg(not(feature = "hunt"))]
-            Request::Sweep { .. } | Request::Judge { .. } | Request::Stats { .. } => {}
+            Request::Sweep { .. } | Request::Judge { .. } | Request::Stats { .. } | Request::Contents { .. } => {}
             Request::Child { .. } => {}
         }
     }
 
+    fn hunts(&self) -> bool {
+        #[cfg(feature = "hunt")]
+        return self.config.hunt;
+        #[cfg(not(feature = "hunt"))]
+        false
+    }
+
+    /// Is this byte one that its codec could not produce? It never comes.
+    fn in_hole(&self, source: u64, at: u64) -> bool {
+        self.store.source(source).is_ok_and(|s| s.holes.iter().any(|h| h.offset <= at && at - h.offset < h.length))
+    }
+
     /// Deliver one window per range, tagged with the request id (rules 21 and 22). A range cut by
-    /// a final end gives a short window; ranges beyond a pending or unknown end are not answered
+    /// a final end or a hole gives a short window; ranges beyond a pending or unknown end are not answered
     /// until the source grows; a range wholly beyond a final end can never be answered, so the
     /// node is marked truncated and keeps its request. All ranges are served or none.
     fn serve_bytes(&mut self, node: NodeRef, id: u64, ranges: &[Extent]) -> bool {
         let mut plan = Vec::new();
         for r in ranges {
-            let end = self.store.source(r.source).map(|s| s.end).unwrap_or(EndState::Unknown);
+            // Decoding up to the range can be what finds the end of a derived source, so the end is looked at after it.
             let have = self.available(*r);
+            let end = self.store.source(r.source).map(|s| s.end).unwrap_or(EndState::Unknown);
             match end {
-                EndState::Final(n) if r.offset >= n && r.length > 0 => {
+                // A hunt that may decode no more ends a source that said it is longer. Its findings get nothing and end with that, or all of the hunt would wait for them.
+                EndState::Final(n) if r.offset >= n && r.length > 0 && !self.hunts() => {
                     self.mark_truncated(node, true);
                     return false;
                 }
                 EndState::Final(_) => {}
-                _ if have < r.length => return false,
+                _ if have < r.length && !self.in_hole(r.source, r.offset.saturating_add(have)) => return false,
                 _ => {}
             }
             plan.push((*r, have));

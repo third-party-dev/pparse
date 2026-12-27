@@ -76,7 +76,11 @@ fn ask(outputs: Vec<Reply>) -> (Option<bool>, Scripted) {
         drivers: vec![],
         aliases: vec![],
         #[cfg(feature = "hunt")]
+        claims: vec![],
+        #[cfg(feature = "hunt")]
         tags: vec![],
+        #[cfg(feature = "hunt")]
+        judge: None,
         parts: None,
         tree: None,
     };

@@ -19,6 +19,7 @@
 
 extern crate alloc;
 
+mod judge;
 mod literal;
 
 use alloc::borrow::Cow;
@@ -31,7 +32,7 @@ use pparse_sdk::dtype;
 use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::msg::*;
 use pparse_sdk::pool::*;
-use pparse_sdk::{Plugin, export_plugin};
+use pparse_sdk::{Judged, Plugin, export_plugin};
 
 const MAGIC: &[u8] = b"\x93NUMPY";
 /// The magic, the version and the longer of the two forms of the header's length.
@@ -278,6 +279,7 @@ impl Plugin for Numpy {
                 load_policy: LoadPolicy::Full,
                 claims: vec![],
                 container: None,
+                judge: Some(pparse_sdk::msg::hunt::Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -291,6 +293,12 @@ impl Plugin for Numpy {
 
     fn new() -> Self {
         Numpy::default()
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(offset, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

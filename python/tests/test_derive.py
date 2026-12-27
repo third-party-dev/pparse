@@ -83,6 +83,18 @@ class Plug(Plugins):
         if parser == "mix":
             return MixCtx()
 
+        class Reader:
+            """Asks for ranges that end before a hole, begin in it, and are behind it; it ends after as many bytes as it got."""
+
+            def step(self, data):
+                i = msg.decode_input(data)
+                if not i.windows:
+                    return msg.encode_output(msg.Output(None, [], [msg.BytesReq(1, [Span(i.span.source, at, n) for at, n in ((8, 16), (16, 4), (24, 4))])], msg.Wait()))
+                return msg.encode_output(msg.Output(None, [], [], msg.Done(sum(len(w.data) for w in i.windows))))
+
+        if parser == "reader":
+            return Reader()
+
         class Probe:
             def step(self, data):
                 i = msg.decode_input(data)
@@ -221,6 +233,13 @@ class Derive(unittest.TestCase):
         self.assertEqual(r.d.read_range(Span(r.derived, 24, 8)), decoded(64)[24:32])
         holes = r.d.store.source(r.derived).holes
         self.assertEqual([(h.offset, h.length, h.error.code) for h in holes], [(16, 8, "malformed")])
+
+    def test_nobody_waits_for_a_hole(self):
+        """The end of the source is not known yet, and these bytes don't come."""
+        r = Rig(64, params(8, hole_at=2))
+        node = r.d.add_root("reader", None, None, Span(r.derived, 0, 64))
+        self.assertEqual(r.d.load(node), DONE)
+        self.assertEqual((r.d.store.node(node).span.length, r.d.store.source(r.derived).end[0]), (8 + 0 + 4, "unknown"))
 
     def test_a_value_over_and_over(self):
         r = Rig(100, params(8))

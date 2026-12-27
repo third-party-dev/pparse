@@ -135,8 +135,13 @@ file, and without it the last one is used: `ns+ocdbt:/params%2Fkernel?id.generat
 - `is.size`: the number of bytes.
 - `is.hash`: `ALGORITHM:LENGTH:OFFSET:HEX`, or `ALGORITHM:HEX`; several are separated by commas. LENGTH and OFFSET may
   be empty: the rest of the bytes, and 0. pparse computes `sha256` and `crc32`.
+- `is.variant`: a word for the version or kind of the format. The node has it if the field `variant` of its value is that word, or if the word
+  is `KEY-VALUE`, divided at its first `-`, and the value's field KEY is the text VALUE or the integer that VALUE writes in decimal
+  (`protocol-4`). A field that is there and says something else is a mismatch; `variant` counts first. If neither field is there, or the
+  part gave bytes and no node, the key is not checked.
 
-Other `is.*` keys and algorithms are not checked; a host tells the user which. `hint.*` and `cred.*` are ignored.
+Other `is.*` keys and algorithms are not checked; a host tells the user which. `hint.*` and `cred.*` are ignored. A hunt writes `hint.*` keys
+into the paths of what it found: hunt-report.md says which.
 
 ## Identities
 

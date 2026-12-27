@@ -367,7 +367,8 @@ class Cases(unittest.TestCase):
             self.assertGreater(lost, 0)
             self.assertEqual((len(out), out[len(a) :]), (len(plain), b))
             self.assertEqual(out[: len(a) - lost], a[: len(a) - lost])
-        self.assertEqual(decoded("zstd", {}, c.compress(a) + b"junk")[2], ("malformed", "what follows a zstd frame is not another one"))
+        # Foreign bytes behind a frame are not the codec's: it says how far it came.
+        self.assertEqual(decoded("zstd", {}, c.compress(a) + b"junk")[:3], (a, len(c.compress(a)), None))
         with_dict = zstandard.ZstdCompressor(dict_data=zstandard.ZstdCompressionDict(_trained)).compress(a)
         self.assertEqual(decoded("zstd", {}, with_dict)[2], ("unsupported", "the zstd frame needs a dictionary"))
 

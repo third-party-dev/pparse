@@ -196,8 +196,8 @@ exit code 0
 To go on later, a parse needs its nodes, its plugins' notes, what they're waiting for and where the bytes came from. It doesn't need the bytes. A dump holds just that, in four forms with the same content.
 From XML you can come back without losing a bit, and from the dump of a parse that stopped, `--resume` goes on, provided that the file and the plugins are still the same.
 
-That's the machinery: small steps, sources made from sources, paths, a host, plugins and a bookmark. It was described with whatever file was at hand. In the next part the files themselves
-take the stage.
+That's the machinery: small steps, sources made from sources, paths, a host, plugins and a bookmark. All of it began with a file whose name you knew.
+The next chapter begins with a heap.
 
 ## Try it
 

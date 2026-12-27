@@ -1023,10 +1023,36 @@ impl<'d, P: Plugins, S: Sources> Resolver<'d, P, S> {
                         self.check_hash(p, at, one)?;
                     }
                 }
+                "is.variant" => self.check_variant(p, at, want)?,
                 k if k.starts_with("is.") => self.unchecked_key(key.clone()),
                 _ => {}
             }
         }
+        Ok(())
+    }
+
+    /// The word that a hunt gives for the version or kind of a format.
+    fn check_variant(&mut self, p: &Part, at: &At, want: &str) -> Res<()> {
+        if let Place::Node(n) = at.place {
+            self.settle(n, &p.text)?;
+            let value = self.value(n);
+            let text = |v: &Value| match v {
+                Value::Text(t) => Some(t.to_string()),
+                Value::Int(n) => Some(n.to_string()),
+                _ => None,
+            };
+            let (key, rest) = want.split_once('-').unwrap_or((want, ""));
+            let found = match field(&value, "variant").and_then(&text) {
+                Some(have) => Some((have == want, have)),
+                None => field(&value, key).and_then(&text).map(|have| (have == rest, format!("{key}-{have}"))),
+            };
+            match found {
+                Some((true, _)) => return Ok(()),
+                Some((false, have)) => return fail(&p.text, format!("is.variant is {want}, but it is {have}")),
+                None => {}
+            }
+        }
+        self.unchecked_key("is.variant".into());
         Ok(())
     }
 

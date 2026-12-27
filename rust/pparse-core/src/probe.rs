@@ -43,54 +43,81 @@ impl<P: Plugins, S: Sources> Prober for PluginProber<'_, P, S> {
 
 /// One probe of `span`, whose bytes `read` gives.
 pub(crate) fn run(ctx: &mut dyn Context, read: &mut dyn FnMut(Extent) -> Vec<u8>, span: Extent, fixed: &Value, name: &str) -> Option<bool> {
+    match exchange(ctx, read, span, fixed, &Value::List(alloc::vec![Value::Text("probe"), Value::Text(name)])) {
+        Ended::Done(state) => match decode_value(&state, &Limits::DEFAULT) {
+            Ok(Value::Bool(b)) => Some(b),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// How an exchange with a context that is thrown away ended.
+pub(crate) enum Ended {
+    /// With this encoded state.
+    Done(Vec<u8>),
+    Trap,
+    /// Too many steps or bytes.
+    Limit,
+    /// The plugin did something that it may not do here.
+    Invalid,
+}
+
+/// The steps of a probe or a judge, which begin with `state`.
+pub(crate) fn exchange(ctx: &mut dyn Context, read: &mut dyn FnMut(Extent) -> Vec<u8>, span: Extent, fixed: &Value, state: &Value) -> Ended {
     let mut fixed_enc = Vec::new();
     encode_value(&mut fixed_enc, fixed);
     let digest = sha256(&fixed_enc);
-    let mut state = Vec::new();
-    encode_value(&mut state, &Value::List(alloc::vec![Value::Text("probe"), Value::Text(name)]));
+    let mut first = Vec::new();
+    encode_value(&mut first, state);
+    let mut state = first;
+    let end = span.offset.saturating_add(span.length);
     let mut windows: Vec<(u64, Extent, Vec<u8>)> = Vec::new();
     let mut asked = 0u64;
     for step in 0..PROBE_STEPS {
+        let Ok(now) = decode_value(&state, &Limits::DEFAULT) else { return Ended::Invalid };
         let input = msg::Input {
             node: msg::NodeRef { id: 1, generation: 0 },
             span,
             fixed: if step == 0 { msg::Fixed::Full { digest: &digest, value: fixed.clone() } } else { msg::Fixed::Digest(&digest) },
-            state: decode_value(&state, &Limits::DEFAULT).ok()?,
+            state: now,
             live: false,
             save: false,
             windows: windows.iter().map(|(id, range, data)| msg::Window { request: *id, range: *range, data }).collect(),
             replies: Vec::new(),
-            ends: alloc::vec![msg::SourceEnd { source: span.source, end: msg::EndState::Final(span.offset + span.length) }],
+            ends: alloc::vec![msg::SourceEnd { source: span.source, end: msg::EndState::Final(end) }],
             budget: msg::Budget { substeps: u64::MAX, ops: 1 << 20, bytes: 1 << 24 },
             inputs: Vec::new(),
         };
         let mut data = Vec::new();
         input.encode(&mut data);
-        let reply = ctx.step(&data).ok()?;
-        let out = msg::Output::decode(&reply, &Limits::DEFAULT).ok()?;
+        let Ok(reply) = ctx.step(&data) else { return Ended::Trap };
+        let Ok(out) = msg::Output::decode(&reply, &Limits::DEFAULT) else { return Ended::Invalid };
         if out.live || !out.ops.is_empty() {
-            return None;
+            return Ended::Invalid;
         }
+        state.clear();
+        encode_value(&mut state, &out.state);
         match out.status {
-            msg::Status::Done(_) => return if let Value::Bool(b) = out.state { Some(b) } else { None },
+            msg::Status::Done(_) => return Ended::Done(state),
             msg::Status::Wait => {}
-            _ => return None,
+            _ => return Ended::Invalid,
         }
         let mut next = Vec::new();
         for r in &out.requests {
-            let msg::Request::Bytes { id, ranges } = r else { return None };
+            let msg::Request::Bytes { id, ranges } = r else { return Ended::Invalid };
             for r in ranges {
-                let inside = r.source == span.source && r.offset >= span.offset && r.offset.checked_add(r.length)? <= span.offset + span.length;
-                asked = asked.checked_add(r.length)?;
-                if !inside || asked > PROBE_BYTES {
-                    return None;
+                if r.source != span.source || r.offset < span.offset || r.offset.checked_add(r.length).is_none_or(|e| e > end) {
+                    return Ended::Invalid;
+                }
+                asked = asked.saturating_add(r.length);
+                if asked > PROBE_BYTES {
+                    return Ended::Limit;
                 }
                 next.push((*id, *r, read(*r)));
             }
         }
         windows = next;
-        state.clear();
-        encode_value(&mut state, &out.state);
     }
-    None
+    Ended::Limit
 }

@@ -157,7 +157,9 @@ input and produces an output under the schemas in `cddl/` and the meanings in
     derivation (codec, parameters, input spans). Checkpoints describe a
     decoder state at an output boundary. After damage, a codec may report a
     hole and resume at a verified boundary. Consumers cannot treat a hole as
-    zero bytes.
+    zero bytes. A window ends before a hole, and is empty if it begins in
+    one, whether the end of the source is known or not: these bytes never
+    come, so nobody waits for them.
 29. **Prefix recovery** (`source.prefix`). At every truncated input point,
     decoded output equals the corresponding prefix of complete decoding.
     Resume uses the last valid checkpoint and preserves the committed prefix.

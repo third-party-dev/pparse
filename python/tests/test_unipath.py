@@ -1,6 +1,7 @@
 """Unipaths (spec/unipath.md): the grammar, what a path loads, names, references to companion files, checks; and
 ``pparse get`` on both hosts, which must give the same dump, tree, bytes, messages and exit code."""
 
+import dataclasses
 import gzip
 import io
 import json
@@ -254,6 +255,36 @@ class Paths(unittest.TestCase):
         r.node(self.at("one.safetensors"), "ns+safetensors:/a?is.mtime=1&is.hash=md5:00&hint.x=1")
         self.assertEqual(r.unchecked, ["is.mtime", "is.hash=md5"])
 
+    def test_variants(self):
+        """`is.variant`: a word, or a field and its value; what the node does not say is not checked."""
+
+        def look(node, want):
+            path = os.path.join(self.tmp, "variant.json")
+            with open(path, "w") as f:
+                json.dump(node, f)
+            r = self.resolver()
+            r.node(path, "ns+json:/?is.variant=" + want)
+            return r.unchecked
+
+        value = r"is.variant is %s, but it is %s"
+        kept = Store.node
+        self.addCleanup(setattr, Store, "node", kept)
+        says = lambda v: setattr(Store, "node", lambda *a: dataclasses.replace(kept(*a), value=v))  # noqa: E731
+        for said, good, bad in (
+            ({"variant": "v3", "v": 9}, {"v3"}, {"v2": "v3", "v-9": "v3"}),
+            ({"protocol": 4}, {"protocol-4"}, {"protocol-5": "protocol-4", "protocol-04": "protocol-4", "protocol": "protocol-4"}),
+            ({"dtype": "a-b"}, {"dtype-a-b"}, {"dtype-a": "dtype-a-b"}),
+        ):
+            says(cbor.PairMap(list(said.items())))
+            for want in good:
+                self.assertEqual(look(said, want), [])
+            for want, have in bad.items():
+                with self.assertRaisesRegex(UnipathError, value % (want, have)):
+                    look(said, want)
+        for said in (cbor.PairMap([("x", 1)]), cbor.PairMap([("protocol", True)]), None, [1]):
+            says(said)
+            self.assertEqual(look({}, "protocol-1"), ["is.variant"])
+
     # ---------- both hosts ----------
 
     def cases(self):
@@ -272,6 +303,10 @@ class Paths(unittest.TestCase):
             fx("multi.gz") + "#dat+gzip:/",
             fx("multi.gz") + "#dat+gzip:/?id.index=1",
             fx("sample.npz") + "#ns+zip:/a.npy?is.size=136&is.mtime=3",
+            fx("sample.npz") + "#ns+zip:/a.npy?is.variant=method-0",
+            fx("sample.npz") + "#ns+zip:/a.npy?is.variant=method-8",
+            fx("sample.npz") + "#ns+zip:/a.npy?is.variant=none",
+            fx("multi.gz") + "#dat+gzip:/?is.variant=x",
             fx("model.safetensors") + "#dat+slice:/?offset=8&length=107#ns+json:/a/dtype",
             fx("model.safetensors") + "#dat+slice:/?offset=8&length=1000",
             fx("model.safetensors") + "#ns+pparse:/0?id.parser=safetensors&id.pversion=%s&id.fixed=%s" % (version, fixed),

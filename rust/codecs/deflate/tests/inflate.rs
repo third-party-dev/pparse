@@ -279,3 +279,51 @@ fn mutated_streams_get_zlib_s_verdict() {
     }
     assert_eq!(n, 4000);
 }
+
+/// Where decoding ends if `step` bytes of input are given at a time: the output, the input used, the status and the saved state.
+fn end_of(fmt: Format, z: &[u8], step: usize, room: usize) -> (Vec<u8>, usize, Status, Vec<u8>) {
+    let (mut inf, mut out, mut buf, mut pos) = (Inflater::new(fmt), Vec::new(), vec![0u8; room], 0);
+    loop {
+        let end = (pos + step).min(z.len());
+        let p = inf.inflate(&z[pos..end], &mut buf);
+        pos += p.consumed;
+        out.extend_from_slice(&buf[..p.produced]);
+        if matches!(p.status, Status::Done | Status::Failed(_)) || p.status == Status::NeedInput && pos == z.len() {
+            let mut state = Vec::new();
+            inf.save(&mut state);
+            return (out, pos, p.status, state);
+        }
+    }
+}
+
+/// With one byte at a time only the slow way runs, with much of it mostly the fast one. Whole, cut and damaged streams end the same.
+#[test]
+fn the_fast_way_and_the_slow_one_agree() {
+    let mut seed = 1u64;
+    let mut random = |n: usize| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % n
+    };
+    let (mut damaged, mut failed) = (0, 0);
+    for (name, z, orig) in pairs().iter().filter(|(_, z, o)| o.len() < 80000 && z.len() > 32) {
+        for round in 0..6 {
+            let mut z = z.clone();
+            if round > 0 {
+                z.truncate(z.len() - random(z.len() / 4));
+                for _ in 1..round {
+                    let at = random(z.len());
+                    z[at] ^= 1 << random(8);
+                }
+                damaged += 1;
+            }
+            let slow = end_of(format_of(name), &z, 1, 70_000);
+            failed += matches!(slow.2, Status::Failed(_)) as usize;
+            assert!(round > 0 || slow.0 == *orig, "{name}");
+            for (step, room) in [(65536, 65536), (1000, 300), (4096, 259)] {
+                assert!(end_of(format_of(name), &z, step, room) == slow, "{name} round {round}, {step} bytes at a time");
+            }
+        }
+    }
+    println!("{damaged} damaged, {failed} of them fail");
+    assert!(damaged > 200 && failed > 30, "{damaged} {failed}");
+}

@@ -1,0 +1,32 @@
+; The records of `pparse hunt --as json` (hunt-report.md), a JSON object in each line.
+
+hunt-report-record = report-hunt / report-folder / report-file / report-other / report-unreadable / report-finding / report-content / report-group / report-left / report-range / report-end
+
+report-hunt = { "record": "hunt", "version": 1, "pparse": tstr, "plugins": [* report-parser] }
+report-parser = { "id": tstr, "version": tstr }
+report-folder = { "record": "folder", "id": tstr, ? "parent": tstr, "name": report-name, "path": tstr }
+report-file = { "record": "file", "id": tstr, ? "parent": tstr, "name": report-name, "path": tstr, "size": uint }
+report-other = { "record": "other", "id": tstr, ? "parent": tstr, "name": report-name, "kind": report-special, ? "target": report-name }
+report-special = "link" / "pipe" / "socket" / "device"
+report-unreadable = { "record": "unreadable", "id": tstr, ? "parent": tstr, "name": report-name, "error": tstr }
+report-finding = { "record": "finding", "id": tstr, "parent": tstr, "offset": uint, "length": uint, "format": tstr, ? "on": tstr, ? "variant": tstr, ? "also": [+ tstr], ? "parser": report-parser, "confidence": report-sure, "end": report-ends, ? "confirmed": true, ? "checked": uint, ? "evidence": [+ tstr], ? "named": [+ tstr], ? "parts": uint, ? "skipped": uint, ? "contents": uint, ? "error": tstr, "path": tstr }
+report-sure = "sure" / "likely" / "weak"
+report-ends = "exact" / "claimed" / "open"
+report-content = { "record": "content", "id": tstr, "parent": tstr, ? "name": report-name, "kind": tstr, ? "at": [+ uint], ? "occurrence": uint, ? "offset": uint, ? "length": uint, "path": tstr, ? "error": tstr, ? "same": tstr, ? "not_examined": true }
+report-group = { "record": "group", "parent": tstr, "format": tstr, "anchor": tstr, "by": [+ report-by], ? "members": [+ tstr], ? "missing": [+ tstr], ? "outside": [+ tstr], ? "members_left": uint, ? "missing_left": uint, ? "outside_left": uint }
+report-by = "names" / "pattern" / "parts"
+report-left = { "record": "left", "parent": tstr, "count": uint, "why": report-why }
+report-why = "limit" / "memory" / "list"
+report-range = { "record": "range", "parent": tstr, "kind": report-kind, "offset": uint, "length": uint, ? "by": [+ tstr], ? "resembles": report-resembles }
+report-resembles = "filled" / "text" / "random" / "f32" / "bf16" / "f16" / "i8" / "i4" / "packed"
+report-kind = "explained" / "suspected" / "unexplained" / "not-examined"
+report-end = { "record": "end", "files": uint, "folders": uint, "others": uint, "unreadable": uint, "sure": uint, "likely": uint, "weak": uint, "places": uint, "skipped": uint, "not_kept": uint, "not_examined": uint }
+
+; A name that is not UTF-8 is given by its bytes.
+report-name = tstr / { "base64url": tstr }
+
+; A row of the list that is related (hunting.md, "Relating findings"), in CBOR.
+relate-row = relate-claims / relate-file
+relate-claims = ["claims", tstr, [+ relate-claim]]
+relate-file = ["file", tstr / bstr, [* tstr], [* [tstr, tstr]] / null]
+relate-claim = [anchor: tstr, members: [* [tstr, tstr]], required: [* tstr], by-name: bool, parts: tstr / null]

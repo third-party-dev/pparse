@@ -111,7 +111,7 @@ class Entry:
 
     @classmethod
     def of(cls, name: str, plugin: str, fixed: FixedChoice, i: msg.Identification, drivers=()) -> "Entry":
-        companions = tuple(Companion(role, c.anchor if pattern.startswith("<stem>") else None) for c in i.claims for role, pattern in c.members)
+        companions = tuple(Companion(role, c.anchor if pattern.startswith("<stem>") else None) for c in i.claims if not c.by_name for role, pattern in c.members)
         parts = next(filter(None, (Parts.of(c.parts) for c in i.claims if c.parts is not None)), None)
         return cls(name, plugin, fixed, tuple(i.extensions), tuple((o, bytes(b)) for o, b in i.magic), i.rank, tuple(i.supersedes), i.load_policy, companions, tuple(drivers), parts, next((c.tree for c in i.claims if c.tree is not None), None), tuple(i.aliases or ()))
 

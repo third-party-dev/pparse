@@ -508,6 +508,7 @@ impl Plugin for Dot {
                 ]),
                 // IANA has registered it.
                 mime: Some("text/vnd.graphviz"),
+                judge: Some(pparse_sdk::msg::hunt::Judge::Probe),
                 ..Default::default()
             },
             profiles: vec![],

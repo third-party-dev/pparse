@@ -220,8 +220,8 @@ pub trait Walk: State {
     const CUT: &'static str;
 
     /// The next record: true if it was the last. What it needs is read first; only then it changes itself. What it added when it
-    /// stops with [`Stop::Miss`] is taken back; with [`Stop::Bad`] it stays. What one record reads has to be well below 4 MiB, or it is read
-    /// again and again.
+    /// stops with [`Stop::Miss`] is taken back; with [`Stop::Bad`] it stays. What one record reads should be well below 4 MiB: it is kept as long as the record
+    /// needs it, and read twice if the one before it left something.
     fn next(&mut self, f: &File, out: &mut Out) -> Result<bool, Stop>;
 
     /// A new output begins: nodes that were added to the last one are now known only by their ordinals.
@@ -236,18 +236,25 @@ pub trait Walk: State {
 struct Walked<S> {
     reads: Reads,
     inner: S,
+    /// What was read was let go for the record that is next: from now on it is kept, or a long one would never be there.
+    again: bool,
 }
 
 impl<S: State> State for Walked<S> {
     fn decode(v: &Value, span: Span) -> Option<Self> {
         if *v == Value::Null {
-            return Some(Walked { reads: Reads::default(), inner: S::decode(v, span)? });
+            return Some(Walked { reads: Reads::default(), inner: S::decode(v, span)?, again: false });
         }
         let mut r = StateReader::new(v, "walk")?;
-        Some(Walked { reads: Reads::read(&mut r)?, inner: S::decode(r.list_value()?, span)? })
+        // `again` is only there if it is set.
+        Some(Walked { reads: Reads::read(&mut r)?, inner: S::decode(r.list_value()?, span)?, again: r.list_value().is_some() })
     }
     fn encode(&self, pool: &mut Pool) -> PV {
-        PV::List(alloc::vec![PV::Str("walk"), self.reads.encode(pool), self.inner.encode(pool)])
+        let mut out = alloc::vec![PV::Str("walk"), self.reads.encode(pool), self.inner.encode(pool)];
+        if self.again {
+            out.push(PV::List(Vec::new()));
+        }
+        PV::List(out)
     }
 }
 
@@ -274,10 +281,11 @@ impl<S: Walk> Walker<S> {
                 let f = File { reads: &st.reads, base: span.offset, length: span.length };
                 match st.inner.next(&f, &mut Out { cx, span }) {
                     Ok(true) => return Flow::Done(st.inner.length(span.length)),
-                    Ok(false) => {}
+                    Ok(false) => st.again = false,
                     Err(Stop::Miss(Miss::Need)) => {
                         cx.ops.truncate(before);
-                        if st.reads.size() > KEEP {
+                        if st.reads.size() > KEEP && !st.again {
+                            st.again = true;
                             st.reads.clear();
                             return Flow::Again;
                         }

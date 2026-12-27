@@ -18,6 +18,7 @@ names!(Judge, JUDGES, [Step = "step", Probe = "probe"]);
 names!(Need, NEEDS, [Required = "required", Supporting = "supporting"]);
 names!(Shape, SHAPES, [Flatbuffer = "flatbuffer"]);
 names!(Number, NUMBERS, [U8 = "u8", U16Le = "u16le", U16Be = "u16be", U32Le = "u32le", U32Be = "u32be", U64Le = "u64le", U64Be = "u64be"]);
+names!(ContentKind, CONTENT_KINDS, [Entry = "entry", Gap = "gap", Rest = "rest"]);
 names!(End, ENDS, [Exact = "exact", Claimed = "claimed", Open = "open"]);
 
 /// A small pattern that says where a format could be.
@@ -312,6 +313,9 @@ pub struct Candidate<'a> {
     pub variant: Option<&'a str>,
 }
 
+/// The most items that a `contents` request can ask for.
+pub const MAX_CONTENTS: u64 = 4096;
+
 pub(crate) fn next(d: &mut Decoder) -> Result<Option<u64>> {
     if null(d)? { Ok(None) } else { Ok(Some(u64_(d)?)) }
 }
@@ -328,6 +332,113 @@ pub(crate) fn enc_hit(out: &mut Vec<u8>, h: &SweepHit) {
     w_u64(out, h.offset);
     w_u64(out, h.passed);
     w_u64(out, h.unknown);
+}
+
+/// What a container holds: an entry, a part of it that belongs to none, or what its parser says is behind it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContentItem<'a> {
+    pub kind: ContentKind,
+    /// `None` if nothing can be read.
+    pub range: Option<Range>,
+    pub name: Option<ItemName<'a>>,
+    /// Entries of the identification table that have the extension of the name.
+    pub formats: Vec<&'a str>,
+    pub error: Option<&'a str>,
+    /// An earlier item with equal bytes.
+    pub same: Option<Range>,
+    /// The way from the container to its node: positions among the children.
+    pub at: Vec<u64>,
+    /// Which one it is of those with its name, from 1, if there are several.
+    pub occurrence: Option<u64>,
+    /// Where it ends in the container's source, as far as it could be read.
+    pub to: Option<u64>,
+}
+
+/// A name as a file has it: not all of them are text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ItemName<'a> {
+    Text(&'a str),
+    Bytes(&'a [u8]),
+}
+
+impl<'a> ItemName<'a> {
+    pub fn bytes(&self) -> &'a [u8] {
+        match self {
+            ItemName::Text(t) => t.as_bytes(),
+            ItemName::Bytes(b) => b,
+        }
+    }
+}
+
+pub(crate) fn dec_item<'a>(d: &mut Decoder<'a>) -> Result<ContentItem<'a>> {
+    arr(d, 9)?;
+    Ok(ContentItem {
+        kind: ContentKind::read(d)?,
+        range: if null(d)? { None } else { Some(extent(d)?) },
+        name: match d.peek() {
+            Some(0xf6) => {
+                null(d)?;
+                None
+            }
+            Some(0x40..=0x5f) => Some(ItemName::Bytes(d.bytes()?)),
+            _ => Some(ItemName::Text(d.text()?)),
+        },
+        formats: list(d, |d| Ok(d.text()?))?,
+        error: if null(d)? { None } else { Some(d.text()?) },
+        same: if null(d)? { None } else { Some(extent(d)?) },
+        at: list(d, u64_)?,
+        occurrence: if null(d)? { None } else { Some(u64_(d)?) },
+        to: if null(d)? { None } else { Some(u64_(d)?) },
+    })
+}
+
+pub(crate) fn enc_item(out: &mut Vec<u8>, i: &ContentItem) {
+    w_arr(out, 9);
+    w_text(out, i.kind.name());
+    w_opt(out, &i.range, w_extent);
+    w_opt(out, &i.name, |o, n| match n {
+        ItemName::Text(t) => w_text(o, t),
+        ItemName::Bytes(b) => w_bytes(o, b),
+    });
+    w_list(out, &i.formats, |o, f| w_text(o, f));
+    w_opt(out, &i.error, |o, e| w_text(o, e));
+    w_opt(out, &i.same, w_extent);
+    w_list(out, &i.at, |o, n| w_u64(o, *n));
+    w_opt(out, &i.occurrence, |o, n| w_u64(o, *n));
+    w_opt(out, &i.to, |o, n| w_u64(o, *n));
+}
+
+impl<'a> Verdict<'a> {
+    /// One verdict and nothing behind it, as the state of a judge step has it.
+    pub fn decode(bytes: &'a [u8], limits: &pparse_cbor::Limits) -> Result<Self> {
+        let mut d = Decoder::new(bytes, *limits)?;
+        let v = dec_verdict(&mut d)?;
+        d.finish()?;
+        Ok(v)
+    }
+
+    pub fn encode(&self, out: &mut Vec<u8>) {
+        enc_verdict(out, self);
+    }
+
+    /// The state that a judge step ends with.
+    pub fn value(&self) -> pparse_cbor::Value<'a> {
+        use pparse_cbor::Value::{Bool, Int, List, Null, Text};
+        List(match self {
+            Verdict::No => alloc::vec![Text("no")],
+            Verdict::Undecided(why) => alloc::vec![Text("undecided"), Text(why)],
+            Verdict::Candidate(c) => alloc::vec![
+                Text("candidate"),
+                Int(c.start.into()),
+                Int(c.length.into()),
+                Text(c.end.name()),
+                Int(c.checked.into()),
+                Bool(c.part),
+                List(c.evidence.iter().map(|e| Text(e)).collect()),
+                c.variant.map_or(Null, Text),
+            ],
+        })
+    }
 }
 
 pub(crate) fn dec_verdict<'a>(d: &mut Decoder<'a>) -> Result<Verdict<'a>> {

@@ -29,6 +29,7 @@
 
 extern crate alloc;
 
+mod judge;
 mod tflite;
 
 use alloc::vec;
@@ -39,7 +40,7 @@ use pparse_sdk::live::{Flow, Live, State};
 use pparse_sdk::reads::Reads;
 use pparse_sdk::msg::*;
 use pparse_sdk::pool::*;
-use pparse_sdk::{Plugin, Probe, export_plugin};
+use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 
 /// The schema of the `M001` metadata flatbuffer a TFLite model embeds. `tools/bundles` of pparse-models made it, and checks that it is the same there.
 const TFLITE_METADATA_BFBS: &[u8] = include_bytes!("tflite-metadata.bfbs");
@@ -956,7 +957,7 @@ impl Plugin for Flatbuffers {
                 supersedes: vec![],
                 load_policy: LoadPolicy::Full,
                 // The weights of a TFLite tensor, in a file beside the model.
-                claims: vec![Claim { anchor: "*.tflite", members: vec![("location", "*")], required: vec![], parts: None, tree: None }],
+                claims: vec![Claim { anchor: "*.tflite", members: vec![("location", "*")], required: vec![], parts: None, tree: None, by_name: false }],
                 container: Some(Container { enumerates: true, random_access: true }),
                 ..Default::default()
             },
@@ -1018,6 +1019,19 @@ impl Plugin for Flatbuffers {
                 Ok(())
             }
             _ => Err(StepError { code: ErrorCode::Unsupported, message: "the fixed state must be a .bfbs reflection schema" }),
+        }
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        match self.schema() {
+            // The mark is the identifier, or it is the shape, which is at the start.
+            Some(schema) => {
+                let named = schema.file_ident().ok().flatten().is_some_and(|i| !i.is_empty());
+                judge::judge(&schema, offset - if named { 4 } else { 0 }, input)
+            }
+            None => pparse_sdk::look::undecided("no-schema"),
         }
     }
 

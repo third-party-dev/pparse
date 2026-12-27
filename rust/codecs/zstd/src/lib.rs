@@ -89,7 +89,8 @@ impl Zstd {
         let known = |m: &[u8; 4]| data.iter().zip(m).all(|(a, b)| a == b);
         let skippable = data[0] & 0xf0 == 0x50 && known(&[data[0], 0x2a, 0x4d, 0x18]);
         if !skippable && !known(&MAGIC) {
-            return Err(malformed(if self.frames == 0 { "it does not begin like a zstd frame" } else { "what follows a zstd frame is not another one" }));
+            // What follows the last frame is for the caller, who knows how much was used.
+            return if self.frames > 0 { Ok((0, Next::Done)) } else { Err(malformed("it does not begin like a zstd frame")) };
         }
         let mut r = Reader { data, pos: 4 };
         if skippable {

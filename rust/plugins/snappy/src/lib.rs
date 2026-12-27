@@ -40,6 +40,8 @@ impl Decoder for Snappy {
 }
 
 impl Make for Snappy {
+    const VERSION: &'static str = "0.1.1";
+
     fn make(params: &[(Value, Value)]) -> Result<Self, &'static str> {
         match params {
             [] | [(Value::Text("format"), Value::Text("raw"))] => Ok(Snappy::Raw(Raw::default())),

@@ -92,6 +92,8 @@ struct Options {
     record: Option<PathBuf>,
     verbose: bool,
     stats: bool,
+    #[cfg(feature = "hunt")]
+    hunt: hunt::Choices,
     bytes: bool,
     fields: bool,
     ids: bool,
@@ -162,6 +164,34 @@ fn parse_args(args: Vec<String>) -> Result<Options, String> {
             "--record" => o.record = Some(PathBuf::from(value("--record")?)),
             "-v" | "--verbose" => o.verbose = true,
             "--stats" => o.stats = true,
+            #[cfg(feature = "hunt")]
+            "--judge" => o.hunt.judge = true,
+            #[cfg(feature = "hunt")]
+            "--raw" => o.hunt.raw = true,
+            #[cfg(feature = "hunt")]
+            "--everything" => o.hunt.everything = true,
+            #[cfg(feature = "hunt")]
+            "--memory" => o.hunt.memory = Some(hunt::size("--memory", &value("--memory")?)?),
+            #[cfg(feature = "hunt")]
+            "--decoded" => o.hunt.decoded = Some(hunt::size("--decoded", &value("--decoded")?)?),
+            #[cfg(feature = "hunt")]
+            "--contents" => o.hunt.contents = Some(hunt::count("--contents", &value("--contents")?)?),
+            #[cfg(feature = "hunt")]
+            "--levels" => o.hunt.levels = Some(hunt::count("--levels", &value("--levels")?)?),
+            #[cfg(feature = "hunt")]
+            "--least" => o.hunt.least = hunt::level(&value("--least")?)?,
+            #[cfg(feature = "hunt")]
+            "--as" => o.hunt.form = hunt::form(&value("--as")?)?,
+            #[cfg(feature = "hunt")]
+            "--reasons" => o.hunt.reasons = hunt::reasons(&value("--reasons")?)?,
+            #[cfg(feature = "hunt")]
+            "--map" => o.hunt.map = true,
+            #[cfg(feature = "hunt")]
+            "--all" => o.hunt.all = true,
+            #[cfg(feature = "hunt")]
+            "--paths" => o.hunt.paths = true,
+            #[cfg(feature = "hunt")]
+            "--batch" => o.hunt.batch = Some(value("--batch")?.parse().map_err(|_| "--batch takes a number")?),
             "--bytes" => o.bytes = true,
             "--fields" => o.fields = true,
             "--id" => o.ids = true,
@@ -319,7 +349,8 @@ fn parse(o: Options) -> Result<ExitCode, String> {
         Some(u) => u.rsplit('/').next().unwrap_or(""),
         None => file.file_name().and_then(|n| n.to_str()).unwrap_or(""),
     };
-    let chosen = match &o.parser {
+    #[cfg_attr(not(feature = "hunt"), allow(unused_mut))]
+    let mut chosen = match &o.parser {
         Some(p) => scanner.match_for(p).ok_or_else(|| format!("no parser or profile named {p}"))?,
         None => {
             let mut bundle_file = |e: &pparse_core::Entry| reg.profile(&e.name)?.data();
@@ -341,6 +372,8 @@ fn parse(o: Options) -> Result<ExitCode, String> {
             }
         }
     };
+    #[cfg(feature = "hunt")]
+    hunt::choose(&o, &mut chosen, name.as_bytes(), &scanner)?;
     if o.verbose {
         eprintln!("parser {} (plugin {}) confidence {:?}", chosen.name, chosen.plugin, chosen.confidence);
     }
@@ -470,6 +503,16 @@ fn config(o: &Options) -> Config {
     if let Some(n) = o.budget {
         config.budget.substeps = n;
     }
+    #[cfg(feature = "hunt")]
+    {
+        config.hunt = o.hunt.on;
+        config.hunt_memory = o.hunt.memory.unwrap_or(config.hunt_memory);
+        config.hunt_decoded = o.hunt.decoded;
+        config.hunt_contents = o.hunt.contents.unwrap_or(config.hunt_contents);
+        config.hunt_levels = o.hunt.levels.map_or(config.hunt_levels, |n| n as usize);
+        // The innermost one may be packed, too.
+        config.derived_depth = config.derived_depth.max(config.hunt_levels.saturating_add(1));
+    }
     config
 }
 
@@ -492,6 +535,11 @@ fn show(o: &Options, store: &Store, root: NodeRef) -> Result<(), String> {
     let out = std::io::stdout();
     let mut out = out.lock();
     match o.dump.as_deref() {
+        #[cfg(feature = "hunt")]
+        None if o.hunt.on && o.depth.is_none() => {
+            let reg = discover(o)?;
+            hunt::print(&mut out, store, root, o, &reg.scanner(), &|id| reg.plugin(id).map(|p| p.version.clone()));
+        }
         None => print_tree(&mut out, store, root),
         Some("bin") => out.write_all(&store.dump()).map_err(written)?,
         Some("xml") => {
@@ -502,7 +550,9 @@ fn show(o: &Options, store: &Store, root: NodeRef) -> Result<(), String> {
         }
         Some(format) => {
             let bytes = store.dump();
-            let mut d = Decoder::new(&bytes, Limits::DEFAULT).map_err(|_| "the dump does not decode")?;
+            // It is our own, and as large and as deep as it is.
+            let limits = Limits { depth: 1024, items: usize::MAX, string_bytes: usize::MAX, total_bytes: usize::MAX };
+            let mut d = Decoder::new(&bytes, limits).map_err(|_| "the dump does not decode")?;
             let mut items = Vec::new();
             while d.remaining() > 0 {
                 items.push(d.value().map_err(|_| "the dump does not decode")?);
@@ -721,10 +771,14 @@ fn drive<P: Plugins>(
     let data = reg.profile(&chosen.name).and_then(|p| p.data());
     let mut bundle_file = |_: &str| data.clone();
     // The command line asks for the tree: load it, to the depth given or all of it.
-    driver.policy_mut().depth = o.depth;
+    let depth = o.depth;
+    // Of a finding, only the root of its format.
+    #[cfg(feature = "hunt")]
+    let depth = depth.or(o.hunt.on.then_some(2));
+    driver.policy_mut().depth = depth;
     let (root, state) = reg.scanner().open(&mut driver, chosen, span, &mut bundle_file).map_err(|e| format!("cannot open {}: {e:?}", chosen.name))?;
     let state = if state == RunState::Idle {
-        driver.policy_mut().depth = o.depth;
+        driver.policy_mut().depth = depth;
         driver.load_all(root).map_err(|e| format!("load failed: {e:?}"))?
     } else {
         state

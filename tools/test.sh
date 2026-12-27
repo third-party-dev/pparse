@@ -38,6 +38,8 @@ fi
 
 step "hunting, an option of the build"
 (cd rust && CARGO_TARGET_DIR=target/hunt cargo test --offline -p pparse-core -p pparse-host --features hunt --test hunt)
+# The tests in Python bury fixtures and hunt for them with this one.
+(cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features hunt)
 
 step "the XML schema is what the CDDL says"
 python3 tools/xsd/make_xsd.py --check

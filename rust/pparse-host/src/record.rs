@@ -79,6 +79,19 @@ impl<P: Plugins> Plugins for RecordingPlugins<P> {
 
     fn context(&mut self, parser: &str) -> Option<Box<dyn Context>> {
         let ctx = self.inner.context(parser)?;
+        self.record(parser, ctx)
+    }
+
+    /// Each judge is in a context of its own, so a replay begins one there, too.
+    #[cfg(feature = "hunt")]
+    fn judge_context(&mut self, parser: &str) -> Option<Box<dyn Context>> {
+        let ctx = self.inner.judge_context(parser)?;
+        self.record(parser, ctx)
+    }
+}
+
+impl<P: Plugins> RecordingPlugins<P> {
+    fn record(&mut self, parser: &str, ctx: Box<dyn Context>) -> Option<Box<dyn Context>> {
         let file = match self.files.get(parser) {
             Some(f) => f.clone(),
             None => {

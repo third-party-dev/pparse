@@ -371,7 +371,10 @@ impl Plugin for Zarr {
                 rank: Rank::Structure,
                 supersedes: vec!["json"],
                 load_policy: LoadPolicy::Full,
-                claims: vec![],
+                claims: vec![
+                    Claim { anchor: "zarr.json", members: vec![("chunk", "c/**")], required: vec![], parts: None, tree: None, by_name: true },
+                    Claim { anchor: ".zarray", members: vec![("attributes", ".zattrs"), ("chunk", "#**")], required: vec![], parts: None, tree: None, by_name: true },
+                ],
                 container: None,
                 ..Default::default()
             },

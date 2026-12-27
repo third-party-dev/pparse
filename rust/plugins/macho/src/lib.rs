@@ -456,6 +456,7 @@ impl Plugin for Macho {
                     Tag::at("big", 0, &[0xfe, 0xed, 0xfa, 0xce]).mask(&[0xff, 0xff, 0xff, 0xfe]).required(12, Number::U32Be, Test::Range(1, 15)),
                     Tag::at("universal", 0, &[0xca, 0xfe, 0xba, 0xbe]).mask(&[0xff, 0xff, 0xff, 0xfe]).required(4, Number::U32Be, Test::Range(1, 30)),
                 ]),
+                judge: Some(pparse_sdk::msg::hunt::Judge::Probe),
                 ..Default::default()
             },
             profiles: vec![],

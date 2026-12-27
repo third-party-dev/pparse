@@ -5,7 +5,7 @@ use pparse_digest::sha256;
 use pparse_msg::{Identification, Input, Output};
 
 /// Which damaged messages and identifications are still good. python/tests/test_hunt.py has the same number.
-const DAMAGED: &str = "c0beb2c7c9a42751679a49680ceab26eabdc14e1b229ff5e3d90d6bcad2d67da";
+const DAMAGED: &str = "d94276d02cb7e8d3c7ae134f0183aae9c705d32b8aa057a1c3bbaaff72d2cd8a";
 
 /// `hunt.json` has one member per line, as Python's `json` indents it, and no text in it has an escape that matters here.
 fn cases() -> Vec<(String, String, Vec<u8>, bool)> {

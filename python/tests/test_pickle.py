@@ -275,6 +275,11 @@ class PickleOracle(unittest.TestCase):
         (top,) = store.children(root)
         self.assertEqual(store.node(store.children(top)[0]).kind, "elided")
 
+    def test_a_line_without_an_end(self):
+        """It was asked for again and again: 100,000 times the same MiB."""
+        store, root = parse(b"\x80\x02I" + b"7" * (3 << 20))
+        self.assertEqual({(e[1].code, e[1].message) for e in store.errors(root)}, {("limit", "a line in the pickle is longer than is read")})
+
     def test_cut_streams_are_truncated(self):
         data = pickle.dumps(PLAIN, protocol=4)
         last = 0

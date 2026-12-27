@@ -2,6 +2,7 @@ use alloc::vec::Vec;
 use pparse_cbor::{Limits, Value, encode_value};
 use pparse_digest::sha256;
 use pparse_msg::fields::{Asked, Field};
+use pparse_msg::hunt::Verdict;
 use pparse_msg::{ErrorCode, Fixed, Input, Manifest, Output, Range, Request, Status, StepError};
 
 /// What a plugin implements. A plugin holds no global state; per-context state (for
@@ -26,6 +27,15 @@ pub trait Plugin: Sized {
     /// Nothing carries over but the windows and replies it asked for, and its `note`.
     fn fields<'a>(&mut self, _asked: &'a Asked<'a>, _input: &'a Input<'a>) -> Fields<'a> {
         Fields::Unknown
+    }
+    /// Whether this is a parser that hunts: only then the replies to `sweep`, `judge` and `stats` can be read.
+    const HUNTS: bool = false;
+    /// Whether `judge` is there. Without it, its code is not in the plugin.
+    const JUDGES: bool = false;
+    /// One step of a judge: is the hit of `tag` at `offset` in this format (spec/hunting.md, "judge")? Called instead of `step` in a hunt.
+    /// Nothing carries over but the windows it asked for. `input.span` is the space, with foreign bytes before and behind the format.
+    fn judge(&mut self, _tag: &str, _offset: u64, _input: &Input) -> Judged {
+        Judged::Is(Verdict::Undecided("unavailable"))
     }
     /// One step. State lives in the messages, or, for a plugin that returns `live` outputs, in a
     /// [`Sessions`](crate::Sessions) the plugin keeps. Nothing else may carry over between steps.
@@ -83,19 +93,42 @@ impl<'a> Fields<'a> {
     }
 }
 
+/// What a step of a judge answers.
+pub enum Judged {
+    /// Read these ranges and judge again: (request id, range), inside the space, few and small.
+    Read(Vec<(u64, Range)>),
+    Is(Verdict<'static>),
+}
+
+fn done(state: Value) -> Output {
+    Output { live: false, state, ops: Vec::new(), requests: Vec::new(), status: Status::Done(0) }
+}
+
+fn read<'a>(state: &Value<'a>, ranges: Vec<(u64, Range)>) -> Output<'a> {
+    Output {
+        live: false,
+        state: state.clone(),
+        ops: Vec::new(),
+        requests: ranges.into_iter().map(|(id, r)| Request::Bytes { id, ranges: alloc::vec![r] }).collect(),
+        status: Status::Wait,
+    }
+}
+
+impl Judged {
+    fn output<'a>(self, state: &Value<'a>) -> Output<'a> {
+        match self {
+            Judged::Is(v) => done(v.value()),
+            Judged::Read(ranges) => read(state, ranges),
+        }
+    }
+}
+
 impl Probe {
     fn output<'a>(self, state: &Value<'a>) -> Output<'a> {
-        let done = |state| Output { live: false, state, ops: Vec::new(), requests: Vec::new(), status: Status::Done(0) };
         match self {
             Probe::Is(b) => done(Value::Bool(b)),
             Probe::Unknown => done(Value::Null),
-            Probe::Read(ranges) => Output {
-                live: false,
-                state: state.clone(),
-                ops: Vec::new(),
-                requests: ranges.into_iter().map(|(id, r)| Request::Bytes { id, ranges: alloc::vec![r] }).collect(),
-                status: Status::Wait,
-            },
+            Probe::Read(ranges) => read(state, ranges),
         }
     }
 }
@@ -111,6 +144,17 @@ fn probe_name<'a>(input: &Input<'a>) -> Option<&'a str> {
     }
 }
 
+/// The tag and the offset of the hit, when the input is a step of a judge.
+fn judge_hit<'a>(input: &Input<'a>) -> Option<(&'a str, u64)> {
+    match &input.state {
+        Value::List(s) if !input.live => match s.as_slice() {
+            [Value::Text("judge"), Value::Text(tag), Value::Int(offset)] => Some((tag, u64::try_from(*offset).ok()?)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// Bump arena. Offset 0 is never valid, so the first bytes are reserved. Everything above
 /// the watermark is reset by `alloc`; the fixed-state record lives below it.
 pub struct Arena {
@@ -120,6 +164,8 @@ pub struct Arena {
 
 const RESERVED: usize = 8;
 const MAX_ARENA: usize = u32::MAX as usize;
+/// An arena that is not larger stays as it is.
+const LARGE: usize = 4 << 20;
 
 impl Arena {
     pub fn new() -> Self {
@@ -131,6 +177,10 @@ impl Arena {
         self.buf.truncate(self.watermark);
         if self.watermark.checked_add(len)? > MAX_ARENA {
             return None;
+        }
+        // One large message, such as a saved state with a dictionary, would be kept for as long as the context otherwise.
+        if self.buf.capacity() > LARGE && self.buf.capacity() / 4 > self.watermark + len {
+            self.buf.shrink_to(self.watermark + len);
         }
         self.buf.resize(self.watermark + len, 0);
         Some(self.watermark as u32)
@@ -209,7 +259,7 @@ impl<P: Plugin> Context<P> {
 
     fn try_step(&mut self, off: u32, len: u32) -> Option<u64> {
         let bytes = self.arena.slice(off, len)?.to_vec();
-        let input = Input::decode_plain(&bytes, &self.limits).ok()?;
+        let input = if P::HUNTS { Input::decode(&bytes, &self.limits) } else { Input::decode_plain(&bytes, &self.limits) }.ok()?;
         let mut out = Vec::new();
         match self.check_fixed(&input) {
             Err(e) => Output { live: false, state: input.state.clone(), ops: Vec::new(), requests: Vec::new(), status: Status::Failed(e) }
@@ -218,6 +268,10 @@ impl<P: Plugin> Context<P> {
                 if let Some(asked) = Asked::read(&input.state) {
                     self.plugin.fields(&asked, &input).encode(&asked, &mut out);
                 }
+            }
+            Ok(()) if P::JUDGES && judge_hit(&input).is_some() => {
+                let (tag, offset) = judge_hit(&input).unwrap_or(("", 0));
+                self.plugin.judge(tag, offset, &input).output(&input.state).encode(&mut out)
             }
             Ok(()) => match probe_name(&input) {
                 Some(name) => self.plugin.probe(name, &input).output(&input.state).encode(&mut out),

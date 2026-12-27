@@ -96,7 +96,8 @@ fn web(url: &str) -> String {
     format!("{scheme}://{host}{}{}", if rest[at..].starts_with('/') { "" } else { "/" }, &rest[at..])
 }
 
-fn quote(out: &mut String, raw: &[u8], keep: &[u8]) {
+/// Bytes as a part of a URL has them: letters, digits, `-._~` and those in `keep` as they are.
+pub fn quote(out: &mut String, raw: &[u8], keep: &[u8]) {
     for &b in raw {
         if b.is_ascii_alphanumeric() || b"-._~".contains(&b) || keep.contains(&b) {
             out.push(b as char);

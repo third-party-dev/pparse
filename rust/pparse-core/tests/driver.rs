@@ -1538,6 +1538,6 @@ fn the_requests_of_a_hunt_are_refused() {
         let (mut d, root) = start(&mock, "p", &Value::Null);
         assert_eq!(d.load(root).unwrap(), RunState::Failed);
         let e = d.store.errors(root).unwrap().first().map(|(_, e)| (e.code.clone(), e.message.to_string()));
-        assert_eq!(e, Some(("unsupported".to_string(), "sweep, judge and stats are only for a hunt".to_string())));
+        assert_eq!(e, Some(("unsupported".to_string(), "sweep, judge, stats and contents are only for a hunt".to_string())));
     }
 }

@@ -739,7 +739,7 @@ class Rules18and19(Base):
             mock.parser("p", lambda _, q=request: out(None, [], [q], msg.Wait()))
             d, root = start(mock, "p", None)
             self.assertEqual(d.load(root), FAILED)
-            self.assertEqual([(e.code, e.message) for _, e in d.store.errors(root)], [("unsupported", "sweep, judge and stats are only for a hunt")])
+            self.assertEqual([(e.code, e.message) for _, e in d.store.errors(root)], [("unsupported", "sweep, judge, stats and contents are only for a hunt")])
 
     def test_siblings_may_overlap(self):
         """Candidates of a hunt: ranges that cross, lie inside another, or are the same. Each is a node of its own that loads alone,

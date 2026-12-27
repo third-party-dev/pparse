@@ -42,8 +42,8 @@ config PLUGIN_SIGNATURES
 config HUNT
 	bool "Hunt for formats in unknown bytes"
 	help
-	  The command hunt: where in a file or an image something could begin that a plugin knows. It prints raw hits so far, which nothing
-	  has judged.
+	  The command hunt: what begins where in a file that no parser knows, such as an image of a disk. It needs the plugin hunt, which
+	  is offered with it.
 
 	  Cargo feature: hunt
 

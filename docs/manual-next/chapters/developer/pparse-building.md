@@ -199,18 +199,33 @@ $ python3 $PPNXT/buildconfig/buildconfig.py show --with $PPNXT/../pparse-models 
   features                        wasm-wasmi plugin-signatures hunt
 ```
 
-`pparse parse` asks what a file is. `pparse hunt` asks where in it something could begin. Here is a file with 5,000 bytes of `ff`, a tiny safetensors model, and 3,000 bytes of `ff` again:
+`pparse parse` asks what a file is. `pparse hunt` asks what begins where in it. Here is a file with 5,000 bytes of `ff`, a tiny safetensors model of 130 bytes, 3,000 bytes of `ff` again, and the first 81 bytes of a ZIP archive that has 121:
 
-```text
-$ pparse hunt firmware.bin
-# raw hits, not judged: offset, format, tag, checks
-5008	safetensors	header	++
-# 1 hits in 8096 bytes
+```console
+$ pparse hunt firmware.bin --as list
+# offset, length, format, confidence, end, evidence, in
+5000	130	safetensors	likely	claimed	header,offsets
+8130	49	zip	likely	claimed	header,next
+# 0 sure, 2 likely, 0 weak; 2 places looked at, 0 bytes skipped
 ```
 
-The place is 5,008 and not 5,000, since the mark of safetensors is its ninth byte: the `{"` after the length. The two `+` are checks that this place passed: the length before the mark makes sense, and that many bytes are there.
+Both are where they should be. Of the archive there is one member that is whole, 49 bytes, and the evidence says how that is known: a header, and the next one where the header said that it would be.
 
-*So it found a model?* It found a place to look at. Nothing has opened it yet, and in ordinary files most hits are nothing. A pparse without the option knows the command, and says that it was built without it. The rest of the code isn't there: with it, `pparse` is 32 KB larger.
+*The model is complete. Why is it only likely?* Because nothing in a safetensors file marks its end. Its header says how long it is, and a header can be wrong. pparse calls such an end `claimed`, and believes it if something else begins right there, or the file ends there. Here `ff` follows. A whole ZIP archive ends with a record that points back to its start, so it would be `sure`.
+
+What did the hunt look at? `--raw` shows the places themselves, before anybody has judged them:
+
+```console
+$ pparse hunt firmware.bin --raw
+# raw hits, not judged: offset, format, tag, checks
+5008	safetensors	header	++
+8130	zip	local	+
+# 2 hits in 8211 bytes
+```
+
+The first is 5,008 and not 5,000, since the mark of safetensors is its ninth byte: the `{"` after the length. The two `+` are checks that this place passed: the length before the mark makes sense, and that many bytes are there. In ordinary files most such places are nothing, some 20,000 of them in each gigabyte. That's why the plugin of the format is asked about each one.
+
+Most formats that have a mark can answer. [The chapter on hunting](pparse-hunting.md) says how. A pparse without the option knows the command, and says that it was built without it. The rest of the code isn't there: with it, `pparse` is 290 KB larger, and there's one more plugin.
 
 ## Is it the same program?
 

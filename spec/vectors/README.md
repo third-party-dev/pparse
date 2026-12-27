@@ -36,6 +36,7 @@ must decode and re-encode to the same bytes, invalid cases must fail.
 |---|---|
 | `messages` | a request or a reply of a hunt: `diagnostic` and `item` are the request or the result alone (schema rule `rule`), or of an invalid one only the piece that is wrong; `hex` is the output or input (`kind`) that has it. `valid`, `reason` and `cddl` are as above |
 | `identifications` | an `identification` object with tags, good or not |
+| `judges` | what a host makes of the steps of a plugin, also of a hostile one: the plugin of the entry `f`, with a tag `t` at 8 and a tag `u` anywhere, answers with each of `outputs` in turn, the last one again and again; `null` is a trap. `verdict` is what the hunt plugin gets for the hit, and `judge` what the manifest says |
 | `sweeps` | `entries` (name to `identification` in hex), `data`, the arguments of a sweep, and the `hits` and `next` of its answer. `space` and `range` are from and to, `to` not included |
 
 The expected hits are from a slow search in the generator that follows the words of the specification.

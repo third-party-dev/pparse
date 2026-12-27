@@ -49,6 +49,8 @@ def _enc_value(out, v):
 U64 = _Fn(lambda r: r.uint(), lambda o, v: o.extend(cbor.encode(_u64(v))))
 TEXT = _Fn(lambda r: r.text(), lambda o, v: o.extend(cbor.encode(v)))
 BYTES = _Fn(lambda r: r.bytes_(), lambda o, v: o.extend(cbor.encode(bytes(v))))
+#: As a file has it: text, or bytes if it isn't UTF-8.
+NAME = _Fn(lambda r: r.bytes_() if 0x40 <= r.peek() < 0x60 else r.text(), lambda o, v: o.extend(cbor.encode(v)))
 VALUE = _Fn(lambda r: r.value(), _enc_value)
 
 
@@ -66,6 +68,16 @@ def _dec_bool(r: Reader):
 
 
 BOOL = _Fn(_dec_bool, lambda o, v: o.append(0xF5 if v else 0xF4))
+
+
+def _dec_yes(r: Reader):
+    if not _dec_bool(r):
+        raise MessageError("false is not written")
+    return True
+
+
+#: Left out if it is false.
+YES = _Fn(_dec_yes, lambda o, v: o.append(0xF5))
 
 
 def _tag(r: Reader, want: int):
@@ -651,6 +663,28 @@ class StatsReply:
     next: Optional[int]
 
 
+@dataclass(frozen=True)
+class ContentItem:
+    kind: str
+    range: Optional[Range]
+    #: str, or bytes.
+    name: object
+    formats: list
+    error: Optional[str]
+    same: Optional[Range]
+    #: Positions among the children, from the container on, and which one of those with that name.
+    at: list
+    occurrence: Optional[int]
+    #: Where it ends in the container's source.
+    to: Optional[int]
+
+
+@dataclass(frozen=True)
+class ContentsReply:
+    items: list
+    next: Optional[int]
+    left: int
+
 
 
 @dataclass(frozen=True)
@@ -678,6 +712,7 @@ class _Fixed(Codec):
 REPLY_RESULT.variant("sweep", SweepReply, lst(_Fixed(SweepHit, TEXT, TEXT, U64, U64, U64)), opt(U64))
 REPLY_RESULT.variant("judge", JudgeReply, lst(checked(VERDICT, _verdict_rule), nonempty=True))
 REPLY_RESULT.variant("stats", StatsReply, checked(BYTES, lambda v: _need(len(v) % 1024 == 0, "a block has 1024 bytes of counts")), opt(U64))
+REPLY_RESULT.variant("contents", ContentsReply, lst(_Fixed(ContentItem, choice("entry", "gap", "rest"), opt(RANGE), opt(NAME), lst(TEXT), opt(TEXT), opt(RANGE), lst(U64), opt(U64), opt(U64))), opt(U64), U64)
 
 
 @dataclass(frozen=True)
@@ -867,7 +902,20 @@ class StatsReq:
 REQUEST.variant("sweep", SweepReq, U64, RANGE, opt(lst(pair(TEXT, TEXT), nonempty=True)), num(1, (1 << 64) - 1), num(1, MAX_HITS))
 REQUEST.variant("judge", JudgeReq, U64, RANGE, checked(lst(_Fixed(JudgeHit, TEXT, TEXT, U64), nonempty=True), lambda v: _need(len(v) <= MAX_JUDGED, "too many hits")))
 REQUEST.variant("stats", StatsReq, U64, RANGE, num(256, 1 << 24))
-HUNT_REQUESTS = (SweepReq, JudgeReq, StatsReq)
+
+
+@dataclass(frozen=True)
+class ContentsReq:
+    """What the container that ``node`` is holds."""
+
+    id: int
+    node: NodeRef
+    after: int
+    max: int
+
+
+REQUEST.variant("contents", ContentsReq, U64, NODEREF, U64, num(1, 4096))
+HUNT_REQUESTS = (SweepReq, JudgeReq, StatsReq, ContentsReq)
 
 
 def _dec_step(r):
@@ -1106,6 +1154,8 @@ class Claim:
     required: list
     parts: Optional[Parts] = None
     tree: Optional[str] = None
+    #: Files whose names fit are members, and the roles are no fields (spec/hunting.md, "Relating findings"); None is no
+    by_name: Optional[bool] = None
 
 
 @dataclass(frozen=True)
@@ -1218,8 +1268,8 @@ class Manifest:
 PARTS = Message(Parts, {"name": ("name", TEXT), "number": ("number", TEXT), "first": ("first", U64), "count": ("count", TEXT)})
 CLAIM = Message(
     Claim,
-    {"anchor": ("anchor", TEXT), "members": ("members", lst(pair(TEXT, TEXT))), "required": ("required", lst(TEXT)), "parts": ("parts", PARTS), "tree": ("tree", TEXT)},
-    optional=("parts", "tree"),
+    {"anchor": ("anchor", TEXT), "members": ("members", lst(pair(TEXT, TEXT))), "required": ("required", lst(TEXT)), "parts": ("parts", PARTS), "tree": ("tree", TEXT), "by-name": ("by_name", YES)},
+    optional=("parts", "tree", "by-name"),
 )
 CONTAINER = Message(
     Container,

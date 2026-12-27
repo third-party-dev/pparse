@@ -34,16 +34,18 @@ extern crate alloc;
 
 mod fields;
 
+mod judge;
+
 use alloc::vec;
 use alloc::vec::Vec;
 use pparse_sdk::cbor::{Value, encode_value};
 use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::msg::fields::Asked;
 use pparse_sdk::msg::*;
-use pparse_sdk::msg::hunt::{Number, Tag, Test};
+use pparse_sdk::msg::hunt::{Judge, Number, Tag, Test};
 use pparse_sdk::pool::*;
 use pparse_sdk::zip::{TAIL, directory, find_eocd, names, u16_at, u32_at, u64_at};
-use pparse_sdk::{Fields, Plugin, Probe, export_plugin};
+use pparse_sdk::{Fields, Judged, Plugin, Probe, export_plugin};
 
 const REC_WIN: u64 = 1024;
 const MAX_REC: u64 = 1 << 20;
@@ -550,6 +552,9 @@ impl Zip {
                 let Some(l) = l else {
                     return Self::emit(cx, st, &m, span, Some("the local header is missing or damaged"), None);
                 };
+                if (m.flags | l.flags) & 1 != 0 {
+                    return Self::emit(cx, st, &m, span, Some("the entry is encrypted"), None);
+                }
                 let data_start = lo + l.local_len;
                 let descriptor = fwd && l.flags & 8 != 0 && l.csize == 0;
                 let csize = if fwd { if descriptor { u64::MAX } else { l.csize } } else { m.csize };
@@ -655,13 +660,16 @@ impl Zip {
                     }
                     (_, Some(e)) => {
                         let msg = match (m.method, e.code) {
+                            (8, ErrorCode::Limit) => "the data is not decoded to its end: a limit is reached",
                             (8, ErrorCode::Truncated) => "the file ends inside the deflate stream",
                             (8, _) => "the deflate stream is not valid",
                             (_, ErrorCode::Truncated) => "the file ends inside the data",
                             (_, ErrorCode::Unsupported | ErrorCode::Limit) => "the data is packed in a way that is not supported",
                             _ => "the packed data is not valid",
                         };
-                        Self::emit(cx, st, &m, span, Some(msg), Some(e.code))
+                        // What was decoded before the damage is there, as in gzip.
+                        let data = Some(Span { source: st.sid, offset: 0, length: st.length }).filter(|d| d.length > 0);
+                        Self::emit_with(cx, st, &m, span, data, Some(msg), Some(e.code))
                     }
                     _ => Flow::Fail(ErrorCode::Internal, "unexpected reply"),
                 }
@@ -684,7 +692,8 @@ impl Zip {
                 let wide = !(c32 == Some(st.desc) && u32_ == Some(st.length)) && c64 == Some(st.desc) && u64_ == Some(st.length);
                 let ok = crc.is_some() && ((c32 == Some(st.desc) && u32_ == Some(st.length)) || wide);
                 if !ok {
-                    return Self::emit(cx, st, &m, span, Some("the data descriptor is missing or does not match"), Some(ErrorCode::Malformed));
+                    let data = Some(Span { source: st.sid, offset: 0, length: st.length }).filter(|d| d.length > 0);
+                    return Self::emit_with(cx, st, &m, span, data, Some("the data descriptor is missing or does not match"), Some(ErrorCode::Malformed));
                 }
                 st.total = crc.unwrap_or(0) + (1 << 40); // the descriptor's crc (forward walks keep no entry count)
                 st.phase = DIGEST;
@@ -790,7 +799,12 @@ impl Zip {
 
     /// An entry that has no (usable) data.
     fn emit(cx: &mut Cx, st: &mut St, m: &Meta, span: Span, why: Option<&'static str>, code: Option<ErrorCode>) -> Flow {
-        Self::emit_nodes(cx, st, m, None, why, code, None, 2);
+        Self::emit_with(cx, st, m, span, None, why, code)
+    }
+
+    /// One that has an error, with what there is of its data.
+    fn emit_with(cx: &mut Cx, st: &mut St, m: &Meta, span: Span, data: Option<Span>, why: Option<&'static str>, code: Option<ErrorCode>) -> Flow {
+        Self::emit_nodes(cx, st, m, data, why, code, None, 2);
         if st.fwd == 1 {
             // The walk cannot go on past an entry whose size is not known.
             return Flow::Done(span.length);
@@ -833,6 +847,10 @@ impl Zip {
             }
         }
         if let Some(msg) = why {
+            if data.is_some() && st.phase != DESC {
+                // It is as long as the stream got: cut itself, not just its entry.
+                cx.ops.push(POp::Error { node: NodeTarget::Local(entry + 2), code: code.unwrap_or(ErrorCode::Unsupported), message: msg });
+            }
             cx.ops.push(POp::Error { node: me, code: code.unwrap_or(ErrorCode::Unsupported), message: msg });
         }
     }
@@ -842,7 +860,7 @@ impl Plugin for Zip {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "zip",
-            version: "0.1.0",
+            version: "0.1.1",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
@@ -861,6 +879,7 @@ impl Plugin for Zip {
                 ]),
                 // IANA has registered it.
                 mime: Some("application/zip"),
+                judge: Some(Judge::Step),
                 ..Default::default()
             },
             profiles: vec![Profile {
@@ -918,6 +937,12 @@ impl Plugin for Zip {
             Some((at, size)) if at >= span.offset && size > 0 => Probe::Read(vec![(R_REC, range(at, size.min(PROBE_NAMES)))]),
             _ => Probe::Is(named),
         }
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, tag: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(tag, offset, input)
     }
 
     /// Fixed state: null (the defaults) or `{verify: bool, identify: bool, parsers: [[name, parser, fixed, kind?], ...],

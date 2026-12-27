@@ -26,6 +26,8 @@ pub struct Claim<'a> {
     pub parts: Option<Parts<'a>>,
     /// The kind of the nodes that lead to more names in another file (spec/unipath.md, "Names in a tree of files").
     pub tree: Option<&'a str>,
+    /// Files whose names fit are members, and the roles are no fields (spec/hunting.md, "Relating findings").
+    pub by_name: bool,
 }
 
 /// Files with numbered names that are one thing (spec/unipath.md, "Files in numbered parts").
@@ -389,18 +391,17 @@ fn dec_claim<'a>(d: &mut Decoder<'a>) -> Result<Claim<'a>> {
     if h.major != 5 {
         return Err(Error::Type);
     }
-    // The two that can be left out come first, `tree` before `parts`.
-    let mut left = h.arg.checked_sub(3).filter(|n| *n <= 2).ok_or(Error::Field)?;
-    let mut next = if left > 0 { d.text()? } else { "" };
+    // Of those that can be left out, `tree` and `parts` come first, and `by-name` behind `anchor`.
+    let mut left = h.arg.checked_sub(3).filter(|n| *n <= 3).ok_or(Error::Field)?;
+    let mut next = d.text()?;
     let mut tree = None;
     if next == "tree" {
         tree = Some(d.text()?);
-        left -= 1;
-        next = if left > 0 { d.text()? } else { "" };
+        left = left.checked_sub(1).ok_or(Error::Field)?;
+        next = d.text()?;
     }
-    let parts = match (left, next) {
-        (0, _) => None,
-        (1, "parts") => {
+    let mut parts = None;
+    if next == "parts" {
             map(d, 4)?;
             key(d, "name")?;
             let name = d.text()?;
@@ -409,23 +410,34 @@ fn dec_claim<'a>(d: &mut Decoder<'a>) -> Result<Claim<'a>> {
             key(d, "first")?;
             let first = u64_(d)?;
             key(d, "number")?;
-            Some(Parts { name, number: d.text()?, first, count })
-        }
-        _ => return Err(Error::Field),
-    };
-    key(d, "anchor")?;
+            parts = Some(Parts { name, number: d.text()?, first, count });
+        left = left.checked_sub(1).ok_or(Error::Field)?;
+        next = d.text()?;
+    }
+    if next != "anchor" {
+        return Err(Error::Field);
+    }
     let anchor = d.text()?;
+    let by_name = left == 1;
+    if by_name {
+        key(d, "by-name")?;
+        if !bool_(d)? {
+            return Err(Error::Field);
+        }
+    } else if left > 0 {
+        return Err(Error::Field);
+    }
     key(d, "members")?;
     let members = list(d, |d| {
         arr(d, 2)?;
         Ok((d.text()?, d.text()?))
     })?;
     key(d, "required")?;
-    Ok(Claim { anchor, members, required: texts(d)?, parts, tree })
+    Ok(Claim { anchor, members, required: texts(d)?, parts, tree, by_name })
 }
 
 fn enc_claim(out: &mut Vec<u8>, c: &Claim) {
-    w_map(out, 3 + usize::from(c.parts.is_some()) + usize::from(c.tree.is_some()));
+    w_map(out, 3 + usize::from(c.parts.is_some()) + usize::from(c.tree.is_some()) + usize::from(c.by_name));
     if let Some(t) = c.tree {
         w_key(out, "tree");
         w_text(out, t);
@@ -444,6 +456,10 @@ fn enc_claim(out: &mut Vec<u8>, c: &Claim) {
     }
     w_key(out, "anchor");
     w_text(out, c.anchor);
+    if c.by_name {
+        w_key(out, "by-name");
+        w_bool(out, true);
+    }
     w_key(out, "members");
     w_list(out, &c.members, |o, (r, p)| {
         w_arr(o, 2);

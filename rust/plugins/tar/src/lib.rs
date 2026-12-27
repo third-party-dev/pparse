@@ -22,18 +22,23 @@ extern crate alloc;
 
 mod fields;
 
+mod judge;
+
 use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::msg::fields::Asked;
+use pparse_sdk::msg::hunt::Tag;
 use pparse_sdk::msg::*;
 use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::names::hash;
 use pparse_sdk::pool::*;
-use pparse_sdk::{Fields, Plugin, export_plugin};
+use pparse_sdk::{Fields, Judged, Plugin, export_plugin};
 
 const BLOCK: u64 = 512;
+/// What programs write at once, unless they are told otherwise.
+const RECORD: u64 = 20 * BLOCK;
 const MAX_META: u64 = 1 << 20;
 
 const HDR: u64 = 0;
@@ -243,6 +248,9 @@ impl Tar {
                     let length = BLOCK.min(end - st.pos);
                     return Flow::Wait(vec![PReq::Bytes { id: R_HDR, ranges: vec![Range { source: span.source, offset: st.pos, length }] }]);
                 };
+                if st.blocks_zero >= 2 && (w.data.len() as u64) < BLOCK {
+                    return Flow::Done(st.pos - span.offset);
+                }
                 if (w.data.len() as u64) < BLOCK {
                     ops.push(POp::Error { node: NodeTarget::SelfNode, code: ErrorCode::Truncated, message: "the archive ends inside a header block" });
                     return Flow::Fail(ErrorCode::Truncated, "the archive ends inside a header block");
@@ -251,10 +259,14 @@ impl Tar {
                 if h.iter().all(|b| *b == 0) {
                     st.pos += BLOCK;
                     st.blocks_zero += 1;
-                    if st.blocks_zero >= 2 || st.pos >= end {
+                    // Two blocks end the archive, and more of them fill its last record.
+                    if st.pos >= end || (st.blocks_zero >= 2 && (st.pos - span.offset) % RECORD == 0) {
                         return Flow::Done(st.pos - span.offset);
                     }
                     return Flow::Again;
+                }
+                if st.blocks_zero >= 2 {
+                    return Flow::Done(st.pos - span.offset);
                 }
                 st.blocks_zero = 0;
                 if !checksum_ok(h) {
@@ -487,7 +499,7 @@ impl Plugin for Tar {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "tar",
-            version: "0.1.0",
+            version: "0.1.1",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
@@ -502,6 +514,8 @@ impl Plugin for Tar {
                 container: Some(Container { enumerates: true, random_access: false }),
                 // Not registered, but in wide use: in Debian's media-types and in shared-mime-info.
                 mime: Some("application/x-tar"),
+                tags: Some(vec![Tag::at("header", 257, b"ustar")]),
+                judge: Some(hunt::Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -511,6 +525,13 @@ impl Plugin for Tar {
             inputs: 1,
             takes: vec![],
         }
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        // The mark is at 257, and the host only asks if that is inside.
+        judge::judge(offset.saturating_sub(257), input)
     }
 
     fn new() -> Self {

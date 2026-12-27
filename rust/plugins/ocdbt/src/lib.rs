@@ -276,8 +276,9 @@ impl Plugin for Ocdbt {
                 rank: Rank::Structure,
                 supersedes: vec![],
                 load_policy: LoadPolicy::Full,
-                claims: vec![Claim { anchor: "*.ocdbt", members: vec![("file", "*")], required: vec![], parts: None, tree: Some("tree") }],
+                claims: vec![Claim { anchor: "*.ocdbt", members: vec![("file", "*")], required: vec![], parts: None, tree: Some("tree"), by_name: false }],
                 container: None,
+                judge: Some(pparse_sdk::msg::hunt::Judge::Probe),
                 ..Default::default()
             },
             profiles: vec![],

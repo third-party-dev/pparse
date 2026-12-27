@@ -176,7 +176,7 @@ node @1:0+204 = 40003([["entries", 2]])
   entry = 40003([["name", "b.txt"], ["method", 0], ["flags", 0], ["crc32", 980881731], ["compressed_
     data @1:75+5
 $ pparse parse toy.tar | cut -c1-100
-node @1:0+3072 = 40003([["entries", 2]])
+node @1:0+10240 = 40003([["entries", 2]])
   entry @1:512+5 = 40003([["name", "a.txt"], ["size", 5], ["mode", 420], ["uid", 0], ["gid", 0], ["m
   entry @1:1536+5 = 40003([["name", "b.txt"], ["size", 5], ["mode", 420], ["uid", 0], ["gid", 0], ["
 ```

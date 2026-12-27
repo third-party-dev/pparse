@@ -15,6 +15,7 @@
 extern crate alloc;
 
 mod header;
+mod judge;
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -25,7 +26,7 @@ use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::msg::*;
 use pparse_sdk::pool::*;
 use pparse_sdk::reads::{Miss, Reads};
-use pparse_sdk::{Plugin, export_plugin};
+use pparse_sdk::{Judged, Plugin, export_plugin};
 
 const MAGIC: &[u8] = b"Rar!\x1a\x07";
 /// How far the program before an archive can reach.
@@ -450,6 +451,7 @@ impl Plugin for Rar {
                 container: Some(Container { enumerates: true, random_access: true }),
                 // IANA has registered it.
                 mime: Some("application/vnd.rar"),
+                judge: Some(pparse_sdk::msg::hunt::Judge::Step),
                 ..Default::default()
             },
             profiles: vec![],
@@ -468,6 +470,12 @@ impl Plugin for Rar {
     fn fixed(&mut self, value: &Value<'_>) -> Result<(), StepError<'static>> {
         self.opts.set(value);
         Ok(())
+    }
+
+    const JUDGES: bool = true;
+
+    fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
+        judge::judge(offset, input)
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {

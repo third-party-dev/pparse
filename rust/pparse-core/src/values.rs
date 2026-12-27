@@ -1,7 +1,7 @@
 //! The values arena: every Value the store keeps, as canonical CBOR, each distinct value once.
 
 use crate::Result;
-use alloc::collections::BTreeMap;
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 use pparse_cbor::{Limits, Value, decode_value, encode_value};
 
@@ -15,7 +15,8 @@ pub struct ValueId(u32);
 pub struct Values {
     bytes: Vec<u8>,
     ranges: Vec<(usize, usize)>,
-    by_hash: BTreeMap<u64, Vec<u32>>,
+    /// (hash, value): most hashes have one value, so a list for each would take more than all the rest.
+    by_hash: BTreeSet<(u64, u32)>,
 }
 
 fn fnv(data: &[u8]) -> u64 {
@@ -35,12 +36,12 @@ impl Default for Values {
 impl Values {
     /// The bytes the arena holds, with its index: it grows until it is built again ([`Values::moving`]).
     pub fn footprint(&self) -> u64 {
-        (self.bytes.len() + self.ranges.len() * 16) as u64
+        (self.bytes.len() + self.ranges.len() * (16 + 24)) as u64
     }
 
     /// An arena where [`Values::NULL`] is already interned.
     pub fn new() -> Self {
-        let mut v = Values { bytes: Vec::new(), ranges: Vec::new(), by_hash: BTreeMap::new() };
+        let mut v = Values { bytes: Vec::new(), ranges: Vec::new(), by_hash: BTreeSet::new() };
         let null = v.intern_checked(&[0xf6]);
         debug_assert_eq!(null, Self::NULL);
         v
@@ -50,19 +51,17 @@ impl Values {
 
     fn intern_checked(&mut self, enc: &[u8]) -> ValueId {
         let h = fnv(enc);
-        if let Some(ids) = self.by_hash.get(&h) {
-            for &i in ids {
-                let (s, e) = self.ranges[i as usize];
-                if &self.bytes[s..e] == enc {
-                    return ValueId(i);
-                }
+        for &(_, i) in self.by_hash.range((h, 0)..=(h, u32::MAX)) {
+            let (s, e) = self.ranges[i as usize];
+            if &self.bytes[s..e] == enc {
+                return ValueId(i);
             }
         }
         let id = self.ranges.len() as u32;
         let s = self.bytes.len();
         self.bytes.extend_from_slice(enc);
         self.ranges.push((s, self.bytes.len()));
-        self.by_hash.entry(h).or_default().push(id);
+        self.by_hash.insert((h, id));
         ValueId(id)
     }
 
