@@ -138,6 +138,21 @@ const tests = {
     await b.click("button", "Reset layout");
     await b.in("Bytes");
     await soon(async () => assert.equal((await b.marked("exact"))[0], 192));
+    // The layers were a tab behind the bytes since the start: nothing of them could be measured until now.
+    await b.in();
+    await b.click(".dv-tab", "Layers");
+    await b.in("Layers");
+    await b.painted();
+    await soon(async () => assert.deepEqual(await b.text(".column .chip"), ["L0", "L1", "L2"]));
+    await soon(async () => {
+      const [hatched, exact, off] = await b.run(`const c = [...document.querySelectorAll(".column")], m = (i, k) => c[i].querySelector(".hex .b." + k);
+        const d = document.querySelectorAll(".ribbon .part")[1].getAttribute("d").match(/^M0 ([\\d.]+)C/), top = document.querySelectorAll(".ribbon svg")[1].getBoundingClientRect().top;
+        return [m(1, "encoded")?.dataset.o, m(2, "exact")?.dataset.o, Number(d[1]) + top - m(1, "encoded").getBoundingClientRect().top]`);
+      assert.deepEqual([hatched, exact], ["2598", "128"]);
+      assert.ok(Math.abs(off) < 3, `the ribbon is ${off} away from the bytes`);
+    });
+    await sleep(300);
+    shot("app-layers");
     await b.end();
   },
   async "bytes are saved, and an export made and opened, with the dialogs"() {

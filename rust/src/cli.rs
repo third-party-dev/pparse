@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 
 pub const USAGE: &str = "usage:
   pparse-view tui FILE                a tmux window with all views of a file
-  pparse-view tui VIEW FILE           one view in this terminal: tree, bytes, map, details, notes or overview
+  pparse-view tui VIEW FILE           one view in this terminal: tree, bytes, map, details, notes, overview
+                                     or layers
   pparse-view connect FILE            the protocol (PROTOCOL.md) over stdin and stdout, in the session that all programs on this file share
   pparse-view serve [FILE]            the same in a session of its own; without FILE, the first request opens one
   pparse-view ask FILE                requests as lines of JSON on stdin, answers as lines of JSON

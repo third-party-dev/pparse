@@ -28,7 +28,7 @@ const browser = await chromium.launch({
   args: ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling"],
 });
 const running = [];
-const SIZES = { tree: [420, 560], bytes: [760, 560], map: [900, 130], details: [360, 560], notes: [360, 560], overview: [900, 420] };
+const SIZES = { tree: [420, 560], bytes: [760, 560], map: [900, 130], details: [360, 560], notes: [360, 560], overview: [900, 420], layers: [1300, 560] };
 
 async function start(file, kinds = ["tree", "bytes", "map", "details"], options = {}) {
   data(options.data ?? String(sessions++));
@@ -223,6 +223,79 @@ const tests = {
     await soon(async () => assert.match(await v.bytes.locator(".title").textContent(), /L0/));
     await v.end();
   },
+  async "the layers are side by side, with the same selection in each"() {
+    const v = await start(sample, ["tree", "layers", "bytes"]);
+    await unfold(v.tree, "stats.npz");
+    await unfold(v.tree, "mean.npy");
+    await row(v.tree, "data").click();
+    const l = v.layers, column = (i) => l.locator(".column").nth(i);
+    const in_ = (i, c) => column(i).locator(`.hex .b.${c}`).evaluateAll((all) => [all.length, Number(all[0]?.dataset.o), Number(all.at(-1)?.dataset.o)]);
+    await soon(async () => assert.equal(await l.locator(".column").count(), 3));
+    await soon(async () => assert.deepEqual([(await in_(0, "encoded"))[1], (await in_(1, "encoded")).slice(0, 2), (await in_(2, "exact"))[1]], [10, [94, 2598], 128]));
+    assert.match(await column(1).locator(".foot").textContent(), /L2 was made from these 94 bytes at 2,598/);
+    assert.match(await column(2).locator(".foot").textContent(), /^192 bytes at 128/);
+    assert.deepEqual(await l.locator(".codec-name").allTextContents(), ["gzip", "zip"]);
+    // The strong ribbon begins and ends where the marks do.
+    const ends = await l.evaluate(() => {
+      const [, c1, c2] = document.querySelectorAll(".column"), r = document.querySelectorAll(".ribbon")[1];
+      const box = r.querySelector(".part").getBoundingClientRect(), y = (c, k) => c.querySelector(`.b.${k}`).getBoundingClientRect().top;
+      const d = r.querySelector(".part").getAttribute("d").match(/^M0 ([\d.]+)C.* ([\d.]+)V/), top = r.querySelector("svg").getBoundingClientRect().top;
+      return [Number(d[1]) + top - y(c1, "encoded"), Number(d[2]) + top - y(c2, "exact"), box.width];
+    });
+    assert.ok(Math.abs(ends[0]) < 2 && Math.abs(ends[1]) < 2 && ends[2] > 50, `${ends}`);
+    if (process.env.SHOTS) await l.screenshot({ path: join(process.env.SHOTS, "layers.png") });
+    // A click in what is hatched goes to that layer, and all columns stay. The other views come along.
+    await column(1).locator('[data-o="2600"]').first().click();
+    await soon(async () => assert.ok(await column(1).evaluate((e) => e.classList.contains("active"))));
+    await soon(async () => assert.deepEqual(await marked(v.bytes, "encoded"), [94, 2598, 2691]));
+    assert.equal(await l.locator(".column").count(), 3);
+    await l.keyboard.press("Alt+ArrowRight");
+    await soon(async () => assert.ok(await column(2).evaluate((e) => e.classList.contains("active"))));
+    // Elsewhere it selects what is there, and the way ends in this layer. What was looked at does not move.
+    const top = await column(1).locator(".scroller").evaluate((e) => e.scrollTop);
+    await column(1).locator('[data-o="2592"]').first().click();
+    await soon(async () => assert.equal(await l.locator(".column").count(), 2));
+    assert.equal(await column(1).locator(".scroller").evaluate((e) => e.scrollTop), top);
+    // Bytes that are pulled over are marked for all.
+    await column(0).locator('[data-o="1"]').first().hover();
+    await l.mouse.down();
+    await column(0).locator('[data-o="5"]').first().hover();
+    await l.mouse.up();
+    await soon(async () => assert.deepEqual(await marked(v.bytes, "exact"), [5, 1, 5]));
+    assert.equal(await l.locator(".column").count(), 1);
+    // Keys go through the bytes of a column.
+    await column(0).locator(".scroller").focus();
+    await l.keyboard.press("Home");
+    await l.keyboard.press("ArrowRight");
+    await soon(async () => assert.equal(await column(0).locator(".hex .cursor").getAttribute("data-o"), "1"));
+  },
+
+  async "a long chain of layers scrolls sideways"() {
+    const file = join(tmp, "chain.gz");
+    let inner = Buffer.from('{"name":"inner"}');
+    for (let i = 0; i < 7; i++) inner = gzipSync(inner);
+    writeFileSync(file, inner);
+    const v = await start(file, ["tree", "layers"], { sizes: { layers: [900, 420] } });
+    await soon(async () => assert.ok(await row(v.tree, "chain.gz").isVisible()));
+    await v.tree.locator(".scroller").focus();
+    await soon(async () => {
+      await v.tree.keyboard.press("End");
+      await v.tree.keyboard.press("ArrowRight");
+      assert.ok(await row(v.tree, "name").isVisible());
+    });
+    await row(v.tree, "name").click();
+    const l = v.layers;
+    await soon(async () => assert.equal(await l.locator(".column").count(), 8));
+    // The last one is seen, and how many there are on the left.
+    const inside = (i) => l.locator(".column").nth(i).evaluate((e) => { const s = e.parentElement.getBoundingClientRect(), b = e.getBoundingClientRect(); return b.left >= s.left && b.right <= s.right; });
+    await soon(async () => assert.ok(await inside(7)));
+    await soon(async () => assert.match(await l.locator(".edge.left").textContent(), /‹ [56]/));
+    for (let i = 0; i < 7; i++) await l.keyboard.press("Alt+ArrowLeft");
+    await soon(async () => assert.ok(await inside(0)));
+    await soon(async () => assert.equal(await l.locator(".column").nth(0).locator('.hex [data-o="0"]').textContent(), "1f"));
+    if (process.env.SHOTS) await l.screenshot({ path: join(process.env.SHOTS, "chain.png") });
+  },
+
   async "a search goes through the tree and takes the other views along"() {
     const v = await start(sample);
     await soon(async () => assert.ok(await row(v.tree, "stats.npz").isVisible()));

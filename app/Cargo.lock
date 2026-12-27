@@ -1803,7 +1803,7 @@ dependencies = [
 
 [[package]]
 name = "pparse-view"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "memchr",
  "pparse-cbor",
@@ -1817,7 +1817,7 @@ dependencies = [
 
 [[package]]
 name = "pparse-view-app"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "gtk",
  "pparse-digest",

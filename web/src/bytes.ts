@@ -1,26 +1,19 @@
 import { Attached, Cancelled, Field, Selection, Session, Stop, bytesText, chip, count, el } from "./session";
+import { Layer, marks as marked, offsetOf } from "./layer";
 import { Note, pin, pins } from "./notes";
 import { Scroller } from "./scroller";
 import { gaps, seek } from "./seek";
 
 const WIDE = 16;
-const PAGE = 16384;
-const KEEP = 256;
-
-interface Page { data: Uint8Array; end: number | null; short: boolean; why: string | null; holes: [number, number, string][] }
 
 export function bytes(s: Session, root: HTMLElement, _a: Attached) {
   let layer = 0;
   let depth = 0;
-  let end: number | null = null;
-  /** How far the layer is known to go while its end is not. */
-  let known = 0;
   let selection: Selection | undefined;
   let locked = false;
   let outward = 0, clicked = -1;
   let from = -1, to = -1;
   let cursor = 0;
-  let pages = new Map<number, Page | "asked">();
   let latest = 0;
   /** The field that has the byte which was clicked here. */
   let read: { field: Field; node: Selection["node"]; name: string; at: number } | null = null;
@@ -79,7 +72,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
       let missing = false, first: Hit | null = null;
       for (const [i, w] of way.entries()) {
         const run = seek<Hit>(s, "search", { layer: w.layer, what: what.value, back: up, from: w.from, until: w.until }, (at) => {
-          says.firstElementChild!.textContent = `Searching L${w.depth} at ${count(at)}${end !== null && w.layer === layer ? ` of ${count(end)}` : ""}…`;
+          says.firstElementChild!.textContent = `Searching L${w.depth} at ${count(at)}${data.end !== null && w.layer === layer ? ` of ${count(data.end)}` : ""}…`;
         });
         now = run;
         if (stopped) run.cancel();
@@ -113,53 +106,32 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
   });
 
   const marks = pins(s, () => list.redraw());
-  const length = () => end ?? known;
+  /** What it is about is the layer that is shown, or nobody hears of it. */
+  const reading = (id: number, end: number | null): Layer => {
+    const l: Layer = new Layer(s, id, end, { drawn: () => { if (l === data) list.redraw(); }, sized: () => { if (l === data) resize(); }, says: (t) => { if (l === data) note.textContent = t; } });
+    return l;
+  };
+  let data = reading(0, null);
 
   function resize() {
-    list.resize(Math.ceil(length() / WIDE));
-    title.replaceChildren(chip(depth), ` ${end === null ? `at least ${bytesText(known)}` : bytesText(end)}`);
-    finish.hidden = end !== null;
+    list.resize(Math.ceil(data.length / WIDE));
+    title.replaceChildren(chip(depth), ` ${data.size}`);
+    finish.hidden = data.end !== null;
   }
 
   function change(l: number, d: number, e: number | null) {
     if (l !== layer) {
-      pages = new Map();
+      data = reading(l, e);
       layer = l;
-      known = 0;
-      end = null;
       from = to = clicked = -1;
       cursor = 0;
       list.top = 0;
       note.textContent = "";
     }
     depth = d;
-    if (e !== null) end = e;
-    if (end === null) known = Math.max(known, PAGE);
+    data.at(e);
     root.className = `bytes c${depth % 6}`;
     resize();
-  }
-
-  async function fetch(n: number) {
-    if (pages.has(n)) return;
-    const [mine, of] = [pages, layer];
-    mine.set(n, "asked");
-    try {
-      const got: Page & { data: Uint8Array } = await s.ask("bytes", { layer: of, offset: n * PAGE, length: PAGE });
-      if (mine !== pages) return;
-      mine.set(n, got);
-      if (mine.size > KEEP) for (const k of mine.keys()) { if (Math.abs(k - n) > 4) { mine.delete(k); break; } }
-      const before = [end, known].join();
-      if (got.end !== null) end = got.end;
-      else if (got.short) known = Math.max(1, n * PAGE + got.data.length);
-      else known = Math.max(known, (n + 2) * PAGE);
-      if (got.why && got.short) note.textContent = `Bytes are missing after ${count(n * PAGE + got.data.length)}: ${got.why}`;
-      if (before !== [end, known].join()) resize();
-    } catch (e) {
-      if (mine === pages) mine.delete(n);
-      if (!(e instanceof Cancelled)) note.textContent = (e as Error).message;
-      return;
-    }
-    list.redraw();
   }
 
   const here = (): Stop | undefined => selection?.trail.find((t) => t.layer === layer);
@@ -172,14 +144,13 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     const mark = selection?.link === "none" ? "none" : encoded ? "encoded" : selection?.link === "frame" ? "frame" : "exact";
     // The frame around the selection, a shade lighter.
     const around = frames.filter((f) => f.range[0] !== at || f.range[1] !== len).at(-1)?.range;
-    const digits = Math.max(6, length().toString(16).length);
+    const digits = Math.max(6, data.length.toString(16).length);
     const [lo, hi] = from < 0 ? [0, -1] : [Math.min(from, to), Math.max(from, to)];
     const noted: Note[] = marks.all.filter((x) => x.here?.layer === layer);
+    const looks = marked(at, len, mark, WIDE, around);
     const lines: HTMLElement[] = [];
     for (let r = first; r < first + n; r++) {
       const start = r * WIDE;
-      const page = pages.get(Math.floor(start / PAGE));
-      if (!page) void fetch(Math.floor(start / PAGE));
       const line = el("div", "line");
       const bars = el("span", "bars");
       frames.slice(-4).forEach((f) => {
@@ -188,30 +159,9 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
         if (f.node) b.onclick = () => s.ask("select", { node: f.node }).catch(() => {});
         bars.append(b);
       });
-      const hex = el("span", "hex"), text = el("span", "text");
-      for (let i = 0; i < WIDE; i++) {
-        const o = start + i;
-        const data = page && page !== "asked" ? page : null;
-        const v = data?.data[o % PAGE];
-        const hole = data?.holes.find((h) => o >= h[0] && o < h[0] + h[1]);
-        const past = o >= length();
-        let c = "b";
-        if (!past) {
-          if (o >= at && o < at + len && mark !== "none") c += ` ${mark}${o === at || i === 0 ? " l" : ""}${o === at + len - 1 || i === WIDE - 1 ? " r" : ""}`;
-          else if (around && o >= around[0] && o < around[0] + around[1]) c += " around";
-          if (read && read.field.layer === layer && o >= read.field.range[0] && o < read.field.range[0] + read.field.range[1]) c += " read";
-          if (o >= lo && o <= hi) c += " drag";
-          if (o === selection?.at || o === cursor) c += o === cursor ? " cursor" : "";
-          if (hole || (data && v === undefined)) c += " hole";
-          if (v === 0) c += " zero";
-        }
-        const h = el("span", c, past ? "  " : hole || v === undefined ? "··" : v.toString(16).padStart(2, "0"));
-        const a = el("span", c, past ? " " : v === undefined || hole ? " " : v >= 32 && v < 127 ? String.fromCharCode(v) : "·");
-        if (!past) h.dataset.o = a.dataset.o = String(o);
-        if (hole) h.title = a.title = `Not there: ${hole[2]}`;
-        hex.append(h);
-        text.append(a);
-      }
+      const [hex, text] = data.line(start, WIDE, (o, i) => looks(o, i)
+        + (read && read.field.layer === layer && o >= read.field.range[0] && o < read.field.range[0] + read.field.range[1] ? " read" : "")
+        + (o >= lo && o <= hi ? " drag" : "") + (o === cursor ? " cursor" : ""));
       const here = noted.filter((x) => x.here!.range[0] >= start && x.here!.range[0] < start + WIDE);
       line.append(bars, el("span", "offset", start.toString(16).padStart(digits, "0")), hex, text, ...here.map((x) => {
         const p = pin(x);
@@ -300,7 +250,6 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     void ofWhat(offset);
   };
 
-  const offsetOf = (e: Event) => { const o = (e.target as HTMLElement).dataset?.o; return o === undefined ? -1 : Number(o); };
   let down = false;
   list.page.addEventListener("mousedown", (e) => {
     const o = offsetOf(e);
@@ -328,9 +277,9 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     if (e.key !== "Enter") return;
     const t = go.value.trim().replace(/[ ,_]/g, "");
     const o = /^(0x[0-9a-f]+|\d+)$/i.test(t) ? Number(t) : /^[0-9a-f]+$/i.test(t) ? parseInt(t, 16) : NaN;
-    if (!Number.isSafeInteger(o) || (end !== null && o >= end)) { note.textContent = Number.isNaN(o) ? "An offset is a number like 1536 or 0x600" : `This layer has ${bytesText(length())}`; return; }
+    if (!Number.isSafeInteger(o) || (data.end !== null && o >= data.end)) { note.textContent = Number.isNaN(o) ? "An offset is a number like 1536 or 0x600" : `This layer has ${bytesText(data.length)}`; return; }
     note.textContent = "";
-    known = Math.max(known, o + PAGE);
+    data.reach(o);
     resize();
     cursor = o;
     list.to(Math.floor(o / WIDE) - 3);
@@ -346,7 +295,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     const ask = s.ask("measure", { layer });
     measuring = ask;
     finish.textContent = "stop";
-    try { const m = await ask; if (of === layer && m.end !== null) { end = m.end; resize(); } }
+    try { const m = await ask; if (of === layer && m.end !== null) { data.at(m.end); resize(); } }
     catch (e) { if (!(e instanceof Cancelled)) note.textContent = (e as Error).message; }
     finally { measuring = null; finish.textContent = "find its end"; }
   };
@@ -355,7 +304,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -WIDE, ArrowDown: WIDE, PageUp: -WIDE * list.seen, PageDown: WIDE * list.seen, Home: -Infinity, End: Infinity };
     if (e.key in steps) {
-      cursor = Math.max(0, Math.min(length() - 1, cursor + steps[e.key]));
+      cursor = Math.max(0, Math.min(data.length - 1, cursor + steps[e.key]));
       clicked = -1;
       list.show(Math.floor(cursor / WIDE));
       list.redraw();
@@ -376,7 +325,7 @@ export function bytes(s: Session, root: HTMLElement, _a: Attached) {
   return async (a: Attached) => {
     latest = 0;
     layer = 0;
-    pages = new Map();
+    data = reading(0, null);
     void marks.load().catch(() => {});
     setLock(false);
     if (a.selection) follow({ ...a.selection, by: "" });

@@ -121,8 +121,30 @@ impl Bytes {
         self.top = show(self.top, self.cursor / self.wide.max(1), self.seen, 0);
     }
 
+    /// For a column of the layers: this stop of the way, and with `there` where its bytes are.
+    pub(super) fn bind(&mut self, stop: &Json, there: bool) {
+        self.wide = self.wide.max(8);
+        self.go_to(&stop["layer"], num(&stop["depth"]), (!stop["end"].is_null()).then(|| num(&stop["end"])));
+        if there {
+            self.show_at(num(&stop["range"][0]));
+        }
+    }
+
+    /// Go where a selection is.
+    fn show_at(&mut self, o: u64) {
+        self.from = None;
+        self.clicked = None;
+        self.cursor = o;
+        self.known = self.known.max(o + PAGE);
+        self.top = show(self.top, o / self.wide, self.seen, 3);
+    }
+
+    pub(super) fn digits_now(&self) -> usize {
+        format!("{:x}", self.length()).len().max(6)
+    }
+
     /// The byte under a place of the screen: in the numbers or in the text.
-    fn under(&self, at: Position) -> Option<u64> {
+    pub(super) fn under(&self, at: Position) -> Option<u64> {
         let line = u64::from(at.y).checked_sub(1).filter(|y| *y < self.seen)?;
         let (x, wide) = ((at.x as usize).checked_sub(self.digits + 4)? as u64, self.wide);
         let i = if x < wide * 3 { x / 3 } else { x.checked_sub(wide * 3 + 1)? };
@@ -184,11 +206,7 @@ impl View for Bytes {
         }
         self.go_to(&stop["layer"], num(&stop["depth"]), (!stop["end"].is_null()).then(|| num(&stop["end"])));
         if !mine || c.selection["at"].is_null() {
-            self.from = None;
-            self.clicked = None;
-            self.cursor = num(&stop["range"][0]);
-            self.known = self.known.max(self.cursor + PAGE);
-            self.top = show(self.top, self.cursor / self.wide, self.seen, 3);
+            self.show_at(num(&stop["range"][0]));
         }
     }
 
@@ -355,7 +373,7 @@ impl View for Bytes {
 
     fn draw(&mut self, c: &mut Ctx, whole: Rect, b: &mut Buffer) {
         let area = beside_bar(whole);
-        self.digits = format!("{:x}", self.length()).len().max(6);
+        self.digits = self.digits_now();
         // offset, two for the letter, 3 for each number, one between, the text
         let wide = [32, 16, 8, 4].into_iter().find(|w| self.digits + 5 + w * 4 <= area.width as usize).unwrap_or(4) as u64;
         // 32 are hard to count: only where there is a lot of room.

@@ -445,3 +445,43 @@ fn values_lead_to_their_bytes() {
     t.keys(d, &["f"]);
     t.see(&p["bytes"], &["config.json › name"]);
 }
+
+#[test]
+fn layers_are_side_by_side() {
+    if no_tmux() {
+        return;
+    }
+    let t = T::new("layers", "400");
+    let p = t.window(Path::new(SAMPLE));
+    t.see(&p["tree"], &["stats.npz"]);
+    let l = t.ask(&["new-window", "-d", "-P", "-F", "#{pane_id}", PROGRAM, "tui", "layers", SAMPLE]);
+    t.settled();
+    t.see(&l, &["593 bytes"]);
+    t.keys(&p["tree"], &["End", "Right"]);
+    t.see(&p["tree"], &["mean.npy"]);
+    t.keys(&p["tree"], &["Down", "Right"]);
+    t.see(&p["tree"], &["data"]);
+    t.keys(&p["tree"], &["End"]);
+    let s = t.see(&l, &["593 bytes", "10,240 bytes", "320 bytes", "gzip", "zip", "000080 =", "000a20 E"]);
+    let first = s.lines().next().unwrap().to_string();
+    // A click on underlined bytes goes to their layer, and all columns stay.
+    let head = first.find("10,240").map(|i| first[..i].chars().count()).unwrap();
+    let y = t.line(&l, "000a28");
+    t.click(&l, head + 12, y);
+    t.see(&p["bytes"], &["10,240 bytes", "000a20 E"]);
+    t.see(&l, &["593 bytes", "10,240 bytes", "320 bytes"]);
+    // One more selects there, and the way ends in this layer.
+    t.click(&l, head + 12, y);
+    soon("two columns", || {
+        let s = t.screen(&l);
+        (s.contains("10,240 bytes (content) › stats.npz") && !s.contains("320 bytes"), s)
+    });
+    assert_eq!(t.line(&l, "000a28"), y, "nothing moves under the mouse");
+    // In a small pane there is the active one, and how many are not seen.
+    t.keys(&p["tree"], &["End"]);
+    t.see(&l, &["320 bytes"]);
+    t.ask(&["resize-window", "-t", &l, "-x", "70", "-y", "20"]);
+    t.see(&l, &["320 bytes", "‹2"]);
+    t.keys(&l, &["["]);
+    t.see(&l, &["10,240 bytes", "‹1", "1›"]);
+}

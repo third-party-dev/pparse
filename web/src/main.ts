@@ -1,5 +1,6 @@
 import { bytes } from "./bytes";
 import { details } from "./details";
+import { layers } from "./layers";
 import { map } from "./map";
 import { notes } from "./notes";
 import { overview } from "./overview";
@@ -8,7 +9,7 @@ import { tree } from "./tree";
 
 declare global { interface Window { pparseHost?: Host; acquireVsCodeApi?: () => { postMessage(m: unknown): void; getState(): any; setState(s: any): void } } }
 
-const VIEWS = { tree, bytes, map, details, notes, overview };
+const VIEWS = { tree, bytes, map, details, notes, overview, layers };
 const { view, id } = document.body.dataset as { view: keyof typeof VIEWS; id: string };
 
 function host(): Host {

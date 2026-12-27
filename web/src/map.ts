@@ -1,5 +1,6 @@
 import { pin, pins } from "./notes";
 import { Attached, Selection, Session, bytesText, chip, el, same } from "./session";
+import { sideways } from "./sideways";
 
 /** The layers from left to right, with the frames around the selection in each. A long chain scrolls sideways. */
 export function map(s: Session, root: HTMLElement, a: Attached) {
@@ -10,10 +11,8 @@ export function map(s: Session, root: HTMLElement, a: Attached) {
   const strip = el("div", "strip");
   strip.tabIndex = 0;
   strip.setAttribute("aria-label", "Layers from the file to the selection");
-  const left = el("button", "edge left"), right = el("button", "edge right");
-  left.onclick = () => strip.scrollBy({ left: -strip.clientWidth * 0.8, behavior: "smooth" });
-  right.onclick = () => strip.scrollBy({ left: strip.clientWidth * 0.8, behavior: "smooth" });
-  root.append(left, strip, right);
+  const side = sideways(strip, ".layer");
+  root.append(side.left, strip, side.right);
   const step = (q: object) => s.ask("step", q).catch(() => {});
 
   function draw() {
@@ -44,25 +43,10 @@ export function map(s: Session, root: HTMLElement, a: Attached) {
     });
     strip.replaceChildren(...parts);
     const at = strip.querySelector<HTMLElement>(".active");
-    if (at) {
-      // Just far enough to see the active layer.
-      const [l, r] = [at.offsetLeft - 34, at.offsetLeft + at.offsetWidth + 34];
-      if (l < strip.scrollLeft || at.offsetWidth > strip.clientWidth) strip.scrollLeft = l;
-      else if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth;
-    }
-    edges();
+    if (at) side.show(at);
+    side.edges();
   }
 
-  function edges() {
-    const boxes = [...strip.querySelectorAll<HTMLElement>(".layer")];
-    const before = boxes.filter((b) => b.offsetLeft + b.offsetWidth / 2 < strip.scrollLeft).length;
-    const after = boxes.filter((b) => b.offsetLeft + b.offsetWidth / 2 > strip.scrollLeft + strip.clientWidth).length;
-    left.hidden = !before;
-    right.hidden = !after;
-    left.textContent = `‹ ${before}`;
-    right.textContent = `${after} ›`;
-  }
-  strip.addEventListener("scroll", edges);
   new ResizeObserver(draw).observe(strip);
   strip.addEventListener("wheel", (e) => { if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   strip.addEventListener("keydown", (e) => {

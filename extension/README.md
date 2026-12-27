@@ -2,9 +2,10 @@
 
 Looks into a file as pparse sees it: the tree of its nodes, the bytes of every layer (also what a codec made), and the way between them.
 
-Right-click a file and choose **Open with pparse**. The tree, the bytes, the overview, the map of the layers and the details are editors of their own, which you can dock as you like.
+Right-click a file and choose **Open with pparse**. The tree, the bytes, the overview, the map of the layers, the layers side by side and the details are editors of their own, which you can dock as you like.
 Click the same byte again to go one row further out in the tree; after the file itself comes the innermost row again.
 Alt+Left goes to the encoded bytes, Alt+Right back to the decoded ones.
+**Layers**, a tab behind the bytes, shows where the selection came from: a column for each layer, with ribbons from the encoded bytes to the decoded ones.
 
 In the details, an underlined value leads to the bytes it was read from, for tar, zip, gzip and safetensors. The line under the bytes says which value the clicked byte is part of.
 

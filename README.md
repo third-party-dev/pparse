@@ -15,7 +15,7 @@ Install it with `code --install-extension FILE` and right-click a file: Open wit
 `pparse-view-app FILE` opens a window; tabs are dragged to where one wants them, and the layout is kept.
 
 **Terminal**, from the same package: `pparse-view tui FILE` opens all views in a window of tmux, `pparse-view tui VIEW FILE` one of them (`tree`, `bytes`, `map`, `details`,
-`notes`, `overview`) in any terminal. `?` shows the keys of a view, `[` and `]` go along the layers, `q` closes a view and `Q` all. A view that was closed comes back as it was if it is
+`notes`, `overview`, `layers`) in any terminal. `?` shows the keys of a view, `[` and `]` go along the layers, `q` closes a view and `Q` all. A view that was closed comes back as it was if it is
 started again while another one is open, or within 20 seconds. Clicks work in tmux with `set -g mouse on`. The bar at the right of the tree and the bytes shows where one is
 and can be pulled; it is dotted while the end of a layer is not known (`m` finds it).
 
@@ -30,10 +30,15 @@ In VS Code and the app:
 | Ctrl+F in the bytes; then Enter, Shift+Enter (or F3) | search text or bytes (`50 4b ?? 04`) in this layer; "all layers" goes on in the others |
 | u, Shift+U in the bytes and the overview | to the next bytes that no row explains, and the ones before |
 | in the overview: arrows, +, -, 0 | move, zoom, all of the layer |
+| in the layers: arrows, Enter | move in a column, select the byte |
 | in the bytes: arrows, Enter, g, l | move, select the byte (again: one frame further out, and after the file itself the innermost again), go to an offset, lock |
 
 **Overview** shows a whole layer in the width of the view, one lane for each level of the tree. What no parser explains is hatched. It knows the nodes that were opened, and says how many
 were not.
+
+**Layers** has every layer from the file to the selection in a column of its own, with the same selection in each. The hatched bytes are those that the next layer was made from: a light
+ribbon leads from them to all of it, a strong one to the marked bytes in it. A click on hatched bytes goes to their layer, as does one on the head of a column. One more click selects what
+is there, and the way ends in this layer. A long chain scrolls sideways. In a terminal the columns stand side by side without ribbons.
 
 **Where a value was read**: in the details, a value that is underlined leads to its bytes; one more click goes to the next place if the file says it twice, as zip does. The
 other way, the line under the bytes says which value the clicked byte is part of. So far tar, zip, gzip and safetensors tell. The parser is asked for one node at a time, and
