@@ -1,22 +1,27 @@
 # The recipes that every package has (build, test, test-full, package), and pparse's own.
 
 default:
-    @../../do --list
+    @./do --list
 
-# Builds what `just menuconfig` chose, into outputs/configured/out; if nothing was chosen, the whole workspace.
+# The command and every plugin, native and as WebAssembly, into rust/target. If there is a .config (menuconfig, defconfig), what it says,
+# into outputs/configured/out. Needs only Rust and Python.
 build:
-    ./buildconfig/buildconfig.py build
+    @./tools/rust.sh sh -c 'if [ -f .config ]; then exec ./buildconfig/buildconfig.py build; else exec ./tools/build.sh; fi'
+
+# Only what .config says.
+configured:
+    @./tools/rust.sh ./buildconfig/buildconfig.py build
 
 # Fast by default (see tools/test.sh); `just test-full` adds the truncation sweeps and two-host runs.
 test:
-    ./tools/test.sh
+    @./tools/rust.sh ./tools/test.sh
 
 test-full:
-    ./tools/test.sh --full
+    @./tools/rust.sh ./tools/test.sh --full
 
 # Only these plugins, while working on them: tools/quick.py
 quick *names:
-    python3 tools/quick.py {{names}}
+    @./tools/rust.sh python3 tools/quick.py {{names}}
 
 # The build options as a menu: which plugins, inside the binary or beside it, and what the host can do.
 menuconfig:
@@ -29,11 +34,12 @@ guiconfig:
 defconfig PRESET="":
     ./buildconfig/buildconfig.py defconfig {{PRESET}}
 
+# The wheel of the Python package, in dist/ (or DIST).
 package:
     ./tools/package.sh
 
 fuzz TARGET SECONDS="60":
-    rust/fuzz/run.sh {{TARGET}} {{SECONDS}}
+    @./tools/rust.sh rust/fuzz/run.sh {{TARGET}} {{SECONDS}}
 
 validate:
     ./spec/tools/run-validation.sh

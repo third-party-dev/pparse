@@ -132,7 +132,7 @@ The whole set of tests takes minutes, and few people run something that takes mi
 python3 tools/quick.py zip     one plugin, in under a minute
 python3 tools/quick.py         every plugin that you've changed
 python3 tools/quick.py host    after a change in the host
-../../do test-full             everything, before a release
+./do test-full                 everything, before a release
 ```
 
 Two warnings from the project's own notes. The Python tests use the *built* plugins, so an old build gives results that make no sense. And two test runs at the same time overwrite each other's files.

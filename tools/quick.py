@@ -72,7 +72,7 @@ HOST = ["test_cbor", "test_msg", "test_store", "test_driver", "test_derive", "te
 HOST_CRATES = ["pparse-cbor", "pparse-msg", "pparse-core", "pparse-platform", "pparse-host", "pparse-xml"]
 
 
-#: Parts of the host that are not in a default build: tests in Python, and what cargo tests. They have a target folder of their own.
+#: Hunting, and the sources, which are not in a default build: tests in Python, and what cargo tests. They have a target folder of their own.
 AREAS = {
     "hunt": (["test_hunt", "test_hunt_buried", "test_hunt_catalog", "test_hunt_frames", "test_hunt_inside", "test_hunt_relate", "test_hunt_report"],
              [["-p", "pparse-core", "-p", "pparse-host", "--features", "hunt", "--test", "hunt", "--test", "live_codec"]]),

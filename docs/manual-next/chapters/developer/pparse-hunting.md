@@ -6,7 +6,7 @@ Everything else in this book begins with a file and the question what it is. Her
 
 > **The question.** How does pparse find formats in bytes that nobody has named, and why should you believe what it says?
 
-The command for it is `pparse hunt`. It's an option of the build, and [the chapter on building](pparse-building.md) says how to get it.
+The command for it is `pparse hunt`. It's in every usual build, and [the chapter on building](pparse-building.md) says how to leave it out.
 
 ## A disk without a table
 

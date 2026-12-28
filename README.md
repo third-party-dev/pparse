@@ -15,9 +15,10 @@ Its Python package has the name of the first pparse's (`thirdparty-pparse`): nev
 - `docs/processes/` holds what is known of native plugins on Windows and macOS.
 - `web/` holds the browser embedder and demo.
 
-Run these here. `just X` is `../../do X` where `just` is not installed (`do` is in yannt-ws). From the top of yannt-ws it's `./do run pparse X`:
+This package builds alone, with Rust ([rustup](https://rustup.rs)), Python 3.9 or later and a C compiler: `./do build` here. The first time, it gets the version of Rust that
+`rust/rust-toolchain.toml` names, and the crates. `./do` is `just` in Python, and lists the recipes; where `just` is installed, `just X` is the same. In yannt-ws, `./do run pparse X` does it from the top:
 
-- `just build` and `just test`: the Cargo workspace;
+- `just build` and `just test`: the command and all plugins, native and as WebAssembly, in `rust/target`. If there is a `.config` ([buildconfig](buildconfig/README.md)), `just build` builds what it says;
 - `just validate`: CDDL validation of every spec example (container, see `spec/README.md`);
 - `just wasm-profile`: the WASM profile check (container, see `spec/wasm-profile.md`).
 
@@ -33,8 +34,8 @@ just fuzz inflate 60
 While working on a parser, `tools/quick.py NAME` is enough; without a name it takes the plugins that changed since their tests passed, and
 `host` stands for the tests of the hosts, `hunt` and `sources` for those of hunting and of memory. All tests are for the time before a release. A new plugin or profile whose name is not that of its tests has to be in the lists at the top of it.
 
-The first two are `tools/test.sh [--full]`. They need cargo with the crates in its cache (`./do cache fill` in the workspace, or `cargo fetch
---locked` in `rust` with a network), the `wasm32v1-none` target (`rustup target add wasm32v1-none`), python3, `xmllint` (schema checks;
+The first two are `tools/test.sh [--full]`. `./do` finds cargo and gets the crates (`tools/rust.sh`); without it, they need cargo with the crates in its cache (`cargo fetch
+--locked` in `rust`), the `wasm32v1-none` target (`rustup target add wasm32v1-none`), python3, `xmllint` (schema checks;
 skipped without it), and nightly cargo-fuzz for the fuzz targets. wasmtime-py is optional: without it the Python host skips WASM plugins (the
 Rust host runs them with wasmi). The tests take it from the wheel in the workspace's cache if it is not installed. Each skipped test is
 named with its reason at the end. Python tests load the *release* plugins, so rebuild them (`tools/build.sh`) after changing a plugin; stale
@@ -49,8 +50,8 @@ python3 tools/baseline.py check outputs/baseline.json --keep outputs/different
 ```
 
 `pparse hunt PATH...` says what begins where in files that no parser knows, such as an image of a disk, and in folders which files belong together (spec/hunting.md; its records:
-spec/hunt-report.md; for users: `docs/manual-next/chapters/pparse/hunting.md`). In Rust it is only there in a host
-that was built with the cargo feature `hunt` of `pparse-host` (`HUNT` in the build menu, which offers the plugin `hunt`, too). The host in Python always has it, and needs the plugin `hunt`; it gives the same bytes
+spec/hunt-report.md; for users: `docs/manual-next/chapters/pparse/hunting.md`). In Rust it is
+the cargo feature `hunt` of `pparse-host`, a default one (`HUNT` in the build menu leaves it out, with the plugin `hunt`). The host in Python always has it, and needs the plugin `hunt`; it gives the same bytes
 and takes about 20 times as long (`python/thirdparty/pparse/hunt*.py`, `matcher.py`, `contents.py`, `catalog.py`). With `PPARSE_HUNT=$PWD/tools/pparse_python` in the environment, the tests of hunting and `tools/bury.py` use it. The plugin asks the host for places with a tag, asks
 the plugins of the formats about each (their *judge step*, `Plugin::judge` in the SDK), and gives a node for each finding. A format has a judge step of its own, or its probe is asked
 (`judge` in the manifest); without either, its tags give only the places that `--raw` lists. At the end the plugin says what the bytes that nothing explains resemble, from how often each value is there (`region.rs`). What it looks for are the `tags` of plugins and

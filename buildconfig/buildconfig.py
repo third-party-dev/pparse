@@ -336,7 +336,7 @@ def choose(kconf, window):
         again = load_kconfig(*inventory())
         again.load_config(CONFIG)
         save_config(again)
-        print("Build it with `just build`.")
+        print("Build it with `just configured`.")
 
 
 def inventory():
@@ -346,7 +346,7 @@ def inventory():
 
 # ---------- the build ----------
 
-Plan = namedtuple("Plan", "features profile linked embedded separate_native separate_wasm bundles_in bundles_beside missing static bare name sources_in sources_beside")
+Plan = namedtuple("Plan", "features profile linked embedded separate_native separate_wasm bundles_in bundles_beside missing static bare name sources_in sources_beside catalogs_in catalogs_beside")
 
 
 def plan(kconf, plugins, bundles):
@@ -372,6 +372,8 @@ def plan(kconf, plugins, bundles):
     level = "z" if on("OPTIMIZE_SIZE") else "2" if on("OPTIMIZE_BALANCED") else "3"
     profile = {"CARGO_PROFILE_RELEASE_OPT_LEVEL": level, "CARGO_PROFILE_RELEASE_STRIP": "true" if on("STRIP") else "false"}
     bundles_in, bundles_beside = chosen("BUNDLE", bundles, 2), chosen("BUNDLE", bundles, 1)
+    # That of pparse is a feature of the host. Those of other packages go where plugins go.
+    catalogs = [f for p in PACKAGES for f in sorted(glob.glob(os.path.join(p, "bundles", "*.pparse-catalog")))] if on("HUNT_CATALOG") else []
     there = set(inside + beside)
     missing = {id: sorted(set(plugins[id].needs + plugins[id].cyclic) - there) for id in sorted(there)}
     for id in there:
@@ -391,6 +393,8 @@ def plan(kconf, plugins, bundles):
         name,
         sources_in,
         sources_beside,
+        catalogs if inside else [],
+        catalogs if beside and not inside else [],
     )
 
 
@@ -410,6 +414,8 @@ def describe(p):
     line("plugins beside, native", p.separate_native)
     line("plugins beside, WASM", p.separate_wasm)
     line("bundles beside", p.bundles_beside)
+    line("catalogs inside", [os.path.basename(f) for f in p.catalogs_in])
+    line("catalogs beside", [os.path.basename(f) for f in p.catalogs_beside])
     line("sources inside", p.sources_in)
     line("sources beside", p.sources_beside)
     for id, names in p.missing.items():
@@ -503,9 +509,9 @@ def build(p, plugins, bundles):
     wasm = p.embedded + p.separate_wasm
     if wasm:
         cargo_plugins("as WASM", wasm, "--target", WASM_TARGET)
-    if p.embedded or p.bundles_in:
+    if p.embedded or p.bundles_in or p.catalogs_in:
         host["PPARSE_EMBED"] = os.path.join(WORK, "embedded")
-        fill(host["PPARSE_EMBED"], {**built_wasm(p.embedded), **bundle_files(p.bundles_in)})
+        fill(host["PPARSE_EMBED"], {**built_wasm(p.embedded), **bundle_files(p.bundles_in), **{os.path.basename(f): f for f in p.catalogs_in}})
     built, args = os.path.join(target, "release"), []
     if p.static:
         # With --target, the flags are not for the programs that run while building. The folder of its own keeps cargo from building all again.
@@ -527,7 +533,7 @@ def build(p, plugins, bundles):
 
     prefix, suffix = {"win32": ("", ".dll"), "darwin": ("lib", ".dylib")}.get(sys.platform, ("lib", ".so"))
     names = ["%spparse_plugin_%s%s" % (prefix, id, suffix) for id in p.separate_native]
-    beside = {**{n: os.path.join(libraries, "release", n) for n in names}, **built_wasm(p.separate_wasm), **bundle_files(p.bundles_beside), **programs}
+    beside = {**{n: os.path.join(libraries, "release", n) for n in names}, **built_wasm(p.separate_wasm), **bundle_files(p.bundles_beside), **{os.path.basename(f): f for f in p.catalogs_beside}, **programs}
     out = os.path.join(WORK, "out")
     suffix = ".exe" if sys.platform == "win32" else ""
     exe = p.name + suffix
@@ -589,7 +595,7 @@ def main():
             os.replace(CONFIG, CONFIG + ".old")
             print("The .config that was there is now .config.old.")
         save_config(kconf)
-        print("%s is the preset %s. Change it with `just menuconfig`, build it with `just build`." % (os.path.relpath(CONFIG), args.preset))
+        print("%s is the preset %s. Change it with `just menuconfig`, build it with `just configured`." % (os.path.relpath(CONFIG), args.preset))
         return 0
     if args.preset:
         read_config(kconf, presets()[args.preset])

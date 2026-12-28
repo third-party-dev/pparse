@@ -35,7 +35,9 @@ from thirdparty.pparse import cbor, frames, msg  # noqa: E402
 
 REVISION, RELEASE = "eb754ace19fed5481d8142426543100a2d6bae4e", "FILE5_48"
 SHA256 = "ea1e69618e3086a907fb55b518e6ddaeab8d34da109b547b1735a83df0b3b7fd"
-CACHE = os.environ.get("YANNT_CACHE") or os.path.join(HERE, "..", "..", "..", "..", "cache")
+#: That of the repository that this package is in, or else one of its own, as in buildconfig.
+ABOVE = os.path.join(HERE, "..", "..", "..", "..")
+CACHE = os.environ.get("PPARSE_CACHE") or os.path.join(ABOVE if os.path.exists(os.path.join(ABOVE, "scripts", "cache-env.sh")) else os.path.join(HERE, "..", ".."), "cache")
 ARCHIVE = os.path.join(CACHE, "libmagic", "file-%s.tar.gz" % REVISION)
 OUT = os.path.join(HERE, "..", "..", "python", "thirdparty", "pparse", "formats.pparse-catalog")  # the host in Rust includes it from there
 

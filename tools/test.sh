@@ -38,10 +38,9 @@ if [ "$(uname -sm)" = "Linux x86_64" ]; then
     (cd rust && CARGO_TARGET_DIR=target/bare RUSTFLAGS="--cfg pparse_bare --cfg pparse_alone" cargo test --offline -p pparse-sdk --lib bare)
 fi
 
-step "hunting, an option of the build"
-(cd rust && CARGO_TARGET_DIR=target/hunt cargo test --offline -p pparse-core -p pparse-host --features hunt --test hunt --test live_codec)
-# The tests in Python bury fixtures and hunt for them with this one.
-(cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features catalog,source-dump)
+step "the host with the source for dumps inside"
+# The tests in Python bury fixtures, and hunt for them with this one.
+(cd rust && CARGO_TARGET_DIR=target/hunt cargo build --offline --release -p pparse-host --features source-dump)
 
 step "the XML schema is what the CDDL says"
 python3 tools/xsd/make_xsd.py --check

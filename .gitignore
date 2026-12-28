@@ -9,3 +9,6 @@ target/
 
 # Downloaded, when it is used alone (tools/container.sh, buildconfig)
 /cache/
+
+# What `./do package` makes, when it is used alone
+/dist/

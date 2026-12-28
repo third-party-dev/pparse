@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-default = ["wasm-wasmi", "plugin-signatures"]
+default = ["wasm-wasmi", "plugin-signatures", "hunt", "catalog"]
 # WASM plugins on wasmi (about +0.9 MiB).
 wasm-wasmi = ["pparse-platform/wasm-wasmi"]
 # Native plugins linked into the binary (plan 8.8): build with PPARSE_STATIC=a.o:b.o, objects made by tools/static/link.sh.

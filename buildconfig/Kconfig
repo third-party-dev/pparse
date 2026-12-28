@@ -1,7 +1,7 @@
 # The build options of pparse, in the language of the Linux kernel's Kconfig. See README.md here.
 #
 #   just menuconfig     choose in the terminal
-#   just build   build what was chosen
+#   just configured     build what was chosen
 #
 # The menus of plugins and bundles are not in this file: buildconfig.py makes them from rust/plugins and bundles, so a new one is
 # there by itself. What an option does to the build is in the function plan() of buildconfig.py.
@@ -41,6 +41,7 @@ config PLUGIN_SIGNATURES
 
 config HUNT
 	bool "Hunt for formats in unknown bytes"
+	default y
 	help
 	  The command hunt: what begins where in a file that no parser knows, such as an image of a disk. It needs the plugin hunt, which
 	  is offered with it.
@@ -53,7 +54,8 @@ config HUNT_CATALOG
 	default y
 	help
 	  The hunt says what some 2,500 other formats are called, by a few of their bytes or by the extension, and opens none of them. About
-	  390 KB in the binary. Without it, hunt --catalog FILE still takes such a list.
+	  390 KB in the binary. The lists of other packages, such as pparse-models, come with it. Without it, hunt --catalog FILE still
+	  takes such a list.
 
 	  Cargo feature: catalog
 

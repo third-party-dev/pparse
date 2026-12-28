@@ -20,6 +20,14 @@ pparse has a catalog too. Together with pparse-models, the package with the form
 
 You don't have to choose a version of Rust. The file `rust/rust-toolchain.toml` names one, 1.95.0 at the time of writing, along with the target for WebAssembly. `rustup` reads it and fetches what's missing the first time you build.
 
+**The short way** is one command in `packages/pparse`. It finds Rust, fetches what's missing, and builds the program and all plugins:
+
+```text
+./do build
+```
+
+The rest of this section is what it does, step by step.
+
 The program that builds Rust code is called `cargo`. A library in Rust is a **crate**, and pparse needs very few from outside: `wasmi`, which runs WebAssembly plugins, and the handful that `wasmi` needs itself. They aren't in the source tree, so a new computer has to fetch them once:
 
 ```text
@@ -44,7 +52,7 @@ From `packages/pparse/rust`:
 cargo build --release
 ```
 
-On a computer with 24 processor threads, this took 35 seconds from nothing. After that, only what has changed is built again. In `target/release` you'll find the command `pparse`, about 2 MB, and a shared library for each plugin.
+On a computer with 24 processor threads, this took 35 seconds from nothing. After that, only what has changed is built again. In `target/release` you'll find the command `pparse`, about 3 MB, and a shared library for each plugin.
 
 Every plugin can also be built as WebAssembly. These files run anywhere, inside a sealed box, and the tests want them as well:
 
@@ -92,7 +100,7 @@ pparse: no plugin identifies model.safetensors; name one with --parser
 Suppose you want to look into models on a server where you may copy one file and no more. Or you want a pparse that reads two formats and has no code for any other. Then you need the catalog. In `packages/pparse-models`:
 
 ```text
-../../do menuconfig
+./do menuconfig
 ```
 
 (`do` runs the commands in a file called `Justfile`, like the program `just`, and needs only Python.) In `packages/pparse`, the same command offers only the parts of pparse itself. The first time, this fetches a small Python package for the menu. Then you see something like this:
@@ -136,10 +144,11 @@ In words: nothing, except safetensors inside the program and PyTorch beside it. 
 
 ```console
 $ python3 $PPNXT/buildconfig/buildconfig.py show --with $PPNXT/../pparse-models --config my.config --out .
-  features                        wasm-wasmi plugin-signatures static-plugins
+  features                        wasm-wasmi plugin-signatures hunt catalog static-plugins
   profile                         opt-level z, strip true
   plugins inside, native       2  json safetensors
   plugins beside, native       7  bzip2 deflate lzma pickle pytorch zip zstd
+  catalogs inside              1  models.pparse-catalog
 ```
 
 You asked for two plugins and get nine. A PyTorch file is a ZIP archive with a pickle in it, so `zip` and `pickle` have to come along, and with `zip` come the ways a ZIP can be packed. Nobody keeps a list of this. It's read from the source, where a parser names the one it hands data to.
@@ -149,10 +158,11 @@ You can insist. There's an option for people who know that their files never use
 ```console
 $ echo '# CONFIG_PLUGIN_DEPS is not set' >> my.config
 $ python3 $PPNXT/buildconfig/buildconfig.py show --with $PPNXT/../pparse-models --config my.config --out .
-  features                        wasm-wasmi plugin-signatures static-plugins
+  features                        wasm-wasmi plugin-signatures hunt catalog static-plugins
   profile                         opt-level z, strip true
   plugins inside, native       1  safetensors
   plugins beside, native       1  pytorch
+  catalogs inside              1  models.pparse-catalog
   note: pytorch can hand data to pickle, zip, which this build does not have
   note: safetensors can hand data to json, which this build does not have
 ```
@@ -161,25 +171,25 @@ Then you get what you asked for, and a note about what it can't do. (The line be
 
 ## Five houses that are ready to order
 
-Once there's a `.config`, `../../do configured` builds what's in it. You don't have to start from an empty form: `../../do defconfig NAME` fills it in.
+Once there's a `.config`, `./do configured` builds what's in it. You don't have to start from an empty form: `./do defconfig NAME` fills it in.
 
 | Name | What you get | Size of `pparse` |
 | --- | --- | --- |
-| `default` | every plugin as a file of its own | 2.2 MiB |
-| `small` | one file that reads safetensors and GGUF | 2.6 MiB |
-| `standalone` | one file with everything, as native code | 30 MiB |
-| `sandboxed` | one file with everything, as WebAssembly | 12 MiB |
-| `full` | `pparse-full`: one file with everything, as native code, that needs nothing from the system | 16 MiB |
+| `default` | every plugin as a file of its own | 3.1 MiB |
+| `small` | one file that reads safetensors and GGUF | 2.8 MiB |
+| `standalone` | one file with everything, as native code | 32 MiB |
+| `sandboxed` | one file with everything, as WebAssembly | 14 MiB |
+| `full` | `pparse-full`: one file with everything, as native code, that needs nothing from the system | 18 MiB |
 
-*Why is the small one larger than the first?* Because in the first, the plugins aren't counted. Each native plugin brings its own copy of the parts of Rust that it uses, a few hundred kilobytes. That's the price for being able to load any of them alone. As WebAssembly they need far less, and 80 of them fit into 10 MiB.
+*Why is the small one nearly as large as the first?* Because in the first, the plugins aren't counted. Each native plugin brings its own copy of the parts of Rust that it uses, a few hundred kilobytes. That's the price for being able to load any of them alone. As WebAssembly they need far less, and 81 of them fit into 11 MiB.
 
 For the server where you may copy one file, take `standalone`, or `sandboxed` if you'd rather not trust the parsers with the server. Linking native plugins into the program works on Linux only so far. WebAssembly works everywhere.
 
-**The last one is for places where there's nothing.** An ordinary program expects some libraries on the computer, above all libc, with which programs in C talk to the system. A `standalone` pparse expects them too, and on a server with an older Linux it may refuse to start. `pparse-full` brings its own. In `packages/pparse-models`, one command builds it:
+**The last one is for places where there's nothing.** An ordinary program expects some libraries on the computer, above all libc, with which programs in C talk to the system. A `standalone` pparse expects them too, and on a server with an older Linux it may refuse to start. `pparse-full` brings its own. It's made of two packages, so it's built in the top folder of the workspace:
 
 ```text
-$ ../../do full
-$ ldd outputs/full/out/pparse-full
+$ ./do build pparse-full
+$ ldd outputs/pparse-full/out/pparse-full
 	statically linked
 ```
 
@@ -187,19 +197,19 @@ It runs in a container that holds no other file. It also has everything in it th
 
 *Can it still load a plugin from a file?* Yes. WebAssembly and plugins in their own process work as always. A native library has to be one that doesn't need libc either, which is an option in the menu: "Native plugins without libc". Any other library is refused with the name of what it misses, unless the system has the same libc that `pparse-full` was built with.
 
-The result is in `outputs/configured/out`, or in `outputs/full/out` for `pparse-full`. That's not `target/release`, and it's on purpose. The tests load what's in `target/release`, and they'd be quite confused by a pparse that knows two formats.
+The result of the others is in `outputs/configured/out`, or in `outputs/pparse-full/out` at the top for `pparse-full`. That's not `target/release`, and it's on purpose. The tests load what's in `target/release`, and they'd be quite confused by a pparse that knows two formats.
 
-## A part that nobody gets by default
+## A part that you can leave out
 
-Not every option takes something away. `Hunt for formats in unknown bytes` adds a command that is in none of the five, because it's young. In a file of your own it's one line:
+Most options take something away. `Hunt for formats in unknown bytes` is a command that all of the five have except `small`. In a file of your own, one line leaves it out:
 
 ```console
-$ echo CONFIG_HUNT=y > hunt.config
-$ python3 $PPNXT/buildconfig/buildconfig.py show --with $PPNXT/../pparse-models --config hunt.config --out . | head -1
-  features                        wasm-wasmi plugin-signatures hunt catalog
+$ echo '# CONFIG_HUNT is not set' > plain.config
+$ python3 $PPNXT/buildconfig/buildconfig.py show --with $PPNXT/../pparse-models --config plain.config --out . | head -1
+  features                        wasm-wasmi plugin-signatures
 ```
 
-`pparse parse` asks what a file is. `pparse hunt` asks what begins where in it. Here is a file with 5,000 bytes of `ff`, a tiny safetensors model of 130 bytes, 3,000 bytes of `ff` again, and the first 81 bytes of a ZIP archive that has 121:
+*What would you miss?* `pparse parse` asks what a file is. `pparse hunt` asks what begins where in it. Here is a file with 5,000 bytes of `ff`, a tiny safetensors model of 130 bytes, 3,000 bytes of `ff` again, and the first 81 bytes of a ZIP archive that has 121:
 
 ```console
 $ pparse hunt firmware.bin --as list
@@ -227,7 +237,7 @@ $ pparse hunt firmware.bin --raw
 
 The first is 5,008 and not 5,000, since the mark of safetensors is its ninth byte: the `{"` after the length. The two `+` are checks that this place passed: the length before the mark makes sense, and that many bytes are there. In ordinary files most such places are nothing, some 20,000 of them in each gigabyte. That's why the plugin of the format is asked about each one.
 
-Most formats that have a mark can answer. [The chapter on hunting](pparse-hunting.md) says how. A pparse without the option knows the command, and says that it was built without it. The rest of the code isn't there: with it, `pparse` is 290 KB larger, and there's one more plugin.
+Most formats that have a mark can answer. [The chapter on hunting](pparse-hunting.md) says how. A pparse without the option knows the command, and says that it was built without it. The rest of the code isn't there, and neither are the names of some 2,500 formats that it knows without reading them. Together that's 0.8 MB of `pparse`, and one more plugin.
 
 ## Is it the same program?
 
@@ -266,7 +276,7 @@ For a new plugin there's nothing to do. It's in the menu because its folder is t
 
 ## Summary
 
-`cargo fetch --locked` once, then `cargo build --release`, and `PPARSE_PLUGINS` has to name the folder with the libraries and the one with the bundles. For anything else than the standard, `../../do menuconfig` has a line for each part, inside the program, beside it or left out, and it knows which parts need which. Whatever you leave out, what remains has to give the same answers.
+`cargo fetch --locked` once, then `cargo build --release`, and `PPARSE_PLUGINS` has to name the folder with the libraries and the one with the bundles. For anything else than the standard, `./do menuconfig` has a line for each part, inside the program, beside it or left out, and it knows which parts need which. Whatever you leave out, what remains has to give the same answers.
 
 Now that it runs, we can look at what it's doing.
 

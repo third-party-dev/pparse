@@ -74,6 +74,9 @@ impl Catalog {
         let mut paths = Vec::new();
         if own {
             data.extend(FORMATS.map(|f| ("formats".into(), f.to_vec())));
+            // Those of other packages that were built in (PPARSE_EMBED). A file of the same name takes the place of one, as with plugins.
+            let inside = crate::embedded::EMBEDDED.iter().filter(|(n, _)| n.ends_with(".pparse-catalog"));
+            data.extend(inside.filter(|(n, _)| !folders.iter().any(|f| f.join(n).is_file())).map(|(n, b)| (format!("embedded:{n}"), b.to_vec())));
             for folder in folders {
                 let mut found: Vec<PathBuf> = std::fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.as_os_str().as_encoded_bytes().ends_with(b".pparse-catalog")).collect();
                 found.sort();

@@ -22,7 +22,7 @@
 
 ## Validation
 
-Run `just validate` in `packages/pparse` (or `../../do validate`, or
+Run `just validate` in `packages/pparse` (or `./do validate`, or
 `spec/tools/run-validation.sh`). It builds the test image and runs
 `tools/validate.py` with the specification mounted read-only and networking
 disabled. Set `PPARSE_CONTAINER_ENGINE=podman` to use Podman, or
