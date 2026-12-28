@@ -6,7 +6,7 @@ Digital lockers get emptied, too. A drive comes back from a lab, a server is swi
 
 > **The question.** You have a heap of files, or a disk image that no program opens. Which models are in it, where are they, and how far can you trust the answer?
 
-`pparse parse` begins with one file and asks what it is. `pparse hunt` goes through bytes and asks what begins where in them. In the pparse written in Rust it's an option of the build, so yours may not have it. [Building pparse](../developer/pparse-building.md) says how to switch it on. The one written in Python always can, as long as it finds the plugin `hunt`.
+`pparse parse` begins with one file and asks what it is. `pparse hunt` goes through bytes and asks what begins where in them. It needs the plugin `hunt`, which every usual build has. `pparse help hunt` lists its options.
 
 ## One command for a drive
 

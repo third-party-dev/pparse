@@ -181,6 +181,14 @@ fn errors_are_clear() {
     assert!(err(o).contains("--dump takes"));
     let o = pparse(&["frobnicate"]);
     assert!(err(o).contains("unknown command"));
+    // Help, in every way to ask for it.
+    let help = |args: &[&str]| { let o = pparse(args); assert!(o.status.success()); text(&o) };
+    assert!(help(&[]).contains("Exit codes:"));
+    assert_eq!(help(&["--help"]), help(&["help"]));
+    assert!(help(&["help", "get"]).starts_with("pparse get:"));
+    assert_eq!(help(&["get", "--help"]), help(&["help", "get"]));
+    assert!(err(pparse(&["help", "nope"])).contains("no help about nope"));
+    assert!(err(pparse(&["get", "--nope"])).contains("unknown option --nope; see: pparse help get"));
     let o = pparse(&["plugins", "--plugins", dir]);
     assert!(text(&o).contains("conformance 0.1.0 native"), "{}", text(&o));
 }

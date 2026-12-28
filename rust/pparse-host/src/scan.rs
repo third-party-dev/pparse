@@ -38,7 +38,7 @@ struct Line {
 }
 
 pub fn scan(o: Options) -> Result<ExitCode, String> {
-    let [dir] = &o.positional[..] else { return Err("scan takes one DIR".into()) };
+    let [dir] = &o.positional[..] else { return Err(format!("scan takes one DIR; {}", super::help::hint(Some("scan")))) };
     let dir = PathBuf::from(dir);
     let mut files = Vec::new();
     walk(&dir, &mut files).map_err(|e| format!("{}: {}", dir.display(), os_error(e)))?;

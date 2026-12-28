@@ -1,0 +1,345 @@
+=== pparse
+pparse reads parts of files: what is in them, where it is, and what it means.
+It never runs anything from a file.
+
+Usage:
+  pparse COMMAND [ARGUMENTS] [OPTIONS]
+  pparse help COMMAND
+
+Look into a file:
+  parse FILE        what is in the file, as a tree
+  get UNIPATH...    one object of a file: its tree, its bytes, or where it is
+
+Look for files:
+  scan DIR          a line for each file in a folder: format, state and size
+  hunt PATH...      what begins where in bytes that no parser knows, such as
+                    the image of a disk
+
+Tools:
+  plugins           the formats that this pparse can read
+  xml FILE          a saved parse as XML, and back
+  replay RECORDING  checks a recording against a plugin
+  version           the version, and which sources of memory are inside
+
+Examples:
+  pparse parse model.safetensors
+      Shows the header and the tensors.
+
+  pparse get 'model.zip#ns+zip:/config.json#ns+json:/layers'
+      Shows one value of a JSON file that is inside a ZIP archive.
+
+  pparse get 'model.safetensors#ns+safetensors:/a' --bytes > a.bin
+      Saves the bytes of the tensor "a".
+
+  pparse hunt disk.img
+      Lists the archives, models and other files in the image of a disk.
+
+Exit codes:
+  0  done
+  1  the file is damaged, or a check failed
+  2  wrong use, or a file or plugin that can't be opened
+  3  stopped before the end, for example because bytes are missing
+
+More help:
+  pparse help parse     a command, with all its options
+  pparse help options   where plugins come from, signatures, and output
+
+=== parse
+pparse parse: what is in a file, as a tree
+
+Usage:
+  pparse parse FILE [OPTIONS]
+  pparse parse FILE --resume DUMP [OPTIONS]
+
+FILE is a file, or a URL that begins with http:// or https://. pparse finds
+the format by looking at the bytes. Each line of the tree has the place of a
+value in the file, as source:offset+length, and the value.
+
+What to read:
+  --parser NAME       Take this parser, and don't look for one. The command
+                      "pparse plugins" lists the names.
+  --depth N           Load only N levels of the tree. The default is all.
+  --order ORDER       Which part is loaded next: breadth (the default) or
+                      depth.
+
+What to print:
+  --dump FORMAT       Print the whole store and not the tree. FORMAT is diag
+                      (text), json, xml, or bin, which pparse can read again.
+  --fidelity LEVEL    How much an XML dump has: index, values or resume (the
+                      default, with all that is needed to go on).
+  --parse-id UUID     Give the parse this UUID and not a new random one. With
+                      "none", the dump has no UUID.
+  --stats             Print to stderr how much was read, and the memory used.
+  -v, --verbose       Say which parser was taken, and which plugins were not.
+
+Files that are still arriving:
+  --size BYTES        How long the file will be when all of it is there. If a
+                      parse needs bytes that are missing, it stops with exit
+                      code 3.
+  --resume DUMP       Go on from a parse that was saved with --dump bin, with
+                      what has arrived since. The dump has the options of
+                      that parse, so they are not given again.
+
+Files that need another one (NNR):
+  --earlier UNIPATH   An update that came before this file. Give the option
+                      once for each, in order.
+  --shapes UNIPATH    The model whose tensors have the shapes that this file
+                      leaves out.
+
+For writing plugins:
+  --record DIR        Save the steps of every plugin that ran, in
+                      DIR/PLUGIN.steps. "pparse replay" checks them.
+  --budget N          How many substeps a plugin gets for each step.
+  --fresh-contexts    Give a plugin a new context each time, and don't use an
+                      old one again.
+
+Examples:
+  pparse parse model.onnx --depth 2
+  pparse parse model.gguf --dump json > model.json
+
+  pparse parse part.gguf --parser gguf --size 5000000 --dump bin > a.dump
+  pparse parse part.gguf --resume a.dump
+      Reads what is there of a download, and goes on when there is more. The
+      parser is named, since the beginning of a file may not be enough to
+      know its format.
+
+See also: pparse help options
+
+=== get
+pparse get: one object of a file
+
+Usage:
+  pparse get UNIPATH... [OPTIONS]
+
+A UNIPATH is the name of a file and the way to an object in it. Each part
+begins with # and says how to read what is before it:
+
+  model.zip#ns+zip:/config.json#ns+json:/layers
+  |         |                   |
+  the file  a member of the     a value in that member,
+            archive             read as JSON
+
+Put it in single quotes, so that the shell leaves it alone. Only this object
+is loaded, and what is on the way to it. Several UNIPATHs are the parts of
+one file, in order.
+
+What to print (the default is the tree of the object):
+  --bytes             Its bytes, as they are.
+  --fields            Which bytes its values were read from: offset, length,
+                      name and path. Only some formats can tell.
+  --id                Its UUIDs: of the path, of the node and of the data.
+  --dump FORMAT       The store: diag, json, xml or bin.
+
+The options of "pparse parse" work here, too.
+
+Memory:
+  get can also read the memory of a program, or a dump of it, if this pparse
+  has a source for that. "pparse version" lists those that are inside. Others
+  are programs called pparse-source-SCHEME, beside the plugins.
+
+  SCHEME:LOCATOR#dat+slice:/?offset=ADDRESS&length=N
+
+Examples:
+  pparse get 'llama.gguf#ns+gguf:/blk.0.attn_q.weight'
+  pparse get 'weights.tar.gz#dat+gzip:/#ns+tar:/a.json' --bytes > a.json
+  pparse get 'dump:/tmp/core#dat+slice:/?offset=32512&length=512' --bytes
+
+See also: pparse help parse, pparse help options
+
+=== scan
+pparse scan: a line for each file in a folder
+
+Usage:
+  pparse scan DIR [OPTIONS]
+
+Every file in DIR and in the folders below it is identified and parsed. A line
+has the file, its parser, the state, the number of nodes, the bytes that they
+took in memory, and how deep the file was loaded. The last line has the sums.
+
+Options:
+  --jobs N            Work on N files at once. The default is 1, the most 64.
+  --depth N           Load only N levels of each file. The default is all.
+  --memory-cap BYTES  Keep what is held of one file below this. A file that
+                      needs more is loaded less deep, and its line says so.
+
+Example:
+  pparse scan models --jobs 8 --depth 2
+
+See also: pparse help options
+
+=== hunt
+pparse hunt: what begins where in bytes that no parser knows
+
+Usage:
+  pparse hunt PATH... [OPTIONS]
+  pparse hunt FILE --raw | --judge [--stats]
+
+A PATH is a file, such as the image of a disk, a folder with all that is in
+it, or memory from a source (dump:/tmp/core). A hunt also looks into what it
+finds: the members of an archive, what is unpacked, and the gaps between.
+
+Each finding says how sure it is:
+  sure      a parser read it to its end, and the end is where it should be
+  likely    one of the two is missing
+  weak      it begins like the format, and nothing more is known
+  named     no parser reads the format. A catalog knows its name, from some
+            of its bytes or from the name of the file. It was not opened.
+
+And how its end is known:
+  exact     found in the bytes
+  claimed   a header says so
+  open      not known
+
+What to print:
+  --as FORM           tree (the default), list (a line for each finding, with
+                      tabs) or json (a record in each line).
+  --least LEVEL       The least sure that is shown: sure, likely (the
+                      default) or weak. The rest is counted.
+  --all               Also show what the tree leaves out and only counts.
+  --paths             Add the unipath of each finding, for "pparse get".
+  --map               Say for each range of bytes whether something explains
+                      it.
+  --reasons WHEN      Give the reasons for a finding: auto (the default, only
+                      where there is a doubt), always or never.
+  --depth N, --dump FORMAT
+                      Show what the parsers make of the findings. For one
+                      file; see "pparse help parse".
+
+Where to look:
+  --parser hunt-disk  Only what begins at a multiple of 512, as files on a
+                      disk do.
+  --parser hunt-memory
+                      Only what begins at a multiple of 16, as in the memory
+                      of a program.
+  --everything        Also search inside of findings whose end is right. The
+                      default is to go on behind them.
+  --range FROM-TO     Only these addresses of a memory. FROM+LENGTH works,
+                      too, and numbers may be hexadecimal (0x1000). Can be
+                      given more than once.
+  --unsafe FROM-TO    Read these addresses although the map of the memory
+                      says that reading them can do harm.
+
+Names for other formats:
+  --catalog FILE      Add a catalog, made by tools/catalog/make_catalog.py.
+  --no-catalog        Leave out those that come with pparse and its plugins.
+
+Limits (what is behind one is listed as not examined):
+  --time SECONDS      Stop reading after this time. What was found is kept,
+                      and the report says what was not reached.
+  --memory MIB        For the findings. The default is 256. If they need
+                      more, what is below them is dropped, and then they are
+                      only counted.
+  --decoded MIB       How much may be unpacked. The default is 256, and 20
+                      times the file.
+  --contents N        Things in containers. The default is 100000.
+  --levels N          Containers in one another. The default is 16.
+
+Speed (these change no result):
+  --jobs N            Work on N files at once. For folders, the default is
+                      the number of processors, at most 4; otherwise 1.
+  --batch N           Look at N places together.
+
+To see the places themselves, before anything is concluded:
+  --raw               Each place where something could begin: offset, format,
+                      tag and checks. A check is + (passed), - (failed) or ?
+                      (the bytes for it are not there).
+  --judge             The same, and what the plugin of the format says: no,
+                      undecided with the reason, or candidate with the
+                      evidence.
+
+Examples:
+  pparse hunt disk.img
+  pparse hunt disk.img --as json --all > report.jsonl
+
+  pparse hunt backup/ --least sure --jobs 8
+      Shows only what is certain, in all files of a folder.
+
+  pparse hunt dump:/tmp/core --parser hunt-memory --time 60
+      Searches the memory of a program that crashed, for a minute.
+
+See also: pparse help options
+
+=== plugins
+pparse plugins: the formats that this pparse can read
+
+Usage:
+  pparse plugins [OPTIONS]
+
+A line has the id of a plugin, its version, and its kind: native, wasm (runs
+in a sandbox) or rpc (a program of its own). The lines that begin with
+"profile" are formats that a plugin reads with a schema, such as onnx.
+
+Options:
+  -v, --verbose       Also say which files were not taken, and why.
+
+"pparse help options" says where plugins come from.
+
+=== xml
+pparse xml: a saved parse as XML, and back
+
+Usage:
+  pparse xml FILE [--fidelity LEVEL]
+
+If FILE is a dump that was made with "--dump bin", this prints it as XML. If
+it is such an XML document, this prints the dump.
+
+Options:
+  --fidelity LEVEL    How much the XML has: index, values or resume (the
+                      default). Only resume can be turned into a dump again.
+
+Example:
+  pparse parse a.json --dump bin > a.dump
+  pparse xml a.dump > a.xml
+  pparse xml a.xml > again.dump
+
+=== replay
+pparse replay: checks a recording against a plugin
+
+Usage:
+  pparse replay RECORDING [--plugin ID] [OPTIONS]
+
+RECORDING is a file that "pparse parse FILE --record DIR" made. The plugin
+gets the same steps again, and has to give the same answers. The exit code is
+1 if it doesn't.
+
+Options:
+  --plugin ID         The plugin. The default is the name of the recording:
+                      json for json.steps.
+
+See also: pparse help options
+
+=== version
+pparse version: the version, and which sources of memory are inside
+
+Usage:
+  pparse version
+
+=== options
+Options that every command with plugins takes
+
+Where plugins come from:
+  --plugins DIR       A folder with plugins and bundles. Can be given more
+                      than once. Without it, the variable PPARSE_PLUGINS
+                      names the folders, separated as in PATH.
+
+  Some builds, such as pparse-full, have plugins inside. If a folder has one
+  with the same id, that one is taken.
+
+Plugins from a server:
+  --remote URL        Get plugins from there. They run in the sandbox.
+  --remote-trusted URL
+                      The same, and run native code from there, too.
+  --remote-cache DIR  Where they are kept. The default is pparse/remote in
+                      the cache folder of the user.
+
+Signatures (they need ssh-keygen):
+  --signers FILE      The keys that may sign plugins. This is for the
+                      --plugins or --remote before it. If there is none, it
+                      is for all that have no keys of their own.
+  --require-signatures
+                      Refuse plugins that are not signed.
+
+Messages:
+  -v, --verbose       Say which plugins were left out, and why.
+  --stats             Print to stderr how much was read, and the memory used
+                      (parse, get and hunt).

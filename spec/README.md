@@ -7,6 +7,7 @@
 | [store-dump.md](store-dump.md), [cddl/store.cddl](cddl/store.cddl) | Store tables and the binary dump |
 | [hunt-report.md](hunt-report.md), [cddl/report.cddl](cddl/report.cddl) | What `pparse hunt --as json` writes |
 | [cddl/manifest.cddl](cddl/manifest.cddl), [manifest-example.cbor-diag](manifest-example.cbor-diag) | Plugin manifest and schema bundles |
+| [help.txt](help.txt) | What `pparse help` and `pparse help COMMAND` print |
 | [host-semantics.md](host-semantics.md) | Numbered host rules with conformance case names |
 | [deref.md](deref.md) | Design notes for `deref`, load on access and load order (the rules are in step-contract.md and host-semantics.md) |
 | [abi-v1.md](abi-v1.md), [../c/include/pparse_plugin_v1.h](../c/include/pparse_plugin_v1.h) | Plugin ABI v1: native, WASM, RPC, static |

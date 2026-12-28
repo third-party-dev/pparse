@@ -3,6 +3,7 @@
 
 #[cfg(feature = "hunt")]
 mod hunt;
+mod help;
 mod json;
 mod record;
 mod scan;
@@ -17,35 +18,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "\
-usage:
-  pparse parse FILE [--plugins DIR]... [--parser NAME] [--dump diag|json|bin|xml] [--fidelity index|values|resume]
-                    [--budget N] [--size BYTES | --resume DUMP]
-                    [--earlier UNIPATH]... [--shapes UNIPATH]
-                    [--depth N] [--order breadth|depth] [--fresh-contexts] [--record DIR] [--stats] [-v]
-  pparse get UNIPATH... [--plugins DIR]... [--bytes | --id | --fields | --dump FORMAT] [the other options of parse]
-  pparse replay RECORDING --plugin ID [--plugins DIR]...
-  pparse xml FILE [--fidelity index|values|resume]   (a binary dump to XML; FILE.xml to the binary dump)
-  pparse plugins [--plugins DIR]... [--remote URL]... [--remote-trusted URL]... [--remote-cache DIR]
-  pparse scan DIR [--plugins DIR]... [--memory-cap BYTES] [--jobs N] [--depth N]   (every file under DIR: parser, state, nodes, bytes held)
-
-Plugin directories come from --plugins, or PPARSE_PLUGINS (separated as in PATH).
---signers FILE names the keys that may sign the plugins of the source given before it (--plugins, --remote), or if there is none those of
-every source without keys of its own; --require-signatures refuses plugins that are not signed.
-parse prints the tree; --dump prints the whole store instead. --budget N is the substeps a plugin
-gets per step. --order picks which unloaded node loads next (default breadth). --stats prints bytes read from sources and peak RSS to stderr. --record DIR writes DIR/<plugin>.steps for every plugin that ran; replay checks a
-recording against a plugin.
-get opens the one object a unipath leads to (FILE#ns+zip:/name#ns+json:/key; spec/unipath.md) and prints
-its tree, loading only that object and what the path goes through. Several UNIPATHs are the parts of one.
---bytes writes the object's bytes instead, --id its UUIDs (spec/identity.md): of the path, of the node and of the data.
---fields says which bytes the values of a node were read from, for formats that tell (spec/fields.md): offset, length, name and path.
-get also opens memory that a source gives, if this pparse has one for it (a program pparse-source-SCHEME among the plugins, or one inside):
-SCHEME:LOCATOR#dat+slice:/?offset=ADDRESS&length=N, such as dump:/tmp/core#dat+slice:/?offset=32512&length=512 (spec/source.md). --version says which are inside.
---parse-id UUID gives the parse this UUID instead of a new random one; --parse-id none leaves it out of the dump.
---earlier UNIPATH (once for each) names the updates that came before the file that is read, and --shapes UNIPATH the model whose
-tensors have the shapes that the file leaves out, for formats that need them (NNR). They are never guessed.
---size BYTES says how long the file will be when all of it has arrived. A parse that needs bytes which are not there yet stops, with exit
-code 3; --dump bin saves it. parse FILE --resume DUMP goes on from there, with what has arrived since.";
+const NO_HUNT: &str = "hunt: this pparse was built without it (the feature hunt)";
 
 /// More than the usual 8 MiB of the main thread, for what recurses in a debug build: its frames are large. A long WASM step
 /// needs no stack (feature `portable-dispatch` in pparse-platform). Virtual memory only; untouched pages cost nothing.
@@ -80,6 +53,7 @@ fn main_with(args: Vec<String>) -> ExitCode {
 
 #[derive(Default)]
 struct Options {
+    help: bool,
     positional: Vec<String>,
     plugins: Vec<PathBuf>,
     parser: Option<String>,
@@ -223,8 +197,8 @@ fn parse_args(args: Vec<String>) -> Result<Options, String> {
             "--resume" => o.resume = Some(PathBuf::from(value("--resume")?)),
             "--parse-id" => o.parse_id = Some(value("--parse-id")?),
             "--version" => o.positional.insert(0, "version".into()),
-            "-h" | "--help" => o.positional.push("help".into()),
-            s if s.starts_with("--") => return Err(format!("unknown option {s}\n{USAGE}")),
+            "-h" | "--help" => o.help = true,
+            s if s.starts_with("--") => return Err(format!("unknown option {s}; {}", help::hint(o.positional.first().map(String::as_str)))),
             _ => o.positional.push(a),
         }
     }
@@ -238,10 +212,9 @@ fn parse_args(args: Vec<String>) -> Result<Options, String> {
 
 fn run(args: Vec<String>) -> Result<ExitCode, String> {
     let mut o = parse_args(args)?;
-    if o.positional.is_empty() || o.positional[0] == "help" {
-        println!("{USAGE}");
-        #[cfg(feature = "hunt")]
-        println!("{}", hunt::USAGE);
+    if o.help || o.positional.first().is_none_or(|c| c == "help") {
+        let about = o.positional.iter().find(|c| *c != "help").map(String::as_str);
+        writeln!(std::io::stdout(), "{}", help::page(about)?).map_err(written)?;
         return Ok(ExitCode::SUCCESS);
     }
     let command = o.positional.remove(0);
@@ -254,7 +227,7 @@ fn run(args: Vec<String>) -> Result<ExitCode, String> {
         #[cfg(feature = "hunt")]
         "hunt" => hunt::hunt(o),
         #[cfg(not(feature = "hunt"))]
-        "hunt" => Err("hunt: this pparse was built without it (the feature hunt)".into()),
+        "hunt" => Err(NO_HUNT.into()),
         "xml" => xml_command(o),
         "version" => {
             println!("pparse {}", env!("CARGO_PKG_VERSION"));
@@ -264,7 +237,7 @@ fn run(args: Vec<String>) -> Result<ExitCode, String> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        other => Err(format!("unknown command {other}\n{USAGE}")),
+        other => Err(format!("unknown command {other}; {}", help::hint(None))),
     }
 }
 
@@ -334,7 +307,7 @@ fn list_plugins(o: Options) -> Result<ExitCode, String> {
 }
 
 fn parse(o: Options) -> Result<ExitCode, String> {
-    let [file] = &o.positional[..] else { return Err(format!("parse takes one FILE\n{USAGE}")) };
+    let [file] = &o.positional[..] else { return Err(format!("parse takes one FILE; {}", help::hint(Some("parse")))) };
     let file = PathBuf::from(file);
     if o.resume.is_some() {
         return resume(o, file);
@@ -599,7 +572,7 @@ fn show(o: &Options, store: &Store, root: NodeRef) -> Result<(), String> {
 
 fn get(o: Options) -> Result<ExitCode, String> {
     if o.positional.is_empty() {
-        return Err(format!("get takes a UNIPATH\n{USAGE}"));
+        return Err(format!("get takes a UNIPATH; {}", help::hint(Some("get"))));
     }
     if o.bytes && o.dump.is_some() {
         return Err("--bytes and --dump exclude each other".into());
@@ -855,7 +828,7 @@ fn print_tree(out: &mut impl Write, store: &Store, root: pparse_core::NodeRef) {
 }
 
 fn replay(o: Options) -> Result<ExitCode, String> {
-    let [file] = &o.positional[..] else { return Err(format!("replay takes one RECORDING\n{USAGE}")) };
+    let [file] = &o.positional[..] else { return Err(format!("replay takes one RECORDING; {}", help::hint(Some("replay")))) };
     let file = PathBuf::from(file);
     let id = match &o.plugin {
         Some(id) => id.clone(),
@@ -880,7 +853,7 @@ fn replay(o: Options) -> Result<ExitCode, String> {
 /// `pparse xml FILE`: a binary dump becomes XML (at `--fidelity`, default resume); an XML document becomes
 /// the binary dump (resume fidelity only).
 fn xml_command(o: Options) -> Result<ExitCode, String> {
-    let [file] = &o.positional[..] else { return Err(format!("xml takes one FILE\n{USAGE}")) };
+    let [file] = &o.positional[..] else { return Err(format!("xml takes one FILE; {}", help::hint(Some("xml")))) };
     let bytes = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
     let out = std::io::stdout();
     let mut out = out.lock();

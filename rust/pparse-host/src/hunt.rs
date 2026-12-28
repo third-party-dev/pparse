@@ -20,32 +20,6 @@ use pparse_platform::memory::Addresses;
 
 use super::{Options, config, discover, os_error, print_stats};
 
-pub const USAGE: &str = "
-hunting (an option of the build):
-  pparse hunt PATH... [--as tree|list|json] [--paths] [--map] [--all] [--reasons auto|always|never] [--jobs N]
-                   [--everything] [--least sure|likely|weak] [--memory MIB] [--decoded MIB] [--contents N] [--levels N]
-                   [--time SECONDS] [--range FROM-TO]... [--unsafe FROM-TO]...
-                   [--parser hunt-disk|hunt-memory] [--plugins DIR]... [the other options of parse]   (what begins where in a file that no parser knows, such as an image of a disk)
-                   [--catalog FILE]... [--no-catalog]
-  pparse hunt FILE --raw | --judge [--plugins DIR]... [--stats]   (each place where something could begin: offset, format, tag, checks)
-
-A finding has the range that the format can have at most, and says how sure it is: sure, likely or weak. Its end is exact, claimed by a
-header, or open. --least is the least sure that is shown (default likely), and the rest is counted. --depth N and --dump show what the parsers of the formats make of the findings, too.
-hunt goes on behind a finding whose end is right; --everything searches what is inside it, too. hunt-disk takes only findings that
-begin at a multiple of 512, hunt-memory of 16. --memory is what the findings may take (default 256 MiB, beside the plugins): near it,
-what is below them is dropped, and if they alone are too many, the rest is only counted. --batch N is how many places are looked at together, and changes no result.
-What containers hold is searched, too: entries, what is unpacked, and gaps between them. The last field of such a finding says where it is. For all of the
-hunt, 16 containers may be in one another (--levels), 100,000 things in containers (--contents), and 256 MiB and 20 times the file may be unpacked (--decoded).
-What is behind a limit, encrypted or damaged is listed as not examined.
-A PATH can also be memory that a source gives, if this pparse has one for it, such as dump:/tmp/core: each region of its map is hunted, and what is found has an address.
---range says which addresses (also FROM+LENGTH, and with 0x hexadecimal), and --unsafe which may be read though reading them can do harm. --time is when nothing more
-is read: what was found until then is kept, and the report says what was not reached.
-What no parser reads gets a name from a catalog, by some of its bytes or its extension: it is called named and not sure, likely or weak, and was not opened. --no-catalog
-leaves out the catalogs that come with pparse and its plugins, and --catalog adds one that tools/catalog/make_catalog.py made.
-With --raw there is a character for each check of the tag: + it passed, - it failed, ? it could not be tried, because the bytes are
-not there. --judge adds what the plugin of the format says: no, undecided and why, or candidate with start, length, end, how much of it
-was checked, and the evidence.";
-
 #[derive(Default)]
 pub struct Choices {
     /// The command is `hunt`.
