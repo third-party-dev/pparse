@@ -157,7 +157,7 @@ pub fn print(out: &mut impl Write, store: &Store, root: NodeRef, o: &Options, sc
 }
 
 fn raw(o: Options) -> Result<ExitCode, String> {
-    let [file] = &o.positional[..] else { return Err("hunt takes one FILE".into()) };
+    let [file] = &o.positional[..] else { return Err(format!("hunt takes one FILE; {}", super::help::hint(Some("hunt")))) };
     let reg = discover(&o)?;
     let (set, _) = reg.plugin_set();
     let (mut store, mut sources) = (Store::new(), SourceSet::new());

@@ -313,6 +313,7 @@ pparse version: the version, and which sources of memory are inside
 
 Usage:
   pparse version
+  pparse --version
 
 === options
 Options that every command with plugins takes
@@ -343,3 +344,4 @@ Messages:
   -v, --verbose       Say which plugins were left out, and why.
   --stats             Print to stderr how much was read, and the memory used
                       (parse, get and hunt).
+  -h, --help          Print the page of the command, and do nothing else.

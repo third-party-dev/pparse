@@ -21,6 +21,7 @@ from .fields import NoFields
 from .memory import Memory, credentials, scheme, unknown
 from .record import RecordingPlugins, replay as replay_recording
 from . import hunt_search, scan, xmlproj
+from .help import hint, page
 from .probe import PluginProber
 from .scanner import Sample, ScanPolicy
 from .objects import NATIVE
@@ -30,36 +31,6 @@ from .stopped import DAMAGED, CannotGoOn, files, settings, stretches
 from .store import Store, StoreError
 from .unipath import Resolver, UnipathError, is_source
 
-USAGE = """\
-usage:
-  pparse parse FILE [--plugins DIR]... [--parser NAME] [--dump diag|json|bin|xml] [--fidelity index|values|resume]
-                    [--budget N] [--size BYTES | --resume DUMP]
-                    [--earlier UNIPATH]... [--shapes UNIPATH]
-                    [--depth N] [--order breadth|depth] [--fresh-contexts] [--record DIR] [-v]
-  pparse get UNIPATH... [--plugins DIR]... [--bytes | --id | --fields | --dump FORMAT] [the other options of parse]
-  pparse scan DIR [--plugins DIR]... [--jobs N] [--depth N]   (every file under DIR: parser, state, nodes)
-  pparse replay RECORDING --plugin ID [--plugins DIR]...
-  pparse xml FILE [--fidelity index|values|resume]   (a binary dump to XML; FILE.xml to the binary dump)
-  pparse plugins [--plugins DIR]... [--remote URL]... [--remote-trusted URL]... [--remote-cache DIR]
-
-Plugin directories come from --plugins, or PPARSE_PLUGINS (separated as in PATH).
---signers FILE names the keys that may sign the plugins of the source given before it (--plugins, --remote), or if there is none those of
-every source without keys of its own; --require-signatures refuses plugins that are not signed.
-parse prints the tree; --dump prints the whole store instead. --budget N is the substeps a plugin
-gets per step. --order picks which unloaded node loads next (default breadth). --record DIR writes DIR/<plugin>.steps for every plugin that ran; replay checks a
-recording against a plugin.
-get opens the one object a unipath leads to (FILE#ns+zip:/name#ns+json:/key; spec/unipath.md) and prints
-its tree, loading only that object and what the path goes through. Several UNIPATHs are the parts of one.
---bytes writes the object's bytes instead, --id its UUIDs (spec/identity.md): of the path, of the node and of the data.
---fields says which bytes the values of a node were read from, for formats that tell (spec/fields.md): offset, length, name and path.
-get also opens memory that a source gives, if this pparse has one for it (a program pparse-source-SCHEME among the plugins):
-SCHEME:LOCATOR#dat+slice:/?offset=ADDRESS&length=N, such as dump:/tmp/core#dat+slice:/?offset=32512&length=512 (spec/source.md).
---parse-id UUID gives the parse this UUID instead of a new random one; --parse-id none leaves it out of the dump.
---earlier UNIPATH (once for each) names the updates that came before the file that is read, and --shapes UNIPATH the model whose
-tensors have the shapes that the file leaves out, for formats that need them (NNR). They are never guessed.
---size BYTES says how long the file will be when all of it has arrived. A parse that needs bytes which are not there yet stops, with exit
-code 3; --dump bin saves it. parse FILE --resume DUMP goes on from there, with what has arrived since."""
-
 
 class CliError(Exception):
     pass
@@ -67,6 +38,7 @@ class CliError(Exception):
 
 class Options:
     def __init__(self):
+        self.help = False
         self.positional: List[str] = []
         self.plugins: List[str] = []
         self.remotes: List[tuple] = []  # (URL, trusted)
@@ -183,9 +155,9 @@ def parse_args(args: List[str], environ=None) -> Options:
         elif a == "--version":
             o.positional.insert(0, "version")
         elif a in ("-h", "--help"):
-            o.positional.append("help")
+            o.help = True
         elif a.startswith("--"):
-            raise CliError("unknown option %s\n%s" % (a, USAGE))
+            raise CliError("unknown option %s; %s" % (a, hint(o.positional[0] if o.positional else None)))
         else:
             o.positional.append(a)
     if not o.plugins and environ.get("PPARSE_PLUGINS"):
@@ -261,7 +233,7 @@ def _plugins(o: Options, out) -> int:
 
 def _parse(o: Options, out) -> int:
     if len(o.positional) != 1:
-        raise CliError("parse takes one FILE\n" + USAGE)
+        raise CliError("parse takes one FILE; " + hint("parse"))
     file = o.positional[0]
     if o.resume is not None:
         return _resume(o, out, file)
@@ -410,7 +382,7 @@ def _resume(o: Options, out, file: str) -> int:
 
 def _scan(o: Options, out) -> int:
     if len(o.positional) != 1:
-        raise CliError("scan takes one DIR")
+        raise CliError("scan takes one DIR; " + hint("scan"))
     folder = o.positional[0]
     try:
         files = scan.files_under(folder)
@@ -491,7 +463,7 @@ def _taken(driver: Driver, o: Options) -> None:
 
 def _get(o: Options, out) -> int:
     if not o.positional:
-        raise CliError("get takes a UNIPATH\n" + USAGE)
+        raise CliError("get takes a UNIPATH; " + hint("get"))
     if o.bytes and o.dump is not None:
         raise CliError("--bytes and --dump exclude each other")
     if o.ids and (o.bytes or o.dump is not None):
@@ -628,7 +600,7 @@ def _print_tree(out, store: Store, root) -> None:
 
 def _replay(o: Options, out) -> int:
     if len(o.positional) != 1:
-        raise CliError("replay takes one RECORDING\n" + USAGE)
+        raise CliError("replay takes one RECORDING; " + hint("replay"))
     file = o.positional[0]
     pid = o.plugin
     if pid is None:
@@ -735,7 +707,7 @@ def _json(out: List[str], v) -> None:
 def _xml(o: Options, out) -> int:
     """`pparse xml FILE`: a binary dump becomes XML (at --fidelity, default resume); an XML document becomes the binary dump."""
     if len(o.positional) != 1:
-        raise CliError("xml takes one FILE\n%s" % USAGE)
+        raise CliError("xml takes one FILE; " + hint("xml"))
     try:
         with open(o.positional[0], "rb") as f:
             data = f.read()
@@ -760,9 +732,8 @@ def main(argv: Optional[List[str]] = None, out=None) -> int:
     o = Options()
     try:
         o = parse_args(args)
-        if not o.positional or o.positional[0] == "help":
-            print(USAGE, file=out)
-            print(hunt_search.USAGE, file=out)
+        if o.help or not o.positional or o.positional[0] == "help":
+            print(page(next((c for c in o.positional if c != "help"), None)), file=out)
             return 0
         command = o.positional.pop(0)
         if command == "version":
@@ -770,7 +741,7 @@ def main(argv: Optional[List[str]] = None, out=None) -> int:
             return 0
         commands = {"parse": _parse, "get": _get, "replay": _replay, "plugins": _plugins, "xml": _xml, "scan": _scan, "hunt": hunt_search.hunt}
         if command not in commands:
-            raise CliError("unknown command %s\n%s" % (command, USAGE))
+            raise CliError("unknown command %s; %s" % (command, hint()))
         code = commands[command](o, out)
         out.flush()
         return code

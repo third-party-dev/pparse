@@ -250,7 +250,7 @@ struct Shared {
 
 pub fn search(o: Options) -> Result<ExitCode, String> {
     if o.positional.is_empty() {
-        return Err("hunt takes one or more PATHs".into());
+        return Err(format!("hunt takes one or more PATHs; {}", crate::help::hint(Some("hunt"))));
     }
     pparse_platform::give_back_memory();
     let there = |one: &str| std::fs::metadata(one).map(|_| ()).map_err(|e| if pparse_core::is_source(one) { pparse_platform::memory::unknown(one) } else { os_error(e) });

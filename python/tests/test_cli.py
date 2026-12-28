@@ -10,9 +10,9 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
-from tests import FIXTURES, PYPATH
+from tests import FIXTURES, PYPATH, ROOT
 from tests.test_loaders import HAVE_WASMTIME, SO, WASM
-from thirdparty.pparse import cbor
+from thirdparty.pparse import cbor, cli, help, hunt_search
 from thirdparty.pparse.cli import main
 from thirdparty.pparse.discovery import Discovery
 from thirdparty.pparse.store import Store
@@ -160,7 +160,25 @@ class Cli(unittest.TestCase):
         self.assertIn("--plugins needs a value", run("parse", LREC, "--plugins")[2])
         code, out, _ = run("plugins", "--plugins", d)
         self.assertIn("conformance 0.1.0", out)
-        self.assertEqual(run("--help")[0], 0)
+
+    def test_help(self):
+        """The pages of spec/help.txt, in every way to ask for them, with every option that this host takes."""
+        with open(os.path.join(ROOT, "spec", "help.txt"), encoding="ascii") as f, open(help.__file__.replace("help.py", "help.txt"), encoding="ascii") as g:
+            text = f.read()
+            self.assertEqual(g.read(), text, "copy it: cp -f spec/help.txt python/thirdparty/pparse/")
+        first = run("help")
+        self.assertEqual((first[0], first[1].startswith("pparse reads"), run(), run("--help")), (0, True, first, first))
+        for name in list(help.pages())[1:]:
+            code, out, _ = run("help", name)
+            self.assertEqual((code, run(name, "--help")[1]), (0, out))
+            self.assertLess(max(map(len, out.splitlines())), 80, name)
+        self.assertIn("no help about nope", run("help", "nope")[2])
+        self.assertEqual(run("get", "--nope"), (2, "", "pparse: unknown option --nope; see: pparse help get\n"))
+        self.assertEqual(run("hunt"), (2, "", "pparse: hunt takes one or more PATHs; see: pparse help hunt\n"))
+        for module in (cli, hunt_search):
+            with open(module.__file__, encoding="utf-8") as f:
+                for option in re.findall(r'"(--[a-z-]+)"', f.read()):
+                    self.assertRegex(text, option + r"\b")
 
 
 class DiscoveryTests(unittest.TestCase):
