@@ -1,4 +1,4 @@
-"""The metadata of Zarr: what is said about an array, and what is refused and why. The chunks are read by yanntnxt's tests."""
+"""The metadata of Zarr: what is said about an array, and what is refused and why. The chunks are read by yannt's tests."""
 
 import json
 import os

@@ -1,6 +1,6 @@
 """What generators of XSD 1.0 schemas from CDDL share: elements, patterns, named types and the text of the schema.
 
-make_xsd.py uses it for pparse's store, and yanntnxt for its results. Standard library only.
+make_xsd.py uses it for pparse's store, and yannt for its results. Standard library only.
 """
 from xml.sax.saxutils import quoteattr
 

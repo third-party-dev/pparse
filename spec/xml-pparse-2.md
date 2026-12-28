@@ -128,7 +128,7 @@ applies the rules above. Do not edit the schema. What this page says beyond
 the general rule for rows (names of sections, `omitted`, character data,
 lists without an element of their own) is in tables at the top of that
 program, so a change here is made there too. `cddl.py` (the reader of CDDL)
-and `xsd.py` beside it are general; yanntnxt's schemas are made with them too. After a change of the CDDL run it
+and `xsd.py` beside it are general; yannt's schemas are made with them too. After a change of the CDDL run it
 again; it stops at a field that no rule covers. `--check` fails if the schema
 is out of date.
 

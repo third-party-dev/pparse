@@ -1,4 +1,4 @@
-"""Writes modules of MLIR bytecode for tests. It needs nothing else, so that the tests of yanntnxt can use it too."""
+"""Writes modules of MLIR bytecode for tests. It needs nothing else, so that the tests of yannt can use it too."""
 
 
 def varint(n):
