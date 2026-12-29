@@ -156,6 +156,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-apk"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+ "pparse-zip",
+]
+
+[[package]]
 name = "pparse-plugin-bson"
 version = "0.1.0"
 dependencies = [
@@ -460,6 +468,7 @@ name = "pparse-plugin-zip"
 version = "0.1.0"
 dependencies = [
  "pparse-sdk",
+ "pparse-zip",
 ]
 
 [[package]]
@@ -558,6 +567,13 @@ version = "0.1.0"
 dependencies = [
  "pparse-cbor",
  "pparse-core",
+]
+
+[[package]]
+name = "pparse-zip"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
 ]
 
 [[package]]

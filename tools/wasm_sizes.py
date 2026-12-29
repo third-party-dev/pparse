@@ -31,7 +31,8 @@ def main():
         with open(os.path.join(target, "wasm32v1-none", "release", "pparse_plugin_%s.wasm" % name), "rb") as f:
             data = f.read()
         with open(os.path.join(root, "rust", "plugins", name, "src", "lib.rs")) as f:
-            codec = "Role::Parser" not in f.read()
+            source = f.read()
+        codec = "Role::Parser" not in source and "pparse_zip::" not in source  # the parser of zip is in a library
         sizes[name] = ("codec" if codec else "parser", len(data), len(gzip.compress(data, 9, mtime=0)))
     with open(readme) as f:
         text = f.read()

@@ -1,6 +1,6 @@
 # More models in archives
 
-Eleven more formats that you'll meet around models, most of them an archive or a folder: Keras, Deeplearning4j, ML.NET, MediaPipe, Qualcomm's DLC, NNabla, NNEF, NNR, 7z, RAR and cpio. This chapter says how you tell them apart, and what's in each.
+Twelve more formats that you'll meet around models, most of them an archive or a folder: Keras, Deeplearning4j, ML.NET, MediaPipe, Qualcomm's DLC, NNabla, NNEF, NNR, 7z, RAR, cpio and APK. This chapter says how you tell them apart, and what's in each.
 
 > **The question.** If a file starts with `PK`, how do you find out what it really is?
 
@@ -16,6 +16,7 @@ You look at the names of the members. This is the list to compare with:
 | `model`, `model.params`, `dlc.metadata` | Qualcomm DLC |
 | `nnp_version.txt`, `network.nntxt` | NNabla |
 | only `….npy` members | NumPy's `.npz` |
+| `AndroidManifest.xml` | an Android package |
 | `word/document.xml` | somebody's thesis |
 
 ## Keras
@@ -164,6 +165,42 @@ Remember the two broken models from the pickle chapter? They were PyTorch files,
 
 > **Rule.** An unusual wrapper around a usual thing deserves a second look. Somebody went to some trouble.
 
+## APK, where models live on a phone
+
+An Android package is a ZIP with its own rules. A model is usually in `assets/`, and stored rather than deflated, so that the app can map it into memory. pparse knows such a package by the `AndroidManifest.xml` in its list:
+
+```console
+$ pparse parse android/tiny.apk | grep -E '^  *(node|entry|signing|signature|certificate)' | cut -c1-90
+  entry = 40003([["name", "AndroidManifest.xml"], ["method", 8], ["flags", 0], ["crc32", 9
+  entry = 40003([["name", "resources.arsc"], ["method", 0], ["flags", 0], ["crc32", 425241
+  entry = 40003([["name", "assets/model.json"], ["method", 0], ["flags", 0], ["crc32", 240
+      node @1:2020+22
+  entry = 40003([["name", "lib/arm64-v8a/libtiny.so"], ["method", 0], ["flags", 0], ["crc3
+  entry = 40003([["name", "lib/x86_64/libtiny.so"], ["method", 8], ["flags", 0], ["crc32",
+  entry = 40003([["name", "META-INF/CERT.SF"], ["method", 8], ["flags", 0], ["crc32", 8036
+  entry = 40003([["name", "META-INF/CERT.RSA"], ["method", 8], ["flags", 0], ["crc32", 717
+  signing_block @1:4491+2386 = 40003([["size", 2378]])
+    signature @1:4511+1089 = 40003([["id", 1896449818], ["name", "v2"]])
+        certificate @1:4579+738 = 40003([["subject", "CN=Nobody, O=Beispiel, C=DE"], ["iss
+    signature @1:5612+1105 = 40003([["id", 4031998144], ["name", "v3"]])
+        certificate @1:5680+738 = 40003([["subject", "CN=Nobody, O=Beispiel, C=DE"], ["iss
+    signature @1:6729+12 = 40003([["id", 305419896]])
+    signature @1:6753+100 = 40003([["id", 1114793335], ["name", "padding"]])
+  signature @5:0+785 = 40003([["name", "v1"], ["file", "META-INF/CERT.RSA"]])
+      certificate @5:45+738 = 40003([["subject", "CN=Nobody, O=Beispiel, C=DE"], ["issuer"
+```
+
+Between the last file and the list is a block that no ZIP program sees. It has the signatures. pparse shows whose they are, but doesn't check them: `verified` is always `false`.
+
+Android is lenient when it reads a ZIP. It ignores the flag that says "encrypted", and it takes an unknown method for "stored". Hostile packages set both, and then many tools give up. pparse reads them as Android would, and tells you:
+
+```console
+$ pparse parse android/odd.apk | grep -o '"irregular".*'
+"irregular", ["it has a method that Android does not know"]]])
+"irregular", ["it says that it is encrypted"]]])
+"irregular", ["another entry has the same name"]]])
+```
+
 ## cpio, which starts every Linux
 
 A Linux computer or an Android phone has a small file system that it needs before it can read its disk: the **initramfs**. It's a **cpio** archive. cpio is as old as tar and works in the same way: a label, the contents, the next label.
@@ -225,6 +262,7 @@ One of these acquaintances we've put off twice already. It's time for HDF5.
 | NNabla | `.nnp`, `.nnb` | ZIP; own format | `parameter.protobuf` or `.h5` |
 | NNEF | a folder, or `.tgz` | folder | `….dat`, starting with `4E EF` |
 | NNR | `.nnr`, `.nnc` | stream of units | coded units, kind 5 |
+| APK | `.apk`, `.aab` | ZIP | in `assets/`, `res/raw/` or `lib/` |
 | cpio | `.cpio`, `.img` | archive | starts with `070701`, `070702` or `070707` |
 | 7z | `.7z` | archive | starts with `37 7A BC AF 27 1C` |
 | RAR | `.rar` | archive | starts with `52 61 72 21 1A 07` |

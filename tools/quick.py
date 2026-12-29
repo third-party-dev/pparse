@@ -44,6 +44,7 @@ MORE = {
     "snapml": ["test_probe"],
     "dot": ["test_probe", "test_dot"],
     "cpio": ["test_probe"],
+    "apk": ["test_probe"],
     "cuda_fatbin": ["test_probe", "test_binaries"],
     "macho": ["test_probe", "test_binaries"],
     "pe": ["test_probe", "test_binaries"],
@@ -68,6 +69,8 @@ MORE = {
 PARSERS = {"flatbuffers": ["tflite"], "protobuf": ["onnx"], "zip": ["npz"]}
 #: A plugin whose codec library has another name.
 LIBRARY = {"unrar": "rar"}
+#: Folders of rust/ that a plugin is made from, too.
+SHARED_CODE = {"zip": ["pparse-zip"], "apk": ["pparse-zip"]}
 HOST = ["test_cbor", "test_msg", "test_store", "test_driver", "test_derive", "test_requests", "test_deref", "test_unipath", "test_scanner", "test_identify", "test_probe",
         "test_fixed", "test_conformance", "test_loaders", "test_live_rpc", "test_sources", "test_xml", "test_cli", "test_depth", "test_bundles", "test_xsd", "test_sdk", "test_index_replay"]
 HOST_CRATES = ["pparse-cbor", "pparse-msg", "pparse-core", "pparse-platform", "pparse-host", "pparse-xml"]
@@ -99,7 +102,7 @@ def crates(name):
 
 
 def newest(name):
-    folders = [os.path.join(RUST, "plugins", name), os.path.join(RUST, "codecs", LIBRARY.get(name, name))]
+    folders = [os.path.join(RUST, "plugins", name), os.path.join(RUST, "codecs", LIBRARY.get(name, name)), *(os.path.join(RUST, d) for d in SHARED_CODE.get(name, []))]
     files = [os.path.join(d, f) for top in folders for d, _, fs in os.walk(top) for f in fs]
     return max(map(os.path.getmtime, files + glob.glob(os.path.join(PYTHON, "tests", "test_%s.py" % name))))
 

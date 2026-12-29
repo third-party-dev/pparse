@@ -223,6 +223,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | --- | --- | --- |
 | `.gz .tgz`, `.sz .zst .bz2 .lz4 .xz .zlib .lzma` | `gzip`, `stream` | `deflate snappy zstd bzip2 lz4 lzma` |
 | `.zip .tar .cpio .7z .rar` | `zip tar cpio sevenzip rar` | the same, and `ppmd unrar` |
+| `.apk .aab .apks .xapk .apex .aar` | `apk` | `deflate` |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
 of RAR before 2.9. The codec `lzo` is for file systems: no parser asks for it yet. Every codec passes the tests of `python/tests/test_codecs.py`: what it decodes against another tool, in small steps,
@@ -242,6 +243,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | snappy | codec | 80 | 32 |
 | unrar | codec | 122 | 49 |
 | zstd | codec | 100 | 40 |
+| apk | parser | 198 | 75 |
 | bson | parser | 110 | 41 |
 | bytes | parser | 89 | 33 |
 | cpio | parser | 132 | 50 |
@@ -271,5 +273,5 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | ubjson | parser | 109 | 42 |
 | xml | parser | 91 | 35 |
 | zarr | parser | 143 | 63 |
-| zip | parser | 118 | 45 |
+| zip | parser | 118 | 46 |
 <!-- end -->

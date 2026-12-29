@@ -7,6 +7,7 @@ What a user notices, by version, with the newest first. `./do release build` of 
 The first version.
 
 - A command and a host in Rust and in Python, with one set of plugins: general formats, containers and codecs, and hunting for files inside others.
+- Android packages and their relatives: `#ns+apk:/assets/model.tflite` is a file in one. pparse names who signed a package, but verifies nothing, and reads packages that mislead other tools as Android does.
 - cpio archives, in all five variants: `#ns+cpio:/etc/hostname` is a file in an initramfs, also where that is several archives one after another.
 - The wheel has the plugins in it. Packages of others can bring more, with entry points.
 - pparse finds plugins that lie beside it without being told.

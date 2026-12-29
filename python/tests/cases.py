@@ -7,7 +7,7 @@ import zipfile
 from tests import BUNDLES, fixture_path
 
 #: The plugins that ``registry()`` of test_truncation puts together.
-PLUGINS = ["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "pickle", "numpy", "protobuf", "hdf5"]
+PLUGINS = ["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "apk", "pickle", "numpy", "protobuf", "hdf5"]
 
 #: Names of parsers that are profiles, from the bundles in fixtures/bundles, of the protobuf plugin and of the flatbuffers plugin.
 MESSAGES = ("protobuf", "onnx")
@@ -49,6 +49,8 @@ CASES = [
     ("cpio", "cpio/old-little.cpio", 1600, 0),
     ("cpio", "cpio/old-big.cpio", 1600, 0),
     ("cpio", "cpio/initramfs.img", 700, 512),
+    ("apk", "android/tiny.apk", 1000, 0),
+    ("apk", "android/odd.apk", 1000, 0),
     ("pickle", "sample-p0.pkl", 2000, 0),
     ("pickle", "sample-p2.pkl", 2000, 0),
     ("pickle", "sample-p4.pkl", 2000, 0),
@@ -185,6 +187,8 @@ PAIRS = [
     pair("cpio", "cpio/old-little.cpio", ["json"]),
     pair("cpio", "cpio/old-big.cpio", ["json"]),
     pair("cpio", "cpio/initramfs.img", ["gzip", "deflate"]),
+    pair("apk", "android/tiny.apk", ["deflate", "json"]),
+    pair("apk", "android/odd.apk", ["deflate", "json"]),
     pair("zip", "stored.zip", ["deflate", "gzip", "tar", "json"]),
     pair("zip", "deflated.zip", ["deflate", "gzip", "tar", "json"]),
     pair("zip", "descriptor.zip", ["deflate", "gzip", "tar", "json"]),
@@ -207,6 +211,7 @@ FIXTURE_PARSERS = {
     "dot/undirected.gv": "dot", "config.pbtxt": "protobuf", "plain.onnx": "onnx", "external.onnx": "onnx", "matrix.npy": "numpy",
     "records.npy": "numpy", "objects.npy": "numpy", "model.safetensors": None, "model.safetensors.index.json": "json", "earliest.h5": "hdf5",
     "flax/orbax/_METADATA": "json",
+    "android/tiny.apk": "apk", "android/odd.apk": "apk",
     "cpio/newc.cpio": "cpio", "cpio/crc.cpio": "cpio", "cpio/odc.cpio": "cpio", "cpio/old-little.cpio": "cpio", "cpio/old-big.cpio": "cpio", "cpio/initramfs.img": "cpio",
 }
 
