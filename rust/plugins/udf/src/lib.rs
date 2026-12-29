@@ -36,7 +36,7 @@ impl Plugin for Plug {
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
-            roles: vec![Role::Parser],
+            roles: vec![Role::Parser, Role::Map],
             identification: Identification {
                 extensions: vec![".udf"],
                 magic: vec![(AREA + 1, b"BEA01"), (AREA + 1, b"CD001")],

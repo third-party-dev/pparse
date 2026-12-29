@@ -469,6 +469,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-qcow2"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-rar"
 version = "0.1.0"
 dependencies = [

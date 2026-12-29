@@ -42,7 +42,7 @@ impl Plugin for Plug {
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,
-            roles: vec![Role::Parser],
+            roles: vec![Role::Parser, Role::Map],
             identification: Identification {
                 extensions: vec![".iso"],
                 magic: vec![(AREA * SECTOR + 1, b"CD001")],

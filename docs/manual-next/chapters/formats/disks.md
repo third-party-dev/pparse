@@ -121,6 +121,41 @@ gpt.img                                         gpt, sure
 # 4 sure, 0 likely, 0 weak; 2 places looked at, 48640 bytes skipped
 ```
 
+## The disk of a virtual machine
+
+A virtual machine has a disk, too, and it is a file on the computer below. Most of a new disk of 200 GB is empty, and nobody wants to store that. So QEMU's format, **QCOW2**, cuts the disk into **clusters**, usually of 64 KB, and stores only those that somebody wrote. Two tables say where each one is. This one is a toy with clusters of 512 bytes:
+
+```console
+$ xxd -l 48 tiny.qcow2
+00000000: 5146 49fb 0000 0003 0000 0000 0000 0000  QFI.............
+00000010: 0000 0000 0000 0009 0000 0000 0000 be00  ................
+00000020: 0000 0000 0000 0002 0000 0000 0000 0800  ................
+$ pparse parse tiny.qcow2 --depth 1 | cut -c1-150
+node @1:0+11776 = 40003([["variant", "qcow2"], ["version", 3], ["size", 48640], ["cluster_size", 512], ["compression", "deflate"], ["state", "clean"],
+  entry = 40003([["index", 0], ["size", 48640]])
+    data @2:0+48640
+      node @2:0+48640
+  entry = 40003([["index", 1], ["id", "1"], ["name", "before ☃"], ["size", 48640], ["crtime", 1714567830], ["crtime_ns", 500]])
+    data @3:0+48640
+      node @3:0+48640
+  data @2:0+48640
+```
+
+`QFI` and `fb` are the mark, then comes version 3. At offset 24 is the size of the disk, `be00`, which is 48,640. The file itself has 11,776 bytes. pparse shows two entries, both with a whole disk as `data`. Number 0 is the disk as it is now, and number 1 is a **snapshot**: the disk as it was when somebody gave that moment a name.
+
+`dev+qcow2` leads to the disk in the image, and from there on, the path goes on as before:
+
+```console
+$ pparse get 'tiny.qcow2#dev+qcow2:/#ns+vfat:/HELLO.TXT' --bytes
+hello
+$ pparse get 'tiny.qcow2#dev+qcow2:/?id.index=1#ns+vfat:/HELLO.TXT' --bytes
+HELLO
+```
+
+The snapshot still has the old text. It costs little, since both disks share all clusters that are the same.
+
+An image can also be built on another one, and store only what is different. It has the name of that file in `backing_file`. pparse shows the name and doesn't open the file: the name comes from whoever made the image, and could be that of any file on your computer. The bytes that are in the other file are an error, and not zeros.
+
 ## What can't be known
 
 - **How large a sector is.** Some disks have sectors of 4,096 bytes. GPT shows it by the place of its header. An MBR says nothing, and pparse takes 512 unless only 4,096 make sense: `sector_size` in the root says what it took.
@@ -130,4 +165,4 @@ gpt.img                                         gpt, sure
 ## Summary
 
 The image of a disk is its sectors, one after another. Sector 0 has the old table with four rows, whose last bytes are `55 aa`, and maybe a chain of more. Newer disks have GPT, with names, checksums and a copy at the end. pparse lists the partitions under the numbers that Linux uses, and with them the gaps between. So in `backup.img`, things
-begin where the table says, and `pparse hunt` looks there and everywhere else.
+begin where the table says, and `pparse hunt` looks there and everywhere else. The disk of a virtual machine is in pieces in a file of its own, and `dev+qcow2` puts it together.

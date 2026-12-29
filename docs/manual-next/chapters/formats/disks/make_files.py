@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""python3 make_files.py FOLDER: writes the disks of this chapter, mbr.img and gpt.img, which are fixtures of the tests."""
+"""python3 make_files.py FOLDER: writes the disks of this chapter, mbr.img, gpt.img and tiny.qcow2, which are fixtures of the tests."""
 
 import importlib.util
 import os
+import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -15,3 +16,5 @@ for name in ("mbr", "gpt"):
     spec.loader.exec_module(made)
     with open(os.path.join(sys.argv[1], name + ".img"), "wb") as f:
         f.write(made.disk())
+
+shutil.copy(os.path.join(ROOT, "fixtures", "disks", "tiny.qcow2"), sys.argv[1])

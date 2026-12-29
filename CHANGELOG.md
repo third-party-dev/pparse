@@ -16,6 +16,7 @@ The first version.
 - Discs with ISO 9660: names by Rock Ridge, Joliet or plain ones, files in several extents or packed with zisofs, and images to start from. `linux.iso#ns+iso9660:/[boot]/1-efi.img#ns+vfat:/EFI` goes into one. What only another view of the disc or an earlier session has is in the list `other_views`. An image that is a partitioned disk as well opens as a disc, and as a disk with `dev+gpt` or `dev+mbr`.
 - UDF, the file system of DVDs and Blu-ray discs, up to revision 2.60, with virtual, sparable and metadata partitions: `disc.iso#ns+udf:/sources/install.wim`. A disc that has ISO 9660 as well opens as UDF, and `ns+iso9660` still reads the other one.
 - Images of CDs with whole sectors: `game.bin#dev+rawcd:/?id.index=1#ns+iso9660:/README.TXT`. Tracks are found without a cue sheet, and with one, `game.cue#ns+cue:/02` is a track. `--parser rawcd-checked` compares the checksums of all sectors.
+- Disks of QEMU, QCOW2 and the older QCOW, with all kinds of clusters: `vm.qcow2#dev+qcow2:/#dev+gpt:/?id.index=1` is a partition on one, and `?id.name=before` or `?id.index=1` in the first part chooses a snapshot. The name of an image under it is shown, but that file is never opened by itself.
 - The wheel has the plugins in it. Packages of others can bring more, with entry points.
 - pparse finds plugins that lie beside it without being told.
 - pparse-view shows a file in a terminal, in VS Code, or in a window of its own. It was numbered by itself before, up to 0.6.2, and has the version of pparse from now on.

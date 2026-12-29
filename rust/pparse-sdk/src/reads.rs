@@ -66,7 +66,7 @@ impl Reads {
     pub fn take_from(&mut self, input: &Input, id: u64, end: u64, source: u64) {
         let known = input.ends.iter().find(|e| e.source == source).and_then(|e| if let EndState::Final(n) = e.end { Some(n) } else { None });
         self.end = Some(self.end.unwrap_or(end).min(known.unwrap_or(end)));
-        for w in input.windows.iter().filter(|w| w.request == id) {
+        for w in input.windows.iter().filter(|w| w.request == id && w.range.source == source) {
             // What is asked for fits into a step, so only the end of the source makes a window short.
             if (w.data.len() as u64) < w.range.length {
                 self.end = self.end.map(|e| e.min(w.range.offset + w.data.len() as u64));

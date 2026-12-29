@@ -226,6 +226,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | `.apk .aab .apks .xapk .apex .aar` | `apk` | `deflate` |
 | `.dex` | `dex` | |
 | images of disks (`.img .raw .dd`) | `gpt mbr` | |
+| disks of virtual machines (`.qcow2 .qcow`) | `qcow2` | `deflate zstd` |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
 | file systems, in a partition or by themselves | `exfat ext4 iso9660 udf vfat` | |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
@@ -263,7 +264,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | ext4 | parser | 282 | 101 |
 | flatbuffers | parser | 168 | 65 |
 | flexbuffers | parser | 108 | 41 |
-| gpt | parser | 135 | 53 |
+| gpt | parser | 148 | 56 |
 | gzip | parser | 97 | 38 |
 | hdf5 | parser | 303 | 108 |
 | hunt | parser | 242 | 85 |
@@ -272,7 +273,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
 | macho | parser | 120 | 45 |
-| mbr | parser | 138 | 52 |
+| mbr | parser | 150 | 56 |
 | mlir | parser | 190 | 70 |
 | msgpack | parser | 117 | 44 |
 | numpy | parser | 102 | 40 |
@@ -280,6 +281,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | pe | parser | 115 | 43 |
 | pickle | parser | 161 | 67 |
 | protobuf | parser | 197 | 84 |
+| qcow2 | parser | 154 | 58 |
 | rar | parser | 126 | 49 |
 | rawcd | parser | 148 | 57 |
 | sevenzip | parser | 135 | 52 |
