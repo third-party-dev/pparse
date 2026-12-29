@@ -44,6 +44,7 @@ MORE = {
     "snapml": ["test_probe"],
     "dot": ["test_probe", "test_dot"],
     "cpio": ["test_probe"],
+    "mbr": ["test_probe", "test_disks"],
     "apk": ["test_probe", "test_android"],
     "dex": ["test_probe", "test_hunt_frames"],
     "axml": ["test_probe", "test_android"],

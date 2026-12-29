@@ -87,6 +87,11 @@ A part of a table, whose size is that of its span:
 {index: 2, guid: "5e2a9a6c-1f08-4b7d-8c41-0d52aa77f19b", type: "0fc63daf-8483-4772-8e79-3d69d8477de4", type_name: "linux", label: "root"}
 ```
 
+**The children of a table's root are in the order of their numbers:** the first child is the table itself (`area`, "table"), and child number N is part N. A place in the table without a part is a node of the kind `area` with `{area: "unused", index: N}`.
+The other areas come behind the parts, and are left out if the disk is cut: nobody knows then what else is on it. So a place in the tree gives the path, and a hunt writes `dev+mbr:/?id.index=5` for the content `at` 5.
+
+A part that only holds other parts, as the extended partition of an MBR does, has no span, and its place is in `offset` and `size` (bytes). Otherwise everything in it would be there twice.
+
 The label is in `label` and not in `name`: it is no path, several parts can have the same, and a hunt would take `x.zip` for the name of a file.
 
 ## 3. Directories
@@ -151,6 +156,7 @@ A node of the kind `area` below the root says what a range is for: `{area: WORD}
 | `boot` | boot code: of an MBR, a boot sector, El Torito |
 | `table` | the table itself, and its copy; the superblocks, bitmaps, inodes and file tables of a file system |
 | `journal` | the journal or the log |
+| `unused` | in a table: a place without a part, which has no range |
 | `gap` | on a disk: between the parts, before the first and behind the last |
 | `slack` | in a part: behind the end of its file system |
 | `free` | in a file system: what no file uses |
@@ -158,10 +164,12 @@ A node of the kind `area` below the root says what a range is for: `{area: WORD}
 An MBR disk with one part, whose boot loader has more code in front of it:
 
 ```
-area   {area: "boot"}     0+446
 area   {area: "table"}    446+66
-area   {area: "gap"}      512+1048064
 entry  {index: 1, type: 131, type_name: "linux"}   1048576+...
+area   {area: "unused", index: 2}
+...
+area   {area: "boot"}     0+446
+area   {area: "gap"}      512+1048064
 ```
 
 - **A hunt searches all of it without being told.** What no entry covers is a gap in the sense of [hunting.md](hunting.md), "Inside of findings". Areas are for people and for viewers, and nothing depends on them.

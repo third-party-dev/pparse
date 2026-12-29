@@ -138,13 +138,16 @@ pub fn shown(name: &[u8]) -> String {
 }
 
 /// What a content is called: its name, with a number if others have it, too, or what it is and where.
-fn label(v: Map, own: Option<u64>) -> String {
+fn label(v: Map, own: Option<u64>, disk: bool) -> String {
     let Some(name) = v.name() else {
         if let (Some("gap"), Some(at)) = (v.text("kind"), own) {
             return format!("(gap @{at})");
         }
         let kind = v.text("kind").filter(|k| *k != "entry").unwrap_or("data");
         let at = v.ints("at");
+        if let (true, "data", [n]) = (disk, kind, &at[..]) {
+            return format!("(part {n})");
+        }
         return if at.iter().all(|n| *n == 0) { format!("({kind})") } else { format!("({kind} {})", at.iter().map(|n| (n + 1).to_string()).collect::<Vec<_>>().join(".")) };
     };
     match v.int("occurrence") {
@@ -600,6 +603,8 @@ impl<'a> Report<'a> {
         }
         let (parser, format) = (value.text("format").and_then(|f| self.scanner.entry(f)), value.text("format").unwrap_or(""));
         let single = all.len() == 1 && missing == 0;
+        // What divides a disk: child number N is part N (spec/disks.md).
+        let disk = self.scanner.driver("dev", format).is_some();
         let (mut shown_ones, mut more) = (0, 0u64);
         for c in all {
             let Ok(v) = store.node(c) else { continue };
@@ -612,7 +617,7 @@ impl<'a> Report<'a> {
             }
             let range = v.span;
             let own = range.filter(|r| r.source == span.source).map(|r| r.offset.saturating_sub(span.offset));
-            let label = label(value, own);
+            let label = label(value, own, disk);
             let way = format!("{before}{offset}/{label}");
             // The unipath of its bytes.
             let url = match (value.name(), &parser) {
@@ -628,6 +633,7 @@ impl<'a> Report<'a> {
                 (_, Some(p)) => {
                     let at = value.ints("at");
                     match (self.scanner.driver("dat", format).is_some(), &at[..]) {
+                        (_, [n]) if disk => format!("{}#dev+{format}:/?id.index={n}", inner.url),
                         (true, [0]) if single => format!("{}#dat+{format}:/", inner.url),
                         (true, [n]) => format!("{}#dat+{format}:/?id.index={n}", inner.url),
                         _ => {

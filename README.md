@@ -225,6 +225,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | `.zip .tar .cpio .7z .rar` | `zip tar cpio sevenzip rar` | the same, and `ppmd unrar` |
 | `.apk .aab .apks .xapk .apex .aar` | `apk` | `deflate` |
 | `.dex` | `dex` | |
+| images of disks (`.img .raw .dd`) | `mbr` | |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
@@ -264,6 +265,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
 | macho | parser | 120 | 45 |
+| mbr | parser | 138 | 52 |
 | mlir | parser | 190 | 70 |
 | msgpack | parser | 117 | 44 |
 | numpy | parser | 102 | 40 |

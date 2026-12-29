@@ -171,7 +171,7 @@ def named(scanner, name: bytes) -> List[str]:
     return [e.name for e in scanner.named(name)[:16]]
 
 
-def _label(v: Map, own: Optional[int]) -> str:
+def _label(v: Map, own: Optional[int], disk: bool) -> str:
     """What a content is called: its name, with a number if others have it, too, or what it is and where."""
     name = v.name()
     if name is None:
@@ -181,6 +181,8 @@ def _label(v: Map, own: Optional[int]) -> str:
         if kind is None or kind == "entry":
             kind = "data"
         at = v.ints("at")
+        if disk and kind == "data" and len(at) == 1:
+            return "(part %d)" % at[0]
         return "(%s)" % kind if not any(at) else "(%s %s)" % (kind, ".".join(str(n + 1) for n in at))
     n = v.int("occurrence")
     return shown(name) if n is None else "%s (%d)" % (shown(name), n)
@@ -570,6 +572,8 @@ class Report:
                 self.out.append("# not examined: %d more in %s%s: a limit is reached (--levels, --contents, --memory)\n" % (missing, before, at))
         format = value.text("format") or ""
         single = len(all_) == 1 and missing == 0
+        # What divides a disk: child number N is part N (spec/disks.md).
+        disk = self.scanner.driver("dev", format) is not None
         shown_ones = more = 0
         for c in all_:
             v = store.node(c)
@@ -581,9 +585,9 @@ class Report:
                 self.ids[c] = id
             r_ = v.span
             own = max(r_.offset - span.offset, 0) if r_ is not None and r_.source == span.source else None
-            label = _label(value, own)
+            label = _label(value, own, disk)
             way = "%s%s/%s" % (before, at, label)
-            url = self._url(inner, format, value, own, r_, single)
+            url = self._url(inner, format, value, own, r_, single, disk)
             same = None
             of = value.ints("same")
             if len(of) == 3:
@@ -641,7 +645,7 @@ class Report:
         if f in self.related and not quiet:
             self.out.append(self.related[f].print(style.form, inner.depth, inner.id, lambda who: self.ids.get(who, "")))
 
-    def _url(self, inner: _Space, format: str, value: Map, own: Optional[int], r: Optional[Span], single: bool) -> str:
+    def _url(self, inner: _Space, format: str, value: Map, own: Optional[int], r: Optional[Span], single: bool, disk: bool) -> str:
         """The unipath of a content's bytes."""
         name, n = value.name(), value.int("occurrence")
         if name is not None and self._driver(format) is not None:
@@ -652,6 +656,8 @@ class Report:
         if parser is None:
             return inner.url
         at = value.ints("at")
+        if disk and len(at) == 1:
+            return "%s#dev+%s:/?id.index=%d" % (inner.url, format, at[0])
         if self.scanner.driver("dat", format) is not None and len(at) == 1:
             return "%s#dat+%s:/%s" % (inner.url, format, "" if at == [0] and single else "?id.index=%d" % at[0])
         return "%s#%s" % (inner.url, self._by_place(parser, "/".join(map(str, at))))

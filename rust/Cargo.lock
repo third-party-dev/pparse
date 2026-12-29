@@ -366,6 +366,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-mbr"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-mlir"
 version = "0.1.0"
 dependencies = [

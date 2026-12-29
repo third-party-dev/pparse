@@ -48,6 +48,7 @@ scripts from synthetic data, and is under the repository's licence.
 | android/manifest.axml, resources.arsc | 1288, 1540 | `generators/android.py` | binary XML and a table of resources by themselves |
 | cpio/newc.cpio, crc.cpio, odc.cpio | 1536 | `generators/cpio.py` | cpio, three variants with numbers as text: every kind of file, three names of one file, a name that isn't UTF-8 |
 | cpio/old-little.cpio, old-big.cpio | 512 | `generators/cpio.py` | the same in the oldest variant, in both byte orders |
+| disks/mbr.img | 32768 | `generators/mbr.py` | a partition table: numbers 1 and 3, and 4 with a chain of three logical ones, with ZIP and JSON in them, and a boot loader's bytes in the gap |
 | cpio/initramfs.img | 5258 | `generators/cpio.py` | two archives with zeros between them, and a third one with gzip behind them |
 | stored.zip | 121 | core.py | zip: stored member, local header and central directory |
 | deflated.zip | 123 | core.py | zip: deflated member (deflate codec inside zip) |

@@ -21,6 +21,7 @@ pub mod archive;
 pub mod bare;
 pub mod codec;
 mod context;
+pub mod disk;
 pub mod dtype;
 pub mod fields;
 pub mod glue;
