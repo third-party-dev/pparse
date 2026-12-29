@@ -60,10 +60,33 @@ $ pparse parse fat12.img --depth 2 | grep -A 2 deleted | cut -c1-130
 
 > **Rule.** What the disk doesn't say is left out. That holds for a time zone as it does for a lost cluster.
 
+## exFAT
+
+A file on FAT can have 4 GB at most, since its length is a number of 32 bits. Memory cards outgrew that, and in 2006 **exFAT** came. The name is nearly all that the two share: the boot sector, the directories and the way to find free clusters are new. So pparse has a parser of its own for it.
+
+exFAT tries not to use the table at all. If the clusters of a file lie in a row, the directory says so with one bit, and then only the first cluster and the length count. The table is there for files in pieces.
+
+A second idea is easy to miss, and costs whoever reads the disk too simply. A file has two lengths, how long it is and how much of it was ever written:
+
+```console
+$ pparse parse exfat.img --depth 2 | grep -A 1 started | cut -c1-90
+  entry = 40003([["name", "docs/started.bin"], ["size", 1800], ["valid_size", 800], ["mtim
+    data @2:0+1800
+$ pparse get 'exfat.img#ns+exfat:/docs/started.bin' --bytes | tail -c 1002 | xxd | head -2
+00000000: 7373 0000 0000 0000 0000 0000 0000 0000  ss..............
+00000010: 0000 0000 0000 0000 0000 0000 0000 0000  ................
+```
+
+A program asked for 1,800 bytes and wrote 800. On the disk, the clusters behind them still have what a deleted file left there. Windows and Linux show zeros for that part, and so does pparse: `@2` is a source that is made of 800 bytes of the disk and 1,000 zeros.
+
+Everything has a checksum: the boot region, the table of capital letters, and the entries of each file. exFAT also says the time zone, so most times are numbers here, in seconds since 1970. An entry that has none gets text, as in FAT.
+
+A deleted file only loses one bit in each of its entries. Its name is whole, then, and the checksum still fits, which tells pparse that nothing was written over them.
+
 ## If something is wrong
 
 Chains are the weak spot: one wrong number, and a file goes on in the middle of another. pparse remembers every cluster that it has given to a file. If one comes up a second time, the file gets the error `one of its clusters belongs to something else, or is there twice`, and the bytes up to there. The same check ends a chain that runs in a circle.
 
 ## Summary
 
-A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table. What was deleted keeps its name for a while, and what's damaged is given up to the damage.
+A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. What was deleted keeps its name for a while, and what's damaged is given up to the damage.

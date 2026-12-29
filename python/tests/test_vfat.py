@@ -9,7 +9,7 @@ import subprocess
 import unittest
 
 from tests import FIXTURES
-from tests.test_disks import Disks, generator
+from tests.test_disks import Files, generator
 from tests.test_hunt_buried import BURY, MISSING
 
 MADE = generator("vfat")
@@ -19,22 +19,8 @@ MKFS, FSCK, MCOPY, MDEL = shutil.which("mkfs.fat", path=SBIN), shutil.which("fsc
 UTF8 = dict(os.environ, LC_ALL="C.UTF-8", MTOOLS_SKIP_CHECK="1")
 
 
-class Vfat(Disks):
-    def read(self, path, *more):
-        """The root's value, {path: (value, errors)} of the files, the deleted ones, and the areas."""
-        rows = json.loads(self.same("parse", path, "--dump", "json", *more).stdout)
-        errors = {}
-        for r in rows:
-            if r[0] == "error":
-                errors.setdefault(r[1][0][0], []).append(r[1][2][1])
-        nodes = [r[1] for r in rows if r[0] == "node"]
-        root = nodes[0][0]
-        lists = {n[0]: n[8] for n in nodes if n[4] == "array" and n[2] == [root, 0]}
-        mine = [n for n in nodes if n[7] is None and n[6][0] == "vfat"]
-        files = {n[8]["name"]: (n[8], errors.get(n[0], [])) for n in mine if n[4] == "entry" and n[2] == [root, 0]}
-        deleted = [n[8] for n in mine if n[4] == "entry" and n[2][0] in lists]
-        areas = [(n[8]["area"], n[5][1], n[5][2]) for n in mine if n[4] == "area"]
-        return nodes[0][8], files, deleted, areas, errors.get(root, [])
+class Vfat(Files):
+    PARSER = "vfat"
 
     def test_the_fixtures(self):
         for bits in (12, 32):

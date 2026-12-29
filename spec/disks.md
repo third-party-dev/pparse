@@ -61,6 +61,7 @@ The fields are those of tar, with the same names and the same words. A field tha
 |---|---|
 | `name` | the full path without a first `/`, and without a last one for a directory |
 | `size` | the length of its bytes |
+| `valid_size` | exFAT: how many of them were ever written, if not all were. The rest reads as zeros |
 | `mode` | the permissions, without the bits for the type |
 | `uid`, `gid` | numbers |
 | `mtime`, `atime`, `ctime`, `crtime` | written, read, changed, created: seconds since 1970 in UTC, negative before that. `mtime_ns` and so on have the rest in nanoseconds, if it isn't 0 |
@@ -116,7 +117,7 @@ So the paths, a hunt and everything that reads archives work with file systems a
 |---|---|
 | one extent | the entry's span |
 | several extents | a child `data` over a source made by `join` |
-| with holes, or a tail that was never written | the same, with `fill` of zeros for these |
+| with holes, or a tail that was never written | a child `data` over a mapped source ([step-contract.md](step-contract.md), "Maps") that the parser itself makes: `{map: LENGTH, name: "sparse", pieces: [place, length, ...]}`, with -1 as the place of zeros. So a hunt steps over a hole and doesn't read it |
 | in the inode or the directory (inline) | a span there |
 | compressed | a child `data` over the codec's source, for several blocks joined |
 | nothing (directories, devices, links) | no span |
@@ -132,7 +133,7 @@ A file of 10,000 bytes in blocks of 4,096, whose second block is a hole:
 
 ```
 entry  {name: "var/log/x", size: 10000, ...}
-  data   join of [disk 8192+4096], [fill 00, 4096], [disk 20480+1808]
+  data   {map: 10000, name: "sparse", pieces: [8192, 4096, -1, 4096, 20480, 1808]}
 ```
 
 ## 5. Several views of the same files

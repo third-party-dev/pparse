@@ -15,7 +15,6 @@ use crate::reads::{Miss, Reads};
 use crate::walk::{File, Stop};
 
 const R_BYTES: u64 = 1;
-const R_ZEROS: u64 = 2;
 const R_JOIN: u64 = 1 << 32;
 const R_IDENT: u64 = 2 << 32;
 /// Nodes of one step, and the pieces that all of them have.
@@ -27,8 +26,6 @@ pub const MOST_PIECES: usize = 1 << 16;
 const KEEP: u64 = 4 << 20;
 /// Records of one step.
 const RECORDS: usize = 1024;
-/// Zeros for all holes.
-const ZEROS: u64 = 1 << 56;
 /// The longest path, and how deep it goes.
 const PATH: usize = 4096;
 const LEVELS: u64 = 256;
@@ -110,6 +107,8 @@ pub enum Give {
 
 /// A parser of a file system.
 pub trait Volume: Sized {
+    /// The id of the plugin: it makes the sources of files with holes, too.
+    const ID: &'static str;
     /// All messages of its errors: one that was saved is found again here.
     const MESSAGES: &'static [&'static str];
     /// What a disk that ends too early is told.
@@ -269,6 +268,12 @@ impl Taken {
             _ => self.runs.insert(from, end),
         };
         false
+    }
+    /// Take as many from `from` on as are free, at most `count`, and say how many.
+    pub fn most(&mut self, from: u64, count: u64) -> u64 {
+        let free = self.free(from, from.saturating_add(count)).next().filter(|(at, _)| *at == from).map_or(0, |(_, n)| n);
+        self.add(from, free);
+        free
     }
     /// The runs in `from..to` that are not taken: (first, count).
     pub fn free(&self, from: u64, to: u64) -> impl Iterator<Item = (u64, u64)> {
@@ -503,12 +508,11 @@ enum End {
 #[derive(Clone, Copy, PartialEq)]
 enum Stage {
     Gather,
-    Zeros,
     Join,
     Identify,
 }
 
-const STAGES: [Stage; 4] = [Stage::Gather, Stage::Zeros, Stage::Join, Stage::Identify];
+const STAGES: [Stage; 3] = [Stage::Gather, Stage::Join, Stage::Identify];
 
 struct St<V> {
     reads: Reads,
@@ -519,7 +523,6 @@ struct St<V> {
     stage: Stage,
     end: End,
     /// The source for holes, once there is one.
-    zeros: u64,
     /// Children of the root, and which of them are the lists (from 1).
     children: u64,
     lists: [u64; 2],
@@ -527,7 +530,7 @@ struct St<V> {
 
 impl<V: Volume> State for St<V> {
     fn decode(v: &Value, _: Span) -> Option<Self> {
-        let mut st = St { reads: Reads::default(), inner: V::new(), again: false, held: Vec::new(), stage: Stage::Gather, end: End::No, zeros: 0, children: 0, lists: [0; 2] };
+        let mut st = St { reads: Reads::default(), inner: V::new(), again: false, held: Vec::new(), stage: Stage::Gather, end: End::No, children: 0, lists: [0; 2] };
         if *v == Value::Null {
             return Some(st);
         }
@@ -535,8 +538,8 @@ impl<V: Volume> State for St<V> {
         st.reads = Reads::read(&mut r)?;
         let b = r.chunks()?;
         let mut from = Loader(&b);
-        let [again, stage, end, zeros, children, a, b] = from.ints()?[..] else { return None };
-        (st.again, st.stage, st.zeros, st.children, st.lists) = (again != 0, *STAGES.get(stage as usize)?, zeros, children, [a, b]);
+        let [again, stage, end, children, a, b] = from.ints()?[..] else { return None };
+        (st.again, st.stage, st.children, st.lists) = (again != 0, *STAGES.get(stage as usize)?, children, [a, b]);
         let text = from.bytes()?;
         st.end = match end {
             0 => End::No,
@@ -555,7 +558,7 @@ impl<V: Volume> State for St<V> {
             End::Fail(code, m) => (2 + CODES.iter().position(|c| *c == code).unwrap_or(0) as u64, m),
         };
         let stage = STAGES.iter().position(|s| *s == self.stage).unwrap_or(0) as u64;
-        to.ints(&[u64::from(self.again), stage, end, self.zeros, self.children, self.lists[0], self.lists[1]]);
+        to.ints(&[u64::from(self.again), stage, end, self.children, self.lists[0], self.lists[1]]);
         to.bytes(text.as_bytes());
         to.int(self.held.len() as u64);
         self.held.iter().for_each(|h| h.save(&mut to));
@@ -620,19 +623,15 @@ impl<V: Volume> St<V> {
         let holes = |d: &[Piece]| d.iter().any(|p| matches!(p, Piece::Zeros(_)));
         match stage {
             Stage::Gather => Vec::new(),
-            Stage::Zeros if self.zeros == 0 && nodes.clone().any(|(_, d, ..)| holes(d)) => {
-                let zero = cx.pool.bytes(&[0]);
-                vec![PReq::Derive { id: R_ZEROS, codec: "fill", params: PV::List(vec![zero, PV::int(ZEROS)]), inputs: Vec::new() }]
-            }
-            Stage::Zeros => Vec::new(),
             Stage::Join => nodes
                 .filter(|(_, _, split, _)| *split)
                 .map(|(i, d, ..)| {
-                    let input = |p: &Piece| match p {
-                        Piece::Disk(o, n) => Span { source: span.source, offset: span.offset + o, length: *n },
-                        Piece::Zeros(n) => Span { source: self.zeros, offset: 0, length: (*n).min(ZEROS) },
-                    };
-                    PReq::Derive { id: R_JOIN + i, codec: "join", params: PV::Null, inputs: d.iter().map(input).collect() }
+                    let id = R_JOIN + i;
+                    if holes(d) {
+                        return PReq::Derive { id, codec: V::ID, params: sparse(d), inputs: vec![span] };
+                    }
+                    let input = |p: &Piece| if let Piece::Disk(o, n) = p { Some(Span { source: span.source, offset: span.offset + o, length: *n }) } else { None };
+                    PReq::Derive { id, codec: "join", params: PV::Null, inputs: d.iter().filter_map(input).collect() }
                 })
                 .collect(),
             Stage::Identify if !opts.identify => Vec::new(),
@@ -663,7 +662,6 @@ impl<V: Volume> St<V> {
         for r in &input.replies {
             let made = if let ReplyResult::Source(s) = &r.result { Some(*s) } else { None };
             match self.stage {
-                Stage::Zeros if r.id == R_ZEROS => self.zeros = made.unwrap_or(0),
                 Stage::Join => {
                     if let Some(Held::Node { source, error, .. }) = r.id.checked_sub(R_JOIN).and_then(|i| self.held.get_mut(i as usize)) {
                         match made {
@@ -757,17 +755,68 @@ impl<V: Volume> St<V> {
 }
 
 /// The running nodes of a plugin whose file system is `V`.
-pub struct Files<V>(Live<St<V>>);
+pub struct Files<V> {
+    live: Live<St<V>>,
+    opts: Opts,
+    /// Of the file with holes that is asked for.
+    pieces: Vec<Piece>,
+}
 
 impl<V> Default for Files<V> {
     fn default() -> Self {
-        Files(Live::default())
+        Files { live: Live::default(), opts: Opts::default(), pieces: Vec::new() }
     }
 }
 
+/// The params of the source of a file with holes: `{map: LENGTH, name: "sparse", pieces: [place, length, ...]}`, with -1 as the place of zeros.
+fn sparse(pieces: &[Piece]) -> PV {
+    let (at, n): (Vec<i128>, Vec<u64>) = pieces.iter().map(|p| match p {
+        Piece::Disk(o, n) => ((*o).into(), *n),
+        Piece::Zeros(n) => (-1, *n),
+    }).unzip();
+    let all = at.into_iter().zip(&n).flat_map(|(at, n)| [PV::Int(at), PV::int(*n)]).collect();
+    PV::map(vec![("map", PV::int(n.iter().fold(0, |a, n| a.saturating_add(*n)))), ("name", PV::Str("sparse")), ("pieces", PV::List(all))])
+}
+
+fn pieces_of(params: &Value) -> Vec<Piece> {
+    let Value::Map(m) = params else { return Vec::new() };
+    let Some((_, Value::List(l))) = m.iter().find(|(k, _)| *k == Value::Text("pieces")) else { return Vec::new() };
+    let number = |v: &Value| if let Value::Int(n) = v { u64::try_from(*n).ok() } else { None };
+    l.chunks_exact(2).filter_map(|c| Some(number(&c[0]).map_or(Piece::Zeros(number(&c[1])?), |o| Piece::Disk(o, number(&c[1]).unwrap_or(0))))).collect()
+}
+
+/// The answer to a question of spec/step-contract.md, "Maps": the pieces from `offset` on.
+fn answer(pieces: &[Piece], offset: u64, disk: Span) -> Output<'static> {
+    let (mut at, mut out) = (0u64, Vec::new());
+    for p in pieces {
+        let (Piece::Disk(_, n) | Piece::Zeros(n)) = *p;
+        let skip = offset.saturating_sub(at).min(n);
+        at = at.saturating_add(n);
+        if skip < n && out.len() < map::MOST_PIECES {
+            let length = n - skip;
+            let from = match p {
+                Piece::Disk(o, _) => map::From::Span(Span { offset: disk.offset.saturating_add(o + skip), length, ..disk }),
+                Piece::Zeros(_) => map::From::Fill(0),
+            };
+            out.push(map::Piece { length, from }.value());
+        }
+    }
+    Output { live: false, state: Value::List(out), ops: Vec::new(), requests: Vec::new(), status: Status::Done(0) }
+}
+
 impl<V: Volume> Files<V> {
-    pub fn step<'a>(&'a mut self, opts: &Opts, input: &Input) -> Output<'a> {
-        self.0.step(input, |cx, st| st.step(cx, opts, input))
+    /// The fixed state: options, or the params of [`sparse`].
+    pub fn fixed(&mut self, value: &Value) {
+        self.opts = Opts::default();
+        self.opts.set(value);
+        self.pieces = pieces_of(value);
+    }
+    pub fn step<'a>(&'a mut self, input: &Input) -> Output<'a> {
+        if !input.live && let Some((offset, ..)) = map::question(&input.state) {
+            return answer(&self.pieces, offset, input.span);
+        }
+        let opts = &self.opts;
+        self.live.step(input, |cx, st| st.step(cx, opts, input))
     }
 }
 
@@ -786,6 +835,12 @@ pub fn dos_time(date: u16, time: Option<u16>, tens: u8) -> Option<Vec<u8>> {
         }
     }
     Some(out.into_bytes())
+}
+
+/// The attributes that FAT and exFAT have in the same bits.
+pub fn dos_attributes(bits: u8) -> Option<(&'static str, Say)> {
+    let words = [(1, "read-only"), (2, "hidden"), (4, "system"), (32, "archive")].into_iter().filter(|(b, _)| bits & b != 0).map(|(_, w)| w).collect::<Vec<_>>();
+    (!words.is_empty()).then_some(("attributes", Say::Words(words)))
 }
 
 /// UTF-16 as text, with U+FFFD for half of a pair.
@@ -820,6 +875,9 @@ mod tests {
         assert!(!t.add(2, 3) && !t.add(10, 5) && !t.add(5, 5));
         assert!(t.add(14, 1) && t.add(0, 3) && t.add(1, 20) && !t.add(15, 0));
         assert!(!t.add(20, 1));
+        let mut u = Taken::default();
+        assert!(!u.add(5, 2) && u.most(2, 9) == 3 && u.most(5, 1) == 0 && u.most(7, 4) == 4);
+        assert_eq!(u.free(0, 20).collect::<Vec<_>>(), [(0, 2), (11, 9)]);
         assert_eq!(t.free(0, 30).collect::<Vec<_>>(), [(0, 2), (15, 5), (21, 9)]);
         let mut to = Saver::default();
         t.save(&mut to);

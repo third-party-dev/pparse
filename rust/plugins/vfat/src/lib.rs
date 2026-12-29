@@ -15,7 +15,6 @@ mod walk;
 
 use alloc::vec;
 use boot::{Boot, MARK};
-use pparse_sdk::archive::Opts;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::fs::Files;
 use pparse_sdk::msg::hunt::{Candidate, End, Number, Tag, Test, Verdict};
@@ -27,7 +26,6 @@ use walk::Fat;
 #[derive(Default)]
 struct Plug {
     files: Files<Fat>,
-    opts: Opts,
 }
 
 impl Plugin for Plug {
@@ -98,13 +96,12 @@ impl Plugin for Plug {
     }
 
     fn fixed(&mut self, value: &Value<'_>) -> Result<(), StepError<'static>> {
-        self.opts = Opts::default();
-        self.opts.set(value);
+        self.files.fixed(value);
         Ok(())
     }
 
     fn step<'a>(&'a mut self, input: &'a Input<'a>) -> Output<'a> {
-        self.files.step(&self.opts, input)
+        self.files.step(input)
     }
 }
 

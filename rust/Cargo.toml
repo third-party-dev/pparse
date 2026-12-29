@@ -34,6 +34,7 @@ members = [
     "plugins/dex",
     "plugins/gpt",
     "plugins/vfat",
+    "plugins/exfat",
     "plugins/mbr",
     "plugins/bzip2",
     "plugins/lz4",

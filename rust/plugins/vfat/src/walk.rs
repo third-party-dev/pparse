@@ -70,10 +70,7 @@ fn value(e: &[u8], bits: u64, path: Vec<u8>, short: Option<Vec<u8>>) -> Fields {
     let times = [("mtime", dos_time(n16(e, 24), Some(n16(e, 22)), 0)), ("atime", dos_time(n16(e, 18), None, 0)), ("crtime", dos_time(n16(e, 16), Some(n16(e, 14)), e[13].min(199)))];
     v.extend(times.into_iter().filter_map(|(k, t)| t.map(|t| (k, Say::Text(t)))));
     v.extend([("typeflag", Say::Word(if is_dir(e) { "directory" } else { "regular" })), ("inode", Say::Int(first(e, bits)))]);
-    let bits = [(1, "read-only"), (2, "hidden"), (4, "system"), (32, "archive")].into_iter().filter(|(b, _)| e[11] & b != 0).map(|(_, w)| w).collect::<Vec<_>>();
-    if !bits.is_empty() {
-        v.push(("attributes", Say::Words(bits)));
-    }
+    v.extend(dos_attributes(e[11]));
     v.extend(short.map(|s| ("short_name", Say::Text(s))));
     v
 }
@@ -213,6 +210,7 @@ impl Fat {
 const NO_BOOT: &str = "the first sector is not that of a FAT file system";
 
 impl Volume for Fat {
+    const ID: &'static str = "vfat";
     const MESSAGES: &'static [&'static str] = &[NO_BOOT, CUT_DIR, DIR_SIZE, CHAIN[0], CHAIN[1], CHAIN[2]];
     const CUT: &'static str = "the disk ends before the file system does";
 
