@@ -1,0 +1,14 @@
+# What is built here, for tools/show_built.py: files | what it is | what it is made from
+rust/target/release/pparse | the command | rust spec/help.txt python/thirdparty/pparse/formats.pparse-catalog
+rust/target/release/libpparse_plugin_*.so | plugins, native | rust
+rust/target/wasm32v1-none/release/pparse_plugin_*.wasm | plugins, WASM | rust
+rust/target/bare/release/libpparse_plugin_*.so | plugins without libc, for the wheel | rust
+rust/target/debug/pparse | the command, debug build | rust
+rust/target/debug/libpparse_plugin_*.so | plugins, debug build | rust
+view/rust/target/release/pparse-view | pparse-view | rust view/rust
+view/rust/target/debug/pparse-view | pparse-view, debug build | rust view/rust
+view/app/target/release/pparse-view-app | the native app, without its package | rust view/rust view/app view/web
+outputs/configured/out/pparse* | what .config chose | rust buildconfig
+outputs/manual/book.pdf | the manual | docs/manual-next
+outputs/manual/book.epub | the manual | docs/manual-next
+outputs/manual/web/index.html | the manual | docs/manual-next

@@ -1,0 +1,4 @@
+A reduced form of metadata_schema.fbs of TensorFlow Lite Support (https://github.com/tensorflow/tflite-support),
+Copyright 2020 The TensorFlow Authors, is in the plugin flatbuffers.
+
+.

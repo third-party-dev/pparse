@@ -66,6 +66,9 @@ def main(argv):
         os.makedirs(os.path.join(plugins, "schema"))
         for f in bundles:
             shutil.copy2(f, os.path.join(plugins, "schema"))
+    # setuptools takes a file of this name along.
+    licenses = os.path.join(work, "LICENSES-THIRD-PARTY.txt")
+    subprocess.run([sys.executable, os.path.join(HERE, "licenses.py"), licenses, "--package", package], check=True)
     with open(os.path.join(work, "setup.py"), "w") as f:
         f.write(SETUP)
     os.makedirs(dist, exist_ok=True)

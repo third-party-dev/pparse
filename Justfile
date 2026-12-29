@@ -4,9 +4,9 @@ default:
     @./do --list
 
 # The command and every plugin, native and as WebAssembly, into rust/target, and pparse-view, into view/rust/target. If there is a .config (menuconfig, defconfig), what it says,
-# into outputs/configured/out. Needs only Rust and Python.
-build:
-    @./tools/rust.sh sh -c 'if [ -f .config ]; then exec ./buildconfig/buildconfig.py build; else exec ./tools/build.sh; fi'
+# into outputs/configured/out. Needs only Rust and Python. --debug: debug builds of the plain ones, into target/debug.
+build *args:
+    @./tools/rust.sh sh -c 'if [ -f .config ] && [ $# = 0 ]; then exec ./buildconfig/buildconfig.py build; else exec ./tools/build.sh "$@"; fi' sh {{args}}
 
 # Only what .config says.
 configured:
@@ -34,9 +34,9 @@ guiconfig:
 defconfig PRESET="":
     ./buildconfig/buildconfig.py defconfig {{PRESET}}
 
-# The wheel of the Python package, in dist/ (or DIST).
+# What is given away, in dist/ (or DIST): the commands with all plugins, the wheel, and the manual (MANUAL=no: without it).
 package:
-    ./tools/package.sh
+    @./tools/rust.sh ./tools/package.sh
 
 # The VS Code extension with pparse-view and the plugins here, in dist/ (or DIST). Needs node; view/build.sh says more.
 build-vsix *args:
@@ -66,3 +66,7 @@ docs:
 # The version in every file that has it (tools/versions.txt): major, minor, patch or a version, with --dry-run to only look.
 bump-version *args:
     @python3 tools/bump_version.py {{args}}
+
+# What was built and is not in dist/: where it is, how old, and whether its source is newer. Builds nothing; --missing shows the rest, too.
+show-built *args:
+    @python3 tools/show_built.py {{args}}
