@@ -369,6 +369,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-lvm"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-lz4"
 version = "0.1.0"
 dependencies = [

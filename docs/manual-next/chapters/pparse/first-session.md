@@ -102,14 +102,14 @@ this shows only the bytes:
 
 ```console
 $ pparse parse mystery --stats 2>&1 | grep -o 'bytes_read=[0-9]*'
-bytes_read=65536
+bytes_read=102926
 $ pparse parse yolov5su.safetensors --stats 2>&1 | grep -o 'bytes_read=[0-9]*'
-bytes_read=65536
+bytes_read=102926
 ```
 
 The second file is a detector of objects in photos and is 31 times larger. The number of bytes that were read is the
-same. In both cases the description of the model fits in the first piece that pparse reads, and it never went back for
-more. It noted where each tensor is and left it there.
+same. In both cases pparse looked at the first 37 KB to see what kind of file it is. Then the description of the model fit in the first piece of 64 KB that the parser asked for, and it never
+went back for more. It noted where each tensor is and left it there.
 
 > **Rule.** Finding out what's in a file and reading its contents are two different jobs. Do the first before you pay for
 > the second.
@@ -121,7 +121,7 @@ more. It noted where each tensor is and left it there.
 ```console
 $ pparse plugins | grep -E '^(gguf|json|pytorch|safetensors|zip) |(onnx|tflite) '
 gguf 0.2.0 native
-json 0.3.0 native
+json 0.3.1 native
 pytorch 0.1.0 native
 safetensors 0.2.0 native
 zip 0.1.1 native

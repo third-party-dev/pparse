@@ -30,7 +30,7 @@ Tables and images are `dev+` and file systems are `ns+`, as in unipath's registr
 |---|---|---|
 | GPT | `dev+gpt` | `id.guid` (of the part, not of its type), `id.index` |
 | MBR | `dev+mbr` | `id.index` |
-| LVM | `dev+lvm` | `id.uuid`, `id.name` (`group/volume`) |
+| LVM | `dev+lvm` | `id.uuid`, `id.name` (`group/volume`), `id.index` (the place in the metadata, which changes) |
 | LUKS, md | `dev+luks`, `dev+md` | `id.uuid`; no parser is planned |
 | ext2, ext3, ext4 | `ns+ext4` | |
 | FAT | `ns+vfat` | |
@@ -102,6 +102,11 @@ are in sectors. A track in a cue sheet is a reference to a file beside it, with 
 child `data`. The root is `{variant, version, size, cluster_size, backing_file, backing_format, data_file, encryption, compression, state, features, snapshots}`, where `variant` is `qcow2` or `qcow`, and `state` is `clean` or `dirty`.
 
 The other files that an image needs are never opened because of their names, not even those beside it. A parser that `takes` `volumes` gets them from the caller. Without them, the bytes that they have are `missing` with the error `truncated` and the name of the file, and are never zeros.
+
+**A physical volume of LVM** (`lvm`) has the root `{uuid, size, group, group_uuid, seqno, extent_size, volumes, missing, history}`: `volumes` has the UUIDs of all physical volumes of the group, `missing` those that aren't here, and `history` a list of `{seqno, time, description, offset}` for older versions of the metadata. The first child is the
+label and the header of the metadata (`area`, "table"). Then comes an `entry` `{index, name, uuid, size, type, complete, visible, crtime, tags}` for each logical volume of the group. One in a single piece on this disk has its range, and any other a child `data` over a mapped source. `type` is LVM's word, or `linear` for one stripe,
+or `mixed`. `complete: false` says that a part of it is on a volume that isn't here; the entry's error has the UUID. `visible: false` is a part of another volume, and has no bytes. Behind the entries are the areas `metadata` and `gap`. The other volumes are given as `volumes`, in any order. A copy of a volume, or one of another group, is an error
+of the root and isn't used.
 
 The label is in `label` and not in `name`: it is no path, several parts can have the same, and a hunt would take `x.zip` for the name of a file.
 

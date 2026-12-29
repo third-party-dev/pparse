@@ -121,6 +121,63 @@ gpt.img                                         gpt, sure
 # 4 sure, 0 likely, 0 weak; 2 places looked at, 48640 bytes skipped
 ```
 
+## Many disks as one: LVM
+
+A partition can't be larger than its disk, and it is hard to make it longer when something lies behind it. Many Linux installations have a layer between that solves both. **LVM** takes whole disks or partitions, cuts them into **extents**, usually of 4 MB, and makes new volumes out of these. Which extents belong to which volume is written on each disk, as text:
+
+```console
+$ strings lvm-a.img | grep -A 13 'home {' | tail -14
+home {
+id = "volume-home-0000-0000-0000-0000-000000"
+status = ["READ", "WRITE", "VISIBLE"]
+flags = []
+creation_time = 1714567830
+creation_host = "laptop"
+segment_count = 2
+segment1 {
+start_extent = 0
+extent_count = 10
+type = "striped"
+stripe_count = 1	# linear
+stripes = [
+"pv1", 0
+```
+
+That is the volume `home` in the newest text on the disk. With every change LVM writes the whole text again, behind the last one, and the old ones stay until there is no room. pparse reads the newest, and lists the others as `history`:
+
+```console
+$ pparse parse lvm-a.img --depth 1 | cut -c1-140
+node @1:0+102400 = 40003([["uuid", "diskA0-0000-0000-0000-0000-0000-000000"], ["size", 102400], ["group", "laptop"], ["group_uuid", "group0-
+  area @1:0+4608 = 40003([["area", "table"]])
+  entry @1:16384+49152 = 40003([["index", 1], ["name", "laptop/root"], ["uuid", "volume-root-0000-0000-0000-0000-000000"], ["size", 49152],
+    node @1:16384+49152
+  entry = 40003([["index", 2], ["name", "laptop/home"], ["uuid", "volume-home-0000-0000-0000-0000-000000"], ["size", 65536], ["type", "linea
+    ! truncated: 40960 of 65536 bytes are on the volume diskB0-0000-0000-0000-0000-0000-000000, which is not here (--volumes gives it)
+    data @2:0+65536
+  entry = 40003([["index", 3], ["name", "laptop/fast"], ["uuid", "volume-fast-0000-0000-0000-0000-000000"], ["size", 16384], ["type", "strip
+    ! truncated: 8192 of 16384 bytes are on the volume diskB0-0000-0000-0000-0000-0000-000000, which is not here (--volumes gives it)
+    data @3:0+16384
+      node @3:0+16384
+  area @1:4608+11776 = 40003([["area", "metadata"]])
+  area @1:98304+4096 = 40003([["area", "gap"]])
+```
+
+The group is called `laptop` and has two disks, but this is only the first of them. `root` lies on it as a whole. `home` and `fast` are partly on the other one: `complete` is false, and the error says how much is missing and the UUID of the disk that has it.
+
+What is here can be read. What isn't is an error, and not a zero:
+
+```console
+$ pparse get 'lvm-a.img#dev+lvm:/?id.name=laptop/root#ns+vfat:/HELLO.TXT' --bytes
+hello
+$ pparse get 'lvm-a.img#dev+lvm:/?id.name=laptop/home' --bytes | wc -c
+pparse: only 0 of 65536 bytes are there: these bytes are on the volume diskB0-0000-0000-0000-0000-0000-000000, which is not here (--volumes gives it)
+0
+$ pparse get 'lvm-b.img#dev+lvm:/?id.name=laptop/home#ns+vfat:/HELLO.TXT' --bytes
+hello
+```
+
+`home` begins on the second disk. So the second one alone is enough to list its files, and to read those that aren't on the first.
+
 ## The disk of a virtual machine
 
 A virtual machine has a disk, too, and it is a file on the computer below. Most of a new disk of 200 GB is empty, and nobody wants to store that. So QEMU's format, **QCOW2**, cuts the disk into **clusters**, usually of 64 KB, and stores only those that somebody wrote. Two tables say where each one is. This one is a toy with clusters of 512 bytes:
@@ -165,4 +222,4 @@ An image can also be built on another one, and store only what is different. It 
 ## Summary
 
 The image of a disk is its sectors, one after another. Sector 0 has the old table with four rows, whose last bytes are `55 aa`, and maybe a chain of more. Newer disks have GPT, with names, checksums and a copy at the end. pparse lists the partitions under the numbers that Linux uses, and with them the gaps between. So in `backup.img`, things
-begin where the table says, and `pparse hunt` looks there and everywhere else. The disk of a virtual machine is in pieces in a file of its own, and `dev+qcow2` puts it together.
+begin where the table says, and `pparse hunt` looks there and everywhere else. The disk of a virtual machine is in pieces in a file of its own, and `dev+qcow2` puts it together. `dev+lvm` does the same for the volumes that LVM makes of several disks, as far as they are here.

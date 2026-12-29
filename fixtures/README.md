@@ -55,6 +55,7 @@ scripts from synthetic data, and is under the repository's licence.
 | disks/cd.bin, disks/cd.cue | 138768, 235 | `generators/rawcd.py` | the disc of tiny.iso with whole sectors of 2,352 bytes, a second track with a tone, and the cue sheet |
 | disks/tiny.udf | 192000 | `generators/udf.py` | UDF 2.50 with a metadata partition: files in the entry and in several extents, one with a hole, a link, a second name, a device, a stream, a deleted file |
 | disks/tiny.qcow2 | 11776 | `generators/qcow2.py` | QCOW2, version 3: the volume of fat12.img in clusters of 512 bytes that are stored, packed, zero or not there, and a snapshot in which one file is different |
+| disks/lvm-a.img, lvm-b.img | 102400, 73728 | `generators/lvm.py` | two physical volumes of one LVM group: a volume on one of them, one in two pieces, one with stripes, and two older versions of the metadata |
 | disks/exfat.img | 58880 | `generators/exfat.py` | exFAT with files in a row and in four pieces, one that was never written to its end, a deleted one, times with and without a zone |
 | disks/ext4.img, ext2.img | 196608, 131072 | `generators/ext4.py`, with mke2fs and debugfs 1.47.2 | the same files with extents and with lists of blocks: one in pieces, one with holes, one in its inode (ext4), links of both kinds, devices, a time before 1970 |
 | cpio/initramfs.img | 5258 | `generators/cpio.py` | two archives with zeros between them, and a third one with gzip behind them |

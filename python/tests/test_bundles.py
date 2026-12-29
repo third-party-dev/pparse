@@ -71,7 +71,7 @@ class Values(unittest.TestCase):
         return out[0]
 
     def test_formats(self):
-        self.bundle("json", self.JSON, "0.3.0")
+        self.bundle("json", self.JSON, "0.3.1")
         self.bundle("xml", self.XML, "0.3.0")
         for name, text, parser in (
             ("a.json", '{"layers": [], "units": 1}', "test-json"),
@@ -89,7 +89,7 @@ class Values(unittest.TestCase):
         """It is not chosen, and the file is still read as what it is."""
         for i, value in enumerate((None, [], cbor.PairMap([("keys", [])]), cbor.PairMap([("keys", [[]])]), cbor.PairMap([("keys", [[1]])]), cbor.PairMap([("format", "x")]))):
             with self.subTest(i):
-                self.bundle("json", value, "0.3.0")
+                self.bundle("json", value, "0.3.1")
                 self.assertEqual(self.picked("a.json", '{"blocks": 1}'), ("json", 0))
 
 

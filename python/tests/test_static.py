@@ -27,7 +27,7 @@ class Static(unittest.TestCase):
         r = self.run_host("plugins", "-v")
         self.assertEqual(r.returncode, 0, r.stderr)
         listed = r.stdout.decode().splitlines()
-        self.assertIn("json 0.3.0 native", listed)
+        self.assertIn("json 0.3.1 native", listed)
         self.assertIn("numpy 0.1.0 native", listed)
         self.assertNotIn(b"static:", r.stderr)
 

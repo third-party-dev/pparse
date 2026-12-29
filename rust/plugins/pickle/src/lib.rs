@@ -42,6 +42,7 @@ use pparse_sdk::live::{Cx, Flow, Live};
 use pparse_sdk::msg::*;
 use pparse_sdk::msg::hunt::{Judge, Number, Tag, Test};
 use pparse_sdk::pool::*;
+use pparse_sdk::reads::hole;
 use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 use state::{ELIDED, FIXED, It, Limits, MARK, St};
 use tree::{At, Emit, Frame};
@@ -851,6 +852,11 @@ impl Pickle {
         if done {
             return Self::finish(cx, st, span);
         }
+        if at == 0 && hole(input, w) {
+            let message = "bytes inside the pickle are not there";
+            cx.ops.push(POp::Error { node: NodeTarget::SelfNode, code: ErrorCode::Truncated, message });
+            return Flow::Fail(ErrorCode::Truncated, message);
+        }
         if let Some(n) = need {
             if at == 0 {
                 if (buf.len() as u64) >= end - st.pos {
@@ -926,7 +932,7 @@ impl Plugin for Pickle {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "pickle",
-            version: "0.1.1",
+            version: "0.1.2",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,

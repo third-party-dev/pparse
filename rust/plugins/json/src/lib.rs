@@ -42,6 +42,7 @@ use lexer::{ErrKind, Lexed, Lexer, Num, Tok, Token, check_number, number_value};
 use pool::{POp, PStatus, PV, Plan, Pool};
 use pparse_sdk::cbor::Value;
 use pparse_sdk::msg::*;
+use pparse_sdk::reads::hole;
 use pparse_sdk::{Plugin, Probe, Sessions, export_plugin, from_fixed};
 use state::{Frame, Key, MemberAt, Phase, Part, Seen, St};
 
@@ -455,6 +456,9 @@ impl St {
                     Lexed::Error(ErrKind::Limit, m) => return fail(ErrorCode::Limit, m),
                 }
             }
+            if hole(input, w) {
+                return fail(ErrorCode::Truncated, "bytes inside a value are not there");
+            }
             self.window = (self.window * 2).min(WINDOW);
         }
         // The window is used up. At the end of the node there is nothing more to read.
@@ -501,7 +505,7 @@ impl Plugin for Json {
     fn manifest() -> Manifest<'static> {
         Manifest {
             id: "json",
-            version: "0.3.0",
+            version: "0.3.1",
             kind: Kind::Native,
             abi_version: 1,
             architecture: None,

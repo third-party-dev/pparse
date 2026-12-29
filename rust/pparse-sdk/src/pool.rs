@@ -146,6 +146,8 @@ pub enum POp {
     Thunk { local: u64, parent: NodeTarget, parser: PName, fixed: PFixed, init: PV, span: Span, required: bool, kind: Option<&'static str> },
     Overlay { kind: OverlayKind, target: NodeTarget, by: NodeTarget, detail: PV },
     Error { node: NodeTarget, code: ErrorCode, message: &'static str },
+    /// An error whose message is UTF-8 in the pool ([`Pool::file_name`]).
+    Said { node: NodeTarget, code: ErrorCode, message: P },
     /// Of a codec: the next bytes, with where in the input decoding can go on after them and the state for that.
     Emit { data: P, checkpoint: Option<(u64, PV)> },
 }
@@ -223,6 +225,7 @@ impl Plan {
                 },
                 POp::Overlay { kind, target, by, detail } => Op::Overlay { kind: *kind, target: *target, by: *by, detail: detail.build(pool) },
                 POp::Emit { data, checkpoint } => Op::Emit { data: pool.get(*data), checkpoint: checkpoint.as_ref().map(|(at, state)| (*at, state.build(pool))) },
+                POp::Said { node, code, message } => Op::Error { node: *node, error: StepError { code: *code, message: core::str::from_utf8(pool.get(*message)).unwrap_or("") } },
                 POp::Error { node, code, message } => Op::Error { node: *node, error: StepError { code: *code, message } },
             })
             .collect();

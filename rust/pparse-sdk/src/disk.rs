@@ -36,6 +36,7 @@ pub const OVERLAPS: &str = "it overlaps another part";
 pub enum Say {
     Int(u64),
     Yes,
+    No,
     Word(&'static str),
     Text(Vec<u8>),
     Words(Vec<&'static str>),
@@ -44,6 +45,7 @@ pub enum Say {
     Bytes(Vec<u8>),
     Texts(Vec<Vec<u8>>),
     Ints(Vec<u64>),
+    All(Vec<Say>),
     /// Names that come from the disk.
     Map(Vec<(Vec<u8>, Say)>),
 }
@@ -53,6 +55,7 @@ impl Say {
         match self {
             Say::Int(n) => PV::int(*n),
             Say::Yes => PV::Bool(true),
+            Say::No => PV::Bool(false),
             Say::Word(w) => PV::Str(w),
             Say::Text(t) => pool.text(t),
             Say::Words(w) => PV::List(w.iter().map(|w| PV::Str(w)).collect()),
@@ -60,6 +63,7 @@ impl Say {
             Say::Bytes(b) => pool.bytes(b),
             Say::Texts(t) => PV::List(t.iter().map(|t| pool.text(t)).collect()),
             Say::Ints(n) => PV::List(n.iter().map(|n| PV::int(*n)).collect()),
+            Say::All(l) => PV::List(l.iter().map(|v| v.value(pool)).collect()),
             Say::Map(m) => PV::Map(m.iter().map(|(k, v)| (pool.text(k), v.value(pool))).collect()),
         }
     }
@@ -80,14 +84,16 @@ pub struct Item {
     /// It has no entry: it is what the root stands for.
     pub bare: bool,
     pub error: Option<(ErrorCode, &'static str)>,
+    /// One more error, whose text is made of what was read.
+    pub said: Option<(ErrorCode, String)>,
 }
 
 impl Item {
     pub fn area(word: &'static str, at: (u64, u64)) -> Item {
-        Item { part: false, value: vec![("area", Say::Word(word))], at: Some(at), made: None, bare: false, error: None }
+        Item { part: false, value: vec![("area", Say::Word(word))], at: Some(at), made: None, bare: false, error: None, said: None }
     }
     pub fn part(value: Fields, at: Option<(u64, u64)>) -> Item {
-        Item { part: true, value, at, made: None, bare: false, error: None }
+        Item { part: true, value, at, made: None, bare: false, error: None, said: None }
     }
     pub fn made(value: Fields, made: Made) -> Item {
         Item { made: Some(made), ..Item::part(value, None) }
@@ -98,7 +104,7 @@ impl Item {
     }
     /// A place in the table without a part.
     pub fn unused(index: u64) -> Item {
-        Item { part: false, value: vec![("area", Say::Word("unused")), ("index", Say::Int(index))], at: None, made: None, bare: false, error: None }
+        Item { part: false, value: vec![("area", Say::Word("unused")), ("index", Say::Int(index))], at: None, made: None, bare: false, error: None, said: None }
     }
     /// The first error stays.
     pub fn error(&mut self, code: ErrorCode, message: &'static str) {
@@ -112,6 +118,8 @@ pub struct Layout {
     pub items: Vec<Item>,
     /// Errors of the root.
     pub errors: Vec<(ErrorCode, &'static str)>,
+    /// More of them, whose text is made of what was read.
+    pub said: Vec<(ErrorCode, String)>,
 }
 
 impl Layout {
@@ -383,6 +391,10 @@ fn step<T: Table>(cx: &mut Cx, st: &mut St<T>, volumes: &[Span], input: &Input) 
         let root = l.root.iter().map(|(k, v)| (*k, v.value(cx.pool))).collect();
         cx.ops.push(POp::Set { node: me, path: Vec::new(), value: PV::map(root) });
         cx.ops.extend(l.errors.iter().map(|(code, message)| POp::Error { node: me, code: *code, message }));
+        for (code, message) in &l.said {
+            let message = cx.pool.file_name(message.as_bytes());
+            cx.ops.push(POp::Said { node: me, code: *code, message });
+        }
     }
     for (n, i) in some.iter().enumerate() {
         let at = place(n, i);
@@ -407,6 +419,10 @@ fn step<T: Table>(cx: &mut Cx, st: &mut St<T>, volumes: &[Span], input: &Input) 
         let cut = i.part && i.at.is_some_and(|(o, n)| at.map_or(n > 0, |s| s.length < n) && o.saturating_add(n) > end);
         if let Some((code, message)) = i.error.or(cut.then_some((ErrorCode::Truncated, "the disk ends before this part does"))) {
             cx.ops.push(POp::Error { node: if i.bare { here } else { holder }, code, message });
+        }
+        if let Some((code, message)) = &i.said {
+            let message = cx.pool.file_name(message.as_bytes());
+            cx.ops.push(POp::Said { node: holder, code: *code, message });
         }
     }
     if lost {

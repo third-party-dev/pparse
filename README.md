@@ -225,7 +225,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | `.zip .tar .cpio .7z .rar` | `zip tar cpio sevenzip rar` | the same, and `ppmd unrar` |
 | `.apk .aab .apks .xapk .apex .aar` | `apk` | `deflate` |
 | `.dex` | `dex` | |
-| images of disks (`.img .raw .dd`) | `gpt mbr` | |
+| images of disks (`.img .raw .dd`), and volumes of LVM | `gpt mbr lvm` | |
 | disks of virtual machines (`.qcow2 .qcow`) | `qcow2` | `deflate zstd` |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
 | file systems, in a partition or by themselves | `exfat ext4 iso9660 udf vfat` | |
@@ -260,8 +260,8 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | dex | parser | 127 | 49 |
 | dot | parser | 114 | 42 |
 | elf | parser | 125 | 48 |
-| exfat | parser | 195 | 72 |
-| ext4 | parser | 282 | 101 |
+| exfat | parser | 196 | 73 |
+| ext4 | parser | 283 | 101 |
 | flatbuffers | parser | 168 | 65 |
 | flexbuffers | parser | 108 | 41 |
 | gpt | parser | 148 | 56 |
@@ -272,6 +272,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | java | parser | 124 | 47 |
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
+| lvm | parser | 191 | 71 |
 | macho | parser | 120 | 45 |
 | mbr | parser | 150 | 56 |
 | mlir | parser | 190 | 70 |
@@ -279,9 +280,9 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | numpy | parser | 102 | 40 |
 | ocdbt | parser | 118 | 43 |
 | pe | parser | 115 | 43 |
-| pickle | parser | 161 | 67 |
+| pickle | parser | 163 | 68 |
 | protobuf | parser | 197 | 84 |
-| qcow2 | parser | 154 | 58 |
+| qcow2 | parser | 155 | 59 |
 | rar | parser | 126 | 49 |
 | rawcd | parser | 148 | 57 |
 | sevenzip | parser | 135 | 52 |
@@ -289,7 +290,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | tar | parser | 114 | 43 |
 | ubjson | parser | 109 | 42 |
 | udf | parser | 241 | 89 |
-| vfat | parser | 192 | 70 |
+| vfat | parser | 193 | 71 |
 | xml | parser | 91 | 35 |
 | zarr | parser | 143 | 63 |
 | zip | parser | 118 | 46 |

@@ -8,7 +8,7 @@ use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 use core::cell::RefCell;
 use pparse_cbor::Value;
-use pparse_msg::{EndState, Input, Range};
+use pparse_msg::{EndState, Input, Range, Window};
 
 use crate::live::Flow;
 use crate::pool::{PReq, PV, Pool, StateReader};
@@ -20,6 +20,13 @@ pub enum Miss {
     Need,
     /// The file ends before them.
     Cut,
+}
+
+/// Is this window shorter than what was asked for although its source goes on? Then there is a hole, such as the part of a disk that isn't here, and asking again gives the same.
+pub fn hole(input: &Input, w: &Window) -> bool {
+    let n = w.data.len() as u64;
+    let goes_on = input.ends.iter().any(|e| e.source == w.range.source && matches!(e.end, EndState::Final(end) if end > w.range.offset + n));
+    n < w.range.length && w.range.length <= input.budget.bytes && goes_on
 }
 
 #[derive(Default)]

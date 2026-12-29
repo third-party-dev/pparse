@@ -94,9 +94,9 @@ Here are the last lines of one, for a small file:
 
 ```console
 $ pparse parse report.json --dump diag | grep '"int"\|"bool"' | cut -c1-75
-["node", [7, 0, 40004([6, 0]), 0, "int", 40002([1, 28, 1]), ["json", "0.3.0
-["node", [8, 0, 40004([6, 0]), 1, "int", 40002([1, 31, 1]), ["json", "0.3.0
-["node", [9, 0, 40004([6, 0]), 2, "int", 40002([1, 34, 1]), ["json", "0.3.0
+["node", [7, 0, 40004([6, 0]), 0, "int", 40002([1, 28, 1]), ["json", "0.3.1
+["node", [8, 0, 40004([6, 0]), 1, "int", 40002([1, 31, 1]), ["json", "0.3.1
+["node", [9, 0, 40004([6, 0]), 2, "int", 40002([1, 34, 1]), ["json", "0.3.1
 ["node", [11, 0, 40004([10, 0]), 0, "bool", 40002([1, 46, 4]), ["json", "0.
 ```
 
@@ -130,11 +130,13 @@ resume 259768
 
 ## Going on tomorrow
 
-`watch.py` had to keep running while it waited. A dump lifts that restriction, since all that's needed is in it. Take a model whose download broke off after 13,000 bytes. You know from the server how long it's going to be, and `--size` passes that on:
+`watch.py` had to keep running while it waited. A dump lifts that restriction, since all that's needed is in it. Take a model whose download broke off after 13,000 bytes. You know from the server how long it's going to be, and `--size` passes that on. `--parser` says what it is: the image of a disc has its mark only behind the first 32 KB, so with less than that pparse doesn't guess.
+
+The two together look like this:
 
 ```console
 $ head -c 13000 stories260K.gguf > model.gguf
-$ pparse parse model.gguf --size 1185376 --parse-id none --dump bin > stopped.bin; echo "exit code $?"
+$ pparse parse model.gguf --parser gguf --size 1185376 --parse-id none --dump bin > stopped.bin; echo "exit code $?"
 pparse: the parse is waiting for more of the source
 exit code 3
 $ wc -c < stopped.bin
@@ -144,7 +146,7 @@ $ wc -c < stopped.bin
 The command says that it's waiting for more, and ends with exit code 3. The bookmark is about a kilobyte. Here's how far it came:
 
 ```console
-$ pparse parse model.gguf --size 1185376 | cut -c1-72
+$ pparse parse model.gguf --parser gguf --size 1185376 | cut -c1-72
 pparse: the parse is waiting for more of the source
 node @1:0+1185376 = 40003([["version", 3], ["byte_order", "little"], ["t
   array = "metadata"

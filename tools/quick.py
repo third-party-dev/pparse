@@ -52,6 +52,7 @@ MORE = {
     "iso9660": ["test_probe", "test_udf"],
     "udf": ["test_probe"],
     "qcow2": ["test_probe"],
+    "lvm": ["test_probe"],
     "rawcd": ["test_probe"],
     "cue": ["test_probe", "test_rawcd"],
     "apk": ["test_probe", "test_android"],
