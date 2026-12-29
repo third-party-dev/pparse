@@ -524,6 +524,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-udf"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-unrar"
 version = "0.1.0"
 dependencies = [

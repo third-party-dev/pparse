@@ -7,7 +7,7 @@ import zipfile
 from tests import BUNDLES, fixture_path
 
 #: The plugins that ``registry()`` of test_truncation puts together.
-PLUGINS = ["json", "mbr", "gpt", "vfat", "exfat", "ext4", "iso9660", "rawcd", "cue", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5"]
+PLUGINS = ["json", "mbr", "gpt", "vfat", "exfat", "ext4", "iso9660", "udf", "rawcd", "cue", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5"]
 
 #: Names of parsers that are profiles, from the bundles in fixtures/bundles, of the protobuf plugin and of the flatbuffers plugin.
 MESSAGES = ("protobuf", "onnx")
@@ -60,6 +60,7 @@ CASES = [
     ("vfat", "disks/fat32.img", 0, 1024),
     ("exfat", "disks/exfat.img", 600, 1024),
     ("iso9660", "disks/tiny.iso", 0, 1024),
+    ("udf", "disks/tiny.udf", 0, 1024),
     ("ext4", "disks/ext4.img", 0, 1024),
     ("ext4", "disks/ext2.img", 0, 1024),
     ("pickle", "sample-p0.pkl", 2000, 0),
@@ -206,6 +207,7 @@ PAIRS = [
     pair("ext4", "disks/ext4.img", ["json"]),
     pair("ext4", "disks/ext2.img", ["json"]),
     pair("iso9660", "disks/tiny.iso", ["deflate", "json"]),
+    pair("udf", "disks/tiny.udf", ["json"]),
     pair("rawcd", "disks/cd.bin", ["iso9660", "deflate", "json"]),
     pair("cue", "disks/cd.cue", []),
     pair("dex", "dex/tiny.dex", ["json"]),
@@ -235,7 +237,7 @@ FIXTURE_PARSERS = {
     "dot/undirected.gv": "dot", "config.pbtxt": "protobuf", "plain.onnx": "onnx", "external.onnx": "onnx", "matrix.npy": "numpy",
     "records.npy": "numpy", "objects.npy": "numpy", "model.safetensors": None, "model.safetensors.index.json": "json", "earliest.h5": "hdf5",
     "flax/orbax/_METADATA": "json",
-    "disks/mbr.img": "mbr", "disks/gpt.img": "gpt", "disks/fat12.img": "vfat", "disks/fat32.img": "vfat", "disks/exfat.img": "exfat", "disks/ext4.img": "ext4", "disks/ext2.img": "ext4", "disks/tiny.iso": "iso9660", "disks/cd.bin": "rawcd", "disks/cd.cue": "cue", "dex/tiny.dex": "dex", "android/tiny.apk": "apk", "android/odd.apk": "apk", "android/manifest.axml": "axml", "android/resources.arsc": "arsc",
+    "disks/mbr.img": "mbr", "disks/gpt.img": "gpt", "disks/fat12.img": "vfat", "disks/fat32.img": "vfat", "disks/exfat.img": "exfat", "disks/ext4.img": "ext4", "disks/ext2.img": "ext4", "disks/tiny.iso": "iso9660", "disks/tiny.udf": "udf", "disks/cd.bin": "rawcd", "disks/cd.cue": "cue", "dex/tiny.dex": "dex", "android/tiny.apk": "apk", "android/odd.apk": "apk", "android/manifest.axml": "axml", "android/resources.arsc": "arsc",
     "cpio/newc.cpio": "cpio", "cpio/crc.cpio": "cpio", "cpio/odc.cpio": "cpio", "cpio/old-little.cpio": "cpio", "cpio/old-big.cpio": "cpio", "cpio/initramfs.img": "cpio",
 }
 
@@ -280,7 +282,7 @@ CODEC_STREAMS = "codecs.json.zlib"
 
 #: test_truncation: parsers that find their parts by offsets, so that a cut shows only in the parts; those whose files are whole without the zeros that fill them up; and those for which an empty file
 #: is whole.
-RANDOM_ACCESS = ("mbr", "gpt", "vfat", "exfat", "ext4", "iso9660")
+RANDOM_ACCESS = ("mbr", "gpt", "vfat", "exfat", "ext4", "iso9660", "udf")
 PADDED = ()
 MAY_BE_EMPTY = ()
 

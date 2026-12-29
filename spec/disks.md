@@ -156,7 +156,8 @@ ISO 9660 can name its files three times: in plain capitals, by Rock Ridge, and b
 - **An earlier session is a view, too:** the tree is that of the newest one, and files that were removed or replaced since are in `other_views` with `view: "session-1"`. The root counts them in `sessions`.
 - **An image to start from** (El Torito) that no file of the tree has is an entry `[boot]/N-PLATFORM.img`, with N from 1 on and `x86`, `powerpc`, `mac`, `efi` or `other`. One that is a file is an area `boot` with its path in `file`. Both have `index`, `platform`, `emulation` and `bootable`.
 - A short name (8.3) beside a long one is `short_name` in the same entry.
-- UDF and ISO 9660 on one disc are two file systems with the same bytes: `udf` names `iso9660` in `supersedes`, and `ns+iso9660:` opens the other one.
+- UDF and ISO 9660 on one disc are two file systems with the same bytes: `udf` names `iso9660` in `supersedes`, and `ns+iso9660:` opens the other one. In a hunt, only `udf` is found then. Its root names what else is there in `hybrid`.
+- **A named stream** beside the bytes of a file, as UDF has them, is an entry `[streams]/PATH/NAME`. They come behind all files.
 
 ## 6. What is not a file
 

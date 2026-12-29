@@ -285,6 +285,10 @@ impl Dirs {
     pub fn take(&mut self) -> Option<Dir> {
         self.queue.pop_front()
     }
+    /// The next one, which stays the next one.
+    pub fn peek(&self) -> Option<&Dir> {
+        self.queue.front()
+    }
     /// The directory `node`, whose path is `path`, was found in `from`. It is read later, or the node gets an error.
     pub fn found(&mut self, from: &Dir, path: Vec<u8>, id: u64, node: &mut Node) {
         if from.level + 1 >= LEVELS || path.len() > PATH {

@@ -19,6 +19,7 @@ use pparse_sdk::cbor::Value;
 use pparse_sdk::fs::Files;
 use pparse_sdk::msg::hunt::{Candidate, End, Number, Tag, Test, Verdict};
 use pparse_sdk::msg::*;
+use pparse_sdk::udf;
 use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 use record::Record;
 use walk::Iso;
@@ -88,8 +89,13 @@ impl Plugin for Plug {
         }
         let cut = length > space;
         let mut evidence = vec!["descriptor"];
+        let asks = vec![head, ask(2, at, 256), ask(3, AREA * SECTOR, 32 * SECTOR), ask(4, udf::FIRST * udf::SECTOR, 512)];
+        let Some(r) = window(2) else { return Judged::Read(asks) };
+        // On a disc that has UDF as well, that is the one to read.
+        if window(3).is_some_and(|b| udf::is_marked(b).is_some()) && window(4).is_some_and(|b| udf::is_anchor(b, udf::FIRST)) {
+            return no;
+        }
         if at + 34 <= space {
-            let Some(r) = window(2) else { return Judged::Read(vec![head, ask(2, at, 256)]) };
             if !r.first().and_then(|_| Record::at(r)).is_some_and(|r| r.raw_name() == [0] && r.first() == root) {
                 return no;
             }

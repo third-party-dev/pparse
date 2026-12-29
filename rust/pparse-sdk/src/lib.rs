@@ -33,6 +33,7 @@ pub mod names;
 pub mod nest;
 pub mod reads;
 pub mod tables;
+pub mod udf;
 pub mod walk;
 mod sessions;
 pub mod zip;

@@ -239,7 +239,7 @@ MARKED = {
 
 
 #: The catalog says nothing where a plugin knows the format, and these samples have a frame but no contents.
-PARSED = {"arsc", "dex"}
+PARSED = {"arsc", "dex", "exfat", "ext", "gpt", "iso9660"}
 
 
 class Recipes(unittest.TestCase):

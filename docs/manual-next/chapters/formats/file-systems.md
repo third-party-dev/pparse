@@ -156,6 +156,25 @@ $ pparse parse tiny.iso --depth 1 | grep boot] | cut -c1-90
 
 Nearly every image of a Linux installer goes one step further. The first 32 KiB of a disc belong to nobody, so there's room for a partition table, and the same bytes are a disc in a drive and a disk on a USB stick. pparse takes such an image for a disc, and `hybrid` in its root says that there's more. `installer.iso#dev+gpt:/?id.index=2` opens the other side.
 
+### UDF: DVDs, Blu-ray discs, and Windows
+
+ISO 9660 has a limit of 4 GiB for one extent of a file, and nothing on the disc can be changed. DVDs came with another file system, **UDF**. Installers of Windows use it, too, since one of their files is larger than that. `mount` calls it `udf`, and so does pparse:
+
+```console
+$ pparse parse tiny.udf --depth 1 | head -4 | cut -c1-150
+node @1:0+192000 = 40003([["variant", "2.50"], ["partitions", ["physical", "metadata"]], ["label", "TINY"], ["volume", "TINY"], ["volume_set", "012345
+  entry @1:134360+6 = 40003([["name", "hello.txt"], ["size", 6], ["mode", 420], ["uid", 1000], ["gid", 100], ["atime", 1714566608], ["atime_ns", 50000
+  entry @1:180736+18 = 40003([["name", "Größe.txt"], ["size", 18], ["mode", 2541], ["uid", 1000], ["gid", 100], ["atime", 1714566608], ["atime_ns", 50
+  entry = 40003([["name", "日本.json"], ["size", 1548], ["mode", 420], ["uid", 1000], ["gid", 100], ["atime", 1714566608], ["atime_ns", 500000000], ["mt
+$ pparse get 'tiny.udf#ns+udf:/docs/deep/file.txt' --bytes
+three levels
+```
+
+Many discs have **both file systems**, with one copy of the files. Some have only a text file in the ISO 9660 half, which says that this disc needs UDF. That's why pparse opens such a disc as UDF. If you want to see the other half, ask for it by name: `disc.iso#ns+iso9660:/`.
+
+*Why does the root say `physical` and `metadata`?* A block number in UDF doesn't lead to the disk directly. It leads through a partition, and there are four kinds of them. On a disc that can be written only once, a table says where the newest copy of each block is. On one that wears out, a table says which blocks were replaced. A Blu-ray
+disc has all its directories in one large file, so that the drive doesn't have to jump. pparse follows all of these, and you only notice it in the root.
+
 ### Sectors as they are on the disc
 
 A sector on a CD has 2,352 bytes. A program gets 2,048 of them, and the others are there to find the sector and to repair scratches. An `.iso` file has only the 2,048. A `.bin` file has everything, and it can also have tracks of music, which an `.iso` can't.

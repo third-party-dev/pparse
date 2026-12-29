@@ -4,7 +4,7 @@
 use alloc::vec;
 use pparse_digest::crc32;
 use pparse_sdk::Judged;
-use pparse_sdk::disk::DISC;
+use pparse_sdk::disk::{DISC, is_disc};
 use pparse_sdk::msg::hunt::{Candidate, End, Verdict};
 use pparse_sdk::msg::*;
 
@@ -36,7 +36,7 @@ pub fn judge(hit: u64, input: &Input) -> Judged {
     let places = SECTORS.map(place);
     let mut asks = vec![head];
     asks.extend(places.iter().zip(2..).filter_map(|(p, id)| p.filter(|p| p.1 < to).map(|p| ask(id, p.1, h.length()))));
-    asks.extend(places.iter().zip(4..).filter_map(|(p, id)| p.filter(|p| p.0 + DISC.0 < to).map(|p| ask(id, p.0 + DISC.0, DISC.1.len() as u64))));
+    asks.extend(places.iter().zip(4..).filter_map(|(p, id)| p.filter(|p| p.0 + DISC.0 < to).map(|p| ask(id, p.0 + DISC.0, DISC.1))));
     if input.windows.len() < asks.len() {
         return Judged::Read(asks);
     }
@@ -58,7 +58,7 @@ pub fn judge(hit: u64, input: &Input) -> Judged {
         },
         None => return no,
     };
-    if places.iter().zip(4..).any(|(p, id)| p.is_some_and(|p| p.0 == start) && window(id) == Some(DISC.1)) {
+    if places.iter().zip(4..).any(|(p, id)| p.is_some_and(|p| p.0 == start) && window(id).is_some_and(is_disc)) {
         return no;
     }
     if !h.right {

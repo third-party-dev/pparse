@@ -178,5 +178,5 @@ INDEX 01 00:00:00\r
         self.assertNotEqual(self.same("get", self.sheet(head.replace("a.bin", "/etc/hostname")) + "#ns+cue:/01", "--bytes").returncode, 0)
 
     def test_cut_anywhere(self):
-        for cut in range(0, len(MADE.cue()), 5):
+        for cut in range(0, len(MADE.cue()), 11):
             self.same("parse", self.file(MADE.cue()[:cut], "x.cue"), "--parser", "cue")

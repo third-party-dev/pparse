@@ -5,7 +5,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::convert::Infallible;
 use pparse_sdk::Judged;
-use pparse_sdk::disk::DISC;
+use pparse_sdk::disk::{DISC, is_disc};
 use pparse_sdk::msg::hunt::{Candidate, End, Verdict};
 use pparse_sdk::msg::*;
 
@@ -43,7 +43,7 @@ pub fn judge(start: u64, input: &Input) -> Judged {
     };
     let Ok(size) = sector_size(&rows, space, &mut read);
     let extended = rows.iter().find(|r| r.count > 0 && r.extended()).map(|x| x.start * size);
-    let Ok(disc) = read(DISC.0, DISC.1.len() as u64).map(|b| b == DISC.1);
+    let Ok(disc) = read(DISC.0, DISC.1).map(|b| is_disc(&b));
     let next = extended.filter(|at| *at < space).map(|at| read(at, 512).unwrap_or_default());
     if missing {
         return Judged::Read(asks);
