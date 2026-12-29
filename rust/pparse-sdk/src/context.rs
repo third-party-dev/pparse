@@ -3,6 +3,7 @@ use pparse_cbor::{Limits, Value, encode_value};
 use pparse_digest::sha256;
 use pparse_msg::fields::{Asked, Field};
 use pparse_msg::hunt::Verdict;
+use pparse_msg::map::{self, Piece};
 use pparse_msg::{ErrorCode, Fixed, Input, Manifest, Output, Range, Request, Status, StepError};
 
 /// What a plugin implements. A plugin holds no global state; per-context state (for
@@ -36,6 +37,14 @@ pub trait Plugin: Sized {
     /// Nothing carries over but the windows it asked for. `input.span` is the space, with foreign bytes before and behind the format.
     fn judge(&mut self, _tag: &str, _offset: u64, _input: &Input) -> Judged {
         Judged::Is(Verdict::Undecided("unavailable"))
+    }
+    /// Whether `map` is there; then the manifest has `Role::Map`. Without it, its code is not in the plugin.
+    const MAPS: bool = false;
+    /// One step of the question where the bytes from `offset` on are, of which `length` are wanted (spec/step-contract.md, "Maps"). Called instead of `step`.
+    /// The fixed state are the params of the source, `input.span` is what it is made from, and `input.inputs` what it is built on.
+    /// Nothing carries over but the windows it asked for, and its `note`, empty in the first step.
+    fn map<'a>(&'a mut self, _offset: u64, _length: u64, _note: &[u64], _input: &'a Input<'a>) -> Mapping<'a> {
+        Mapping::Failed(StepError { code: ErrorCode::Unsupported, message: "the plugin has no maps" })
     }
     /// One step. State lives in the messages, or, for a plugin that returns `live` outputs, in a
     /// [`Sessions`](crate::Sessions) the plugin keeps. Nothing else may carry over between steps.
@@ -90,6 +99,33 @@ impl<'a> Fields<'a> {
             Want::Scan(id, pattern, range) => Request::Scan { id: *id, pattern, range: *range },
         };
         Output { live: false, state, ops: Vec::new(), requests: wants.iter().map(request).collect(), status }.encode(out)
+    }
+}
+
+/// What a step of a map answers.
+pub enum Mapping<'a> {
+    /// Read these, a few and small, and come again with this note.
+    Read(Vec<Range>, Vec<u64>),
+    /// From the offset on, side by side.
+    Are(Vec<Piece<'a>>),
+    Failed(StepError<'a>),
+}
+
+impl<'a> Mapping<'a> {
+    /// `asked` is the state of the first step.
+    fn encode(self, asked: Value<'a>, out: &mut Vec<u8>) {
+        let mut wants = Vec::new();
+        let (state, status) = match self {
+            Mapping::Read(ranges, note) => {
+                wants.push(Request::Bytes { id: 1, ranges });
+                let Value::List(mut l) = asked else { return };
+                l.extend(note.iter().map(|n| Value::Int((*n).into())));
+                (Value::List(l), Status::Wait)
+            }
+            Mapping::Are(p) => (Value::List(p.into_iter().map(Piece::value).collect()), Status::Done(0)),
+            Mapping::Failed(e) => (Value::Null, Status::Failed(e)),
+        };
+        Output { live: false, state, ops: Vec::new(), requests: wants, status }.encode(out)
     }
 }
 
@@ -267,6 +303,11 @@ impl<P: Plugin> Context<P> {
             Ok(()) if P::FIELDS && !input.live && Asked::read(&input.state).is_some() => {
                 if let Some(asked) = Asked::read(&input.state) {
                     self.plugin.fields(&asked, &input).encode(&asked, &mut out);
+                }
+            }
+            Ok(()) if P::MAPS && !input.live && map::question(&input.state).is_some() => {
+                if let Some((offset, length, note)) = map::question(&input.state) {
+                    self.plugin.map(offset, length, &note, &input).encode(map::asked(offset, length), &mut out);
                 }
             }
             Ok(()) if P::JUDGES && judge_hit(&input).is_some() => {

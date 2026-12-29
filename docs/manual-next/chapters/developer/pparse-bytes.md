@@ -112,6 +112,26 @@ A driver that only went back to checkpoints, and decoded its way forward, would 
 
 > **Aside.** That is how most performance problems look from the inside. Nothing is broken, no test fails, and every line does what its comment says. You find them by counting, not by reading.
 
+## A disk that is mostly not there
+
+A codec makes its output from the beginning to the end. That's the wrong tool for the image of a virtual disk. The disk can have a tebibyte, of which the file holds some gigabytes, cut into blocks and in any order. To read a partition near the end, a codec would first have to make
+everything before it, and most of that would be zeros.
+
+So there's a third kind of derived source beside the codecs and `join`: a **mapped source**. The driver doesn't ask a plugin for bytes. It asks *where* they are, and the plugin looks it up in the tables of the image and answers with a list of pieces:
+
+| Piece | Meaning |
+| --- | --- |
+| `span` | they lie in the file, here |
+| `fill` | they are all this value, usually zero |
+| `codec` | they are packed, and this codec unpacks them |
+| `missing` | they aren't there, for this reason |
+
+The driver reads the pieces itself, so the plugin never touches the contents. An answer can cover far more than was asked for: half a tebibyte of nothing is one piece. The driver keeps the last 65,536 pieces and 64 unpacked blocks, whatever the size of the disk, and asks again for the rest.
+
+The pieces help in another way, too. A search knows where nothing is. It steps over a long run of zeros without making a single one, so a hunt through a nearly empty disk takes as long as what's in it.
+
+> **Aside.** The test for this has a made-up disk of 1 TiB with one block near its end. Reading that takes one question to the plugin, and less than 512 KiB of the file. Searching all of it takes fewer than 300 questions.
+
 ## What the loop around a codec guards against
 
 A codec is a plugin like any other, so its steps are checked like any others. But it's a plugin that produces data without end, and this calls for some guards of its own:
@@ -137,6 +157,7 @@ The last one matters more than it looks. A decoder that hits damage could fill t
 | answering a request for bytes | `serve_bytes` in `driver.rs`: all the ranges of a request, or none |
 | running a codec | `derived_fill`, `derived_step` in `driver/derive.rs` |
 | going to a checkpoint, back or forward | `derived_restart` in the same file |
+| disks and other mapped sources | `driver/map.rs` |
 | the frame that codecs are written in | `pparse-sdk/src/codec.rs` |
 
 ## Summary

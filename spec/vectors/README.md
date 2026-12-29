@@ -46,6 +46,10 @@ The expected hits are from a slow search in the generator that follows the words
 `python3 generate_fields.py` writes `fields.json`, for [fields.md](../fields.md): what a host makes of the answers of a plugin, also of a hostile one. `outputs` are its
 answers in turn, the last one again and again; `null` is a trap. `answer` is a reason, or the fields as `get --fields` prints them. The node that is asked about is in the generator.
 
+# Map vectors
+
+`python3 generate_map.py` writes `map.json`, for "Maps" in [step-contract.md](../step-contract.md): what a host reads from a mapped source, scans and sweeps, with a good and a hostile plugin. The generator says what the texts of a case mean. `--check` only compares.
+
 # Catalog vectors
 
 `python3 generate_catalog.py` writes `catalog.json`, for "The catalog" in [hunting.md](../hunting.md): files, good and bad, with `diagnostic`, `hex`, `valid`, `reason` and `cddl` as above. `--check` only compares.

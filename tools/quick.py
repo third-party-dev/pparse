@@ -74,15 +74,15 @@ PARSERS = {"flatbuffers": ["tflite"], "protobuf": ["onnx"], "zip": ["npz"]}
 LIBRARY = {"unrar": "rar"}
 #: Folders of rust/ that a plugin is made from, too.
 SHARED_CODE = {"zip": ["pparse-zip"], "apk": ["pparse-zip", "pparse-android"], "axml": ["pparse-android"], "arsc": ["pparse-android"], "dex": ["pparse-android"]}
-HOST = ["test_cbor", "test_msg", "test_store", "test_driver", "test_derive", "test_requests", "test_deref", "test_unipath", "test_scanner", "test_identify", "test_probe",
-        "test_fixed", "test_conformance", "test_loaders", "test_live_rpc", "test_sources", "test_xml", "test_cli", "test_depth", "test_bundles", "test_xsd", "test_sdk", "test_index_replay"]
+HOST = ["test_cbor", "test_msg", "test_store", "test_driver", "test_derive", "test_mapped", "test_requests", "test_deref", "test_unipath", "test_scanner", "test_identify", "test_probe",
+        "test_fixed", "test_conformance", "test_loaders", "test_live_rpc", "test_sources", "test_xml", "test_cli", "test_depth", "test_bundles", "test_xsd", "test_sdk"]
 HOST_CRATES = ["pparse-cbor", "pparse-msg", "pparse-core", "pparse-platform", "pparse-host", "pparse-xml"]
 
 
 #: Hunting, and the sources, which are not in a default build: tests in Python, and what cargo tests. They have a target folder of their own.
 AREAS = {
     "hunt": (["test_hunt", "test_hunt_buried", "test_hunt_catalog", "test_hunt_frames", "test_hunt_inside", "test_hunt_relate", "test_hunt_report"],
-             [["-p", "pparse-core", "-p", "pparse-host", "--features", "hunt", "--test", "hunt", "--test", "live_codec"]]),
+             [["-p", "pparse-core", "-p", "pparse-host", "--features", "hunt", "--test", "hunt", "--test", "live_codec", "--test", "map"]]),
     "sources": (["test_source", "test_source_vectors", "test_memory", "test_source_s3"],
                 [["-p", "pparse-msg", "-p", "pparse-platform", "-p", "pparse-source-dump", "--test", "source", "--test", "memory", "--test", "dump"]]),
 }

@@ -155,6 +155,11 @@ impl Matcher {
         (entry, name, self.tags.get(n as usize).map_or(0, |(_, t)| t.checks.len()))
     }
 
+    /// If a tag fits bytes that are all `v`. A shape never does.
+    pub fn all(&self, v: u8) -> bool {
+        self.tags.iter().any(|(_, t)| t.shape.is_none() && t.bytes.iter().enumerate().all(|(i, b)| (b ^ v) & t.mask.get(i).copied().unwrap_or(255) == 0))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.tags.is_empty()
     }

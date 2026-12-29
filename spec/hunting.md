@@ -119,6 +119,10 @@ is the step for the start of a format, counted from the start of the asking node
 - **A reply ends** with the last hit at an offset once it has `max` hits or more, or after 67,108,864 bytes of the range, or at the end of the range. `next` is the offset to go on from,
   or `null` if the range is done. All hits at one offset are in one reply, so it can have a few more than `max`. It can have none and still a `next`.
 - Bytes that cannot be read match nothing. If the source ends inside the range, `next` is `null` there.
+- **In a mapped source** ([step-contract.md](step-contract.md), "Maps") a run of one value, or of what is missing, that is longer than 65,791 bytes is stepped over but for its last 255, unless a tag of the sweep fits bytes that are all of
+  this value. What is stepped over doesn't count for the 67,108,864 bytes. Shorter parts that can't be read are zeros for a sweep, which goes on behind them; where the plugin gives no answer, it ends, and `next` is `null`. A reply also ends after 1,048,576 pieces.
+- An image can name the same block a million times. In a hunt, what sweeps go through in a mapped source counts, with 16 bytes more for each piece. What is above 4 times the length of its inputs and 4 MiB counts as decoded. If that is too much, the sweep ends,
+  and the asking node gets the error `limit`.
 
 The number of bytes is a constant of the contract, and so is the order. Every host gives the same replies.
 

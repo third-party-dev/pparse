@@ -36,7 +36,7 @@ mod sessions;
 pub mod zip;
 
 pub mod trial;
-pub use context::{Arena, Context, Fields, Judged, Plugin, Probe, Want};
+pub use context::{Arena, Context, Fields, Judged, Mapping, Plugin, Probe, Want};
 pub use sessions::Sessions;
 pub use pparse_cbor as cbor;
 pub use pparse_msg as msg;

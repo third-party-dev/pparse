@@ -20,6 +20,7 @@ from typing import Any, Optional, Tuple
 from . import cbor, msg
 from .cbor import CborError, NodeRef, Span
 from .contents import SMALL_STATE
+from .mapped import Mapped, MapMixin, length_of
 from .store import Checkpoint, Derivation, Hole, StoreError, StoredError
 
 Extent = Span
@@ -132,14 +133,14 @@ class _DerivedRun:
         return o
 
 
-class DeriveMixin:
+class DeriveMixin(MapMixin):
     """Mixed into ``Driver``; needs ``store``, ``plugins``, ``sources``, ``config``, ``_call``,
     ``_window_cls`` and ``_derived`` (a dict set up by ``Driver.__init__``)."""
 
     def _derived_depth(self, source: int) -> int:
         """How many derived sources lead to ``source``, itself included. An archive can decode to itself, so
         without a limit on this the sources would never end."""
-        run = self._derived.get(source) or self._joined.get(source) or self._filled.get(source)
+        run = self._derived.get(source) or self._joined.get(source) or self._filled.get(source) or self._maps.of.get(source)
         return run.depth if run is not None else 0
 
     def _derive_create(self, codec: str, params: Any, inputs: list):
@@ -187,13 +188,18 @@ class DeriveMixin:
             self._joined[sid] = _Joined(inputs, depth)
             return sid, None
         digest = self.store.fixed_put(params)
-        sid = self.store.source_add(unipath, "derived", ("unknown",))
+        mapped = length_of(params)
+        sid = self.store.source_add(unipath, "derived", ("unknown",) if mapped is None else ("final", mapped))
         self.store.source_set_derivation(sid, Derivation(codec, params, inputs))
         made.append(sid)
         self._derived_add(sid, codec, version, digest, params, inputs, depth)
         return sid, None
 
     def _derived_add(self, sid: int, codec: str, version: str, digest: bytes, params: Any, inputs: list, depth: int) -> None:
+        mapped = length_of(params)
+        if mapped is not None:
+            self._maps.of[sid] = Mapped((codec, version, digest), params, inputs, mapped, depth)
+            return
         run = self._derived[sid] = _DerivedRun(codec, version, digest, params, inputs[0])
         run.depth, run.more = depth, inputs[1:]
 
@@ -227,6 +233,8 @@ class DeriveMixin:
             if version is None:
                 raise ValueError("codec")
             self._derived_add(sid, d.codec, version, self.store.fixed_put(d.params), d.params, inputs, depth)
+            if sid in self._maps.of and row.end != ("final", self._maps.of[sid].length):
+                raise ValueError("map")
 
     def _fill(self, params: Any, inputs: list):
         """``params`` is ``[value, length]``."""
@@ -254,6 +262,9 @@ class DeriveMixin:
             return DerivedEnd(j.length, j.length, None)
         if source in self._filled:
             return DerivedEnd(self._filled[source].length, 0, None)
+        m = self._maps.of.get(source)
+        if m is not None:
+            return DerivedEnd(m.length, m.inputs[0].length, None)
         r = self._derived.get(source)
         return r.end if r is not None else None
 
@@ -266,6 +277,8 @@ class DeriveMixin:
                 if e is not None:
                     return e
             return None
+        if r.source in self._maps.of:
+            return self._map_why(r)
         run = self._derived.get(r.source)
         return run.end.error if run is not None and run.end is not None else None
 
@@ -289,6 +302,8 @@ class DeriveMixin:
         if filled is not None:
             n, skip = max(min(filled.length - r.offset, r.length), 0), r.offset % len(filled.value)
             return (filled.value * (-(-(skip + n) // len(filled.value))))[skip : skip + n]
+        if r.source in self._maps.of:
+            return self._map_read(r)
         if r.source not in self._derived:
             self._look(r)
             return bytes(self.sources.read_up_to(r))

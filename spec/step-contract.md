@@ -29,7 +29,7 @@ A node's step state is a Value, and there are two places for it between steps.
 
 The state of a node's first step is the `init_state` of the request that made it, or null. One form is reserved:
 `["probe", name]` starts a probe, which asks whether a file is in the plugin's format and has no node
-([identification.md](identification.md), "The probe step"). So is `["judge", tag, offset]`, which asks the same about a place in a hunt ([hunting.md](hunting.md)).
+([identification.md](identification.md), "The probe step"). `["map", offset, length]` asks where bytes of a mapped source are ("Maps"). So is `["judge", tag, offset]`, which asks the same about a place in a hunt ([hunting.md](hunting.md)).
 `["fields", depth, kind, span, value]` asks where a node's value was read ([fields.md](fields.md)).
 
 An output decides for itself, so a plugin may return live outputs for some nodes only. `done` and `failed`
@@ -87,7 +87,7 @@ unknown or out-of-scope ids as an invalid output.
 |---|---|
 | `bytes(id, ranges)` | one `window` per range, tagged with `id`; it may be shorter than asked (see `ends`) |
 | `child(id, parser, fixed, init_state, span, required, want_value, kind)` | `["child", noderef, value or null, consumed]` when the child finishes; the value only if `want_value`; `consumed` is the length its `done` reported, so a parent that gave an open-ended span learns where the child ended |
-| `derive(id, codec, params, inputs)` | `["source", id-of-derived-source]`; `codec` is a codec, a resolver, or `join` (see "Codecs"); a byte-level patch passes `[target span, patch span]` |
+| `derive(id, codec, params, inputs)` | `["source", id-of-derived-source]`; `codec` is a codec, a resolver, `join` or `fill` (see "Codecs"), or a map (see "Maps"); a byte-level patch passes `[target span, patch span]` |
 | `node_value(id, ref)` | `["value", v]`, or `["error", ["scope", ...]]` for a reference the node was not given. A node asking for its own value, or an ancestor's, gets the value committed so far; any other node answers when it finishes |
 | `skip(id, range)` | `["skipped", available]`: how many bytes of the range exist now, without reading them |
 | `scan(id, pattern, range)` | `["scan", offset]` (absolute) of the first match inside `range`, or `["scan", null]` |
@@ -152,6 +152,40 @@ span with `#dat+join:/`, and its nesting is one more than the deepest input's (h
 `fill` is the other codec that every host has itself. It takes no input, and `[value, length]` as params: 1 to 65536 bytes, and a length that
 is a multiple of theirs. The derived source is the value over and over, and its end is `final` at once. A read makes the bytes that it
 is about and no others, so the length costs nothing. Its unipath is `dat+fill:/`; as with other codecs, the params are in its derivation.
+
+## Maps
+
+A disk image holds a disk of a terabyte in pieces of some kilobytes, in any order, and most of it is nowhere, since nothing was ever written there. A codec would have to make all of it from the beginning, and `join` would need the list of all pieces.
+A **mapped source** is read where somebody reads it: the host asks a plugin where these bytes are.
+
+`derive(id, plugin, params, inputs)` makes one if `params` is a map with the entry `map`, a number: the length of the source, whose end is `final` at once. The plugin has the role `map` in its manifest, and can be a parser, too. The first input is what the source is made from, and the
+others (as many as the manifest's `inputs` allows) are what it is built on, such as the image under it. The other entries of `params` are for the plugin; `name` is for the unipath, as with a codec.
+
+**The map step** is a question like a probe: nothing carries over but what is said here. `node` is as for a codec, `fixed` are the params, `span` is the first input and `inputs` has the others. The first state is `["map", offset, length]`: where are the bytes from `offset` on, of which `length` are wanted now?
+
+- `wait` with `bytes` requests asks for bytes of the inputs, clamped as for a codec, and the state goes on as the plugin leaves it. A question has at most 8 steps and asks for at most 1 MiB in all of them.
+- `done` ends it. Its state is a list of 1 to 4,096 **pieces**. The first begins at `offset`, and each one where the one before it ends:
+
+| Piece | The bytes are |
+|---|---|
+| `[n, ["span", span]]` | these `n` bytes of an input |
+| `[n, ["fill", value]]` | the byte `value`, `n` times |
+| `[n, ["codec", codec, params, span, skip]]` | what the codec makes of a span of an input, without the first `skip` bytes. `skip + n` is at most 16 MiB |
+| `[n, ["missing", error]]` | not there, for the reason that `error` gives. They are a hole as in rule 28, and never zeros |
+
+- `failed` says why the question has no answer. The source can't be read at `offset` then.
+
+A plugin should answer for more than what is wanted if the tables that it read say more, and joins pieces that belong together: one of 512 MiB costs no more than one of 64 KiB. The pieces may end before the wanted length, and what is behind the end of the source is cut off.
+
+**An answer depends only on the params and the inputs**, and those to two questions must agree where both say something, since the host asks again for what it has let go. A table that points outside of its file is a `missing` piece with `malformed`, or `truncated` if the file is cut there.
+
+What the host does:
+
+- It keeps the answers with the newest 65,536 pieces, and 64 decoded blocks with at most 32 MiB. That changes no answer.
+- A read ends before a piece that can't be read. A piece outside of an input, or anything else that isn't allowed here, is the error `internal`, "malformed map output"; a trap is "map trapped"; too many steps or bytes are `limit`, "the map asks for too much". `why` a read is short is said as for a codec.
+- A codec of a piece is run as in "Codecs", with one input, up to the bytes that are needed. A codec that ends before them gives its error, or `truncated`.
+- `scan` and `sweep` step over long runs of one value ([hunting.md](hunting.md), "sweep").
+- No piece and no block is in a store dump: it has the derivation, as for each derived source. The nesting is one more than the deepest input's (rule 53).
 
 ## What the user gives beside the file
 

@@ -104,6 +104,10 @@ class HuntMixin(ContentsMixin):
 
     def sweep_with(self, matcher: Matcher, space, r, align: int, most: int):
         """The same with tags of the caller: the hits, and where to go on."""
+        if r.source in self._maps.of:
+            hits, following, whole = self._map_sweep(matcher, space, r, max(align, 1), most)
+            self._maps.cut |= not whole
+            return hits, following
         end = self.store.source(r.source).end
         there = end[1] if end[0] in ("final", "pending") else (1 << 64) - 1
         # The hits are judged next, and what they read of a source that is decoded should still be there.
@@ -113,7 +117,10 @@ class HuntMixin(ContentsMixin):
 
     def _sweep(self, node, req) -> msg.SweepReply:
         span = self.store.node(node).span or req.range
+        self._maps.cut = False
         m, hits, following = self.sweep_range(span, req.range, req.tags, req.align, req.max)
+        if self._maps.cut:
+            self.store.error_add(node, "limit", "the hunt may not read more")
         return msg.SweepReply([msg.SweepHit(*m.tag(h.tag), h.offset, h.passed, h.unknown) for h in hits], following)
 
     def judge_hit(self, space, entry: str, tag: str, offset: int):

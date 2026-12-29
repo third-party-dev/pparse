@@ -241,6 +241,7 @@ NOT_FOUND = {
                                         "dot/undirected.gv", "ubjson/types.ubj", "bson/types.bson"},
     "found as npz": {"sample.npz"},
     "a comment first": {"dot/grammar.dot"},
+    "two findings: the archives, and the packed one behind them": {"cpio/initramfs.img"},
 }
 #: Files that are found, but nobody can say what is in them, and formats whose end leaves out what follows, mostly padding.
 WEAK = set()

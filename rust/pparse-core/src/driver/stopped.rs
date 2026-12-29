@@ -204,7 +204,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         let mut waits: Vec<Value> = self.value_waiters.iter().flat_map(|(id, l)| l.iter().map(move |(asker, r)| wait(id, asker, *r))).collect();
         waits.extend(self.deref_waiters.iter().flat_map(|(id, l)| l.iter().map(move |(asker, r)| wait(id, asker, r.id))));
 
-        let mut used: BTreeSet<String> = self.derived.values().map(|r| String::from(r.codec())).collect();
+        let mut used: BTreeSet<String> = self.derived.values().map(|r| String::from(r.codec())).chain(self.maps.of.values().map(|m| m.key.0.clone())).collect();
         for r in self.store.alive_ids().filter_map(|id| self.store.node_ref(id).ok()) {
             used.extend(self.store.node(r).ok().map(|n| String::from(n.parser.id)));
             used.extend(self.store.thunk(r).ok().flatten().map(|t| String::from(t.parser.id)));

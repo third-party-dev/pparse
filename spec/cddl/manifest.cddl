@@ -2,7 +2,7 @@
 manifest = {
   "id": plugin-id, "version": tstr, "kind": "native" / "wasm" / "rpc" / "static",
   "abi-version": 1, "architecture": tstr / null,
-  "roles": [+ "parser" / "codec" / "resolver" / "fields"], ; fields: a parser with the fields step (fields.md)
+  "roles": [+ "parser" / "codec" / "resolver" / "fields" / "map"], ; fields: a parser with the fields step (fields.md); map: has the map step (step-contract.md, "Maps")
   "identification": identification, "profiles": [* profile],
   "unipath-drivers": [* tstr], "value-layout-cddl": tstr / null,
   "runtime-requirements": [* tstr],

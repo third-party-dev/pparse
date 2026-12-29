@@ -26,6 +26,7 @@ mod contents;
 #[cfg(feature = "hunt")]
 mod hunt;
 mod identify;
+mod map;
 mod resolve;
 pub mod stopped;
 pub use derive::{DerivedEnd, DerivedStats};
@@ -568,6 +569,8 @@ pub struct Driver<P: Plugins, S: Sources, L: Policy> {
     joined: BTreeMap<u64, derive::Joined>,
     /// Sources that are one value over and over: the value.
     filled: BTreeMap<u64, Vec<u8>>,
+    /// Sources that are read where a plugin says.
+    maps: map::Maps,
     /// The derived sources by where their first input is.
     derived_from: BTreeMap<(u64, u64, u64), Vec<u64>>,
     /// What the user gave beside the file, by name ([`Driver::give`]).
@@ -661,6 +664,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             kept_bytes: 0,
             joined: BTreeMap::new(),
             filled: BTreeMap::new(),
+            maps: Default::default(),
             derived_from: BTreeMap::new(),
             digests: BTreeMap::new(),
             given: BTreeMap::new(),
@@ -1650,7 +1654,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 }
                 Request::ChildAt { .. } => requests.push(PReq::Plain(req)),
                 Request::Derived { source, .. } => {
-                    if ![self.derived.contains_key(source), self.joined.contains_key(source), self.filled.contains_key(source)].contains(&true) {
+                    if ![self.derived.contains_key(source), self.joined.contains_key(source), self.filled.contains_key(source), self.maps.of.contains_key(source)].contains(&true) {
                         return Err(internal("derived names a source that is not derived"));
                     }
                     requests.push(PReq::Plain(req));
@@ -1906,6 +1910,9 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             });
             return have;
         }
+        if self.maps.of.contains_key(&range.source) {
+            return self.map_there(range);
+        }
         self.look(range);
         match self.store.source(range.source).map(|s| s.end) {
             Ok(EndState::Final(n) | EndState::Pending(n)) => n.saturating_sub(range.offset).min(range.length),
@@ -1925,7 +1932,8 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     /// Up to where a loop that reads parts of `range` may go: it sees itself where the output of a codec ends, and looking for that before
     /// would keep all of it.
     fn until(&mut self, range: Extent) -> u64 {
-        let length = if self.derived.contains_key(&range.source) { range.length } else { self.available(range) };
+        let seen = self.derived.contains_key(&range.source) || self.maps.of.contains_key(&range.source);
+        let length = if seen { range.length } else { self.available(range) };
         range.offset.saturating_add(length)
     }
 
@@ -2097,6 +2105,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         let overlap = pattern.len() as u64 - 1;
         let mut pos = range.offset;
         while pos + pattern.len() as u64 <= end {
+            pos = self.map_over(range.source, pos, end, pattern);
             let want = (CHUNK + overlap).min(end - pos);
             let data = self.read_range(Extent { offset: pos, length: want, ..range });
             if data.len() < pattern.len() {

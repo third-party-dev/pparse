@@ -44,6 +44,7 @@ rust/
   pparse-core/       everything that thinks
     driver.rs          the loop: run a step, check it, commit it
     driver/derive.rs     decoded data, checkpoints
+    driver/map.rs        disks that are put together from pieces
     driver/deref.rs      looking things up in a finished tree
     driver/resolve.rs    following a unipath
     driver/identify.rs   letting plugins look inside a file
@@ -115,6 +116,7 @@ The folder `python/thirdparty/pparse/` has the same floor plan, with nearly the 
 | --- | --- |
 | `pparse-core/src/driver.rs` | `driver.py` |
 | `pparse-core/src/driver/derive.rs` | `derive.py` |
+| `pparse-core/src/driver/map.rs` | `mapped.py` |
 | `pparse-core/src/store.rs` | `store.py` |
 | `pparse-core/src/scanner.rs` | `scanner.py` |
 | `pparse-platform/src/lib.rs` | `sources.py` |

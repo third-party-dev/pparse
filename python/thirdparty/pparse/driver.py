@@ -22,6 +22,7 @@ from .cbor import CborError, NodeRef, PairMap, Span
 from .deref import DerefFailed, DerefMixin, DerefOwned  # noqa: F401
 from .derive import DeriveMixin, DerivedEnd, DerivedStats  # noqa: F401
 from .fields import FieldsMixin
+from .mapped import Maps
 from .contents import CONTENT, FINDING
 from .hunt import HuntMixin, inside
 from .identify import IdentifyMixin
@@ -387,6 +388,8 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
         self._joined: Dict[int, Any] = {}
         #: sources that are one value over and over
         self._filled: Dict[int, Any] = {}
+        #: sources that are read where a plugin says (mapped.py)
+        self._maps = Maps()
         #: what the user gave beside the file, by name (``give``)
         self._gifts: Dict[str, list] = {}
         #: the derived sources by where their first input is
@@ -1279,7 +1282,7 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
             elif isinstance(req, msg.ChildAtReq):
                 requests.append(("plain", req))
             elif isinstance(req, msg.DerivedReq):
-                if req.source not in self._derived and req.source not in self._joined and req.source not in self._filled:
+                if req.source not in self._derived and req.source not in self._joined and req.source not in self._filled and req.source not in self._maps.of:
                     raise _internal("derived names a source that is not derived")
                 requests.append(("plain", req))
             elif isinstance(req, msg.BytesReq):
@@ -1486,6 +1489,8 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
                 if n != piece.length:
                     break
             return have
+        if r.source in self._maps.of:
+            return self._map_there(r)
         self._look(r)
         if end[0] in ("final", "pending"):
             return min(max(end[1] - r.offset, 0), r.length)
@@ -1498,7 +1503,7 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
     def _until(self, r: Extent) -> int:
         """Up to where a loop that reads parts of ``r`` may go: it sees itself where the output of a codec ends, and looking for
         that before would keep all of it."""
-        return r.offset + (r.length if r.source in self._derived else self._available(r))
+        return r.offset + (r.length if r.source in self._derived or r.source in self._maps.of else self._available(r))
 
     def _serve(self, node: NodeRef, req) -> None:
         """Answer a request the host can answer itself. Requests it cannot answer yet (bytes beyond a
@@ -1627,6 +1632,8 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
         overlap = len(pattern) - 1
         pos = r.offset
         while pos + len(pattern) <= end:
+            if r.source in self._maps.of:
+                pos = self._map_over(r.source, pos, end, pattern)
             want = min(_CHUNK + overlap, end - pos)
             data = self.read_range(replace(r, offset=pos, length=want))
             if len(data) < len(pattern):

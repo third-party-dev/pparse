@@ -10,6 +10,7 @@ mod codec;
 pub mod fields;
 pub mod frame;
 pub mod hunt;
+pub mod map;
 mod manifest;
 pub mod source;
 mod step;

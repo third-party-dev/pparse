@@ -55,6 +55,8 @@ pub(super) struct Inside {
     remembered: usize,
     /// Bytes that were decoded for the first time.
     pub decoded: u64,
+    /// A sweep ended since too much of a mapped source was read.
+    pub cut: bool,
     /// The same, with what was decoded again.
     pub work: u64,
     may_decode: Option<u64>,

@@ -45,7 +45,7 @@ const LARGE: u64 = 1 << 24;
 
 /// How often a hunt may decode as much as `hunt_decoded` says, with what it decodes again.
 #[cfg(feature = "hunt")]
-const AGAIN: u64 = 16;
+pub(super) const AGAIN: u64 = 16;
 
 /// The codec that the host has itself: its output is its inputs, one after the other.
 const JOIN: &str = "join";
@@ -275,7 +275,7 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     /// How many derived sources lead to `source`, itself included. An archive can decode to itself, so
     /// without a limit on this the sources would never end.
     pub(super) fn derived_depth(&self, source: u64) -> usize {
-        self.derived.get(&source).map(|r| r.depth).or_else(|| self.joined.get(&source).map(|j| j.depth)).unwrap_or(self.filled.contains_key(&source).into())
+        self.derived.get(&source).map(|r| r.depth).or_else(|| self.joined.get(&source).map(|j| j.depth)).or_else(|| self.maps.of.get(&source).map(|m| m.depth)).unwrap_or(self.filled.contains_key(&source).into())
     }
 
     /// Create (or find) the derived source for a derive request. Nothing is decoded yet.
@@ -329,10 +329,13 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             return self.join(&unipath, inputs, pid, place, depth);
         }
         let digest = self.store.fixed_put(params).map_err(|_| String::from("params over the limits"))?;
-        let id = self.store.source_add(&unipath, SourceKind::Derived, EndState::Unknown);
+        let mapped = msg::map::length(params);
+        let id = self.store.source_add(&unipath, SourceKind::Derived, mapped.map_or(EndState::Unknown, EndState::Final));
         self.store.source_set_derivation(id, Some(Derivation { codec: codec.into(), params: pid, inputs: inputs.to_vec() })).map_err(|_| String::from("store"))?;
         self.derived_from.entry(place).or_default().push(id);
-        if let Some(run) = DerivedRun::new(codec, version, digest, enc(params), inputs, depth) {
+        if let Some(length) = mapped {
+            self.maps.of.insert(id, map::Mapped::new((codec.into(), version, digest), enc(params), inputs, length, depth));
+        } else if let Some(run) = DerivedRun::new(codec, version, digest, enc(params), inputs, depth) {
             self.derived.insert(id, run);
         }
         Ok(id)
@@ -382,6 +385,10 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         }
         let version = self.plugins.version(&d.codec)?;
         let digest = self.store.fixed_put(&dec(&params)).ok()?;
+        if let Some(length) = msg::map::length(&dec(&params)) {
+            self.maps.of.insert(id, map::Mapped::new((d.codec, version, digest), params.clone(), &d.inputs, length, depth));
+            return (end == EndState::Final(length)).then_some(());
+        }
         self.derived.insert(id, DerivedRun::new(&d.codec, version, digest, params, &d.inputs, depth)?);
         Some(())
     }
@@ -453,25 +460,25 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         if let (true, Ok(EndState::Final(length))) = (self.filled.contains_key(&source), self.store.source(source).map(|s| s.end)) {
             return Some(DerivedEnd { length, consumed: Some(0), error: None });
         }
+        if let Some(m) = self.maps.of.get(&source) {
+            return Some(DerivedEnd { length: m.length, consumed: Some(m.consumed()), error: None });
+        }
         self.derived.get(&source).and_then(|r| r.end.clone())
     }
 
     /// Why a read of `range` comes back short: the error of the derived source that failed under it, if one
     /// did. `None` for a source that only ends (a cut file) or that has not been read that far.
-    pub fn why_short(&self, range: Extent) -> Option<(ErrorCode, String)> {
-        if let Some(joined) = self.joined.get(&range.source) {
-            let end = range.offset.saturating_add(range.length);
-            let first = joined.pieces.partition_point(|(at, p)| at + p.length <= range.offset);
-            for (at, p) in joined.pieces[first..].iter().take_while(|(at, _)| *at < end) {
-                let from = range.offset.max(*at) - at;
-                let piece = Extent { offset: p.offset + from, length: (end - at).min(p.length) - from, ..*p };
-                if piece.length > 0 {
-                    if let Some(e) = self.why_short(piece) {
-                        return Some(e);
-                    }
-                }
-            }
-            return None;
+    pub fn why_short(&mut self, range: Extent) -> Option<(ErrorCode, String)> {
+        if self.joined.contains_key(&range.source) {
+            let mut said = None;
+            self.each_piece(range, |driver, piece| {
+                said = driver.why_short(piece);
+                said.is_none()
+            });
+            return said;
+        }
+        if self.maps.of.contains_key(&range.source) {
+            return self.map_why(range);
         }
         self.derived.get(&range.source).and_then(|r| r.end.as_ref()).and_then(|e| e.error.clone())
     }
@@ -499,6 +506,9 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             let end = if let Ok(EndState::Final(n)) = self.store.source(range.source).map(|s| s.end) { n } else { 0 };
             let n = end.saturating_sub(range.offset).min(range.length) as usize;
             return value.iter().copied().cycle().skip((range.offset % value.len() as u64) as usize).take(n).collect();
+        }
+        if self.maps.of.contains_key(&range.source) {
+            return self.map_read(range);
         }
         if !self.derived.contains_key(&range.source) {
             self.look(range);

@@ -250,7 +250,7 @@ impl<'d, P: Plugins, S: Sources> Resolver<'d, P, S> {
     }
 
     /// Why the bytes of `range` end early, when a codec under them failed: its error message.
-    pub fn why_short(&self, range: Extent) -> Option<String> {
+    pub fn why_short(&mut self, range: Extent) -> Option<String> {
         self.driver.why_short(range).map(|(_, message)| message)
     }
 

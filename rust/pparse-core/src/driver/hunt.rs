@@ -70,6 +70,11 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     /// The same with tags of the caller, and where to go on.
     pub fn sweep_with(&mut self, matcher: &Matcher, space: Extent, range: Extent, align: u64, max: u64) -> (Vec<Hit>, Option<u64>) {
+        if self.maps.of.contains_key(&range.source) {
+            let (hits, next, all) = self.map_sweep(matcher, space, range, align.max(1), max as usize);
+            self.inside.cut |= !all;
+            return (hits, next);
+        }
         let bounds = |e: Extent| Bounds { from: e.offset, to: e.offset.saturating_add(e.length) };
         let there = match self.store.source(range.source).map(|s| s.end) {
             Ok(EndState::Final(n) | EndState::Pending(n)) => n,
@@ -83,7 +88,11 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
 
     pub(super) fn sweep(&mut self, node: NodeRef, range: Extent, tags: Option<&[(&str, &str)]>, align: u64, max: u64) -> OwnedReply {
         let span = self.store.node(node).ok().and_then(|n| n.span).unwrap_or(range);
+        self.inside.cut = false;
         let Swept { matcher: m, hits, next } = self.sweep_range(span, range, tags, align, max);
+        if self.inside.cut {
+            let _ = self.store.error_add(node, ErrorCode::Limit.name(), "the hunt may not read more");
+        }
         let hits = hits.iter().map(|h| {
             let (entry, tag) = m.tag(h.tag);
             msg::hunt::SweepHit { entry, tag, offset: h.offset, passed: h.passed, unknown: h.unknown }

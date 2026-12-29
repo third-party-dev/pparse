@@ -144,7 +144,7 @@ class StoppedMixin:
         waits += [[self.store.node_ref(nid), asker, req.id] for nid in sorted(self._deref_waiters) for asker, req in self._deref_waiters[nid]]
         used = {n.parser.id for n in map(self.store.node, self.store.alive())}
         used |= {self.store.thunk(self.store.node_ref(nid)).parser.id for nid in self.store.thunks}
-        used |= {r.codec for r in self._derived.values()}
+        used |= {r.codec for r in self._derived.values()} | {m.key[0] for m in self._maps.of.values()}
         plugins = [[p, self.plugins.version(p)] for p in sorted(used) if self.plugins.version(p) is not None]
         found = []
         for sid, row in sorted(self.store.sources.items()):
