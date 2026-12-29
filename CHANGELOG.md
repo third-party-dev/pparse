@@ -12,7 +12,7 @@ The first version.
 - Android packages and their relatives: `#ns+apk:/assets/model.tflite` is a file in one. pparse names who signed a package, but verifies nothing, and reads packages that mislead other tools as Android does.
 - cpio archives, in all five variants: `#ns+cpio:/etc/hostname` is a file in an initramfs, also where that is several archives one after another.
 - Disks with a partition table, GPT or MBR: `disk.img#dev+gpt:/?id.index=2` is the second partition, and `dev+mbr` with 5 the first logical one. If the first table of GPT is damaged, the one at the end is read. A hunt goes into each part, and names it so.
-- File systems: ext2, ext3 and ext4, FAT12, FAT16, FAT32 and exFAT. `usb.img#dev+mbr:/?id.index=1#ns+vfat:/DCIM/a.jpg` is a file on a stick. The names of deleted files are listed, too.
+- File systems: ext2, ext3 and ext4, FAT12, FAT16, FAT32 and exFAT. `usb.img#dev+mbr:/?id.index=1#ns+vfat:/DCIM/a.jpg` is a file on a stick. The names of deleted files are listed, too. On ext2 to ext4, their bytes are given as long as nobody else has their blocks, blocks that are only in the journal are read from there, and `xattrs` has the extended attributes.
 - The wheel has the plugins in it. Packages of others can bring more, with entry points.
 - pparse finds plugins that lie beside it without being told.
 - pparse-view shows a file in a terminal, in VS Code, or in a window of its own. It was numbered by itself before, up to 0.6.2, and has the version of pparse from now on.

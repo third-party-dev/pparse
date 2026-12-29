@@ -1,7 +1,7 @@
 # FORMAT: ext2, ext3, ext4
 
-Status: complete for files and directories   Updated: 2026-12-29
-(complete = names, bytes and free space are the same as those of debugfs and dumpe2fs, for nine layouts)
+Status: complete   Updated: 2026-12-29
+(complete = names, bytes and free space are the same as those of debugfs and dumpe2fs, for nine layouts; with a journal, as those after e2fsprogs has replayed it; attributes as debugfs lists them)
 Blocked: none
 Producer(s): Linux, Android until about 2021        Extensions: none of its own (`.img`, `.ext4`)        Issue: yannt-lfp3.9, .10
 
@@ -27,16 +27,22 @@ Superblock at 1024, 1,024 bytes, little-endian. The descriptors of the groups ar
 - **Blocks:** 12 numbers and three levels of lists, or a tree of extents (`0a f3`) of at most 5 levels. An extent of more than 32,768 blocks is reserved and was never written: it reads as zeros.
 - **`inline_data`:** 60 bytes in the place of the block numbers, and the rest in the attribute `system.data` behind the inode.
 - **Directories** are read one block after another. The index for large ones looks like an entry without a name, so it is stepped over.
+- **Journal** (jbd2): the file with the inode 8, all numbers big-endian. A transaction is a descriptor (1) with the places of the blocks that follow it, blocks, lists of blocks whose older copies don't count any more (5), and an end (2). It counts if its end is there and all checksums are right. A block that begins with the mark `c0 3b 39 98` has zeros there in its copy, and a flag.
+- **Attributes** are behind the inode, in a block, or for large values in an inode of their own. A number stands for the beginning of the name. Access lists are stored in a shorter form than programs see; pparse gives the form of programs, as debugfs reads it.
+- **Deleted files:** the entry in the directory is added to the length of the one before it, so its name stays. ext3 and ext4 in Linux clear the list of blocks; ext2 doesn't, and neither does debugfs. Files that were open have no time, and are in a list from inode to inode, or in the file that `orphan_file` names.
 - **Checksums** are CRC-32C with the UUID, or `checksum_seed`, as the start, then the number and generation of the inode. `uninit_bg` alone has CRC-16 for the descriptors.
 
 ## What the parser says
-Root: `{variant, label, last_mounted, uuid, block_size, blocks, size, inodes, state, features, free_areas, free}`, and `superblock` (the block of the copy) or `unsupported` if they apply. `state` is `dirty` if errors were noted or the journal has to be replayed. `free` is what the bitmaps say. The entries are in spec/disks.md.
+Root: `{variant, label, last_mounted, uuid, block_size, blocks, size, inodes, state, features, journal, free_areas, free}`, and `superblock` (the block of the copy) or `unsupported` if they apply. `state` is `dirty` if errors were noted or the journal has to be replayed. `free` is what the bitmaps say. The entries are in spec/disks.md.
 
 - **A wrong checksum is an error and not an end:** it is on the file for its inode or its map, and on the root for directories, descriptors and the superblock.
 - A block that is there twice is an error on the file that comes later, but not with `shared_blocks`, which Android's images have.
 - An incompatible feature that isn't known is `unsupported`. Others don't matter for reading.
 - Encrypted files are listed with `encrypted`, and without bytes.
+- **The journal is an overlay.** Nothing is written, and no file is changed: whoever reads a block gets the place of its newest copy. If the journal is damaged, the transactions before that place count, and the root has an error.
+- **Deleted files** have bytes if the bitmap says that all of their blocks are free. At most 65,536 are given, and 4,194,304 inodes are looked at.
+- A file with `verity` has the tree of its hashes behind its end. It isn't given.
 - The journal, the table of quotas and other files without a name are not listed.
 
 ## Not done
-Attributes, deleted files and the journal: yannt-lfp3.10. The checksums of bitmaps and of the index of a directory are not checked.
+Fast commits (`fast_commit`), an own part behind the journal, are not read; if there are any, the root has an error. Journals on another disk are only reported. The checksums of bitmaps and of the index of a directory are not checked.

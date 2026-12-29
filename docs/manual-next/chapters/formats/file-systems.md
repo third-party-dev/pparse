@@ -108,6 +108,12 @@ The first name that pparse meets has the bytes. The other one is a `hardlink`, a
 
 ext4 knows about 40 features, each with a bit. pparse lists the ones that a disk uses in `features`. The bits are in three groups, and one group means "whoever doesn't know this must not read on". If pparse meets such a bit, it stops, and names it.
 
+**The journal.** To write a file, a system has to change several blocks: the inode, the directory, the bitmap. If the power fails in between, they contradict each other. So ext3 and ext4 write all changes to a journal first, and to their places afterwards. After a crash, whatever is complete in the journal is written once more.
+
+That matters if you have an image of a computer that was running. The blocks in their places are old, and the newest state is in the journal alone. pparse reads the journal first and uses its blocks in place of the old ones, without writing anything. `journal` says `replayed` then.
+
+**Deleted files** are in the list `deleted` here, too, and some still have their bytes. ext2 leaves the block numbers in the inode. If the bitmap says that nobody has taken the blocks since, pparse gives you the file. ext3 and ext4 clear the numbers in most cases, and then only the name and the time are left.
+
 The superblock is what everything begins with, so there are copies of it all over the disk. If the first one is damaged, pparse takes a copy and says so. You have to name the parser then, since the mark that it's recognized by may be gone, too: `--parser ext4`.
 
 ## If something is wrong

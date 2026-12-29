@@ -177,10 +177,10 @@ area   {area: "gap"}      512+1048064
 
 - **A hunt searches all of it without being told.** What no entry covers is a gap in the sense of [hunting.md](hunting.md), "Inside of findings". Areas are for people and for viewers, and nothing depends on them.
 - So they may be incomplete: at most 1,024 of the kind `free`, the first ones. The root counts them all, in `free_areas` and `free` (bytes). What is left behind the end of a file in its last block isn't listed, since that would be one area for each file.
-- **Deleted files** are in a list `deleted` beside the entries, a node of the kind `array` as in an archive with several lists. Their values are those of entries, as far as they are left. A path finds one only if no file has its name.
+- **Deleted files** are in a list `deleted` beside the entries, a node of the kind `array` as in an archive with several lists. Their values are those of entries, as far as they are left. A path finds one only if no file has its name. Where a file system still knows the blocks of such a file, and nobody uses them now, it has its bytes. `dtime` is when it was deleted, and `orphan` is `true` if it was open then and never closed. One whose name is gone is called by its inode, `<14>`.
 - A `rest` behind the format is a node of the kind `trailing`, as everywhere.
 
-The root's value has what the superblock says, with these names where they apply: `variant`, `label`, `uuid`, `block_size`, `blocks`, `size` (bytes), and `state`, `clean` or `dirty`. A FAT serial number is written as `blkid` does, `1A2B-3C4D`. Where a file system has a list of features, it is in `features`, with the names that its own tools use. One that nobody can do without and that isn't read here is in `unsupported`, too: then the root is given, with an error, and no files.
+The root's value has what the superblock says, with these names where they apply: `variant`, `label`, `uuid`, `block_size`, `blocks`, `size` (bytes), and `state`, `clean` or `dirty`. `journal` is `clean`, `replayed` if its newer blocks were read in place of those on the disk, `damaged` if only some of them could be, or `external` if it is on another disk. The bytes of a file can lie in the journal then. A FAT serial number is written as `blkid` does, `1A2B-3C4D`. Where a file system has a list of features, it is in `features`, with the names that its own tools use. One that nobody can do without and that isn't read here is in `unsupported`, too: then the root is given, with an error, and no files.
 
 ## 7. Identification far from the start
 

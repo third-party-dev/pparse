@@ -1,6 +1,6 @@
 //! From one directory to the next, then through the groups for what is free.
 
-use alloc::collections::{BTreeMap, VecDeque};
+use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::vec;
 use alloc::vec::Vec;
 use pparse_sdk::disk::Say;
@@ -10,8 +10,10 @@ use pparse_sdk::reads::Miss;
 use pparse_sdk::walk::{File, Stop, bad};
 
 use crate::inode::Inode;
-use crate::map::{self, Map, Used};
+use crate::journal::{self, Journal};
+use crate::map::{self, Map, Names, Used};
 use crate::sb::{AT, LENGTH, MARK, Sb, crc, n32};
+use crate::xattr;
 
 const ROOT: u64 = 2;
 /// Groups that one call reads.
@@ -33,12 +35,42 @@ const DIR_BLOCK: &str = "a block of a directory is damaged";
 const DIR_SUM: &str = "the checksum of a block of a directory is wrong";
 const CUT_DIR: &str = "the disk ends before the directory does";
 const CUT_LINK: &str = "the disk ends before the target of the link does";
+const ATTRIBUTES: &str = "its attributes are damaged";
+const REPLAY: &str = "the journal is damaged, so what is on the disk can be old";
+const FAR: &str = "the journal is on another disk, so what is on this one can be old";
+const FAST: &str = "the journal has fast commits, which are not read, so what is on the disk can be old";
+const MANY: &str = "not all inodes were looked at for deleted files";
+/// Deleted files that are given, inodes that are looked at for them, and how many one call looks at.
+const DELETED: u64 = 1 << 16;
+const INODES: u64 = 1 << 22;
+const TURN: u64 = 512;
 
 /// A name in a directory, or the root, which has none.
 struct Found {
     number: u64,
     name: Vec<u8>,
     root: bool,
+}
+
+/// The search for deleted files, after everything else.
+#[derive(Default)]
+struct Gone {
+    /// The inode that comes next, how many were looked at, and how many files were given.
+    next: u64,
+    looked: u64,
+    given: u64,
+    /// The orphan that comes next, and all of them: files that were deleted while a program still had them open.
+    orphan: u64,
+    orphans: BTreeSet<u64>,
+    /// The file with more of them: 1 while its map is followed, then its bytes and the place in them.
+    stage: u64,
+    file: Vec<Piece>,
+    pos: u64,
+    /// Names that were left in directories.
+    names: BTreeMap<u64, Vec<u8>>,
+    /// The blocks of the file that is looked at.
+    files: Taken,
+    maps: Taken,
 }
 
 /// Where a directory is, and what the checksums of its blocks begin with.
@@ -69,6 +101,10 @@ pub struct Ext {
     links: BTreeMap<u64, Vec<u8>>,
     /// Which errors of the root were given: each of them comes once.
     said: u64,
+    /// The journal is read first if the file system was not closed: 1 is its map, 2 the journal.
+    replay: u64,
+    journal: Journal,
+    gone: Gone,
     /// The group that is next, the tables of all, and what is free: the first runs, how many there are, their blocks, and the end of the last one.
     group: u64,
     tables: Taken,
@@ -151,11 +187,70 @@ impl Ext {
             out.push(Give::Error(ErrorCode::Unsupported, message));
             return Ok(out);
         }
+        if sb.has_journal() {
+            let far = n32(&sb.raw, 0xe0) == 0;
+            if !sb.needs_recovery() {
+                out.push(Give::Set("journal", Say::Word("clean")));
+            } else if far {
+                out.push(Give::Set("journal", Say::Word("external")));
+                self.say(&mut out, FAR);
+            } else {
+                self.replay = 1;
+            }
+        }
         self.sb = sb;
         self.dirs = Dirs::root(ROOT);
         // The root is found in a directory that has nothing else.
         self.dir = Some(Dir::default());
         self.found.push_back(Found { number: ROOT, name: Vec::new(), root: true });
+        Ok(out)
+    }
+
+    /// The blocks that are newer in the journal.
+    fn read_journal(&mut self, f: &File) -> Result<Vec<Give>, Stop> {
+        use journal::End;
+        let mut end = Some(End::Damaged);
+        if self.replay == 1 {
+            let inode = match Inode::read(f, &self.sb, n32(&self.sb.raw, 0xe0)) {
+                Err(Miss::Cut) => None,
+                i => i?.filter(Inode::is_file),
+            };
+            if let Some(i) = inode {
+                let m = self.map.get_or_insert_with(|| Map::new(&i, &self.sb));
+                if !m.follow(f, &self.sb, &mut Used { files: &mut self.files, maps: &mut self.maps, free: false })? {
+                    return Ok(Vec::new());
+                }
+                if m.fault.is_none() {
+                    self.journal = Journal::new(core::mem::take(&mut m.pieces), self.sb.block);
+                    end = None;
+                }
+                self.map = None;
+                self.replay = 2;
+            }
+        } else {
+            end = self.journal.follow(f)?;
+        }
+        let Some(end) = end else { return Ok(Vec::new()) };
+        // The superblock can be in it, too.
+        let over = self.journal.over();
+        let at = over.at(AT, self.sb.block);
+        if at != AT && self.sb.home * self.sb.block <= AT {
+            let b = match f.get(at, LENGTH) {
+                Err(Miss::Cut) => &[],
+                b => b?,
+            };
+            if let Some(sb) = Sb::parse(b, self.sb.home).filter(|s| s.block == self.sb.block && s.blocks == self.sb.blocks) {
+                self.sb = sb;
+            }
+        }
+        self.sb.over = over;
+        (self.replay, self.journal) = (0, Journal::default());
+        let mut out = vec![Give::Set("journal", Say::Word(if end == End::Damaged { "damaged" } else if end == End::Clean { "clean" } else { "replayed" }))];
+        match end {
+            End::Damaged => self.say(&mut out, REPLAY),
+            End::Fast => self.say(&mut out, FAST),
+            _ => {}
+        }
         Ok(out)
     }
 
@@ -168,9 +263,8 @@ impl Ext {
             let Some(Piece::Disk(at, n)) = self.place.pieces.get(i).copied() else { return Ok(None) };
             let skip = if i == 0 { 4 } else { 0 };
             if n > skip {
-                let (names, right) = map::names(f.around(at + skip, n - skip)?, self.sb.has_types());
-                self.add(names);
-                if !right {
+                let names = map::names(f.around(at + skip, n - skip)?, self.sb.has_types());
+                if !self.add(names) {
                     self.say(&mut out, DIR_BLOCK);
                 }
             }
@@ -191,9 +285,8 @@ impl Ext {
             let tail = b.len().saturating_sub(12);
             let summed = self.sb.checksums() && b.get(tail..tail + 8) == Some(&[0, 0, 0, 0, 12, 0, 0, 0xde]);
             let wrong = summed && u64::from(crc(self.place.seed, &[&b[..tail]])) != n32(b, tail + 8);
-            let (names, right) = map::names(b, self.sb.has_types());
-            self.add(names);
-            if !right {
+            let names = map::names(b, self.sb.has_types());
+            if !self.add(names) {
                 self.say(&mut out, DIR_BLOCK);
             }
             if wrong {
@@ -204,8 +297,17 @@ impl Ext {
         Ok(Some(out))
     }
 
-    fn add(&mut self, names: Vec<(u64, Vec<u8>)>) {
-        self.found.extend(names.into_iter().filter(|(_, n)| n != b"." && n != b"..").map(|(number, name)| Found { number, name, root: false }));
+    /// False if the block is damaged.
+    fn add(&mut self, all: Names) -> bool {
+        self.found.extend(all.names.into_iter().filter(|(_, n)| n != b"." && n != b"..").map(|(number, name)| Found { number, name, root: false }));
+        if let Some(dir) = &self.dir {
+            for (number, name) in all.left {
+                if self.gone.names.len() < DELETED as usize {
+                    self.gone.names.entry(number).or_insert_with(|| dir.join(&name).0);
+                }
+            }
+        }
+        all.right
     }
 
     /// The name at the front of `found`. Nothing comes of it as long as the map of its blocks is followed.
@@ -237,10 +339,11 @@ impl Ext {
         let mapped = first.is_none() && !i.is_inline() && !(i.encrypted() && i.is_file()) && (i.is_dir() || i.is_file() || i.is_link() && i.short_link().is_none());
         if mapped {
             let m = self.map.get_or_insert_with(|| Map::new(&i, &self.sb));
-            if !m.follow(f, &self.sb, &mut Used { files: &mut self.files, maps: &mut self.maps })? {
+            if !m.follow(f, &self.sb, &mut Used { files: &mut self.files, maps: &mut self.maps, free: false })? {
                 return Ok(Vec::new());
             }
         }
+        let (attributes, right) = xattr::attributes(f, &self.sb, &i)?;
         let mut node = Node::entry(i.value(path.clone()));
         if let Some((code, message)) = wrong.filter(|_| !root) {
             node.error(code, message);
@@ -251,6 +354,12 @@ impl Ext {
         }
         if !i.right(&self.sb) {
             node.error(ErrorCode::Malformed, INODE_SUM);
+        }
+        if !attributes.is_empty() {
+            node.value.push(("xattrs", Say::Map(attributes)));
+        }
+        if !right {
+            node.error(ErrorCode::Malformed, ATTRIBUTES);
         }
         if let Some(first) = first {
             for (k, v) in &mut node.value {
@@ -313,6 +422,106 @@ impl Ext {
         Ok(vec![Give::Node(node)])
     }
 
+    /// The files that were deleted while they were open: a list that leads from inode to inode, and since 2021 a file with their numbers. `None` when all are known.
+    fn orphans(&mut self, f: &File) -> Result<Option<()>, Miss> {
+        let g = &mut self.gone;
+        if g.orphan != 0 {
+            let next = match Inode::read(f, &self.sb, g.orphan) {
+                Err(Miss::Cut) => 0,
+                i => i?.map_or(0, |i| i.deleted()),
+            };
+            g.orphan = if g.orphans.len() < DELETED as usize && g.orphans.insert(g.orphan) { next } else { 0 };
+            return Ok(Some(()));
+        }
+        if g.stage == 1 {
+            let inode = match Inode::read(f, &self.sb, n32(&self.sb.raw, 0x280)) {
+                Err(Miss::Cut) => None,
+                i => i?.filter(Inode::is_file),
+            };
+            if let Some(i) = inode {
+                let m = self.map.get_or_insert_with(|| Map::new(&i, &self.sb));
+                if !m.follow(f, &self.sb, &mut Used { files: &mut g.files, maps: &mut g.maps, free: false })? {
+                    return Ok(Some(()));
+                }
+                g.file = core::mem::take(&mut m.pieces);
+            }
+            (self.map, g.files, g.maps, g.stage) = (None, Taken::default(), Taken::default(), 2);
+        }
+        let Some((at, _)) = place_of(&g.file, g.pos) else { return Ok(None) };
+        let b = match f.get(at, self.sb.block) {
+            Err(Miss::Cut) => return Ok(None),
+            b => b?,
+        };
+        // The last 8 bytes are a mark and a checksum.
+        g.orphans.extend(b[..b.len() - 8].chunks_exact(4).map(|c| n32(c, 0)).filter(|n| *n != 0).take(DELETED as usize));
+        g.pos += self.sb.block;
+        Ok(Some(()))
+    }
+
+    /// Inodes that no name leads to any more. `None` when all were looked at.
+    fn deleted(&mut self, f: &File) -> Result<Option<Vec<Give>>, Stop> {
+        if self.gone.next == 0 {
+            let raw = &self.sb.raw;
+            self.gone.next = if n32(raw, 0x4c) == 0 { 11 } else { n32(raw, 0x54).max(1) };
+            self.gone.orphan = n32(raw, 0xe8);
+            // Its flag says that there are numbers in the file.
+            self.gone.stage = u64::from(self.sb.compat() & 0x1000 != 0 && self.sb.read_only() & 0x10000 != 0);
+        }
+        if self.orphans(f)?.is_some() {
+            return Ok(Some(Vec::new()));
+        }
+        for _ in 0..TURN {
+            let (number, per) = (self.gone.next, self.sb.inodes_per_group());
+            if number > self.sb.inodes() || self.gone.given >= DELETED {
+                return Ok(None);
+            }
+            if self.gone.looked >= INODES {
+                let mut out = Vec::new();
+                self.gone.next = u64::MAX;
+                self.say(&mut out, MANY);
+                return Ok(Some(out));
+            }
+            let g = (number - 1) / per;
+            if (number - 1) % per >= per - self.sb.read_group(f, g)?.unused {
+                self.gone.next = (g + 1) * per + 1;
+                continue;
+            }
+            let i = match Inode::read(f, &self.sb, number) {
+                Err(Miss::Cut) => return Ok(None),
+                i => i?,
+            };
+            let orphan = self.gone.orphans.contains(&number);
+            let Some(i) = i.filter(|i| i.links() == 0 && i.typeflag() != "other" && (i.deleted() != 0 || orphan)) else {
+                (self.gone.next, self.gone.looked) = (number + 1, self.gone.looked + 1);
+                continue;
+            };
+            let g = &mut self.gone;
+            let mut data = None;
+            if i.is_file() && i.size() > 0 && !i.encrypted() {
+                if i.is_inline() {
+                    data = Some(map::inside(&i));
+                } else {
+                    let m = self.map.get_or_insert_with(|| Map::new(&i, &self.sb));
+                    if !m.follow(f, &self.sb, &mut Used { files: &mut g.files, maps: &mut g.maps, free: !orphan })? {
+                        return Ok(Some(Vec::new()));
+                    }
+                    let mut pieces = core::mem::take(&mut m.pieces);
+                    cut_pieces(&mut pieces, i.size());
+                    // Bytes that may be those of another file are none, and neither are those of a file whose list of blocks was wiped.
+                    data = Some(pieces).filter(|p| m.fault.is_none() && p.iter().any(|p| matches!(p, Piece::Disk(..))));
+                }
+            }
+            let name = g.names.remove(&number).unwrap_or_else(|| alloc::format!("<{number}>").into_bytes());
+            let mut node = Node { list: Some("deleted"), data, ..Node::entry(i.value(name)) };
+            node.value.push(if orphan { ("orphan", Say::Yes) } else { ("dtime", Say::Int(i.deleted())) });
+            node.value.extend(i.short_link().filter(|t| i.is_link() && !t.is_empty()).map(|t| ("linkname", Say::Text(t))));
+            (self.map, g.files, g.maps) = (None, Taken::default(), Taken::default());
+            (g.next, g.looked, g.given) = (number + 1, g.looked + 1, g.given + 1);
+            return Ok(Some(vec![Give::Node(node)]));
+        }
+        Ok(Some(Vec::new()))
+    }
+
     /// Blocks that the bitmap of a group calls free, one run after another.
     fn run(&mut self, from: u64, count: u64) {
         if self.runs > 0 && from == self.last {
@@ -330,15 +539,14 @@ impl Ext {
     }
 
     /// The tables of some groups, and what is free in them.
-    fn groups(&mut self, f: &File) -> Result<Vec<Give>, Stop> {
+    fn groups(&mut self, f: &File, sb: &Sb) -> Result<Vec<Give>, Stop> {
         let mut out = Vec::new();
-        let sb = self.sb.clone();
         for _ in 0..GROUPS.min(sb.groups() - self.group) {
             let g = self.group;
             let d = sb.read_group(f, g)?;
             let (first, end) = (sb.group_at(g), (sb.group_at(g) + sb.per_group()).min(sb.blocks));
             let fits = d.block_bitmap < sb.blocks && d.inode_bitmap < sb.blocks && d.inode_table + sb.table() <= sb.blocks;
-            let bits = if d.no_bitmap || !fits { &[] } else { f.get(d.block_bitmap * sb.block, sb.block)? };
+            let bits = if d.no_bitmap || !fits { &[] } else { f.get(sb.over.at(d.block_bitmap * sb.block, sb.block), sb.block)? };
             self.group += 1;
             if !d.right {
                 self.say(&mut out, GROUP_SUM);
@@ -388,8 +596,17 @@ impl Ext {
             self.ended = true;
             return Ok(vec![Give::Error(ErrorCode::Truncated, Self::CUT)]);
         }
+        if self.gone.next != u64::MAX {
+            if let Some(out) = self.deleted(f)? {
+                return Ok(out);
+            }
+            self.gone = Gone { next: u64::MAX, ..Gone::default() };
+        }
         if self.group < self.sb.groups() {
-            return self.groups(f);
+            let sb = core::mem::take(&mut self.sb);
+            let out = self.groups(f, &sb);
+            self.sb = sb;
+            return out;
         }
         self.ended = true;
         let area = |w, at: u64, n: u64| Give::Node(Node::area(w, at, n));
@@ -411,7 +628,8 @@ impl Ext {
 impl Volume for Ext {
     const ID: &'static str = "ext4";
     const MESSAGES: &'static [&'static str] = &[
-        NO_SB, COPY, SB_SUM, GROUP_SUM, GROUP_PLACE, JOURNAL, FEATURES, NO_ROOT, NO_INODE, INODE_SUM, DIR_BLOCK, DIR_SUM, CUT_DIR, CUT_LINK, map::MESSAGES[0], map::MESSAGES[1], map::MESSAGES[2], map::MESSAGES[3], map::MESSAGES[4],
+        NO_SB, COPY, SB_SUM, GROUP_SUM, GROUP_PLACE, JOURNAL, FEATURES, NO_ROOT, NO_INODE, INODE_SUM, DIR_BLOCK, DIR_SUM, CUT_DIR, CUT_LINK, map::MESSAGES[0], map::MESSAGES[1], map::MESSAGES[2], map::MESSAGES[3], map::MESSAGES[4], map::MESSAGES[5],
+        ATTRIBUTES, REPLAY, FAR, FAST, MANY,
         "the disk ends before the file system does",
     ];
     const CUT: &'static str = "the disk ends before the file system does";
@@ -426,6 +644,9 @@ impl Volume for Ext {
         }
         if self.ended {
             return Ok(None);
+        }
+        if self.replay != 0 {
+            return self.read_journal(f).map(Some);
         }
         if let Some(dir) = self.dir.clone() {
             if !self.found.is_empty() {
@@ -447,7 +668,7 @@ impl Volume for Ext {
     fn save(&self, to: &mut Saver) {
         to.ints(&[
             self.started.into(), self.ended.into(), self.pos, self.said, self.group, self.runs, self.sum, self.last, self.sb.home, self.dir.is_some().into(), self.map.is_some().into(), self.found.len() as u64, self.places.len() as u64,
-            self.links.len() as u64,
+            self.links.len() as u64, self.replay, self.gone.names.len() as u64,
         ]);
         to.bytes(&self.sb.raw);
         self.dirs.save(to);
@@ -467,11 +688,23 @@ impl Volume for Ext {
         }
         [&self.files, &self.maps, &self.tables].into_iter().for_each(|t| t.save(to));
         to.ints(&self.free);
+        self.sb.over.save(to);
+        self.journal.save(to);
+        let g = &self.gone;
+        to.ints(&[g.next, g.looked, g.given, g.orphan, g.stage, g.pos]);
+        to.ints(&g.orphans.iter().copied().collect::<Vec<_>>());
+        to.pieces(&g.file);
+        for (n, name) in &g.names {
+            to.int(*n);
+            to.bytes(name);
+        }
+        g.files.save(to);
+        g.maps.save(to);
     }
 
     fn load(from: &mut Loader) -> Option<Self> {
-        let [started, ended, pos, said, group, runs, sum, last, home, dir, map, found, places, links] = from.ints()?[..] else { return None };
-        let mut s = Ext { started: started != 0, ended: ended != 0, pos, said, group, runs, sum, last, ..Ext::default() };
+        let [started, ended, pos, said, group, runs, sum, last, home, dir, map, found, places, links, replay, names] = from.ints()?[..] else { return None };
+        let mut s = Ext { started: started != 0, ended: ended != 0, pos, said, group, runs, sum, last, replay, ..Ext::default() };
         let raw = from.bytes()?;
         if !raw.is_empty() {
             s.sb = Sb::parse(&raw, home)?;
@@ -499,6 +732,14 @@ impl Volume for Ext {
         }
         (s.files, s.maps, s.tables) = (Taken::load(from)?, Taken::load(from)?, Taken::load(from)?);
         s.free = from.ints()?;
+        s.sb.over = journal::Over::load(from)?;
+        s.journal = Journal::load(from)?;
+        let [next, looked, given, orphan, stage, pos] = from.ints()?[..] else { return None };
+        s.gone = Gone { next, looked, given, orphan, stage, pos, orphans: from.ints()?.into_iter().collect(), file: from.pieces()?, ..Gone::default() };
+        for _ in 0..names {
+            s.gone.names.insert(from.int()?, from.bytes()?);
+        }
+        (s.gone.files, s.gone.maps) = (Taken::load(from)?, Taken::load(from)?);
         Some(s)
     }
 }

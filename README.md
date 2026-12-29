@@ -258,7 +258,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | dot | parser | 114 | 42 |
 | elf | parser | 125 | 48 |
 | exfat | parser | 195 | 72 |
-| ext4 | parser | 214 | 80 |
+| ext4 | parser | 282 | 101 |
 | flatbuffers | parser | 168 | 65 |
 | flexbuffers | parser | 108 | 41 |
 | gpt | parser | 135 | 53 |

@@ -6,6 +6,8 @@ use pparse_digest::Crc32c;
 use pparse_sdk::reads::Miss;
 use pparse_sdk::walk::File;
 
+use crate::journal::Over;
+
 pub const MARK: &[u8] = &[0x53, 0xef];
 /// Where the superblock is, and its length.
 pub const AT: u64 = 1024;
@@ -64,6 +66,8 @@ pub struct Sb {
     /// The block in which this superblock is; the descriptors follow it.
     pub home: u64,
     pub seed: u32,
+    /// Blocks whose newer copy is in the journal.
+    pub over: Over,
 }
 
 /// The descriptor of a group.
@@ -73,6 +77,8 @@ pub struct Group {
     pub inode_table: u64,
     /// Nobody ever wrote the bitmap of its blocks.
     pub no_bitmap: bool,
+    /// How many inodes at the end of its table were never used.
+    pub unused: u64,
     pub right: bool,
 }
 
@@ -83,7 +89,7 @@ impl Sb {
             return None;
         }
         let block = 1024 << n32(b, 0x18);
-        let mut s = Sb { raw: b.to_vec(), block, blocks: n32(b, 4), home, seed: 0 };
+        let mut s = Sb { raw: b.to_vec(), block, blocks: n32(b, 4), home, seed: 0, over: Over::default() };
         if s.incompat() & BITS64 != 0 {
             s.blocks |= n32(b, 0x150) << 32;
         }
@@ -156,6 +162,12 @@ impl Sb {
     pub fn clean(&self) -> bool {
         n16(&self.raw, 0x3a) & 3 == 1 && self.incompat() & RECOVER == 0
     }
+    pub fn has_journal(&self) -> bool {
+        self.compat() & 4 != 0
+    }
+    pub fn needs_recovery(&self) -> bool {
+        self.incompat() & RECOVER != 0
+    }
     pub fn is_journal(&self) -> bool {
         self.incompat() & JOURNAL_DEV != 0
     }
@@ -225,7 +237,7 @@ impl Sb {
     }
     pub fn read_group(&self, f: &File, g: u64) -> Result<Group, Miss> {
         let size = self.descriptor();
-        let b = f.around(self.descriptor_at(g), size)?;
+        let b = f.around(self.over.at(self.descriptor_at(g), self.block), size)?;
         let high = |at| if size >= 64 { n32(b, at) << 32 } else { 0 };
         let number = (g as u32).to_le_bytes();
         let right = if self.checksums() {
@@ -235,8 +247,27 @@ impl Sb {
         } else {
             true
         };
+        let unused = if n16(b, 0x12) & 1 != 0 { self.inodes_per_group() } else { n16(b, 0x1c) | if size >= 64 { n16(b, 0x32) << 16 } else { 0 } };
         let marks = self.checksums() || self.read_only() & GDT_CSUM != 0;
-        Ok(Group { block_bitmap: n32(b, 0) | high(0x20), inode_bitmap: n32(b, 4) | high(0x24), inode_table: n32(b, 8) | high(0x28), no_bitmap: marks && n16(b, 0x12) & 2 != 0, right })
+        Ok(Group { block_bitmap: n32(b, 0) | high(0x20), inode_bitmap: n32(b, 4) | high(0x24), inode_table: n32(b, 8) | high(0x28), no_bitmap: marks && n16(b, 0x12) & 2 != 0, unused: if marks { unused.min(self.inodes_per_group()) } else { 0 }, right })
+    }
+    /// Does the bitmap say that nobody uses these blocks?
+    pub fn is_free(&self, f: &File, first: u64, count: u64) -> Result<bool, Miss> {
+        let mut at = first;
+        while at < first + count {
+            let (g, i) = ((at - self.first()) / self.per_group(), (at - self.first()) % self.per_group());
+            let d = self.read_group(f, g)?;
+            let n = (first + count - at).min(self.per_group() - i);
+            if !d.no_bitmap {
+                let (from, to) = (i / self.cluster_ratio(), (i + n - 1) / self.cluster_ratio());
+                let b = f.around(self.over.at(d.block_bitmap * self.block, self.block) + from / 8, to / 8 - from / 8 + 1)?;
+                if (from..=to).any(|x| b[(x / 8 - from / 8) as usize] >> (x % 8) & 1 == 1) {
+                    return Ok(false);
+                }
+            }
+            at += n;
+        }
+        Ok(true)
     }
     /// The blocks of the table of inodes of a group.
     pub fn table(&self) -> u64 {

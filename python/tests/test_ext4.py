@@ -1,5 +1,6 @@
 """ext2, ext3 and ext4 beside debugfs and dumpe2fs: every way to keep the blocks of a file, holes, links, and what is damaged. Both hosts have to say the same."""
 
+import base64
 import json
 import os
 import random
@@ -260,6 +261,141 @@ class Ext4(Files):
             data = whole[:]
             struct.pack_into(form, data, 1024 + at, value)
             self.assertNotIn(b'"variant"', self.same("parse", self.file(bytes(data))).stdout, at)
+
+    def crashed(self, options, how, broken=None):
+        """An image whose newest blocks are only in its journal, and what it would be with them in their places: the same as pparse has to show."""
+        old, new = (os.path.join(self.dir, n) for n in ("old.img", "new.img"))
+        MADE.make(old, *options)
+        MADE.debugfs(old, ["write a a", "mkdir d", "write a d/b", "write a gone"], {"a": b"old" * 700})
+        shutil.copy(old, new)
+        # Some blocks begin with the mark of the journal, and can't be written there as they are.
+        marked = (b"\xc0\x3b\x39\x98" + bytes(1020)) * 9
+        MADE.debugfs(new, ["rm gone", "write a d/c", "write m d/marked", "write j d/x.json", "mkdir d/e", "sif a mode 0100600", "ln a d/e/a2"], {"a": b"new" * 900, "m": marked, "j": b'{"one": 1}'})
+        with open(old, "rb") as f, open(new, "rb") as g:
+            a, b = f.read(), g.read()
+        size = 1024 << struct.unpack_from("<I", a, 1024 + 0x18)[0]
+        blocks = [i for i in range(len(a) // size) if a[i * size : (i + 1) * size] != b[i * size : (i + 1) * size]]
+        some = blocks[: len(blocks) // 2]
+        with open(os.path.join(self.dir, "x"), "wb") as f:
+            f.write(b"\xee" * size * len(blocks))
+        join = lambda l: ",".join(map(str, l))
+        data = {"all": b"".join(b[i * size : (i + 1) * size] for i in blocks), "junk": b"\xee" * size * len(some)}
+        # Older copies of some of them, which the second transaction replaces, and one block that is taken back.
+        free = next(i for i in range(len(b) // size - 1, 0, -1) if not any(b[i * size : (i + 1) * size]))
+        MADE.debugfs(old, ["jo " + how, "jw -b %s junk" % join(some), "jw -b %s all" % join(blocks), "jw -b %d one" % free, "jw -r %d" % free, "jc"], {**data, "one": b"\xee" * size})
+        return old, new
+
+    @unittest.skipUnless(HAVE, "needs mke2fs and debugfs")
+    def test_a_journal(self):
+        for title, options, how in (
+            ("ext3", ("ext3", 8000, "-b", "1024"), ""),
+            ("checksums", ("ext4", 16000, "-b", "4096"), "-c"),
+            ("the second kind of checksums", ("ext4", 8000, "-b", "1024", "-O", "^64bit"), "-c -v 2"),
+        ):
+            with self.subTest(title=title):
+                old, new = self.crashed(options, how)
+                (root, files, _, areas, wrong), (root2, files2, _, areas2, wrong2) = self.read(old), self.read(new)
+                self.assertEqual((root["journal"], root["state"], root2["journal"], wrong, wrong2), ("replayed", "dirty", "clean", [], []))
+                self.assertIn("d/x.json", files)
+                self.assertNotIn("gone", files)
+                self.assertEqual(files, files2)
+                self.assertEqual(self.contents(old), self.contents(new))
+                self.assertEqual((root["free"], areas), (root2["free"], areas2))
+                self.steps_that_save("ext4", old)
+                # e2fsprogs says the same when it writes the blocks to their places.
+                MADE.debugfs(old, ["jo", "jr", "jc"])
+                self.assertEqual(self.read(old)[1], files)
+
+    @unittest.skipUnless(HAVE, "needs mke2fs and debugfs")
+    def test_a_damaged_journal(self):
+        old, _ = self.crashed(("ext4", 16000, "-b", "4096"), "-c")
+        with open(old, "rb") as f:
+            data = f.read()
+        log = [i for i in range(0, len(data), 4096) if data[i : i + 4] == b"\xc0\x3b\x39\x98"]
+        kind = lambda i: struct.unpack_from(">I", data, i + 4)[0]
+        commits = [i for i in log if kind(i) == 2]
+        for title, place in (("the superblock", log[0] + 0x10), ("the first descriptor", log[1] + 12), ("a copy", log[1] + 4096 + 50), ("the second transaction's end", commits[1] + 60)):
+            with self.subTest(title=title):
+                image = bytearray(data)
+                image[place] ^= 1
+                root, files, _, _, wrong = self.read(self.file(bytes(image)))
+                self.assertEqual(root["journal"], "damaged")
+                self.assertIn("the journal is damaged, so what is on the disk can be old", wrong)
+                if not title.startswith("the second"):
+                    self.assertEqual((files["gone"][0]["size"], "d/x.json" in files), (2100, False))
+
+    @unittest.skipUnless(HAVE, "needs mke2fs and debugfs")
+    def test_a_journal_elsewhere(self):
+        path = os.path.join(self.dir, "x.img")
+        MADE.make(path, "ext3", 8000, "-b", "1024")
+        with open(path, "rb") as f:
+            data = bytearray(f.read())
+        struct.pack_into("<I", data, 1024 + 0xE0, 0)
+        struct.pack_into("<I", data, 1024 + 0x60, struct.unpack_from("<I", data, 1024 + 0x60)[0] | 4)
+        root, files, _, _, wrong = self.read(self.file(bytes(data)))
+        self.assertEqual((root["journal"], root["state"], list(files), len(wrong)), ("external", "dirty", ["lost+found"], 1))
+
+    @unittest.skipUnless(HAVE, "needs mke2fs and debugfs")
+    def test_attributes(self):
+        rng = random.Random(3)
+        path = os.path.join(self.dir, "x.img")
+        want = {"user.small": b"hello", "user.none": b"", "security.selinux": b"system_u:object_r:etc_t:s0\0", "trusted.block": rng.randbytes(700), "user.binary": bytes(range(256))}
+        for kind, *options in (("ext4", "-b", "4096"), ("ext2", "-b", "4096", "-I", "128"), ("ext4", "-b", "4096", "-O", "ea_inode")):
+            with self.subTest(options=options):
+                all_of_it = dict(want)
+                MADE.make(path, kind, 16000, *options)
+                if "ea_inode" in options:
+                    all_of_it.update({"user.far%d" % i: rng.randbytes(3000) for i in range(2)})
+                names = {"v%d" % i: v for i, v in enumerate(all_of_it.values())}
+                # An access list as programs have it: 2, then (kind, rights, number).
+                acl = struct.pack("<I", 2) + b"".join(struct.pack("<HHI", *e) for e in ((1, 6, 0xFFFFFFFF), (2, 4, 1000), (4, 4, 0xFFFFFFFF), (16, 4, 0xFFFFFFFF), (32, 0, 0xFFFFFFFF)))
+                MADE.debugfs(path, ["write v0 a", *("ea_set a %s -f v%d" % (n, i) for i, n in enumerate(all_of_it) if all_of_it[n]), "ea_set a system.posix_acl_access -f acl", "link a b", "sif a links_count 2"], {**names, "acl": acl})
+                all_of_it = {n: v for n, v in all_of_it.items() if v}
+                all_of_it["system.posix_acl_access"] = acl
+                _, files, _, _, wrong = self.read(path)
+                self.assertEqual((wrong, files["a"][1], files["lost+found"][0].get("xattrs")), ([], [], None))
+                # debugfs leaves out what it finds no room for, without a word.
+                said = subprocess.run([MADE.DEBUGFS, "-R", "ea_list a", path], check=True, capture_output=True, text=True).stdout
+                there = re.findall(r"^  (\S+) \(\d+\)", said, re.M)
+                self.assertGreater(len(there), 4)
+                self.assertTrue("ea_inode" not in options or "user.far0" in there)
+                all_of_it = {n: v for n, v in all_of_it.items() if n in there}
+                self.assertEqual({n: base64.urlsafe_b64decode(v + "=" * (-len(v) % 4)) for n, v in files["a"][0]["xattrs"].items()}, all_of_it)
+                self.assertEqual(files["b"][0]["xattrs"], files["a"][0]["xattrs"])
+
+    @unittest.skipUnless(HAVE, "needs mke2fs and debugfs")
+    def test_deleted_files(self):
+        path = os.path.join(self.dir, "x.img")
+        for kind, *options in (("ext2", "-b", "1024"), ("ext4", "-b", "1024"), ("ext4", "-b", "1024", "-O", "inline_data,^metadata_csum,uninit_bg")):
+            with self.subTest(options=options):
+                MADE.make(path, kind, 8000, *options)
+                back, over, small, other = b"back " * 9000, b"over " * 400, b"small", b"other" * 400
+                MADE.debugfs(path, ["mkdir d", "write s d/stays", "write a first", "write b d/back", "write o over", "write s d/small", "write a last", "rm d/back", "rm d/small", "rm over"], {"a": other, "b": back, "o": over, "s": small})
+                root, files, deleted, _, wrong = self.read(path)
+                self.assertEqual((wrong, set(files)), ([], {"d", "d/stays", "first", "last", "lost+found"}))
+                self.assertEqual({v["name"]: v["size"] for v in deleted}, {"d/back": len(back), "over": len(over), "d/small": 5})
+                self.assertEqual({v["dtime"] for v in deleted}, {MADE.NOW})
+                self.assertEqual(self.bytes_of(path, "d/back"), back)
+                # Another file has the blocks of one of them, and nobody can give it back.
+                with open(path, "rb") as f:
+                    data = bytearray(f.read())
+                at = data.index(b"over over")
+                MADE.debugfs(path, ["setb %d" % (at // 1024), "find_free_block 1"])
+                _, _, deleted, _, _ = self.read(path)
+                self.assertEqual(len(deleted), 3)
+                self.assertNotEqual(self.same("get", path + "#ns+ext4:/over", "--bytes").stdout, over)
+                self.assertEqual(self.bytes_of(path, "d/back"), back)
+
+    @unittest.skipUnless(HAVE, "needs mke2fs and debugfs")
+    def test_files_that_were_open(self):
+        """They have no name any more, but nobody gave their blocks back."""
+        path = os.path.join(self.dir, "x.img")
+        MADE.make(path, "ext4", 8000, "-b", "1024")
+        data = {"a": b"a" * 3000, "b": b"b" * 3000}
+        MADE.debugfs(path, ["write a a", "write b b", "sif a links_count 0", "sif b links_count 0", "sif a dtime 13", "unlink a", "unlink b", "ssv last_orphan 12"], data)
+        _, files, deleted, _, _ = self.read(path)
+        self.assertEqual((set(files), [(v["name"], v["orphan"], v.get("dtime")) for v in deleted]), ({"lost+found"}, [("a", True, None), ("b", True, None)]))
+        self.assertEqual(self.bytes_of(path, "b"), data["b"])
 
     @unittest.skipUnless(os.path.exists(BURY.PPARSE), MISSING)
     def test_a_hunt_finds_it(self):

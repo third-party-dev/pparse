@@ -8,14 +8,15 @@ use pparse_sdk::reads::Miss;
 use pparse_sdk::walk::File;
 
 use crate::sb::{Sb, crc, n16, n32};
+use crate::xattr::MAGIC;
 
 const ENCRYPTED: u64 = 0x800;
 const EXTENTS: u64 = 0x80000;
+const VERITY: u64 = 0x10_0000;
 const INLINE: u64 = 0x1000_0000;
 /// The place of the block numbers, and how many bytes they are.
 const BLOCKS: usize = 0x28;
 const INSIDE: u64 = 60;
-const ATTRIBUTES: u64 = 0xea02_0000;
 
 pub struct Inode<'a> {
     pub number: u64,
@@ -32,6 +33,7 @@ impl<'a> Inode<'a> {
         }
         let g = sb.read_group(f, (number - 1) / sb.inodes_per_group())?;
         let at = g.inode_table.saturating_mul(sb.block).saturating_add((number - 1) % sb.inodes_per_group() * sb.inode_size());
+        let at = sb.over.at(at, sb.block);
         Ok(Some(Inode { number, b: f.around(at, sb.inode_size())?, at }))
     }
     pub fn mode(&self) -> u64 {
@@ -86,6 +88,18 @@ impl<'a> Inode<'a> {
     fn extra(&self) -> usize {
         if self.b.len() > 128 { (n16(self.b, 0x80) as usize).min(self.b.len() - 128) } else { 0 }
     }
+    /// Where the attributes behind it begin.
+    pub fn body(&self) -> usize {
+        128 + self.extra()
+    }
+    /// The block with more attributes, or 0.
+    pub fn attribute_block(&self, sb: &Sb) -> u64 {
+        n32(self.b, 0x68) | if sb.descriptor() >= 64 { n16(self.b, 0x76) << 32 } else { 0 }
+    }
+    /// When it was deleted, or for a file that was still open then the next one of these.
+    pub fn deleted(&self) -> u64 {
+        n32(self.b, 0x14)
+    }
     /// The seed for the checksums of everything that belongs to the file.
     pub fn seed(&self, sb: &Sb) -> u32 {
         crc(sb.seed, &[&(self.number as u32).to_le_bytes(), &self.b[0x64..0x68]])
@@ -112,8 +126,8 @@ impl<'a> Inode<'a> {
     }
     /// Where the attribute `system.data` is in the inode, and its length.
     fn inline_rest(&self) -> Option<(usize, usize)> {
-        let start = 128 + self.extra();
-        if n32(self.b, start) != ATTRIBUTES {
+        let start = self.body();
+        if n32(self.b, start) != MAGIC {
             return None;
         }
         let first = start + 4;
@@ -165,6 +179,9 @@ impl<'a> Inode<'a> {
         }
         if self.encrypted() {
             v.push(("encrypted", Say::Yes));
+        }
+        if self.flags() & VERITY != 0 {
+            v.push(("verity", Say::Yes));
         }
         v
     }

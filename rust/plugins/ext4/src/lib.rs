@@ -8,10 +8,12 @@
 extern crate alloc;
 
 mod inode;
+mod journal;
 mod judge;
 mod map;
 mod sb;
 mod walk;
+mod xattr;
 
 use alloc::vec;
 use pparse_sdk::cbor::Value;

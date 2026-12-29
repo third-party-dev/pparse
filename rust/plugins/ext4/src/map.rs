@@ -1,6 +1,5 @@
 //! Which blocks a file has: a tree of extents (ext4), or blocks full of block numbers (ext2 and ext3).
 
-use alloc::vec;
 use alloc::vec::Vec;
 use pparse_sdk::fs::*;
 use pparse_sdk::msg::ErrorCode;
@@ -15,8 +14,9 @@ const TREE: &str = "the map of its blocks is damaged";
 const OUTSIDE: &str = "one of its blocks is outside of the file system";
 const SHARED: &str = "one of its blocks belongs to something else, or is there twice";
 const SUM: &str = "a checksum in the map of its blocks is wrong";
+const REUSED: &str = "its blocks belong to another file by now";
 const LONG: &str = "it says that it is longer than a file can be";
-pub const MESSAGES: [&str; 5] = [TREE, OUTSIDE, SHARED, SUM, LONG];
+pub const MESSAGES: [&str; 6] = [TREE, OUTSIDE, SHARED, SUM, LONG, REUSED];
 
 const MAGIC: u64 = 0xf30a;
 const DEEPEST: u64 = 5;
@@ -45,6 +45,8 @@ pub struct Map {
 pub struct Used<'a> {
     pub files: &'a mut Taken,
     pub maps: &'a mut Taken,
+    /// The file was deleted: its blocks only count if nobody uses them now.
+    pub free: bool,
 }
 
 /// The number of entries of a node, if it is right.
@@ -85,7 +87,7 @@ impl Map {
             self.stop(SHARED);
             return false;
         }
-        add_piece(&mut self.pieces, Piece::Disk(first * sb.block, count * sb.block));
+        sb.over.pieces(&mut self.pieces, first, count, sb.block);
         self.pos += count;
         true
     }
@@ -138,7 +140,8 @@ impl Map {
                         self.stop(OUTSIDE);
                         continue;
                     }
-                    let b = f.around(block * sb.block, sb.block)?;
+                    let place = sb.over.at(block * sb.block, sb.block);
+                    let b = f.around(place, sb.block)?;
                     reads += 1;
                     let Some((n, _)) = node(b, (sb.block - 12) / 12, Some(level - 1)).filter(|(n, _)| *n > 0) else {
                         self.stop(TREE);
@@ -148,16 +151,23 @@ impl Map {
                     if sb.checksums() && b.len() >= tail + 4 && u64::from(crc(self.seed, &[&b[..tail]])) != n32(b, tail) {
                         self.fault.get_or_insert((ErrorCode::Malformed, SUM));
                     }
-                    self.down(used, block, [block * sb.block + 12, n, 0, level - 1]);
+                    self.down(used, block, [place + 12, n, 0, level - 1]);
                 } else {
                     let (n, start) = (n16(e, 4), n32(e, 8) | n16(e, 6) << 32);
                     if n == 0 {
                         self.stop(TREE);
                         continue;
                     }
-                    self.hole(sb, first - self.pos);
                     // More than 32,768 blocks: they are reserved, but nobody wrote them.
                     let (n, written) = if n > 32768 { (n - 32768, false) } else { (n, true) };
+                    if used.free && written && start >= sb.first() && start + n <= sb.blocks {
+                        reads += 1;
+                        if !sb.is_free(f, start, n)? {
+                            self.stop(REUSED);
+                            continue;
+                        }
+                    }
+                    self.hole(sb, first - self.pos);
                     if !written {
                         used.files.add(start, n);
                         self.hole(sb, n);
@@ -169,6 +179,8 @@ impl Map {
                 continue;
             }
             let block = n32(f.around(at + 4 * i, 4)?, 0);
+            // In a deleted file, each number asks for a bitmap.
+            reads += usize::from(used.free);
             // How many levels of numbers are below this entry, and how many blocks of the file.
             let below = if level == TOP { i.saturating_sub(11) } else { level };
             if block == 0 {
@@ -178,9 +190,13 @@ impl Map {
                     self.stop(OUTSIDE);
                     continue;
                 }
-                f.around(block * sb.block, sb.block)?;
+                let place = sb.over.at(block * sb.block, sb.block);
+                f.around(place, sb.block)?;
                 reads += 1;
-                self.down(used, block, [block * sb.block, sb.block / 4, 0, below - 1]);
+                self.down(used, block, [place, sb.block / 4, 0, below - 1]);
+                continue;
+            } else if used.free && block >= sb.first() && block < sb.blocks && !sb.is_free(f, block, 1)? {
+                self.stop(REUSED);
                 continue;
             } else if !self.blocks(sb, used, block, 1) {
                 continue;
@@ -213,11 +229,37 @@ pub fn inside(i: &Inode) -> Vec<Piece> {
 }
 
 /// What is in a block of a directory: (inode, name).
-pub fn names(b: &[u8], types: bool) -> (Vec<(u64, Vec<u8>)>, bool) {
-    let (mut at, mut out) = (0, vec![]);
+#[derive(Default)]
+pub struct Names {
+    pub names: Vec<(u64, Vec<u8>)>,
+    /// What is left of names that were deleted: an entry is only added to the length of the one before it.
+    pub left: Vec<(u64, Vec<u8>)>,
+    pub right: bool,
+}
+
+fn remains(b: &[u8], types: bool, out: &mut Vec<(u64, Vec<u8>)>) {
+    let mut at = 0;
+    while at + 8 < b.len() {
+        let name = usize::from(b[at + 6]);
+        let own = (8 + name + 3) & !3;
+        let n = n16(b, at + 4) as usize;
+        let kind = if types { (1..=7).contains(&b[at + 7]) } else { b[at + 7] == 0 };
+        let text = b.get(at + 8..at + 8 + name).filter(|t| !t.is_empty() && !t.iter().any(|c| matches!(c, 0 | b'/')) && *t != b"." && *t != b"..");
+        match text {
+            Some(t) if n32(b, at) != 0 && n >= own && n % 4 == 0 && n <= b.len() - at && kind => {
+                out.push((n32(b, at), t.to_vec()));
+                at += own;
+            }
+            _ => at += 4,
+        }
+    }
+}
+
+pub fn names(b: &[u8], types: bool) -> Names {
+    let (mut at, mut all) = (0, Names::default());
     while at < b.len() {
         if b.len() - at < 8 {
-            return (out, false);
+            return all;
         }
         let mut n = n16(b, at + 4) as usize;
         if b.len() > 32768 {
@@ -226,12 +268,15 @@ pub fn names(b: &[u8], types: bool) -> (Vec<(u64, Vec<u8>)>, bool) {
         }
         let name = if types { b[at + 6].into() } else { n16(b, at + 6) as usize };
         if n < 8 || n % 4 != 0 || n > b.len() - at || n32(b, at) != 0 && name + 8 > n {
-            return (out, false);
+            return all;
         }
+        let own = if n32(b, at) != 0 { (8 + name + 3) & !3 } else { 12 };
         if n32(b, at) != 0 {
-            out.push((n32(b, at), b[at + 8..at + 8 + name].to_vec()));
+            all.names.push((n32(b, at), b[at + 8..at + 8 + name].to_vec()));
         }
+        remains(b.get(at + own..at + n).unwrap_or(&[]), types, &mut all.left);
         at += n;
     }
-    (out, true)
+    all.right = true;
+    all
 }
