@@ -698,6 +698,8 @@ class Report:
 
     def _opens(self, format: str) -> str:
         """The part of a path that opens a format: its driver, or without one, its parser."""
+        if self.scanner.driver("dev", format) is not None:
+            return "dev+%s:/" % format
         d, e = self._driver(format), self.scanner.entry(format)
         return self._by_place(e, "") if d is None and e is not None else "ns+%s:/" % (d or format)
 

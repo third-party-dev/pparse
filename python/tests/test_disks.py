@@ -8,6 +8,7 @@ import subprocess
 import struct
 import sys
 import unittest
+import zlib
 
 from tests import FIXTURES, PYPATH
 from tests.test_archives import Archives
@@ -193,8 +194,120 @@ class Mbr(Disks):
         parts = [r["path"].partition("#")[2] for r in rows if r["record"] == "content" and r["parent"] == found[0]["id"]]
         self.assertEqual(parts, ["dat+slice:/?offset=700&length=32768#dev+mbr:/?id.index=%d" % n for n in (1, 3, 5, 6, 7)])
         self.assertIn("(part 7)", self.reports(path))
+        self.assertTrue(found[0]["path"].endswith("#dat+slice:/?offset=700&length=32768#dev+mbr:/"), found[0]["path"])
         # A path of the report opens the part.
         self.assertEqual(self.same("get", "%s#%s#ns+zip:/etc/hostname" % (path, parts[-1]), "--bytes").stdout, b"laptop\n")
+
+
+GPT = generator("gpt")
+
+
+class Gpt(Disks):
+    path = os.path.join(FIXTURES, "disks", "gpt.img")
+
+    def entries(self, path, *more):
+        """The value of the root, {index: (offset, length, value)} and the errors of the root and of the entries."""
+        rows = json.loads(self.same("parse", path, "--dump", "json", *more).stdout)
+        wrong = [r[1][2][1] for r in rows if r[0] == "error" and r[1][0][0] == 1]
+        root, got = self.nodes(path, "entry", *more)
+        return root, {v["index"]: (s and tuple(s[1:]), v) for _, s, v, _ in got}, wrong, {v["index"]: e for _, _, v, e in got if e}
+
+    def test_the_fixture_is_what_the_script_makes(self):
+        with open(self.path, "rb") as f:
+            self.assertEqual(f.read(), GPT.disk())
+
+    def beside(self, path, size=512):
+        root, got, wrong, errors = self.entries(path)
+        self.assertEqual((wrong, errors, root["first"], root["second"], root["sector_size"]), ([], {}, "right", "right", size))
+        return root, got
+
+    @unittest.skipUnless(SFDISK, "needs sfdisk")
+    def test_beside_sfdisk(self):
+        made = self.file(bytes(24 << 20))
+        script = "label: gpt\nsize=2048,type=uefi,name=one\nsize=4096,name=\"two, with spaces\"\nstart=20480,size=1000,type=swap,attrs=\"LegacyBIOSBootable\"\n9: start=30000,size=8\n"
+        subprocess.run([SFDISK, "-q", "--no-reread", "--no-tell-kernel", made], input=script.encode(), check=True, capture_output=True)
+        for path in (self.path, made):
+            with self.subTest(path=path):
+                root, got = self.beside(path)
+                out = subprocess.run([SFDISK, "--json", path], capture_output=True, check=True, env={"LC_ALL": "C.UTF-8"}).stdout
+                table = json.loads(out)["partitiontable"]
+                self.assertEqual(root["guid"], table["id"].lower())
+                want = {int(p["node"][len(path) :]): ((p["start"] * 512, p["size"] * 512), p["type"].lower(), p["uuid"].lower(), p.get("name")) for p in table["partitions"]}
+                self.assertEqual({n: (at, v["type"], v["guid"], v.get("label")) for n, (at, v) in got.items()}, want)
+
+    def test_sectors_of_4096_bytes(self):
+        """sfdisk reads files with 512 only, so the script says what is right."""
+        path = self.file(GPT.disk([(GPT.LINUX, GPT.PARTS[1][1], 8, 2, 0, "x")], {8: MBR.zipped({"a.json": b"[1]"})}, 40, 4096))
+        _, got = self.beside(path, 4096)
+        self.assertEqual({n: at for n, (at, _) in got.items()}, {1: (8 * 4096, 8192)})
+        self.assertEqual(self.same("get", path + "#dev+gpt:/?id.index=1#ns+zip:/a.json", "--bytes").stdout, b"[1]")
+
+    def test_paths(self):
+        for keys in ("id.index=2", "id.guid=a3c1f0de-93b7-4c55-b0a1-7e4f2d9c6812", "id.guid=a3c1f0de-93b7-4c55-b0a1-7e4f2d9c6812&id.index=2"):
+            self.assertEqual(self.same("get", "%s#dev+gpt:/?%s#ns+zip:/etc/hostname" % (self.path, keys), "--bytes").stdout, b"laptop\n")
+        self.assertEqual(self.same("get", self.path + "#dev+gpt:/?id.index=3", "--bytes").returncode, 2)
+
+    def test_tables_that_are_damaged(self):
+        good = GPT.disk()
+
+        def change(*places):
+            d = bytearray(good)
+            for at in places:
+                d[at] ^= 1
+            return bytes(d)
+
+        end = len(good)
+        other = bytearray(good)
+        MBR.put(other, end - 33 * 512, GPT.disk(GPT.PARTS[:2])[end - 33 * 512 :])
+        gone = good[:512] + bytes(512) + good[1024:]
+        for name, data, words, used, says in (
+            ("the first header", change(512 + 60), ("damaged", "right"), "one at the end", 3),
+            ("the first rows", change(1024 + 33), ("damaged", "right"), "one at the end", 3),
+            ("the first is gone", gone, ("missing", "right"), "one at the end", 3),
+            ("the second header", change(end - 512 + 60), ("right", "damaged"), "second table is damaged", 3),
+            ("the second is gone", good[:-512] + bytes(512), ("right", "missing"), "second table is missing", 3),
+            ("both", change(1024 + 33, end - 512 + 60), ("damaged", "damaged"), "both tables", 3),
+            ("they differ", bytes(other), ("right", "differs"), "two tables of the disk differ", 3),
+            ("more behind it", good + bytes(5120), ("right", "right"), None, 3),
+            ("cut", good[:-40 * 512], ("right", "cut"), "ends before the second", 3),
+        ):
+            with self.subTest(name=name):
+                root, got, wrong, _ = self.entries(self.file(data))
+                self.assertEqual(((root["first"], root["second"]), len(got), len(wrong)), (words, says, 1 if used else 0))
+                self.assertIn(used or "", "".join(wrong))
+
+    def test_rows_that_can_not_be(self):
+        """Each row is there, with an error. The numbers of a header can't make the parser read or list without end."""
+        a, b, c = (GPT.PARTS[1][1][:-1] + x for x in "abc")
+        parts = [(GPT.LINUX, a, 40, 8, 0, ""), (GPT.LINUX, b, 44, 8, 0, ""), (GPT.LINUX, c, 60, 0, 0, ""), (GPT.LINUX, a, 1 << 62, 1 << 40, 0, ""), (GPT.LINUX, b, 5, 1, 0, "")]
+        _, got, _, errors = self.entries(self.file(GPT.disk(parts, {})))
+        self.assertEqual((sorted(got), sorted(errors)), ([1, 2, 3, 4, 5], [2, 3, 4, 5]))
+        table = GPT.rows(GPT.PARTS)
+        for count, size in ((1 << 31, 128), (128, 1 << 31), (0, 128), (128, 0), (128, 130)):
+            d = bytearray(GPT.disk())
+            h = bytearray(d[512 : 512 + 92])
+            struct.pack_into("<II", h, 80, count, size)
+            h[16:20] = bytes(4)
+            struct.pack_into("<I", h, 16, zlib.crc32(h))
+            d[512 : 512 + 92] = h
+            r = self.same("parse", self.file(bytes(d)), "--parser", "gpt")
+            self.assertIn(b"longer than what is read" if count * size > 1 << 20 else b"one at the end", r.stdout + r.stderr)
+        self.assertEqual(len(table), 16384)
+
+    @unittest.skipUnless(os.path.exists(BURY.PPARSE), MISSING)
+    def test_a_hunt_finds_the_disk(self):
+        good = GPT.disk()
+        large = GPT.disk([(GPT.LINUX, GPT.PARTS[1][1], 8, 2, 0, "x")], {}, 40, 4096)
+        # Without the first table, what is on the disk is found before the disk is.
+        for name, data, others in (("whole", good, []), ("4096", large, []), ("the first is gone", good[:512] + bytes(512) + good[1024:], ["zip"])):
+            with self.subTest(name=name):
+                path = self.file(b"\x11" * 700 + data + b"\x11" * 900)
+                rows = [json.loads(line) for line in self.reports(path, "--as", "json").splitlines()]
+                found = [r for r in rows if r["record"] == "finding" and r["parent"] == "1"]
+                self.assertEqual([r["format"] for r in found[:-1]], others)
+                disk = found[-1]
+                self.assertEqual((disk["offset"], disk["length"], disk["format"], disk["end"]), (700, len(data), "gpt", "exact"))
+                self.assertIn("#dev+gpt:/", disk["path"])
 
 
 if __name__ == "__main__":

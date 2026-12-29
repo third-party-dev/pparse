@@ -1,0 +1,133 @@
+# Disks and what divides them
+
+A model doesn't always come as a file. Sometimes you get the disk it was on: the SD card of a camera, the image of a virtual machine, the copy that somebody made of a laptop. This chapter shows how pparse goes from such an image to the files on it, and begins with the first step, the table that divides a disk into partitions.
+
+> **The question.** You have 64 GB in one file called `backup.img`. Where in it does anything begin?
+
+## A disk is a file
+
+To a computer, a disk is a long row of **sectors**, mostly of 512 bytes, which are numbered from 0. Copy them one after another into a file and you have an **image**. Nothing is added, so the byte at 1,048,576 of the image is the first byte of sector 2,048.
+
+Disks are divided into **partitions**, so that Windows and Linux, or a system and its data, can share one. The list of partitions has to be somewhere where everybody looks. That's sector 0.
+
+## The old table: MBR
+
+`mbr.img` is a disk that a script made for this chapter. It has 64 sectors, which is 32 KB, and real ones have a few hundred million. Its first sector ends like this:
+
+```console
+$ xxd -s 440 -l 72 mbr.img
+000001b8: 3d2c 1b0a 0000 80fe ffff 83fe ffff 0400  =,..............
+000001c8: 0000 0800 0000 0000 0000 0000 0000 0000  ................
+000001d8: 0000 0000 0000 00fe ffff 82fe ffff 0c00  ................
+000001e8: 0000 0400 0000 00fe ffff 05fe ffff 1000  ................
+000001f8: 0000 3000 0000 55aa                      ..0...U.
+```
+
+At `1fe`, the last two bytes are `55 aa`. This is the mark that a computer looks for before it starts from a disk. In front of them are four rows of 16 bytes, from `1be` on, and that's the whole table. A row has a byte that says whether to start from here (`80`), a type (`83` is Linux), the first sector and the number of sectors. The
+first row says: 8 sectors from sector 4 on.
+
+This table is part of the **MBR**, the master boot record. The rest of the sector is a small program, which the computer runs without asking.
+
+*Four rows, so four partitions?* That's what people asked in the 1980s, too. The answer was to let one of the four be a box with others in it, the **extended partition**. Its first sector is again a table. That has one partition, and a row that leads to the next table. pparse follows the chain:
+
+```console
+$ pparse parse mbr.img --depth 1 | cut -c1-120
+node @1:0+32768 = 40003([["signature", "0a1b2c3d"], ["sector_size", 512], ["parts", 6]])
+  area @1:446+66 = 40003([["area", "table"]])
+  entry @1:2048+4096 = 40003([["index", 1], ["type", 131], ["type_name", "linux"], ["active", true]])
+    node @1:2048+4096
+  area = 40003([["area", "unused"], ["index", 2]])
+  entry @1:6144+2048 = 40003([["index", 3], ["type", 130], ["type_name", "linux-swap"]])
+  entry = 40003([["index", 4], ["type", 5], ["type_name", "extended"], ["offset", 8192], ["size", 24576]])
+  entry @1:9216+4096 = 40003([["index", 5], ["type", 131], ["type_name", "linux"]])
+    node @1:9216+4096
+  entry @1:14336+2048 = 40003([["index", 6], ["type", 11], ["type_name", "fat32"]])
+  entry @1:17408+15360 = 40003([["index", 7], ["type", 142], ["type_name", "linux-lvm"]])
+    node @1:17408+15360
+  area @1:0+446 = 40003([["area", "boot"]])
+  area @1:8192+512 = 40003([["area", "table"]])
+  area @1:13312+512 = 40003([["area", "table"]])
+  area @1:16384+512 = 40003([["area", "table"]])
+  area @1:512+1536 = 40003([["area", "gap"]])
+  area @1:8704+512 = 40003([["area", "gap"]])
+  area @1:13824+512 = 40003([["area", "gap"]])
+  area @1:16896+512 = 40003([["area", "gap"]])
+```
+
+Child number 4 is the box, and it has no bytes of its own here. Numbers 5, 6 and 7 were in it. These are the numbers that Linux uses, so number 5 is what it calls `/dev/sda5`. An `area` is anything that isn't a partition: the tables, the small program, and the **gaps**, which are worth a look because boot loaders are kept there, and other
+things that shouldn't be seen.
+
+The numbers of sectors have 32 bits. With 512 bytes each, that's 2 TiB, and the reason why there is a second kind of table.
+
+## The new table: GPT
+
+**GPT** has a row of 128 bytes for each partition, and usually room for 128 of them. Each partition has a number of 16 bytes that no other one in the world has, a **GUID**, and a name in plain words:
+
+```console
+$ pparse parse gpt.img --depth 1 | cut -c1-200
+node @1:0+49152 = 40003([["guid", "5b0f6c2e-7d1a-4c0b-9a35-2f6e1d4c8b70"], ["sector_size", 512], ["parts", 3], ["first", "right"], ["second", "right"]])
+  area @1:512+16896 = 40003([["area", "table"]])
+  entry @1:20480+2048 = 40003([["index", 1], ["guid", "5e2a9a6c-1f08-4b7d-8c41-0d52aa77f19b"], ["type", "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"], ["type_name", "efi-system"], ["label", "EFI system"], [
+  entry @1:24576+3072 = 40003([["index", 2], ["guid", "a3c1f0de-93b7-4c55-b0a1-7e4f2d9c6812"], ["type", "0fc63daf-8483-4772-8e79-3d69d8477de4"], ["type_name", "linux"], ["label", "root"]])
+    node @1:24576+3072
+  area = 40003([["area", "unused"], ["index", 3]])
+  entry @1:27648+1024 = 40003([["index", 4], ["guid", "0b9d7c64-52e8-4f2a-a1c3-6d5e4f3a2b19"], ["type", "11111111-2222-3333-4444-555555555555"], ["label", "Daten ☃ 🐍"], ["attributes", 1152921504606846
+    node @1:27648+1024
+  area @1:0+512 = 40003([["area", "table"]])
+  area @1:32256+16896 = 40003([["area", "table"], ["copy", true]])
+  area @1:17408+3072 = 40003([["area", "gap"]])
+  area @1:22528+2048 = 40003([["area", "gap"]])
+  area @1:28672+3584 = 40003([["area", "gap"]])
+```
+
+Two things in it were made by people who had lost a table before. The table has a checksum, so a wrong byte is noticed. And there is a second one, in the last sectors of the disk. Here is what pparse says when the first one was overwritten:
+
+```console
+$ (head -c 512 gpt.img; head -c 512 /dev/zero; tail -c +1025 gpt.img) > damaged.img
+$ pparse parse damaged.img --depth 1 | cut -c1-150 | head -4
+node @1:0+49152 = 40003([["guid", "5b0f6c2e-7d1a-4c0b-9a35-2f6e1d4c8b70"], ["sector_size", 512], ["parts", 3], ["first", "missing"], ["second", "right
+  ! malformed: the first table is damaged or missing: this is the one at the end
+  area @1:32256+16896 = 40003([["area", "table"], ["copy", true]])
+  entry @1:20480+2048 = 40003([["index", 1], ["guid", "5e2a9a6c-1f08-4b7d-8c41-0d52aa77f19b"], ["type", "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"], ["typ
+```
+
+The partitions are the same. The root says which table is right, and has an error, so you can't miss that something was wrong with this disk.
+
+Sector 0 of a disk with GPT has an MBR, too. It has a single partition of the type `ee`, which covers everything. Old programs don't know this type and keep their hands off. pparse calls such a table `protective`, and reads the GPT.
+
+> **Aside.** The two tables of one disk can be different, and each be right by its checksum. Then two programs see two different disks. pparse reads the first one, as Linux does, and says `differs`.
+
+## A path to a file on a disk
+
+A partition is chosen with `dev+mbr` or `dev+gpt`, by its number or its GUID. After that it goes on as with any other file. The second partition of `gpt.img` isn't a file system but, for the sake of brevity, a ZIP:
+
+```console
+$ pparse get 'gpt.img#dev+gpt:/?id.index=2#ns+zip:/etc/hostname' --bytes
+laptop
+$ pparse get 'gpt.img#dev+gpt:/?id.guid=a3c1f0de-93b7-4c55-b0a1-7e4f2d9c6812#ns+zip:/a.json' --bytes
+{"one": 1}
+```
+
+The number is short, and changes when somebody divides the disk anew. The GUID is long and stays.
+
+You don't have to know any of this to look for something. `pparse hunt` goes through the table by itself, into each partition, and into the gaps:
+
+```console
+$ pparse hunt gpt.img
+gpt.img                                         gpt, sure
+  (part 2)                                      zip, sure
+    a.json                                      json, sure
+  (part 4)                                      json, sure
+# 4 sure, 0 likely, 0 weak; 2 places looked at, 48640 bytes skipped
+```
+
+## What can't be known
+
+- **How large a sector is.** Some disks have sectors of 4,096 bytes. GPT shows it by the place of its header. An MBR says nothing, and pparse takes 512 unless only 4,096 make sense: `sector_size` in the root says what it took.
+- **What is in a partition.** The type is what somebody once wrote there. pparse shows it as `type_name` and doesn't trust it: it looks at the bytes.
+- **What is behind the end of an image that was cut.** The partitions are listed, each with the error `truncated`, and their beginning can be read.
+
+## Summary
+
+The image of a disk is its sectors, one after another. Sector 0 has the old table with four rows, whose last bytes are `55 aa`, and maybe a chain of more. Newer disks have GPT, with names, checksums and a copy at the end. pparse lists the partitions under the numbers that Linux uses, and with them the gaps between. So in `backup.img`, things
+begin where the table says, and `pparse hunt` looks there and everywhere else.

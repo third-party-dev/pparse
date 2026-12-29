@@ -32,6 +32,7 @@ members = [
     "plugins/hunt",
     "plugins/deflate",
     "plugins/dex",
+    "plugins/gpt",
     "plugins/mbr",
     "plugins/bzip2",
     "plugins/lz4",

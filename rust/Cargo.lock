@@ -287,6 +287,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-gpt"
+version = "0.1.0"
+dependencies = [
+ "pparse-digest",
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-gzip"
 version = "0.1.0"
 dependencies = [

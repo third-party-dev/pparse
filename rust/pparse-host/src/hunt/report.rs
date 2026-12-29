@@ -788,6 +788,9 @@ impl<'a> Report<'a> {
 
     /// The part of a path that opens a format: its driver, or without one, its parser.
     fn opens(&self, format: &str) -> String {
+        if self.scanner.driver("dev", format).is_some() {
+            return format!("dev+{format}:/");
+        }
         match (self.driver(format), self.scanner.entry(format)) {
             (None, Some(e)) => self.by_place(e, ""),
             (d, _) => format!("ns+{}:/", d.unwrap_or(format)),
