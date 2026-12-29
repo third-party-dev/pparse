@@ -356,7 +356,7 @@ class Hunter:
         self.o, self.reg, self.config = o, reg, _config(o)
         self.scanner = reg.scanner()
         self.plugins, _ = reg.plugin_set()
-        self.catalog = Catalog.load(o.hunt.catalogs, not o.hunt.no_catalog, o.plugins, self.scanner)
+        self.catalog = Catalog.load(o.hunt.catalogs, not o.hunt.no_catalog, o.plugins + reg.folders, self.scanner)
 
     def one(self, item: Item, until: Optional[float], reader=None, region: Optional[Region] = None, more: str = "") -> Tuple[str, Counts, Row, bool]:
         """Hunt one file, or bytes of memory: the report, what was counted, its row, and whether the time was up."""

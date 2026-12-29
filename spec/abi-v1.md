@@ -132,6 +132,31 @@ descriptor plus the program file for RPC plugins, and of the file plus the id fo
 library). A native library is never unloaded, so a second file at the same path in one process is
 refused; replace libraries by renaming a new file over the old one and restart the host.
 
+### Plugins that lie with the program
+
+If no directory, server or plugin inside the program says otherwise, the host in Rust searches the directories `plugins` and `bundles`
+beside the program, as above, and takes the native plugins in the program's own directory: files with the names that cargo gives them
+(`libpparse_plugin_ID.so`), without what is below, and without `conformance` and `example`. So a build runs from where it was built,
+and an archive from where it was unpacked.
+
+### Installed packages
+
+Python packages name their plugins with entry points, in the group `pparse.plugins`. The host in Python reads those of every installed package:
+
+    [pparse.plugins]
+    rust = thirdparty.pparse.plugins.rust
+    python.mug = mugs.parser:Mug
+
+- The **name** begins with the language in which the plugins were written, in small letters. If a package needs more than one entry
+  for a language, a point and a name follow. A wheel says the language in its metadata, too: `Programming Language :: Rust`.
+  `schema` stands for bundles and catalogs, which are data.
+- A **value** without `:` is a package without code. Its folder is searched like a directory, for all of the files above and for catalogs.
+- One with `:` names a class or function in Python that makes a plugin (`sdk.Plugin`). It runs in the process of the host. The module is imported
+  by every command that needs plugins, so it should be quick to import.
+
+Installed plugins come after all others, and compiled ones before those in Python: with the same id, the first is taken. If signatures are asked
+for, compiled plugins need theirs, and a plugin in Python is refused, since it has none.
+
 ## Revisions of v1 before release
 
 ABI v1 has not been released. Until the first release, message changes amend v1 in place and are listed

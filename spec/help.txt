@@ -323,6 +323,10 @@ Where plugins come from:
                       than once. Without it, the variable PPARSE_PLUGINS
                       names the folders, separated as in PATH.
 
+  If nothing names a folder, plugins are taken that lie with the program: in
+  its own folder, or in the folders plugins and bundles there. The command in
+  Python takes those of installed packages, too, after all others.
+
   Some builds, such as pparse-full, have plugins inside. If a folder has one
   with the same id, that one is taken.
 

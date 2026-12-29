@@ -371,6 +371,7 @@ impl Plugins for PluginSet {
 /// Scans directories for plugins and keeps the manifest cache between scans.
 pub struct Discovery {
     roots: Vec<PathBuf>,
+    beside: Option<PathBuf>,
     remotes: Vec<crate::RemoteSource>,
     #[cfg_attr(not(feature = "static-plugins"), allow(dead_code))]
     statics: bool,
@@ -391,6 +392,7 @@ impl Default for Discovery {
     fn default() -> Self {
         Discovery {
             roots: Vec::new(),
+            beside: None,
             remotes: Vec::new(),
             statics: false,
             embedded: Vec::new(),
@@ -420,6 +422,13 @@ impl Discovery {
     /// Search this directory (recursively) on every scan.
     pub fn add_directory(&mut self, dir: impl Into<PathBuf>) -> &mut Self {
         self.roots.push(dir.into());
+        self
+    }
+
+    /// Search the folder of the program for plugins with the names that a build gives them, but not what is below it, and without
+    /// those for tests and examples. After the directories.
+    pub fn add_beside(&mut self, dir: impl Into<PathBuf>) -> &mut Self {
+        self.beside = Some(dir.into());
         self
     }
 
@@ -529,6 +538,9 @@ impl Discovery {
             let mut files = Vec::new();
             walk(root, 0, &mut files, &mut reg.skipped);
             sources.push((SourceId::Directory(i), false, files));
+        }
+        if let Some(dir) = &self.beside {
+            sources.push((SourceId::Directory(self.roots.len()), false, plugins_beside(dir)));
         }
         for (i, remote) in self.remotes.iter().enumerate() {
             let mut files = Vec::new();
@@ -791,6 +803,16 @@ fn parse_descriptor(text: &str, dir: &Path) -> Result<RpcCommand, String> {
     }
     let program = program.ok_or("no `exec` line")?;
     Ok(RpcCommand { program, args, env })
+}
+
+/// The native plugins right in a folder, by the names that cargo gives them.
+pub fn plugins_beside(dir: &Path) -> Vec<PathBuf> {
+    let ours = |p: &PathBuf| {
+        let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        let id = name.strip_prefix("lib").unwrap_or(name).strip_prefix("pparse_plugin_").and_then(|n| n.strip_suffix(std::env::consts::DLL_SUFFIX));
+        id.is_some_and(|id| id != "conformance" && id != "example")
+    };
+    std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(ours).collect()
 }
 
 fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>, skipped: &mut Vec<Skipped>) {

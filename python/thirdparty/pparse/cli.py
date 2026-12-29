@@ -183,9 +183,7 @@ def _embedded():
 
 def _discover(o: Options):
     embedded = _embedded()
-    if not o.plugins and not embedded and not o.remotes:
-        raise CliError("no plugin directory: use --plugins DIR or set PPARSE_PLUGINS")
-    d = Discovery()
+    d = Discovery().add_installed()
     for p in o.plugins:
         d.add_directory(p)
     # Remote stores are mirrored into the cache and searched after the directories.
@@ -200,8 +198,12 @@ def _discover(o: Options):
     d.add_embedded(embedded)
     reg = d.scan()
     if o.verbose:
+        for i in d.installed:
+            print("installed %s %s: plugins in %s: %s" % (i.package, i.version, i.language, i.value), file=sys.stderr)
         for s in reg.skipped:
             print("skipped %s: %s" % (s.path, s.reason), file=sys.stderr)
+    if not o.plugins and not o.remotes and not reg.plugins():
+        raise CliError("no plugin directory: use --plugins DIR or set PPARSE_PLUGINS")
     o.programs = reg.sources
     return reg
 

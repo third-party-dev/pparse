@@ -65,7 +65,7 @@ mod discovery;
 mod elf;
 mod object;
 mod rpc;
-pub use discovery::{BundleInfo, Discovery, DiscoveryStats, PluginInfo, PluginSet, PluginSource, ProfileInfo, ProfileSource, Registry, Skipped, SourceId};
+pub use discovery::{plugins_beside, BundleInfo, Discovery, DiscoveryStats, PluginInfo, PluginSet, PluginSource, ProfileInfo, ProfileSource, Registry, Skipped, SourceId};
 pub use remote::{INDEX as REMOTE_INDEX, RemoteSource};
 pub use rpc::{FRAME_CAP, read_frame, write_frame, RpcCommand, RpcContext, RpcError, RpcPlugins};
 

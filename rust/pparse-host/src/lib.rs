@@ -56,6 +56,8 @@ struct Options {
     help: bool,
     positional: Vec<String>,
     plugins: Vec<PathBuf>,
+    /// The folder of the program, if it has plugins and nothing else says where they are.
+    beside: Option<PathBuf>,
     parser: Option<String>,
     plugin: Option<String>,
     dump: Option<String>,
@@ -207,7 +209,19 @@ fn parse_args(args: Vec<String>) -> Result<Options, String> {
             o.plugins = std::env::split_paths(&dirs).filter(|d| !d.as_os_str().is_empty()).collect();
         }
     }
+    if o.plugins.is_empty() && o.remotes.is_empty() && embedded::EMBEDDED.is_empty() && !cfg!(feature = "static-plugins") {
+        look_beside(&mut o);
+    }
     Ok(o)
+}
+
+/// Plugins that lie with the program: in its own folder, as cargo builds them, or in `plugins` and `bundles` there.
+fn look_beside(o: &mut Options) {
+    let Some(folder) = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.to_path_buf())) else { return };
+    o.plugins = ["plugins", "bundles"].iter().map(|n| folder.join(n)).filter(|d| d.is_dir()).collect();
+    if !pparse_platform::plugins_beside(&folder).is_empty() {
+        o.beside = Some(folder);
+    }
 }
 
 fn run(args: Vec<String>) -> Result<ExitCode, String> {
@@ -246,12 +260,15 @@ mod embedded {
 }
 
 fn discover(o: &Options) -> Result<Registry, String> {
-    if o.plugins.is_empty() && embedded::EMBEDDED.is_empty() && o.remotes.is_empty() && !cfg!(feature = "static-plugins") {
+    if o.plugins.is_empty() && o.beside.is_none() && embedded::EMBEDDED.is_empty() && o.remotes.is_empty() && !cfg!(feature = "static-plugins") {
         return Err("no plugin directory: use --plugins DIR or set PPARSE_PLUGINS".into());
     }
     let mut d = Discovery::new();
     for dir in &o.plugins {
         d.add_directory(dir);
+    }
+    if let Some(folder) = &o.beside {
+        d.add_beside(folder);
     }
     // Remote stores are mirrored into the cache and searched after the directories.
     let cache = o.remote_cache.clone().unwrap_or_else(|| {

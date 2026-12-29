@@ -12,6 +12,9 @@ scan. Files that cannot be used are reported with a reason, never silently dropp
 data files of bundles, by a relative name. They are found after the directories, so a plugin in a given
 directory takes the place of an embedded one with the same id.
 
+**Installed packages** (``Discovery.add_installed``, installed.py) name their plugins with entry points. They are found last: compiled plugins
+and bundles in the folder of a package, as in a directory, and Python plugins, which run in this process.
+
 **Remote sources** (``Discovery.add_remote``, remote.py) are stores on a web server, mirrored into a cache folder by hash on each scan and
 then searched like a directory. From a source that is not trusted, native and RPC plugins are refused. The CLI embeds the files of the package folder
 ``thirdparty/pparse/embedded`` when there are any, as the Rust host embeds those of ``PPARSE_EMBED``.
@@ -26,8 +29,9 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from . import cbor, msg
 from .driver import Trap
+from .installed import Installed, installed
 from .loaders import (
-    LoadError, NativeLibrary, PluginSet, RpcCommand, RpcContext, WasmModule, library_symbols,
+    InProcessContext, LoadError, NativeLibrary, PluginSet, RpcCommand, RpcContext, WasmModule, library_symbols,
 )
 from .objects import NATIVE, OWN, source_scheme
 from .scanner import Scanner
@@ -40,12 +44,13 @@ MAX_DEPTH = 8
 class PluginInfo:
     id: str
     version: str
-    kind: str  # how the file is loaded: native, wasm or rpc (the file decides, not the manifest)
+    kind: str  # how it is loaded: native, wasm or rpc (the file decides, not the manifest), or python
     hash: bytes
     path: str  # the library, module or descriptor
     command: Optional[RpcCommand]
     manifest_bytes: bytes
     data: Optional[bytes] = None  # the module, for an embedded plugin
+    factory: Optional[Callable] = None  # what makes a Python plugin of an installed package
 
     def manifest(self) -> msg.Manifest:
         return msg.decode_manifest(self.manifest_bytes)
@@ -106,6 +111,7 @@ class Registry:
         self.bundles: List[BundleInfo] = []
         self.skipped: List[Skipped] = []
         self.sources: Dict[str, str] = {}  # programs that are sources, by their schemes. Nothing has started them
+        self.folders: List[str] = []  # those of the installed packages
         self._names: set = set()  # of plugins and profiles, and their aliases
 
     def _take(self, *entries) -> Optional[Tuple[str, str]]:
@@ -153,6 +159,8 @@ class Registry:
                     ps.add_native(p.path, p.id)
                 elif p.kind == "wasm":
                     ps.add_wasm(p.path, data=p.data)
+                elif p.kind == "python":
+                    ps.register(p.id, p.version, lambda f=p.factory: InProcessContext(f()), p.manifest())
                 else:
                     command = p.command
                     ps.register(p.id, p.version, lambda c=command: RpcContext(c, rpc_timeout), p.manifest())
@@ -171,6 +179,7 @@ class Discovery:
         self.roots: List[str] = []
         self.remotes: list = []
         self.embedded: List[Tuple[str, bytes]] = []
+        self.installed: List[Installed] = []
         self.cache_dir = cache_dir
         self.rpc_timeout = rpc_timeout
         self._cache: Dict[str, bytes] = {}
@@ -235,6 +244,11 @@ class Discovery:
         self.embedded.extend((n.replace("\\", "/"), bytes(b)) for n, b in files)
         return self
 
+    def add_installed(self, found: Optional[List[Installed]] = None) -> "Discovery":
+        """The plugins that installed packages name with entry points (installed.py): found on every scan, after all others."""
+        self.installed.extend(installed() if found is None else found)
+        return self
+
     def scan(self) -> Registry:
         """Scan all directories now. Files added since the last scan are found; a file whose bytes changed
         has a new hash, so its cache entry is not used."""
@@ -275,6 +289,42 @@ class Discovery:
                     refused.add(path)
         # A file that one source refuses is not used from another.
         files = [p for p in files if p not in refused]
+        bundles = self._plugin_files(reg, files)
+        embedded = sorted(self.embedded, key=lambda e: e[0])
+        for name, data in embedded:
+            if name.endswith(".wasm"):
+                try:
+                    h = hashlib.sha256(data).digest()
+                    manifest = self._manifest(h.hex(), None, lambda data=data: WasmModule(data=data).manifest_bytes)
+                except _Unusable as e:
+                    reg.skipped.append(Skipped("embedded:" + name, str(e)))
+                    continue
+                _add_plugin(reg, "embedded:" + name, _Found(h, manifest, "wasm", "embedded:" + name, None, data))
+        # Those of installed packages come after all other plugins, and so do their bundles.
+        late = self._plugin_files(reg, self._installed(reg))
+        self._installed_python(reg)
+        for path in bundles:
+            try:
+                _add_bundle(reg, path)
+            except _Unusable as e:
+                reg.skipped.append(Skipped(path, str(e)))
+        files = dict(embedded)
+        for name, data in embedded:
+            if name.endswith(".pparse-bundle"):
+                folder = name.rpartition("/")[0]
+                try:
+                    _add_bundle(reg, "embedded:" + name, data, lambda rel, folder=folder: files.get(folder + "/" + rel if folder else rel))
+                except _Unusable as e:
+                    reg.skipped.append(Skipped("embedded:" + name, str(e)))
+        for path in late:
+            try:
+                _add_bundle(reg, path)
+            except _Unusable as e:
+                reg.skipped.append(Skipped(path, str(e)))
+        return reg
+
+    def _plugin_files(self, reg: Registry, files: List[str]) -> List[str]:
+        """Adds the plugins among these files. The bundles, which need all plugins to be there, come back."""
         bundles = []
         for path in sorted(set(files)):
             name = os.path.basename(path)
@@ -302,30 +352,42 @@ class Discovery:
                 continue
             for f in found:
                 _add_plugin(reg, path, f)
-        embedded = sorted(self.embedded, key=lambda e: e[0])
-        for name, data in embedded:
-            if name.endswith(".wasm"):
-                try:
-                    h = hashlib.sha256(data).digest()
-                    manifest = self._manifest(h.hex(), None, lambda data=data: WasmModule(data=data).manifest_bytes)
-                except _Unusable as e:
-                    reg.skipped.append(Skipped("embedded:" + name, str(e)))
-                    continue
-                _add_plugin(reg, "embedded:" + name, _Found(h, manifest, "wasm", "embedded:" + name, None, data))
-        for path in bundles:
+        return bundles
+
+    def _installed(self, reg: Registry) -> List[str]:
+        """The files in the packages without code that installed wheels name."""
+        files: List[str] = []
+        for i in self.installed:
+            if i.is_python:
+                continue
             try:
-                _add_bundle(reg, path)
-            except _Unusable as e:
-                reg.skipped.append(Skipped(path, str(e)))
-        files = dict(embedded)
-        for name, data in embedded:
-            if name.endswith(".pparse-bundle"):
-                folder = name.rpartition("/")[0]
+                found: List[str] = []
+                for folder in i.folders():
+                    reg.folders.append(folder)
+                    _walk(folder, 0, found, reg.skipped)
+            except ImportError as e:
+                reg.skipped.append(Skipped("%s:%s" % (i.package, i.value), str(e)))
+                continue
+            for path in sorted(found):
                 try:
-                    _add_bundle(reg, "embedded:" + name, data, lambda rel, folder=folder: files.get(folder + "/" + rel if folder else rel))
+                    self._verify(path, ("installed", 0), False)
+                    files.append(path)
                 except _Unusable as e:
-                    reg.skipped.append(Skipped("embedded:" + name, str(e)))
-        return reg
+                    reg.skipped.append(Skipped(path, str(e)))
+        return files
+
+    def _installed_python(self, reg: Registry) -> None:
+        """Adds the Python plugins of installed packages. A compiled one with the same id goes first."""
+        for i in self.installed:
+            if not i.is_python:
+                continue
+            place = "%s:%s" % (i.package, i.value)
+            try:
+                if self._signed or self._keys_of(("installed", 0)) is not None:
+                    raise _Unusable("a plugin in Python has no signature")
+                _add_plugin(reg, place, _python_plugin(i, place))
+            except _Unusable as e:
+                reg.skipped.append(Skipped(place, str(e)))
 
     # ---------- manifests ----------
 
@@ -419,6 +481,16 @@ class _Unusable(Exception):
     pass
 
 
+def _python_plugin(i: Installed, place: str) -> "_Found":
+    """A foreign module can fail in any way when it is imported, and so can the plugin in it."""
+    try:
+        factory = i.factory()
+        manifest = msg.encode_manifest(factory().manifest())
+    except Exception as e:
+        raise _Unusable("cannot be loaded: %s: %s" % (type(e).__name__, e)) from None
+    return _Found(hashlib.sha256(manifest).digest(), manifest, "python", place, None, factory=factory)
+
+
 @dataclass
 class _Found:
     hash: bytes
@@ -427,6 +499,7 @@ class _Found:
     path: str
     command: Optional[RpcCommand]
     data: Optional[bytes] = None
+    factory: Optional[Callable] = None
 
 
 def _read(path: str) -> bytes:
@@ -504,7 +577,7 @@ def _add_plugin(reg: Registry, path: str, f: _Found) -> None:
         fixed = None if p.fixed is None else cbor.encode(p.fixed)
         reg._profiles[p.name] = ProfileInfo(p.name, m.id, ("manifest", None), fixed, p.bundle_file, None)
     # `kind` is how the file is loaded: one crate built both ways reports one manifest kind.
-    reg._plugins[m.id] = PluginInfo(m.id, m.version, f.kind, f.hash, f.path, f.command, f.manifest, f.data)
+    reg._plugins[m.id] = PluginInfo(m.id, m.version, f.kind, f.hash, f.path, f.command, f.manifest, f.data, f.factory)
 
 
 def _add_bundle(reg: Registry, path: str, data: Optional[bytes] = None, embedded: Optional[Callable[[str], Optional[bytes]]] = None) -> None:
