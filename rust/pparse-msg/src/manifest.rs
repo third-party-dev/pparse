@@ -28,6 +28,19 @@ pub struct Claim<'a> {
     pub tree: Option<&'a str>,
     /// Files whose names fit are members, and the roles are no fields (spec/hunting.md, "Relating findings").
     pub by_name: bool,
+    /// What belongs together says so itself (spec/hunting.md, "Relating findings").
+    pub by_id: Option<ById<'a>>,
+}
+
+/// The fields of a root that say which others it belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ById<'a> {
+    pub id: &'a str,
+    /// A number that is higher in what was written later.
+    pub age: Option<&'a str>,
+    pub group: &'a str,
+    /// The ids of all of them.
+    pub needs: &'a str,
 }
 
 /// Files with numbered names that are one thing (spec/unipath.md, "Files in numbered parts").
@@ -108,7 +121,7 @@ pub struct Manifest<'a> {
     pub runtime_requirements: Vec<&'a str>,
     /// For a codec: how many inputs it takes at most. 1 is not written.
     pub inputs: u64,
-    /// For a parser: the names of what a host can give it beside its file (`earlier`, `shapes`). None is not written.
+    /// For a parser: the names of what a host can give it beside its file (`earlier`, `shapes`, `volumes`). None is not written.
     pub takes: Vec<&'a str>,
 }
 
@@ -391,12 +404,26 @@ fn dec_claim<'a>(d: &mut Decoder<'a>) -> Result<Claim<'a>> {
     if h.major != 5 {
         return Err(Error::Type);
     }
-    // Of those that can be left out, `tree` and `parts` come first, and `by-name` behind `anchor`.
-    let mut left = h.arg.checked_sub(3).filter(|n| *n <= 3).ok_or(Error::Field)?;
+    // Of those that can be left out, `tree`, `by-id` and `parts` come first, and `by-name` behind `anchor`.
+    let mut left = h.arg.checked_sub(3).filter(|n| *n <= 4).ok_or(Error::Field)?;
     let mut next = d.text()?;
     let mut tree = None;
     if next == "tree" {
         tree = Some(d.text()?);
+        left = left.checked_sub(1).ok_or(Error::Field)?;
+        next = d.text()?;
+    }
+    let mut by_id = None;
+    if next == "by-id" {
+        map(d, 4)?;
+        key(d, "id")?;
+        let id = d.text()?;
+        key(d, "age")?;
+        let age = opt_text(d)?;
+        key(d, "group")?;
+        let group = d.text()?;
+        key(d, "needs")?;
+        by_id = Some(ById { id, age, group, needs: d.text()? });
         left = left.checked_sub(1).ok_or(Error::Field)?;
         next = d.text()?;
     }
@@ -433,14 +460,26 @@ fn dec_claim<'a>(d: &mut Decoder<'a>) -> Result<Claim<'a>> {
         Ok((d.text()?, d.text()?))
     })?;
     key(d, "required")?;
-    Ok(Claim { anchor, members, required: texts(d)?, parts, tree, by_name })
+    Ok(Claim { anchor, members, required: texts(d)?, parts, tree, by_name, by_id })
 }
 
 fn enc_claim(out: &mut Vec<u8>, c: &Claim) {
-    w_map(out, 3 + usize::from(c.parts.is_some()) + usize::from(c.tree.is_some()) + usize::from(c.by_name));
+    w_map(out, 3 + usize::from(c.parts.is_some()) + usize::from(c.tree.is_some()) + usize::from(c.by_name) + usize::from(c.by_id.is_some()));
     if let Some(t) = c.tree {
         w_key(out, "tree");
         w_text(out, t);
+    }
+    if let Some(b) = &c.by_id {
+        w_key(out, "by-id");
+        w_map(out, 4);
+        w_key(out, "id");
+        w_text(out, b.id);
+        w_key(out, "age");
+        w_opt_text(out, &b.age);
+        w_key(out, "group");
+        w_text(out, b.group);
+        w_key(out, "needs");
+        w_text(out, b.needs);
     }
     if let Some(p) = &c.parts {
         w_key(out, "parts");

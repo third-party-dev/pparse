@@ -40,7 +40,15 @@ impl Plugin for Plug {
                 rank: Rank::Structure,
                 supersedes: vec![],
                 load_policy: LoadPolicy::Full,
-                claims: vec![],
+                claims: vec![Claim {
+                    anchor: "*",
+                    members: vec![],
+                    required: vec![],
+                    parts: None,
+                    tree: None,
+                    by_name: false,
+                    by_id: Some(ById { id: "uuid", age: Some("seqno"), group: "group_uuid", needs: "volumes" }),
+                }],
                 container: Some(Container { enumerates: true, random_access: true }),
                 mime: None,
                 tags: Some(vec![

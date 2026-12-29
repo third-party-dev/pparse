@@ -100,7 +100,7 @@ A hunt of one file sees one file. That an index and three shards are one model s
 
 *Why write a list only to parse it?* Because the rules are then in a plugin, natively or as WASM, and both hosts can run it. `spec/vectors/relate.json` has lists with their groups, and it takes no folder to test them. An archive gives the same list as the folder it was made from, so it gives the same groups.
 
-A format says in the `claims` of its manifest what belongs to it. With `by_name`, that is a pattern for names, as in ncnn, where `<stem>.bin` belongs to `*.param`. Without it, the names have to be in the file.
+A format says in the `claims` of its manifest what belongs to it. With `by_name`, that is a pattern for names, as in ncnn, where `<stem>.bin` belongs to `*.param`. Without it, the names have to be in the file. With `by_id`, names don't count at all: the claim says which fields of the root have the own id, that of the group, and the ids of all. LVM uses it, since the image of a disk can be called anything.
 
 ## Where it is in the code
 

@@ -957,7 +957,7 @@ impl Plugin for Flatbuffers {
                 supersedes: vec![],
                 load_policy: LoadPolicy::Full,
                 // The weights of a TFLite tensor, in a file beside the model.
-                claims: vec![Claim { anchor: "*.tflite", members: vec![("location", "*")], required: vec![], parts: None, tree: None, by_name: false }],
+                claims: vec![Claim { anchor: "*.tflite", members: vec![("location", "*")], required: vec![], parts: None, tree: None, by_name: false, by_id: None }],
                 container: Some(Container { enumerates: true, random_access: true }),
                 ..Default::default()
             },

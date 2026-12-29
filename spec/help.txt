@@ -80,11 +80,14 @@ Files that are still arriving:
                       what has arrived since. The dump has the options of
                       that parse, so they are not given again.
 
-Files that need another one (NNR):
+Files that need another one:
   --earlier UNIPATH   An update that came before this file. Give the option
                       once for each, in order.
   --shapes UNIPATH    The model whose tensors have the shapes that this file
                       leaves out.
+  --volumes UNIPATH   Another disk that this one needs: the image that it is
+                      based on, or a volume of the same LVM group. Give the
+                      option once for each, in any order.
 
 For writing plugins:
   --record DIR        Save the steps of every plugin that ran, in

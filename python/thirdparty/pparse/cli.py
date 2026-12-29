@@ -138,6 +138,8 @@ def parse_args(args: List[str], environ=None) -> Options:
             o.ids = True
         elif a == "--earlier":
             o.given.append(("earlier", value(a)))
+        elif a == "--volumes":
+            o.given.append(("volumes", value(a)))
         elif a == "--shapes":
             o.given = [g for g in o.given if g[0] != "shapes"] + [("shapes", value(a))]
         elif a == "--size":
@@ -447,7 +449,7 @@ def _resolver(driver: Driver, o: Options) -> Resolver:
 
 
 def _give(driver: Driver, o: Options) -> None:
-    """Find what --earlier and --shapes name, and give it to the parsers that take it."""
+    """Find what --earlier, --shapes and --volumes name, and give it to the parsers that take it."""
     resolver = _resolver(driver, o)
     for name in sorted({name for name, _ in o.given}):
         try:

@@ -178,6 +178,28 @@ hello
 
 `home` begins on the second disk. So the second one alone is enough to list its files, and to read those that aren't on the first.
 
+If you have both disks, name the other one with `--volumes`. The order doesn't matter, and the other disk can be a partition: `--volumes 'disk.img#dev+gpt:/?id.index=3'`.
+
+```console
+$ pparse get 'lvm-a.img#dev+lvm:/?id.name=laptop/home' --volumes lvm-b.img --bytes | wc -c
+65536
+```
+
+*And if you have a folder full of images?* The names of the files say nothing about which ones belong together. But every disk has the UUID of its group, and a hunt compares those:
+
+```console
+$ mkdir found-disks && cp lvm-a.img lvm-b.img found-disks/
+$ pparse hunt found-disks | grep -A 1 group
+  group: lvm-a.img: lvm, with 1 file
+# 2 files in 1 folder
+$ rm found-disks/lvm-b.img
+$ pparse hunt found-disks | grep -A 1 group
+  group: lvm-a.img: lvm, with 0 of 1 file
+    diskB0-0000-0000-0000-0000-0000-000000: missing
+```
+
+The second hunt says which disk is missing. If two images say that they are the same disk, one is a copy, and the hunt can't know which one is right. It lists both, and uses neither.
+
 ## The disk of a virtual machine
 
 A virtual machine has a disk, too, and it is a file on the computer below. Most of a new disk of 200 GB is empty, and nobody wants to store that. So QEMU's format, **QCOW2**, cuts the disk into **clusters**, usually of 64 KB, and stores only those that somebody wrote. Two tables say where each one is. This one is a toy with clusters of 512 bytes:
@@ -211,7 +233,7 @@ HELLO
 
 The snapshot still has the old text. It costs little, since both disks share all clusters that are the same.
 
-An image can also be built on another one, and store only what is different. It has the name of that file in `backing_file`. pparse shows the name and doesn't open the file: the name comes from whoever made the image, and could be that of any file on your computer. The bytes that are in the other file are an error, and not zeros.
+An image can also be built on another one, and store only what is different. It has the name of that file in `backing_file`. pparse shows the name and doesn't open the file: the name comes from whoever made the image, and could be that of any file on your computer. The bytes that are in the other file are an error, and not zeros. If you trust the name, give the file with `--volumes`. In a chain of several images, give all of them.
 
 ## What can't be known
 
@@ -222,4 +244,4 @@ An image can also be built on another one, and store only what is different. It 
 ## Summary
 
 The image of a disk is its sectors, one after another. Sector 0 has the old table with four rows, whose last bytes are `55 aa`, and maybe a chain of more. Newer disks have GPT, with names, checksums and a copy at the end. pparse lists the partitions under the numbers that Linux uses, and with them the gaps between. So in `backup.img`, things
-begin where the table says, and `pparse hunt` looks there and everywhere else. The disk of a virtual machine is in pieces in a file of its own, and `dev+qcow2` puts it together. `dev+lvm` does the same for the volumes that LVM makes of several disks, as far as they are here.
+begin where the table says, and `pparse hunt` looks there and everywhere else. The disk of a virtual machine is in pieces in a file of its own, and `dev+qcow2` puts it together. `dev+lvm` does the same for the volumes that LVM makes of several disks, and `--volumes` names the other disks.

@@ -189,7 +189,7 @@ What the host does:
 
 ## What the user gives beside the file
 
-Some files cannot be read alone. A host has parameters for what the user knows and the file does not say (`--earlier`, `--shapes` on the
+Some files cannot be read alone. A host has parameters for what the user knows and the file does not say (`--earlier`, `--shapes`, `--volumes` on the
 command line, `give` in the libraries); it never guesses them. Each has a name and one or more unipaths, which the host resolves to spans.
 A parser names those that it understands in its manifest (`takes`). A parser that has no fixed state of its own, or a `thunk`, `child` or
 profile whose fixed state is empty, then gets `{name: [span, ...], ...}` as its fixed state, with the names in alphabetical order, and
@@ -200,6 +200,7 @@ with an error.
 |---|---|
 | `earlier` | the updates that came before this file, in any order |
 | `shapes` | a model whose tensors have the shapes that the file leaves out |
+| `volumes` | the other files that a disk image needs, or the other physical volumes of its group, in any order |
 
 The fixed state is in the store and the derivations name their inputs, so a dump says which other files were read.
 

@@ -100,7 +100,8 @@ class Buried(unittest.TestCase):
             how = ["--bytes"] if r["record"] == "content" else ["--depth", "0"]
             got = subprocess.run([self.bury.PPARSE, "get", r["path"], *how, *where], capture_output=True)
             if r["record"] == "content":
-                good = got.returncode == 0 and len(got.stdout) == r["length"]
+                # Of one with an error, some bytes aren't there.
+                good = got.returncode == 0 and len(got.stdout) == r["length"] or "error" in r and got.returncode == 2 and len(got.stdout) < r["length"]
             else:
                 # What follows a format in its file belongs to the finding, and not to the node.
                 root = re.match(rb"\S+ @\d+:\d+\+(\d+)", got.stdout)

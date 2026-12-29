@@ -64,7 +64,7 @@ what was not read. These records, and the fields named here, are only in the rep
 
 A `group` says which files belong together: hunting.md, "Relating findings", says when. Those of a folder that was named come behind all that is in it, and those of a container behind its contents; `parent` is the id of that folder or finding. `anchor` is
 the id of the file that the others belong to, `members` are the ids of those, `missing` the names that are not there, and `outside` those that lead out of the folder or container. Nobody follows these. `members_left`, `missing_left` and
-`outside_left` count what is not listed. A group is said about files that have records of their own; it never takes the place of one.
+`outside_left` count what is not listed. `group` is the id that all have, if they belong together `by` `id`, and `copies` are the ids of files that have the same id as another, so that none of them is a member. A group is said about files that have records of their own; it never takes the place of one.
 
 ## Paths
 

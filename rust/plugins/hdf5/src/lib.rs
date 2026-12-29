@@ -707,7 +707,7 @@ impl Plugin for Hdf5 {
                 supersedes: vec![],
                 load_policy: LoadPolicy::Full,
                 // What an external link leads to.
-                claims: vec![Claim { anchor: "*.h5", members: vec![("file", "*")], required: vec![], parts: None, tree: None, by_name: false }],
+                claims: vec![Claim { anchor: "*.h5", members: vec![("file", "*")], required: vec![], parts: None, tree: None, by_name: false, by_id: None }],
                 container: None,
                 judge: Some(pparse_sdk::msg::hunt::Judge::Step),
                 ..Default::default()

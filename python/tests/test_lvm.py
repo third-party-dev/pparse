@@ -2,6 +2,7 @@
 
 What LVM 2.03.31 itself says of the same disks is in docs/formats/FORMAT-lvm.md: it needs a virtual machine, so no test runs it."""
 
+import json
 import os
 import random
 import unittest
@@ -10,8 +11,9 @@ from tests import FIXTURES
 from tests.test_disks import Disks, generator
 from tests.test_formats import errors, nodes, opened, read
 from tests.test_hunt_buried import BURY, MISSING
+from tests.test_hunt_inside import zipped
 
-MADE = generator("lvm")
+MADE, GPT = generator("lvm"), generator("gpt")
 A, B = (os.path.join(FIXTURES, "disks", "lvm-%s.img" % x) for x in "ab")
 ID_A, ID_B = MADE.uid("diskA"), MADE.uid("diskB")
 
@@ -25,6 +27,7 @@ class Lvm(Disks):
 
     def given(self, path, *volumes):
         """(errors of the root, {name: (value, errors, bytes)}) with other volumes beside it."""
+        self.same("parse", path, *(a for v in volumes for a in ("--volumes", v)))
         r, root = opened(path, "dev+lvm:/", load=False, volumes=volumes)
         r.node(path, "dev+lvm:/")
         out = {}
@@ -216,6 +219,68 @@ class Lvm(Disks):
         self.assertIn("5000\t%d\tlvm\t" % len(whole), said)
         said = self.reports(A, "--paths")
         self.assertIn("lvm-a.img#dev+lvm:/?id.index=1#ns+vfat:/docs/deep/pieces.json", said)
+
+    @unittest.skipUnless(os.path.exists(BURY.PPARSE), MISSING)
+    def test_the_option(self):
+        a, b = self.files(MADE.group().write())
+        for name, want in MADE.contents().items():
+            for path, other in ((a, b), (b, a)):
+                got = self.same("get", "%s#dev+lvm:/?id.name=laptop/%s" % (path, name), "--bytes", "--volumes", other)
+                self.assertTrue((got.returncode, got.stdout) == (0, want))
+        got = self.same("get", b + "#dev+lvm:/?id.name=laptop/root", "--bytes")
+        self.assertIn(b"which is not here (--volumes gives it)", got.stderr)
+        # A volume in a part of a disk.
+        disk = self.file(two_parts(MADE.group().write()[1]), "disk.img")
+        got = self.same("get", a + "#dev+lvm:/?id.name=laptop/home", "--bytes", "--volumes", disk + "#dev+gpt:/?id.index=2")
+        self.assertTrue((got.returncode, got.stdout) == (0, MADE.contents()["home"]))
+        got = self.same("parse", os.path.join(FIXTURES, "disks", "mbr.img"), "--volumes", a)
+        self.assertIn(b"--volumes: no parser that was used takes it", got.stderr)
+
+    @unittest.skipUnless(os.path.exists(BURY.PPARSE), MISSING)
+    def test_groups(self):
+        """What belongs together in a folder, in an archive and in the parts of a disk."""
+        a, b = MADE.group().write()
+        old = MADE.group()
+        old.seqno, old.logical = 2, old.logical[:2]
+        c = two_parts(b)
+
+        def groups(files):
+            """[(anchor, members, missing, copies)] for a folder and for an archive with the files."""
+            top = os.path.join(self.dir, "d%d" % len(os.listdir(self.dir)))
+            os.mkdir(top)
+            for name, data in files:
+                self.file(data, os.path.join(top, name))
+            out = []
+            for path in (top, self.file(zipped(files), top + ".zip")):
+                self.reports(path), self.reports(path, "--as", "list")
+                rows = [json.loads(line) for line in self.reports(path, "--as", "json").splitlines()]
+                names = {r["id"]: r.get("name", "part") for r in rows if "id" in r}
+                found = [r for r in rows if r["record"] == "group"]
+                self.assertEqual({(r["format"], *r["by"], r["group"]) for r in found} - {("lvm", "id", MADE.uid("group"))}, set())
+                out.append([(names[r["anchor"]], [names[m] for m in r.get("members", [])], r.get("missing", []), [names[m] for m in r.get("copies", [])]) for r in found])
+            self.assertEqual(*out)
+            return out[0]
+
+        self.assertEqual(groups([("a", a), ("b", b), ("c", b"no disk")]), [("a", ["b"], [], [])])
+        self.assertEqual(groups([("a", a), ("c", b"no disk")]), [("a", [], [ID_B], [])])
+        self.assertEqual(groups([("a", old.write()[0]), ("b", b)]), [("a", ["b"], [], [])])
+        self.assertEqual(groups([("a", a), ("b", b), ("c", b)]), [("a", [], [], ["b", "c"])])
+        # The parts of a disk are a list, too, and it misses what is outside of it.
+        self.assertEqual(groups([("a", a), ("c", c)]), [("part", [], [ID_A], []), ("a", ["c"], [], [])])
+        self.assertEqual(groups([("c", c), ("x", b"no disk")]), [("part", [], [ID_A], [])])
+        self.assertEqual(groups([("c", two_parts(a, b)), ("x", b"no disk")]), [("part", ["part"], [], [])])
+        self.assertIn("  group: (part 2): lvm, with 1 file\n", self.reports(self.file(two_parts(a, b), "both.img")))
+
+
+def two_parts(*volumes):
+    """A disk with something small and then these volumes in its parts."""
+    parts, contents, at = [], {}, 40
+    for n, data in enumerate((b"no volume".ljust(4096, b"."), *volumes), 1):
+        size = -(-len(data) // 512)
+        parts.append((GPT.LINUX, "%08d-0000-4000-8000-000000000000" % n, at, size, 0, "part"))
+        contents[at] = data
+        at += size
+    return GPT.disk(parts, contents, at + 40)
 
 
 if __name__ == "__main__":

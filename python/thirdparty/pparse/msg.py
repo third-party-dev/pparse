@@ -1159,6 +1159,18 @@ class Parts:
 
 
 @dataclass(frozen=True)
+class ById:
+    """The fields of a root that say which others it belongs to (spec/hunting.md, "Relating findings")."""
+
+    id: str
+    #: a number that is higher in what was written later
+    age: Optional[str]
+    group: str
+    #: the ids of all of them
+    needs: str
+
+
+@dataclass(frozen=True)
 class Claim:
     anchor: str
     members: list
@@ -1167,6 +1179,7 @@ class Claim:
     tree: Optional[str] = None
     #: Files whose names fit are members, and the roles are no fields (spec/hunting.md, "Relating findings"); None is no
     by_name: Optional[bool] = None
+    by_id: Optional[ById] = None
 
 
 @dataclass(frozen=True)
@@ -1272,15 +1285,16 @@ class Manifest:
     runtime_requirements: list
     #: for a codec: how many inputs it takes at most; None is one
     inputs: Optional[int] = None
-    #: for a parser: the names of what a host can give it beside its file (``earlier``, ``shapes``); None is nothing
+    #: for a parser: the names of what a host can give it beside its file (``earlier``, ``shapes``, ``volumes``); None is nothing
     takes: Optional[list] = None
 
 
 PARTS = Message(Parts, {"name": ("name", TEXT), "number": ("number", TEXT), "first": ("first", U64), "count": ("count", TEXT)})
+BY_ID = Message(ById, {"id": ("id", TEXT), "age": ("age", opt(TEXT)), "group": ("group", TEXT), "needs": ("needs", TEXT)})
 CLAIM = Message(
     Claim,
-    {"anchor": ("anchor", TEXT), "members": ("members", lst(pair(TEXT, TEXT))), "required": ("required", lst(TEXT)), "parts": ("parts", PARTS), "tree": ("tree", TEXT), "by-name": ("by_name", YES)},
-    optional=("parts", "tree", "by-name"),
+    {"anchor": ("anchor", TEXT), "members": ("members", lst(pair(TEXT, TEXT))), "required": ("required", lst(TEXT)), "parts": ("parts", PARTS), "tree": ("tree", TEXT), "by-name": ("by_name", YES), "by-id": ("by_id", BY_ID)},
+    optional=("parts", "tree", "by-name", "by-id"),
 )
 CONTAINER = Message(
     Container,

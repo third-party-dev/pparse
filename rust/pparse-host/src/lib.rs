@@ -193,8 +193,10 @@ fn parse_args(args: Vec<String>) -> Result<Options, String> {
             "--shapes" => {
                 let v = value("--shapes")?;
                 o.given.retain(|(k, _)| *k != "shapes");
-                o.given.push(("shapes", v));
+                let at = o.given.iter().filter(|g| g.0 < "shapes").count();
+                o.given.insert(at, ("shapes", v));
             }
+            "--volumes" => o.given.push(("volumes", value("--volumes")?)),
             "--size" => o.size = Some(value("--size")?.parse().map_err(|_| "--size takes a number of bytes")?),
             "--resume" => o.resume = Some(PathBuf::from(value("--resume")?)),
             "--parse-id" => o.parse_id = Some(value("--parse-id")?),
@@ -676,7 +678,7 @@ fn open_file(o: &Options, store: &mut Store, sources: &mut SourceSet, path: &[u8
     }
 }
 
-/// Find what `--earlier` and `--shapes` name, and give it to the parsers that take it.
+/// Find what `--earlier`, `--shapes` and `--volumes` name, and give it to the parsers that take it.
 fn give<P: Plugins>(driver: &mut Driver<P, SourceSet, ScanPolicy>, o: &Options) -> Result<(), String> {
     let mut names: Vec<&str> = o.given.iter().map(|(name, _)| *name).collect();
     names.dedup();

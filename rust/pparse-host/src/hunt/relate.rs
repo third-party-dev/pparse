@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use pparse_core::{Driver, Extent, NodeRef, ScanPolicy, Scanner, Store};
+use pparse_core::{Driver, Extent, NodeRef, OwnById, ScanPolicy, Scanner, Store};
 use pparse_platform::{PluginSet, Registry, SourceSet};
 
 use super::report::{Form, Record, shown};
@@ -33,6 +33,20 @@ pub struct Row {
     pub path: Vec<u8>,
     pub formats: Vec<String>,
     pub names: Option<Vec<(String, String)>>,
+    /// What is in it that says itself which group it belongs to.
+    pub ids: Vec<Id>,
+}
+
+/// What a finding says of itself and of the group that it is in.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Id {
+    format: String,
+    id: String,
+    group: String,
+    age: u64,
+    needs: Vec<String>,
+    /// It is in a part of the file.
+    inside: bool,
 }
 
 /// Files that belong together, by their rows.
@@ -44,7 +58,11 @@ pub struct Group {
     members: Vec<usize>,
     missing: Vec<String>,
     outside: Vec<String>,
-    left: [u64; 3],
+    left: [u64; 4],
+    /// What all of them have in common, if they say so themselves.
+    group: Option<String>,
+    /// Files with an id that another has, too.
+    copies: Vec<usize>,
 }
 
 /// The groups of a folder or a container, and how many files did not fit into its list.
@@ -82,7 +100,7 @@ fn covers(driver: &mut Parse, part: Extent, space: Extent) -> bool {
 
 /// The formats of a finding for all of `space`, and the names in it.
 fn row(driver: &mut Parse, scanner: &Scanner, who: Who, path: &[u8], space: NodeRef, range: Option<Extent>) -> Row {
-    let mut out = Row { who, path: path.to_vec(), formats: Vec::new(), names: Some(Vec::new()) };
+    let mut out = Row { who, path: path.to_vec(), formats: Vec::new(), names: Some(Vec::new()), ids: Vec::new() };
     for f in below(&driver.store, space, "finding") {
         let Some((part, whole)) = driver.store.node(f).ok().and_then(|v| v.span).zip(range) else { continue };
         if !covers(driver, part, whole) {
@@ -130,6 +148,50 @@ fn names(driver: &mut Parse, finding: NodeRef, roles: &BTreeSet<&str>) -> Option
     (nodes <= MAX_NODES && seen.len() <= MAX_NAMES).then(|| seen.into_iter().collect())
 }
 
+type Firsts = BTreeMap<(u64, u64, u64), NodeRef>;
+
+/// The content that was looked at for this one, and its range.
+fn like(store: &Store, firsts: &Firsts, c: NodeRef) -> (NodeRef, Option<Extent>) {
+    let Ok(v) = store.node(c) else { return (c, None) };
+    let same = field(&v.value, "same").and_then(place);
+    match same.and_then(|r| firsts.get(&(r.source, r.offset, r.length))) {
+        Some(n) => (*n, same),
+        None => (c, v.span),
+    }
+}
+
+/// What the findings in a space say of themselves and of the group that they are in, and also those in the parts of a disk.
+fn ids(store: &Store, scanner: &Scanner, firsts: &Firsts, space: NodeRef, inside: bool) -> Vec<Id> {
+    let mut out = Vec::new();
+    for f in below(store, space, "finding") {
+        let Ok(v) = store.node(f) else { continue };
+        if text(field(&v.value, "confidence")).is_none_or(|c| c == "weak") {
+            continue;
+        }
+        let Some(format) = text(field(&v.value, "format")) else { continue };
+        if let Some(e) = scanner.entry(&format) {
+            out.extend(e.claims.iter().find_map(|c| c.by_id.as_ref()).and_then(|by| id(store, f, &e.name, by, inside)));
+        }
+        if scanner.driver("dev", &format).is_some() {
+            for c in below(store, f, "content") {
+                out.extend(ids(store, scanner, firsts, like(store, firsts, c).0, true));
+            }
+        }
+    }
+    out
+}
+
+fn id(store: &Store, finding: NodeRef, format: &str, by: &OwnById, inside: bool) -> Option<Id> {
+    let top = store.children(finding).ok()?.next()?;
+    let v = store.node(top).ok()?.value;
+    let age = match by.age.as_deref().and_then(|a| field(&v, a)) {
+        Some(Value::Int(n)) => u64::try_from(*n).unwrap_or(0),
+        _ => 0,
+    };
+    let needs = if let Some(Value::List(l)) = field(&v, &by.needs) { l.iter().filter_map(|n| text(Some(n))).collect() } else { Vec::new() };
+    Some(Id { format: format.into(), id: text(field(&v, &by.id))?, group: text(field(&v, &by.group))?, age, needs, inside })
+}
+
 /// The range that `same` names.
 fn place(v: &Value) -> Option<Extent> {
     let Value::List(l) = v else { return None };
@@ -147,7 +209,7 @@ pub struct List {
 /// The row of a file, and for each container in it the rows of what it holds.
 pub fn gather(driver: &mut Parse, scanner: &Scanner, root: NodeRef, id: u64, path: &[u8]) -> (Row, Vec<List>) {
     let span = driver.store.node(root).ok().and_then(|v| v.span);
-    let own = row(driver, scanner, Who::Id(id), path, root, span);
+    let mut own = row(driver, scanner, Who::Id(id), path, root, span);
     let mut lists = Vec::new();
     // What an equal content is was found at the first one.
     let mut firsts = BTreeMap::new();
@@ -158,24 +220,29 @@ pub fn gather(driver: &mut Parse, scanner: &Scanner, root: NodeRef, id: u64, pat
         }
         n == root || matches!(v.kind, "content" | "finding")
     });
+    own.ids = ids(&driver.store, scanner, &firsts, root, false);
     let mut spaces = vec![root];
     while let Some(space) = spaces.pop() {
         for f in below(&driver.store, space, "finding") {
             let contents = below(&driver.store, f, "content");
-            let mut rows = Vec::new();
+            let mut rows: Vec<Row> = Vec::new();
+            let disk = driver.store.node(f).ok().and_then(|v| text(field(&v.value, "format"))).is_some_and(|f| scanner.driver("dev", &f).is_some());
             for c in &contents {
                 let Ok(v) = driver.store.node(*c) else { continue };
-                let name = match field(&v.value, "name") {
-                    Some(Value::Text(t)) => t.as_bytes().to_vec(),
-                    Some(Value::Bytes(b)) => b.to_vec(),
+                let (like, range) = like(&driver.store, &firsts, *c);
+                let own = ids(&driver.store, scanner, &firsts, like, false);
+                let name = match (field(&v.value, "name"), field(&v.value, "at")) {
+                    (Some(Value::Text(t)), _) => t.as_bytes().to_vec(),
+                    (Some(Value::Bytes(b)), _) => b.to_vec(),
+                    (_, Some(Value::List(at))) if disk && !own.is_empty() => {
+                        let at: Vec<String> = at.iter().map(|n| if let Value::Int(n) = n { n.to_string() } else { String::new() }).collect();
+                        format!("(part {})", at.join(".")).into_bytes()
+                    }
                     _ => continue,
                 };
-                let same = field(&v.value, "same").and_then(place);
-                let like = same.and_then(|r| firsts.get(&(r.source, r.offset, r.length))).copied();
-                let range = if like.is_some() { same } else { v.span };
-                rows.push(row(driver, scanner, Who::Node(*c), &name, like.unwrap_or(*c), range));
+                rows.push(Row { ids: own, ..row(driver, scanner, Who::Node(*c), &name, like, range) });
             }
-            if rows.len() > 1 {
+            if rows.len() > 1 || rows.iter().any(|r| !r.ids.is_empty()) {
                 let number = |k| if let Ok(Some(Value::Int(n))) = driver.store.node(f).as_ref().map(|v| field(&v.value, k)) { *n as u64 } else { 0 };
                 let unread = contents.iter().filter(|c| driver.store.node(**c).is_ok_and(|v| field(&v.value, "not_examined").is_some())).count() as u64;
                 lists.push(List { of: f, left: number("not_examined").saturating_sub(unread), rows });
@@ -184,6 +251,11 @@ pub fn gather(driver: &mut Parse, scanner: &Scanner, root: NodeRef, id: u64, pat
         }
     }
     (own, lists)
+}
+
+fn said(i: &Id) -> Value<'_> {
+    let needs = i.needs.iter().map(|n| Value::Text(n)).collect();
+    Value::List(vec![Value::Text(&i.format), Value::Text(&i.id), Value::Text(&i.group), Value::Int(i.age.into()), Value::List(needs), Value::Bool(i.inside)])
 }
 
 /// The list as the plugin reads it, and how many files are in it.
@@ -200,13 +272,17 @@ fn encode(rows: &[Row], scanner: &Scanner) -> (Vec<u8>, usize) {
         let claims = e.claims.iter().map(|c| Value::List(vec![Value::Text(&c.anchor), pairs(&c.members), some(&c.required), Value::Bool(c.by_name), c.parts.as_deref().map_or(Value::Null, Value::Text)]));
         encode_value(&mut out, &Value::List(vec![Value::Text("claims"), Value::Text(&e.name), Value::List(claims.collect())]));
     }
-    if out.is_empty() {
+    if out.is_empty() && rows.iter().all(|r| r.ids.is_empty()) {
         return (out, 0);
     }
     for (n, r) in rows.iter().enumerate() {
         let before = out.len();
         let path = std::str::from_utf8(&r.path).map_or(Value::Bytes(&r.path), Value::Text);
-        encode_value(&mut out, &Value::List(vec![Value::Text("file"), path, some(&r.formats), r.names.as_deref().map_or(Value::Null, pairs)]));
+        let mut one = vec![Value::Text("file"), path, some(&r.formats), r.names.as_deref().map_or(Value::Null, pairs)];
+        if !r.ids.is_empty() {
+            one.push(Value::List(r.ids.iter().map(said).collect()));
+        }
+        encode_value(&mut out, &Value::List(one));
         if n == MAX_FILES || out.len() > MAX_LIST {
             out.truncate(before);
             return (out, n);
@@ -253,7 +329,9 @@ pub fn relate(reg: &Registry, scanner: &Scanner, set: PluginSet, mut rows: Vec<R
                 members: items("members").iter().filter_map(number).collect(),
                 missing: names("missing"),
                 outside: names("outside"),
-                left: ["members", "missing", "outside"].map(|k| left.and_then(|l| field(l, k)).and_then(number).unwrap_or(0) as u64),
+                group: text(field(&v.value, "group")),
+                copies: items("copies").iter().filter_map(number).collect(),
+                left: ["members", "missing", "outside", "copies"].map(|k| left.and_then(|l| field(l, k)).and_then(number).unwrap_or(0) as u64),
             });
         }
     }
@@ -277,7 +355,12 @@ impl Related {
                 r.words("members", &members.iter().map(String::as_str).collect::<Vec<_>>());
                 r.words("missing", &g.missing.iter().map(String::as_str).collect::<Vec<_>>());
                 r.words("outside", &g.outside.iter().map(String::as_str).collect::<Vec<_>>());
-                for (k, n) in ["members_left", "missing_left", "outside_left"].into_iter().zip(g.left) {
+                if let Some(group) = &g.group {
+                    r.text("group", group);
+                }
+                let copies: Vec<String> = g.copies.iter().map(|i| row(*i)).collect();
+                r.words("copies", &copies.iter().map(String::as_str).collect::<Vec<_>>());
+                for (k, n) in ["members_left", "missing_left", "outside_left", "copies_left"].into_iter().zip(g.left) {
                     r.maybe(k, Some(n).filter(|n| *n > 0));
                 }
                 out += &r.end();
@@ -291,11 +374,13 @@ impl Related {
             let how = if parts { "" } else { "with " };
             let count = if missing > 0 { format!("{how}{there} of {} {word}", there + missing) } else { format!("{how}{there} {word}") };
             let anchor = self.rows.get(g.anchor).map_or(String::new(), |r| shown(&r.path));
+            let bytes = |n: &[String]| -> Vec<Vec<u8>> { n.iter().map(|n| n.as_bytes().to_vec()).collect() };
+            let copies: Vec<Vec<u8>> = g.copies.iter().filter_map(|i| self.rows.get(*i)).map(|r| r.path.clone()).collect();
             if form == Form::List {
                 let _ = write!(out, "# group: {anchor}: {}, {count}", g.format);
-                for (word, names) in [("missing", &g.missing), ("not followed", &g.outside)] {
+                for (word, names) in [("missing", bytes(&g.missing)), ("not followed", bytes(&g.outside)), ("copies", copies)] {
                     if !names.is_empty() {
-                        let _ = write!(out, "; {word}: {}", names.iter().map(|n| shown(n.as_bytes())).collect::<Vec<_>>().join(", "));
+                        let _ = write!(out, "; {word}: {}", names.iter().map(|n| shown(n)).collect::<Vec<_>>().join(", "));
                     }
                 }
                 out.push('\n');
@@ -303,9 +388,13 @@ impl Related {
             }
             let pad = 2 * depth;
             let _ = writeln!(out, "{:pad$}group: {anchor}: {}, {count}", "", g.format);
-            for (word, names, left) in [("missing", &g.missing, g.left[1]), ("leads out of here, and is not followed", &g.outside, g.left[2])] {
+            for (word, names, left) in [
+                ("missing", bytes(&g.missing), g.left[1]),
+                ("leads out of here, and is not followed", bytes(&g.outside), g.left[2]),
+                ("has the same id as another, so neither is used", copies, g.left[3]),
+            ] {
                 for n in names.iter().take(SHOWN) {
-                    let _ = writeln!(out, "{:pad$}  {}: {word}", "", shown(n.as_bytes()));
+                    let _ = writeln!(out, "{:pad$}  {}: {word}", "", shown(n));
                 }
                 let more = names.len().saturating_sub(SHOWN) as u64 + left;
                 if more > 0 {

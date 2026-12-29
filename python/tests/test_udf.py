@@ -247,5 +247,5 @@ class Udf(Files):
             with self.subTest(kind=kind, block=block):
                 image = MADE.make(kind, block, revision)
                 said = self.reports(self.file(b"\x11" * 501 + image + b"\x22" * 9000))
-                self.assertRegex(said, r"@501 +udf, .* %d bytes" % (len(image) - (0 if kind == "virtual" else block)))
+                self.assertRegex(said, r"@501 +udf, .* %d bytes" % len(image))
                 self.assertIn("日本.json", said)

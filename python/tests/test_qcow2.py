@@ -50,7 +50,9 @@ class Qcow2(Disks):
 
     def given(self, path, *volumes, query=""):
         r, _ = opened(path, "dev+qcow2:/", load=False, volumes=volumes)
-        return read(r, path, "dev+qcow2:/" + query)
+        data = read(r, path, "dev+qcow2:/" + query)
+        self.assertTrue(self.same("get", path + "#dev+qcow2:/" + query, "--bytes", *(a for v in volumes for a in ("--volumes", v))).stdout == data, "the option gives the same")
+        return data
 
     def test_the_fixture(self):
         with open(FIXTURE, "rb") as f:

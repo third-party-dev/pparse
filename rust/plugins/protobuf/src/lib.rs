@@ -862,7 +862,7 @@ impl Plugin for Protobuf {
                 supersedes: vec![],
                 load_policy: LoadPolicy::Full,
                 // The weights of an ONNX tensor, in a file beside the model.
-                claims: vec![Claim { anchor: "*.onnx", members: vec![("location", "*")], required: vec![], parts: None, tree: None, by_name: false }],
+                claims: vec![Claim { anchor: "*.onnx", members: vec![("location", "*")], required: vec![], parts: None, tree: None, by_name: false, by_id: None }],
                 container: None,
                 ..Default::default()
             },

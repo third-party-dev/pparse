@@ -12,10 +12,18 @@
 {"name": "names-not-read", "rows": [["claims", "safetensors_index", [["*.safetensors.index.json", [["shard", "*.safetensors"]], [], false, null]]], ["file", "a.safetensors.index.json", ["safetensors_index"], null], ["file", "b.safetensors", ["safetensors"], []]], "groups": []},
 {"name": "bytes", "rows": [["claims", "ncnn", [["*.param", [["weights", "<stem>.bin"]], ["weights"], true, null]]], ["file", {"hex": "636166e92e62696e"}, [], []], ["file", {"hex": "636166e92e706172616d"}, ["ncnn"], []]], "groups": [{"format": "ncnn", "anchor": 1, "by": ["pattern"], "members": [0], "missing": [], "outside": []}]},
 {"name": "two-ways", "rows": [["claims", "x", [["*.x", [["f", "*"]], [], false, null], ["*.x", [["side", "<stem>.y"], ["none", "*.z"]], ["none"], true, null]]], ["file", "a.x", ["x"], [["f", "b"]]], ["file", "a.y", [], []], ["file", "b", [], []]], "groups": [{"format": "x", "anchor": 0, "by": ["names", "pattern"], "members": [1, 2], "missing": [["none", "*.z"]], "outside": []}]},
-{"name": "nothing", "rows": [], "groups": []}
+{"name": "nothing", "rows": [], "groups": []},
+{"name": "disks", "rows": [["claims", "lvm", [["*", [], [], false, null]]], ["file", "a.img", ["lvm"], [], [["lvm", "A", "G", 1, ["A", "B", "C"], false]]], ["file", "b.img", ["lvm"], [], [["lvm", "B", "G", 1, ["A", "B", "C"], true]]], ["file", "c.txt", ["lvm"], []]], "groups": [{"format": "lvm", "anchor": 0, "by": ["id"], "members": [1], "missing": [["id", "C"]], "outside": [], "group": "G"}]},
+{"name": "disks-newest", "rows": [["claims", "lvm", [["*", [], [], false, null]]], ["file", "a", ["lvm"], [], [["lvm", "A", "G", 3, ["A", "old"], false]]], ["file", "b", ["lvm"], [], [["lvm", "B", "G", 5, ["A", "B"], false]]], ["file", "c", ["lvm"], [], [["lvm", "A", "H", 9, ["A"], false]]]], "groups": [{"format": "lvm", "anchor": 0, "by": ["id"], "members": [1], "missing": [], "outside": [], "group": "G"}]},
+{"name": "disks-copies", "rows": [["claims", "lvm", [["*", [], [], false, null]]], ["file", "a", ["lvm"], [], [["lvm", "A", "G", 1, ["A", "B", "C"], false]]], ["file", "b", ["lvm"], [], [["lvm", "B", "G", 1, ["A", "B", "C"], false]]], ["file", "c", ["lvm"], [], [["lvm", "A", "G", 1, ["A", "B", "C"], false]]]], "groups": [{"format": "lvm", "anchor": 1, "by": ["id"], "members": [], "missing": [["id", "C"]], "outside": [], "group": "G", "copies": [0, 2]}]},
+{"name": "disks-only-copies", "rows": [["claims", "lvm", [["*", [], [], false, null]]], ["file", "a", ["lvm"], [], [["lvm", "A", "G", 1, ["A"], false], ["lvm", "A", "G", 1, ["A"], false]]]], "groups": [{"format": "lvm", "anchor": 0, "by": ["id"], "members": [], "missing": [], "outside": [], "group": "G", "copies": [0]}]},
+{"name": "disks-inside-one", "rows": [["claims", "lvm", [["*", [], [], false, null]]], ["file", "a", ["lvm"], [], [["lvm", "A", "G", 1, ["A", "B", "C"], true], ["lvm", "B", "G", 1, ["A", "B", "C"], true]]], ["file", "b", ["lvm"], [], [["lvm", "X", "H", 1, ["X", "Y"], true]]]], "groups": []},
+{"name": "disks-two-groups", "rows": [["file", "a", [], [], [["lvm", "A", "H", 0, ["A", "B"], true], ["lvm", "A", "G", 0, ["A", "B"], true]]], ["file", "b", [], [], [["lvm", "B", "H", 0, ["A", "B"], true], ["lvm", "B", "G", 0, ["A", "B"], true]]]], "groups": [{"format": "lvm", "anchor": 0, "by": ["id"], "members": [1], "missing": [], "outside": [], "group": "G"}, {"format": "lvm", "anchor": 0, "by": ["id"], "members": [1], "missing": [], "outside": [], "group": "H"}]}
 ], "invalid": [
 [["file", "a"]],
 [["claims", "a", [["*"]]]],
 ["x"],
-[["file", 1, [], []]]
+[["file", 1, [], []]],
+[["file", "a", [], [], [["lvm", "A"]]]],
+[["file", "a", [], [], [], []]]
 ]}

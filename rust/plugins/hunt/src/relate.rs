@@ -30,6 +30,19 @@ struct File {
     path: Vec<u8>,
     formats: Vec<String>,
     names: Vec<(String, String)>,
+    ids: Vec<Id>,
+}
+
+/// What a finding in a file says of itself and of the group that it is in.
+#[derive(Clone, Debug)]
+struct Id {
+    format: String,
+    id: String,
+    group: String,
+    age: u64,
+    needs: Vec<String>,
+    /// It is in a part of the file.
+    inside: bool,
 }
 
 type Names = BTreeSet<(String, String)>;
@@ -44,6 +57,10 @@ struct Group {
     outside: Names,
     /// Missing parts that are not in `missing`, since there are too many.
     more: u64,
+    /// What all of them have in common, if they say so themselves.
+    group: Option<String>,
+    /// Files with an id that another has, too.
+    copies: BTreeSet<usize>,
 }
 
 /// A list that is being read, and then the groups that are left to say.
@@ -65,6 +82,11 @@ fn pair(v: &Value) -> Option<(String, String)> {
     }
 }
 
+fn id(v: &Value) -> Option<Id> {
+    let [format, id, group, age, needs, Value::Bool(inside)] = list(v)? else { return None };
+    Some(Id { format: text(format)?, id: text(id)?, group: text(group)?, age: number(age)?, needs: all(needs, text)?, inside: *inside })
+}
+
 fn claim(v: &Value) -> Option<Claim> {
     let [anchor, members, required, Value::Bool(by_name), parts] = list(v)? else { return None };
     Some(Claim { anchor: text(anchor)?, members: all(members, pair)?, required: all(required, text)?, by_name: *by_name, parts: text(parts) })
@@ -77,14 +99,19 @@ fn read(data: &[u8]) -> Option<(BTreeMap<String, Vec<Claim>>, Vec<File>)> {
         let row = d.value().ok()?;
         match list(&row)? {
             [Value::Text("claims"), format, some] => _ = claims.insert(text(format)?, all(some, claim)?),
-            [Value::Text("file"), path, formats, names] => {
+            [Value::Text("file"), path, formats, names, ids @ ..] => {
                 let path = match path {
                     Value::Text(t) => t.as_bytes().to_vec(),
                     Value::Bytes(b) => b.to_vec(),
                     _ => return None,
                 };
                 let names = if *names == Value::Null { Vec::new() } else { all(names, pair)? };
-                files.push(File { path, formats: all(formats, text)?, names });
+                let ids = match ids {
+                    [] => Vec::new(),
+                    [ids] => all(ids, id)?,
+                    _ => return None,
+                };
+                files.push(File { path, formats: all(formats, text)?, names, ids });
             }
             _ => return None,
         }
@@ -274,12 +301,58 @@ impl Group {
             (Value::Text("outside"), names(&self.outside)),
         ];
         let left = [self.members.len().saturating_sub(MAX_MEMBERS), self.missing.len().saturating_sub(MAX_NAMES) + self.more as usize, self.outside.len().saturating_sub(MAX_NAMES)];
-        if left != [0; 3] {
-            let left = ["members", "missing", "outside"].into_iter().zip(left).map(|(k, n)| (Value::Text(k), int(n))).collect();
+        if let Some(g) = &self.group {
+            out.push((Value::Text("group"), Value::Text(g)));
+        }
+        if !self.copies.is_empty() {
+            out.push((Value::Text("copies"), Value::List(self.copies.iter().take(MAX_MEMBERS).map(|i| int(*i)).collect())));
+        }
+        let copies = self.copies.len().saturating_sub(MAX_MEMBERS);
+        if left != [0; 3] || copies > 0 {
+            let copies = Some(("copies", copies)).filter(|(_, n)| *n > 0);
+            let left = ["members", "missing", "outside"].into_iter().zip(left).chain(copies).map(|(k, n)| (Value::Text(k), int(n))).collect();
             out.push((Value::Text("left"), Value::Map(left)));
         }
         Value::Map(out)
     }
+}
+
+/// The groups of what says itself where it belongs.
+fn by_id(files: &[File]) -> Vec<Group> {
+    let mut all: BTreeMap<(&str, &str), Vec<(usize, &Id)>> = BTreeMap::new();
+    for (i, f) in files.iter().enumerate() {
+        for id in &f.ids {
+            all.entry((&id.format, &id.group)).or_default().push((i, id));
+        }
+    }
+    let mut out = Vec::new();
+    for ((format, group), ids) in all {
+        let mut there: BTreeMap<&str, usize> = BTreeMap::new();
+        for (_, id) in &ids {
+            *there.entry(&id.id).or_default() += 1;
+        }
+        let once = |id: &Id| there.get(id.id.as_str()) == Some(&1);
+        let mut g = Group { format: format.into(), group: Some(group.into()), by: vec!["id"], ..Group::default() };
+        g.copies = ids.iter().filter(|(_, id)| !once(id)).map(|(i, _)| *i).collect();
+        g.members = ids.iter().filter(|(_, id)| once(id)).map(|(i, _)| *i).collect();
+        let Some(first) = g.members.pop_first().or_else(|| g.copies.first().copied()) else { continue };
+        g.anchor = first;
+        let mut newest = &ids[0].1;
+        for (_, id) in &ids {
+            if id.age > newest.age {
+                newest = id;
+            }
+        }
+        let gone: BTreeSet<&str> = newest.needs.iter().map(String::as_str).filter(|n| !there.contains_key(n)).collect();
+        g.missing = gone.iter().take(MAX_NAMES).map(|n| (String::from("id"), String::from(*n))).collect();
+        g.more = gone.len().saturating_sub(MAX_NAMES) as u64;
+        // The parts of a disk have a list of their own.
+        let one = ids.iter().all(|(i, id)| *i == first && id.inside);
+        if !one && !(g.members.is_empty() && g.missing.is_empty() && g.copies.is_empty()) {
+            out.push(g);
+        }
+    }
+    out
 }
 
 fn groups(claims: &BTreeMap<String, Vec<Claim>>, files: &[File]) -> Vec<Group> {
@@ -316,7 +389,9 @@ fn groups(claims: &BTreeMap<String, Vec<Claim>>, files: &[File]) -> Vec<Group> {
         g.missing.extend(gone);
         g.more += count - there.len() as u64 - (g.missing.len() - before) as u64;
     }
-    out.into_values().collect()
+    let mut out: Vec<Group> = out.into_values().chain(by_id(files)).collect();
+    out.sort_by(|a, b| (a.anchor, &a.format, &a.group).cmp(&(b.anchor, &b.format, &b.group)));
+    out
 }
 
 impl Relate {

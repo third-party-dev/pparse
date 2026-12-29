@@ -35,6 +35,7 @@ class Row:
     path: bytes
     formats: List[str] = field(default_factory=list)
     names: Optional[List[Tuple[str, str]]] = field(default_factory=list)
+    ids: List[list] = field(default_factory=list)  # what is in it that says itself which group it belongs to
 
 
 class Group(NamedTuple):
@@ -47,6 +48,8 @@ class Group(NamedTuple):
     missing: List[str]
     outside: List[str]
     left: List[int]
+    group: Optional[str] = None  # what all of them have in common, if they say so themselves
+    copies: List[int] = []  # files with an id that another has, too
 
 
 class Bytes:
@@ -132,6 +135,44 @@ def _names(driver: Driver, finding, roles) -> Optional[List[Tuple[str, str]]]:
     return sorted(seen, key=_bytes) if nodes <= MAX_NODES and len(seen) <= MAX_NAMES else None
 
 
+def _ids(driver: Driver, scanner, firsts: dict, space, inside: bool) -> List[list]:
+    """What the findings in a space say of themselves and of the group that they are in, and also those in the parts of a disk."""
+    store, out = driver.store, []
+    for f in _below(store, space, "finding"):
+        value = store.node(f).value
+        if _text(value, "confidence") in (None, "weak"):
+            continue
+        format = _text(value, "format")
+        e = scanner.entry(format) if format is not None else None
+        by = next((c.by_id for c in e.claims if c.by_id is not None), None) if e is not None else None
+        if by is not None:
+            out += _id(store, f, e.name, by, inside)
+        if format is not None and scanner.driver("dev", format) is not None:
+            for c in _below(store, f, "content"):
+                out += _ids(driver, scanner, firsts, _like(store, firsts, c)[0], True)
+    return out
+
+
+def _id(store: Store, finding, format: str, by, inside: bool) -> List[list]:
+    top = next(iter(store.children(finding)), None)
+    value = store.node(top).value if top is not None else None
+    id, group, needs = _text(value, by.id), _text(value, by.group), value_field(value, by.needs)
+    if id is None or group is None:
+        return []
+    age = value_field(value, by.age) if by.age is not None else 0
+    needs = [n for n in needs if type(n) is str] if isinstance(needs, (list, tuple)) else []
+    return [[format, id, group, age if type(age) is int and age >= 0 else 0, needs, inside]]
+
+
+def _like(store: Store, firsts: dict, c) -> tuple:
+    """The content that was looked at for this one, and its range."""
+    v = store.node(c)
+    same = value_field(v.value, "same")
+    same = Span(*same) if isinstance(same, (list, tuple)) and len(same) == 3 and all(type(n) is int for n in same) else None
+    like = firsts.get((same.source, same.offset, same.length)) if same is not None else None
+    return (like, same) if like is not None else (c, v.span)
+
+
 def _bytes(pair) -> tuple:
     return tuple(t.encode() for t in pair)
 
@@ -159,22 +200,28 @@ def gather(driver: Driver, scanner, root, id: int, path: bytes) -> Tuple[Row, Li
         return n == root or v.kind in ("content", "finding")
 
     store.walk(root, visit)
+    own.ids = _ids(driver, scanner, firsts, root, False)
     spaces = [root]
     while spaces:
         space = spaces.pop()
         for f in _below(store, space, "finding"):
             contents = _below(store, f, "content")
+            format = _text(store.node(f).value, "format")
+            disk = format is not None and scanner.driver("dev", format) is not None
             rows = []
             for c in contents:
                 v = store.node(c)
                 name = value_field(v.value, "name")
+                like, range_ = _like(store, firsts, c)
+                ids = _ids(driver, scanner, firsts, like, False)
                 if not isinstance(name, (str, bytes)):
-                    continue
-                same = value_field(v.value, "same")
-                same = Span(*same) if isinstance(same, (list, tuple)) and len(same) == 3 and all(type(n) is int for n in same) else None
-                like = firsts.get((same.source, same.offset, same.length)) if same is not None else None
-                rows.append(_row(driver, scanner, c, name.encode() if isinstance(name, str) else name, like or c, same if like is not None else v.span))
-            if len(rows) > 1:
+                    at = value_field(v.value, "at")
+                    if not disk or not ids or not isinstance(at, (list, tuple)):
+                        continue
+                    name = "(part %s)" % ".".join(map(str, at))
+                rows.append(_row(driver, scanner, c, name.encode() if isinstance(name, str) else name, like, range_))
+                rows[-1].ids = ids
+            if len(rows) > 1 or any(r.ids for r in rows):
                 missing = value_field(store.node(f).value, "not_examined")
                 unread = sum(value_field(store.node(c).value, "not_examined") is not None for c in contents)
                 lists.append(List_(f, rows, max((missing if type(missing) is int else 0) - unread, 0)))
@@ -190,14 +237,14 @@ def _encode(rows: List[Row], scanner) -> Tuple[bytes, int]:
         if e is not None and e.claims:
             claims = [[c.anchor, [list(m) for m in c.members], list(c.required), bool(c.by_name), c.parts.name if c.parts is not None else None] for c in e.claims]
             out += cbor.encode(["claims", e.name, claims])
-    if not out:
+    if not out and not any(r.ids for r in rows):
         return b"", 0
     for n, r in enumerate(rows):
         try:
             path: Any = r.path.decode()
         except UnicodeDecodeError:
             path = r.path
-        one = cbor.encode(["file", path, r.formats, None if r.names is None else [list(p) for p in r.names]])
+        one = cbor.encode(["file", path, r.formats, None if r.names is None else [list(p) for p in r.names]] + ([r.ids] if r.ids else []))
         if n == MAX_FILES or len(out) + len(one) > MAX_LIST:
             return bytes(out), n
         out += one
@@ -242,7 +289,9 @@ def relate(reg, scanner, plugins, rows: List[Row], more: int) -> "Related":
                 [m for m in items("members") if number(m) is not None],
                 names("missing"),
                 names("outside"),
-                [number(value_field(left, k)) or 0 for k in ("members", "missing", "outside")],
+                [number(value_field(left, k)) or 0 for k in ("members", "missing", "outside", "copies")],
+                _text(v, "group"),
+                [m for m in items("copies") if number(m) is not None],
             )
         )
     return Related(rows, groups, more + len(rows) - files)
@@ -269,7 +318,9 @@ class Related(NamedTuple):
                 r.all("members", [row(i) for i in g.members])
                 r.all("missing", g.missing)
                 r.all("outside", g.outside)
-                for k, n in zip(("members_left", "missing_left", "outside_left"), g.left):
+                r.text("group", g.group)
+                r.all("copies", [row(i) for i in g.copies])
+                for k, n in zip(("members_left", "missing_left", "outside_left", "copies_left"), g.left):
                     r.int(k, n or None)
                 out.append(r.end())
                 continue
@@ -281,17 +332,18 @@ class Related(NamedTuple):
             how = "" if parts else "with "
             count = "%s%d of %d %s" % (how, there, there + missing, word) if missing else "%s%d %s" % (how, there, word)
             anchor = shown(self.rows[g.anchor].path) if g.anchor < len(self.rows) else ""
+            copies = [self.rows[i].path.decode("utf-8", "surrogateescape") for i in g.copies if i < len(self.rows)]
             if form == "list":
                 line = "# group: %s: %s, %s" % (anchor, g.format, count)
-                for word, names in (("missing", g.missing), ("not followed", g.outside)):
+                for word, names in (("missing", g.missing), ("not followed", g.outside), ("copies", copies)):
                     if names:
-                        line += "; %s: %s" % (word, ", ".join(shown(n.encode()) for n in names))
+                        line += "; %s: %s" % (word, ", ".join(shown(n.encode("utf-8", "surrogateescape")) for n in names))
                 out.append(line + "\n")
                 continue
             pad = " " * (2 * depth)
             out.append("%sgroup: %s: %s, %s\n" % (pad, anchor, g.format, count))
-            for word, names, left in (("missing", g.missing, g.left[1]), ("leads out of here, and is not followed", g.outside, g.left[2])):
-                out += ["%s  %s: %s\n" % (pad, shown(n.encode()), word) for n in names[:SHOWN]]
+            for word, names, left in (("missing", g.missing, g.left[1]), ("leads out of here, and is not followed", g.outside, g.left[2]), ("has the same id as another, so neither is used", copies, g.left[3])):
+                out += ["%s  %s: %s\n" % (pad, shown(n.encode("utf-8", "surrogateescape")), word) for n in names[:SHOWN]]
                 more = max(len(names) - SHOWN, 0) + left
                 if more > 0:
                     out.append("%s  %d more: %s\n" % (pad, more, word))

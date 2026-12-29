@@ -11,9 +11,9 @@ use crate::volume::{AREA, FIRST, SECTOR, SIZES, Sequence};
 
 /// The marks of ISO 9660 that can stand before the one that was found.
 const BEFORE: u64 = 8;
-/// What is read from that mark on, and how much of the descriptors. All steps together have 256 KiB.
+/// What is read from that mark on, and how much of the descriptors. All steps together have 256 KiB, and each asks for everything again.
 const BEHIND: u64 = 12288;
-const VOLUME: u64 = 65536;
+const VOLUME: u64 = 32768;
 
 pub fn judge(offset: u64, input: &Input) -> Judged {
     let span = input.span;
@@ -40,8 +40,8 @@ pub fn judge(offset: u64, input: &Input) -> Judged {
     }
     let Some((size, a)) = SIZES.iter().zip(2..).find_map(|(s, id)| window(id).filter(|b| is_anchor(b, FIRST)).map(|b| (*s, b))) else { return no };
     let places = [(n32(a, 16), n32(a, 20)), (n32(a, 24), n32(a, 28))];
+    asks.extend(places.iter().zip(20..).map(|((n, at), id)| ask(id, start + at * size, (*n).min(16 * size).min(VOLUME))));
     if window(20).is_none() {
-        asks.extend(places.iter().zip(20..).map(|((n, at), id)| ask(id, start + at * size, (*n).min(16 * size).min(VOLUME))));
         return Judged::Read(asks);
     }
     let sequence = |id| {
@@ -51,10 +51,18 @@ pub fn judge(offset: u64, input: &Input) -> Judged {
     };
     let Some(s) = [20, 21].into_iter().map(sequence).find(Sequence::whole) else { return no };
     let space = end - start;
-    let length = s.end().max(FIRST + 1).max(places.iter().map(|(n, at)| at + n.div_ceil(size)).max().unwrap_or(0)) * size;
+    let mut last = s.end().max(FIRST + 1).max(places.iter().map(|(n, at)| at + n.div_ceil(size)).max().unwrap_or(0));
+    // Nothing says that another anchor follows, but it is often there, right behind the rest.
+    if last.saturating_mul(size) < space {
+        let Some(b) = window(30) else {
+            asks.push(ask(30, start + last * size, 512));
+            return Judged::Read(asks);
+        };
+        last += u64::from(is_anchor(b, last));
+    }
+    let length = last * size;
     let cut = length > space;
     let mut evidence: Vec<&'static str> = vec!["recognition", "anchor", "volume"];
     evidence.extend(cut.then_some("cut"));
-    // Another anchor can follow, but nothing says so.
     Judged::Is(Verdict::Candidate(Candidate { start, length: length.min(space), end: End::Claimed, checked: 512, part: false, evidence, variant: None }))
 }

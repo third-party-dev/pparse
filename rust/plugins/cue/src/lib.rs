@@ -38,7 +38,7 @@ impl Plugin for Plug {
                 rank: Rank::Structure,
                 supersedes: vec![],
                 load_policy: LoadPolicy::Full,
-                claims: vec![Claim { anchor: "*.cue", members: vec![("file", "*")], required: vec![], parts: None, tree: None, by_name: false }],
+                claims: vec![Claim { anchor: "*.cue", members: vec![("file", "*")], required: vec![], parts: None, tree: None, by_name: false, by_id: None }],
                 container: None,
                 mime: Some("application/x-cue"),
                 tags: Some(vec![]),

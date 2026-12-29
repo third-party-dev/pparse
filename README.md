@@ -267,12 +267,12 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | gpt | parser | 148 | 56 |
 | gzip | parser | 97 | 38 |
 | hdf5 | parser | 303 | 108 |
-| hunt | parser | 242 | 85 |
+| hunt | parser | 291 | 97 |
 | iso9660 | parser | 219 | 82 |
 | java | parser | 124 | 47 |
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
-| lvm | parser | 191 | 71 |
+| lvm | parser | 197 | 73 |
 | macho | parser | 120 | 45 |
 | mbr | parser | 150 | 56 |
 | mlir | parser | 190 | 70 |
@@ -289,7 +289,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | stream | parser | 97 | 38 |
 | tar | parser | 114 | 43 |
 | ubjson | parser | 109 | 42 |
-| udf | parser | 241 | 89 |
+| udf | parser | 242 | 89 |
 | vfat | parser | 193 | 71 |
 | xml | parser | 91 | 35 |
 | zarr | parser | 143 | 63 |

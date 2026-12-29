@@ -219,6 +219,17 @@ pub struct OwnClaim {
     pub by_name: bool,
     /// How the names of numbered parts end.
     pub parts: Option<String>,
+    pub by_id: Option<OwnById>,
+}
+
+/// The fields of a root that say which others it belongs to.
+#[cfg(feature = "hunt")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnById {
+    pub id: String,
+    pub age: Option<String>,
+    pub group: String,
+    pub needs: String,
 }
 
 #[cfg(feature = "hunt")]
@@ -230,6 +241,7 @@ impl OwnClaim {
             required: c.required.iter().map(|r| r.to_string()).collect(),
             by_name: c.by_name,
             parts: c.parts.map(|p| p.name.into()),
+            by_id: c.by_id.map(|b| OwnById { id: b.id.into(), age: b.age.map(Into::into), group: b.group.into(), needs: b.needs.into() }),
         }
     }
 }

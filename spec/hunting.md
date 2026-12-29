@@ -346,28 +346,34 @@ Neither of them hides or explains anything: the findings, their numbers and the 
 Some models are several files. When a folder or a container is done, the host makes a **list** of what is in it and has the plugin `hunt` parse that, with the profile `relate`. The plugin makes a node of the kind `group` for each
 file that others belong to. A folder and an archive with the same files give the same groups, and a list says nothing about files that nobody looked at.
 
-What belongs together is what the `claims` of a format say (manifest.cddl). There are three ways, and that files are neighbours is none:
+What belongs together is what the `claims` of a format say (manifest.cddl). There are four ways, and that files are neighbours is none:
 
 | `by` | Example | Members |
 |---|---|---|
 | `names` | an index names its shards | the files that fields of the anchor name: a member's *role* is the field, and its value the name, as in unipath.md, "References to other files" |
 | `pattern` | `model.param` and `model.bin` | the files whose names fit the member's pattern, only if the claim has `by-name` |
 | `parts` | `model-00001-of-00003.gguf` | the files with the same beginning, the same number of parts and the same format, if the claim has `parts` |
+| `id` | two disks of one volume group | the files whose formats have the same group in their roots, only if the claim has `by-id` |
 
 In a claim with `by-name`, a role is a word for the member, and never a field that is read. In a pattern, `*` is any text without a `/`, `**` any text, `#` a digit, and `<stem>` what the `*` of the anchor stands for. It is
 compared with the name from the folder of the anchor on, and the anchor's own name has to fit `anchor`. For names it doesn't have to, because models are renamed.
+
+A claim with `by-id` names fields of the root of the format: `id`, what this one is called, a text; `group`, the text that all of them have; `needs`, the list of the ids of all; and `age`, a number that is higher in what was written later, or null. Names of files say nothing here. Its `anchor` is `*`, without members.
 
 ### The list
 
 The source is a row of Values, one behind the other. First comes one for each format in the list that has claims, then the files in the order of their paths:
 
-    row    = ["claims", format: tstr, [+ claim]] / ["file", path: tstr / bstr, formats: [* tstr], names: [* [role: tstr, name: tstr]] / null]
+    row    = ["claims", format: tstr, [+ claim]] / ["file", path: tstr / bstr, formats: [* tstr], names: [* [role: tstr, name: tstr]] / null, ? [+ id]]
     claim  = [anchor: tstr, members: [* [role: tstr, pattern: tstr]], required: [* tstr], by-name: bool, parts: tstr / null]
+    id     = [format: tstr, id: tstr, group: tstr, age: uint, needs: [* tstr], inside: bool]
 
 - `path` is the way from the folder or the container, with `/`, and without a `./` in front. An entry with the name of an earlier one is left out, and so is a folder. A link is in the list as a file without formats: it is there, though nobody looked at it.
 - `formats` are the names of the findings for the whole file that are not weak, and what they are on. If only zeros are behind a finding, fewer than 4,096, it is one for the whole file, too: GGUF fills its last tensor up.
 - `names` are the distinct texts in the fields that the claims of its formats name, from all nodes of the file. `null` says that they were not read: the file is longer than 64 MiB, or has more than 100,000 nodes.
 - `parts` is the `name` of the claim's `parts`.
+- `id` is there for each finding in the file that isn't weak and whose format has a claim with `by-id`, wherever in the file it is, and also for those in the parts of a disk (what a format with a `dev+` driver divides), however deep: these are `inside`. `age` is 0 if there is none. A part of a disk has no name and is only in the list if it
+  has an id; its path is `(part N)`.
 - A list has at most 65,536 files, and is at most 16 MiB long. What is behind that is not related, and the report says how many files that are.
 
 ### The groups
@@ -376,16 +382,18 @@ For each file, in the order of the list, and for each of its formats that has cl
 
     {format, anchor: uint, by: [+ tstr], members: [* uint], missing: [* [role, name]], outside: [* [role, name]]}
 
-and `left: {members, missing, outside}` for what is behind the first 1,000 members and the first 100 names of a kind. Files are given by their number in the list, from 0, without the `claims` rows.
+and `left: {members, missing, outside}`, with `copies` if there are more, for what is behind the first 1,000 members or copies and the first 100 names of a kind. Files are given by their number in the list, from 0, without the `claims` rows.
 
 1. **Names.** A name is a path from the anchor's folder. If the member's pattern begins with `<stem>`, the stem is put before the name, and the anchor has to fit. One that begins with `/`, has a `..` or a `\` in it, or is a URL leads out: it goes to
    `outside`, and nobody follows it. One that is in the list is a member. Any other is missing if
    the anchor fits, and says nothing if it doesn't: names in a file of an OCDBT database begin at the database, and only its manifest is at that place. Empty names say nothing.
 2. **Pattern.** Every other file that fits is a member. If there is none for a role in `required`, the pattern is missing, with the stem in its place.
 3. **Parts.** The group belongs to the first part that is there. The others are members, and a number from 1 to the count that is not there is missing. A number above the count, or a count of 0, is no part.
-4. Without any member, missing or outside name, there is no group. A file can be in several groups, and a group never hides it.
+4. **Ids.** All ids with the same format and group make one group, and its value has the `group`. If an id is there more than once, a volume was copied, and nobody knows which one is right: `copies` has the files of all of them, and they are no members. The group belongs to the first file whose id is there once, or if there is none, to the first copy; the other files are members.
+   What it needs is what the one with the highest `age` says, the first of these. An id among them that is nowhere is missing, with the role `id`. If all ids are `inside` one file, there is no group: the parts of that disk have one of their own.
+5. Without any member, missing or outside name, or copy, there is no group. A file can be in several groups, and a group never hides it.
 
-### Three cases
+### Four cases
 
 **Shards.** `safetensors_index` has the claim `["*.safetensors.index.json", [["shard", "*.safetensors"]], [], false, null]`. The list:
 
@@ -402,6 +410,9 @@ One group: anchor 1, by `names`, member 0, missing `model-00002-of-00002.safeten
 **Chunks.** `zarr` has the claims `["zarr.json", [["chunk", "c/**"]], [], true, null]` and `[".zarray", [["attributes", ".zattrs"], ["chunk", "#**"]], [], true, null]`. With `t/c/0/0`, `t/c/0/1`, `t/zarr.json`, `u/.zarray`, `u/0.0`, `u/notes.txt` and
 `zarr.json` there are two groups: anchor 2 with 0 and 1, and anchor 3 with 4. The last file is the metadata of a group without chunks of its own, so there is none for it. A chunk that isn't there is no loss in Zarr: it has only the fill value. So nothing is
 `required`.
+
+**Disks.** `lvm` has the claim `["*", [], [], false, null]`, and in the manifest `by-id` with `uuid`, `seqno`, `group_uuid` and `volumes`. The disk `a.img` has the volume A, `b.img` is a disk whose second part is B, and both say that the group G has A, B and C. There is one group: anchor 0, by `id`, member 1, missing C. The parts of `b.img` have a group, too: B, without A and C, since a list
+says nothing about what is outside of it.
 
 ## Recording
 

@@ -53,6 +53,7 @@ See spec/disks.md.
 - **The newest text counts,** of all metadata of all volumes that are given. A volume whose text is older is used, with an error.
 - Bytes on a volume that isn't here are `missing`, with its UUID. They are never zeros.
 - The text comes from the disk: at most 16 MiB, 32 levels, 4,096 logical volumes and 65,536 segments. Pieces past the end of a volume or over one another, and volumes made of themselves, are errors of their entry.
+- **Several volumes** belong together by `group_uuid`: `--volumes` gives them, and a hunt groups them by the claim `by-id` (spec/hunting.md, "Relating findings").
 - `history` has the older texts of the first ring that can still be read whole. What they say of the volumes isn't shown.
 
 ## Not done

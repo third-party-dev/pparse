@@ -45,7 +45,8 @@ claim = {
   "anchor": tstr, "members": [* [role: tstr, pattern: tstr]], "required": [* tstr],
   ? "parts": {"name": tstr, "number": tstr, "first": u64, "count": tstr},
   ? "tree": tstr,
-  ? "by-name": true                    ; false is not written
+  ? "by-name": true,                   ; false is not written
+  ? "by-id": {"id": tstr, "age": tstr / null, "group": tstr, "needs": tstr}  ; fields of the root
 }
 container-behaviour = {"enumerates": bool, "random-access": bool}
 profile = {

@@ -308,7 +308,7 @@ pub fn search(o: Options) -> Result<ExitCode, String> {
 
 /// A file that nobody looked at, but which is there.
 fn empty(item: &Item) -> Row {
-    Row { who: Who::Id(item.id), path: item.way.clone().unwrap_or_default(), formats: Vec::new(), names: Some(Vec::new()) }
+    Row { who: Who::Id(item.id), path: item.way.clone().unwrap_or_default(), formats: Vec::new(), names: Some(Vec::new()), ids: Vec::new() }
 }
 
 impl Shared {

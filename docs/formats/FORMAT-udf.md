@@ -19,7 +19,7 @@ Producer(s): genisoimage, mkudffs, Windows, programs that write DVDs and Blu-ray
 
 ## Identification
 `BEA01` at 32,769 with `NSR02` or `NSR03` behind it, one mark in each 2,048 bytes, or in each block if blocks are larger. On a **bridge disc**, the descriptors of ISO 9660 come first. It is UDF only if there is an anchor, too: otherwise ISO 9660 is all that can be read.
-`STRUCTURE`, and supersedes `iso9660`, `mbr` and `gpt`. In a hunt, the judge follows the anchor to the descriptors, and the length is that up to the end of the last partition. The anchor behind that isn't part of it.
+`STRUCTURE`, and supersedes `iso9660`, `mbr` and `gpt`. In a hunt, the judge follows the anchor to the descriptors, and the length is that up to the end of the last partition. An anchor right behind that belongs to it, too.
 
 ## Structures
 Every descriptor begins with a **tag** of 16 bytes: kind (2), version (2), a sum of the tag (1), a CRC of what follows (2, polynomial 0x1021) with its length (2), and the block that it is in (4).
