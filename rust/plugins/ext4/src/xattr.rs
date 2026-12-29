@@ -45,7 +45,7 @@ fn far(f: &File, sb: &Sb, number: u64, size: u64) -> Result<Option<Vec<u8>>, Mis
     for p in &m.pieces {
         match p {
             Piece::Disk(at, n) => out.extend_from_slice(f.get(*at, *n)?),
-            Piece::Zeros(n) => out.resize(out.len() + *n as usize, 0),
+            p => out.resize(out.len() + p.length() as usize, 0),
         }
     }
     Ok((out.len() as u64 == size).then_some(out))

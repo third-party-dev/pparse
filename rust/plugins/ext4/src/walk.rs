@@ -115,7 +115,7 @@ pub struct Ext {
 }
 
 fn length(p: &[Piece]) -> u64 {
-    p.iter().map(|p| match p { Piece::Disk(_, n) | Piece::Zeros(n) => *n }).sum()
+    p.iter().map(Piece::length).sum()
 }
 
 impl Ext {

@@ -116,10 +116,50 @@ That matters if you have an image of a computer that was running. The blocks in 
 
 The superblock is what everything begins with, so there are copies of it all over the disk. If the first one is damaged, pparse takes a copy and says so. You have to name the parser then, since the mark that it's recognized by may be gone, too: `--parser ext4`.
 
+## ISO 9660
+
+A disc is written once, from the inside out, and nothing on it changes. So **ISO 9660**, from 1988, needs no list of free blocks, no table and no inodes. A directory names each file with its first block and its length, and the file lies there in one piece. You could read it with a pencil.
+
+What makes it difficult is the names. The standard allows eight capital letters, a dot, three more, and a version: `HELLO.TXT;1`. Nobody was happy with that, and two repairs are still in use:
+
+- **Rock Ridge** comes from the world of Unix. It adds entries behind each name, in a place that the standard left for others: the real name, the owner, the permissions, links.
+- **Joliet** comes from Microsoft. It adds a second set of directories, with names of up to 64 letters in UTF-16, that lead to the same files.
+
+So one disc can have its files under three names each. pparse shows one of these views, the one that Linux would show, and lists them all:
+
+```console
+$ pparse parse tiny.iso --depth 1 | head -2 | cut -c1-100
+node @1:0+96256 = 40003([["variant", "rock-ridge"], ["views", ["plain", "rock-ridge", "joliet"]], ["
+  entry = 40003([["name", "docs"], ["mode", 493], ["uid", 1000], ["gid", 100], ["mtime", 1714559408]
+$ pparse parse tiny.iso --depth 1 --parser iso9660-joliet | grep -c entry
+7
+```
+
+*And if a file is in only one of the views?* Then a person with Windows sees it, and one with Linux doesn't. `tiny.iso` has such a file. pparse compares the views, and what only another one has is in the list `other_views`:
+
+```console
+$ pparse parse tiny.iso --depth 2 | grep -A 1 other_views | cut -c1-80
+  array = "other_views"
+    entry @1:67584+24 = 40003([["name", "Nur für Windows.txt"], ["size", 24], ["
+$ pparse get 'tiny.iso#ns+iso9660-joliet:/Nur für Windows.txt' --bytes
+only Windows shows this
+```
+
+**Sessions.** You can add to a CD that has room left. The old part can't change, so the new one, a **session**, has new directories that lead to old and new files. What was "deleted" is only no longer mentioned. pparse shows the newest session, and puts what it leaves out into `other_views`, too, with `session-1` for the first.
+
+**Discs that start a computer** have a catalog of images, and each image is a small disk of its own, usually with FAT. Many are not in any directory. pparse calls them `[boot]/1-x86.img` and so on, and you can go into them as into any file:
+
+```console
+$ pparse parse tiny.iso --depth 1 | grep boot] | cut -c1-90
+  entry @1:61440+2048 = 40003([["name", "[boot]/1-x86.img"], ["size", 2048], ["typeflag",
+```
+
+Nearly every image of a Linux installer goes one step further. The first 32 KiB of a disc belong to nobody, so there's room for a partition table, and the same bytes are a disc in a drive and a disk on a USB stick. pparse takes such an image for a disc, and `hybrid` in its root says that there's more. `installer.iso#dev+gpt:/?id.index=2` opens the other side.
+
 ## If something is wrong
 
 Chains are the weak spot: one wrong number, and a file goes on in the middle of another. pparse remembers every cluster that it has given to a file. If one comes up a second time, the file gets the error `one of its clusters belongs to something else, or is there twice`, and the bytes up to there. The same check ends a chain that runs in a circle, and it's there for the blocks of ext4, too.
 
 ## Summary
 
-A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. What was deleted keeps its name for a while, and what's damaged is given up to the damage.
+A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. A disc has every file in one piece, but up to three names for it. What was deleted keeps its name for a while, and what's damaged is given up to the damage.

@@ -48,12 +48,40 @@ pub enum Piece {
     /// Offset and length on the disk.
     Disk(u64, u64),
     Zeros(u64),
+    Packed(Packed),
+}
+
+/// What a codec makes of some bytes of the disk.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Packed {
+    /// Which one of [`Volume::CODECS`].
+    pub codec: u64,
+    /// Offset and length on the disk.
+    pub at: u64,
+    pub packed: u64,
+    /// How many of its bytes to leave out first, and how many to take then: together at most 16 MiB.
+    pub skip: u64,
+    pub length: u64,
+}
+
+impl Piece {
+    /// How many bytes of the file it has.
+    pub fn length(&self) -> u64 {
+        match self {
+            Piece::Disk(_, n) | Piece::Zeros(n) => *n,
+            Piece::Packed(p) => p.length,
+        }
+    }
+    fn cut(&mut self, length: u64) {
+        let (Piece::Disk(_, n) | Piece::Zeros(n) | Piece::Packed(Packed { length: n, .. })) = self;
+        *n = (*n).min(length);
+    }
 }
 
 /// Add a piece, as one with the last if it goes on there.
 pub fn add_piece(to: &mut Vec<Piece>, p: Piece) {
     match (to.last_mut(), p) {
-        (_, Piece::Disk(_, 0) | Piece::Zeros(0)) => {}
+        (_, p) if p.length() == 0 => {}
         (Some(Piece::Disk(o, n)), Piece::Disk(at, more)) if *o + *n == at => *n += more,
         (Some(Piece::Zeros(n)), Piece::Zeros(more)) => *n += more,
         _ => to.push(p),
@@ -64,10 +92,9 @@ pub fn add_piece(to: &mut Vec<Piece>, p: Piece) {
 pub fn cut_pieces(pieces: &mut Vec<Piece>, length: u64) {
     let mut left = length;
     pieces.retain_mut(|p| {
-        let (Piece::Disk(_, n) | Piece::Zeros(n)) = p;
-        *n = (*n).min(left);
-        left -= *n;
-        *n > 0
+        p.cut(left);
+        left -= p.length();
+        p.length() > 0
     });
 }
 
@@ -113,13 +140,25 @@ pub trait Volume: Sized {
     const MESSAGES: &'static [&'static str];
     /// What a disk that ends too early is told.
     const CUT: &'static str;
+    /// For [`Packed`]: the name of a codec, and its `format`.
+    const CODECS: &'static [(&'static str, &'static str)] = &[];
+    /// What the sources of files with such pieces are called.
+    const PACKED: &'static str = "unpacked";
+    /// Names of views that `{view: NAME}` in the fixed state can ask for.
+    const VIEWS: &'static [&'static str] = &[];
 
     fn new() -> Self;
+    /// This one of [`Volume::VIEWS`] is asked for. It is said before each step.
+    fn view(&mut self, _: usize) {}
     /// What comes next; `None` is the end. What it needs is read first; only then it changes itself. It can be nothing, if there is more to do. One call should read well below 4 MiB.
     fn next(&mut self, f: &File) -> Result<Option<Vec<Give>>, Stop>;
     fn save(&self, to: &mut Saver);
     fn load(from: &mut Loader) -> Option<Self>;
 }
+
+/// Places in a state that are none.
+const ZEROS: u64 = u64::MAX;
+const PACKED: u64 = u64::MAX - 1;
 
 /// The bytes of a state.
 #[derive(Default)]
@@ -142,10 +181,14 @@ impl Saver {
         for p in p {
             let (at, n) = match p {
                 Piece::Disk(o, n) => (*o, *n),
-                Piece::Zeros(n) => (u64::MAX, *n),
+                Piece::Zeros(n) => (ZEROS, *n),
+                Piece::Packed(p) => (PACKED, p.length),
             };
             self.int(at);
             self.int(n);
+            if let Piece::Packed(p) = p {
+                [p.codec, p.at, p.packed, p.skip].into_iter().for_each(|n| self.int(n));
+            }
         }
     }
 }
@@ -173,7 +216,15 @@ impl Loader<'_> {
         Some(b.to_vec())
     }
     pub fn pieces(&mut self) -> Option<Vec<Piece>> {
-        (0..self.count(16)?).map(|_| self.int().zip(self.int()).map(|(o, n)| if o == u64::MAX { Piece::Zeros(n) } else { Piece::Disk(o, n) })).collect()
+        let one = |s: &mut Self| {
+            let (at, length) = (s.int()?, s.int()?);
+            Some(match at {
+                ZEROS => Piece::Zeros(length),
+                PACKED => Piece::Packed(Packed { codec: s.int()?, at: s.int()?, packed: s.int()?, skip: s.int()?, length }),
+                _ => Piece::Disk(at, length),
+            })
+        };
+        (0..self.count(16)?).map(|_| one(self)).collect()
     }
 }
 
@@ -279,6 +330,17 @@ impl Taken {
         self.add(from, free);
         free
     }
+    /// Is all of it taken?
+    pub fn has(&self, from: u64, count: u64) -> bool {
+        self.free(from, from.saturating_add(count)).next().is_none()
+    }
+    /// Take what of it is free.
+    pub fn all(&mut self, from: u64, count: u64) {
+        let free = self.free(from, from.saturating_add(count)).collect::<Vec<_>>();
+        free.into_iter().for_each(|(at, n)| {
+            self.add(at, n);
+        });
+    }
     /// The runs in `from..to` that are not taken: (first, count).
     pub fn free(&self, from: u64, to: u64) -> impl Iterator<Item = (u64, u64)> {
         let mut at = from;
@@ -379,7 +441,7 @@ impl Chain {
 pub fn place_of(pieces: &[Piece], pos: u64) -> Option<(u64, u64)> {
     let mut at = 0;
     for p in pieces {
-        let (Piece::Disk(_, n) | Piece::Zeros(n)) = p;
+        let n = p.length();
         if pos < at + n {
             return if let Piece::Disk(o, _) = p { Some((o + pos - at, at + n - pos)) } else { None };
         }
@@ -430,20 +492,20 @@ impl Held {
             }
             Give::Error(code, message) => Held::Error((code, message)),
             Give::Node(mut n) => {
-                let split = n.data.as_ref().is_some_and(|d| d.len() > 1 || matches!(d[..], [Piece::Zeros(_)]));
+                let split = n.data.as_ref().is_some_and(|d| d.len() > 1 || matches!(d[..], [Piece::Zeros(_) | Piece::Packed(_)]));
                 if let Some(d) = &mut n.data {
                     if d.len() > MOST_PIECES {
                         d.truncate(MOST_PIECES);
                         n.error.get_or_insert((ErrorCode::Limit, TOO_MANY));
                     }
                     // From the first byte that is not there, nothing is given.
-                    if let Some(i) = d.iter().position(|p| matches!(p, Piece::Disk(o, n) if o.saturating_add(*n) > end)) {
+                    if let Some(i) = d.iter().position(|p| matches!(p, Piece::Disk(o, n) | Piece::Packed(Packed { at: o, packed: n, .. }) if o.saturating_add(*n) > end)) {
                         d.truncate(i + 1);
-                        if let Some(Piece::Disk(o, n)) = d.last_mut() {
-                            *n = end.saturating_sub(*o);
-                        }
-                        if matches!(d.last(), Some(Piece::Disk(_, 0))) {
-                            d.pop();
+                        match d.last_mut() {
+                            Some(Piece::Disk(o, n)) if *o < end => *n = end - *o,
+                            _ => {
+                                d.pop();
+                            }
                         }
                         if !n.area {
                             n.error.get_or_insert((ErrorCode::Truncated, ENDS));
@@ -615,7 +677,7 @@ impl<V: Volume> St<V> {
             [] => Some(Span { length: 0, ..span }),
             [Piece::Disk(o, n)] if !split => Some(Span { source: span.source, offset: span.offset + o, length: *n }),
             _ if source == 0 => None,
-            many => Some(Span { source, offset: 0, length: many.iter().map(|p| match p { Piece::Disk(_, n) | Piece::Zeros(n) => *n }).sum() }),
+            many => Some(Span { source, offset: 0, length: many.iter().map(Piece::length).sum() }),
         }
     }
 
@@ -624,15 +686,16 @@ impl<V: Volume> St<V> {
             Held::Node { area: false, data: Some(d), split, source, .. } if !d.is_empty() => Some((i, d, *split, *source)),
             _ => None,
         });
-        let holes = |d: &[Piece]| d.iter().any(|p| matches!(p, Piece::Zeros(_)));
+        let mapped = |d: &[Piece]| d.iter().any(|p| !matches!(p, Piece::Disk(..)));
         match stage {
             Stage::Gather => Vec::new(),
             Stage::Join => nodes
                 .filter(|(_, _, split, _)| *split)
                 .map(|(i, d, ..)| {
                     let id = R_JOIN + i;
-                    if holes(d) {
-                        return PReq::Derive { id, codec: V::ID, params: sparse(d), inputs: vec![span] };
+                    if mapped(d) {
+                        let name = if d.iter().any(|p| matches!(p, Piece::Packed(_))) { V::PACKED } else { "sparse" };
+                        return PReq::Derive { id, codec: V::ID, params: params(d, name), inputs: vec![span] };
                     }
                     let input = |p: &Piece| if let Piece::Disk(o, n) = p { Some(Span { source: span.source, offset: span.offset + o, length: *n }) } else { None };
                     PReq::Derive { id, codec: "join", params: PV::Null, inputs: d.iter().filter_map(input).collect() }
@@ -764,36 +827,48 @@ pub struct Files<V> {
     opts: Opts,
     /// Of the file with holes that is asked for.
     pieces: Vec<Piece>,
+    view: Option<usize>,
 }
 
 impl<V> Default for Files<V> {
     fn default() -> Self {
-        Files { live: Live::default(), opts: Opts::default(), pieces: Vec::new() }
+        Files { live: Live::default(), opts: Opts::default(), pieces: Vec::new(), view: None }
     }
 }
 
-/// The params of the source of a file with holes: `{map: LENGTH, name: "sparse", pieces: [place, length, ...]}`, with -1 as the place of zeros.
-fn sparse(pieces: &[Piece]) -> PV {
-    let (at, n): (Vec<i128>, Vec<u64>) = pieces.iter().map(|p| match p {
-        Piece::Disk(o, n) => ((*o).into(), *n),
-        Piece::Zeros(n) => (-1, *n),
-    }).unzip();
-    let all = at.into_iter().zip(&n).flat_map(|(at, n)| [PV::Int(at), PV::int(*n)]).collect();
-    PV::map(vec![("map", PV::int(n.iter().fold(0, |a, n| a.saturating_add(*n)))), ("name", PV::Str("sparse")), ("pieces", PV::List(all))])
+/// The params of the source of a file with holes or packed blocks: `{map: LENGTH, name: "sparse", pieces: [place, length, ...]}`, with -1 as the place of zeros. That of a packed block is `[codec, offset, length on the disk, bytes to leave out]`.
+fn params(pieces: &[Piece], name: &'static str) -> PV {
+    let mut all = Vec::with_capacity(pieces.len() * 2);
+    for p in pieces {
+        all.push(match p {
+            Piece::Disk(o, _) => PV::int(*o),
+            Piece::Zeros(_) => PV::Int(-1),
+            Piece::Packed(p) => PV::List([p.codec, p.at, p.packed, p.skip].map(PV::int).into()),
+        });
+        all.push(PV::int(p.length()));
+    }
+    PV::map(vec![("map", PV::int(pieces.iter().fold(0, |a, p| a.saturating_add(p.length())))), ("name", PV::Str(name)), ("pieces", PV::List(all))])
 }
 
 fn pieces_of(params: &Value) -> Vec<Piece> {
     let Value::Map(m) = params else { return Vec::new() };
     let Some((_, Value::List(l))) = m.iter().find(|(k, _)| *k == Value::Text("pieces")) else { return Vec::new() };
     let number = |v: &Value| if let Value::Int(n) = v { u64::try_from(*n).ok() } else { None };
-    l.chunks_exact(2).filter_map(|c| Some(number(&c[0]).map_or(Piece::Zeros(number(&c[1])?), |o| Piece::Disk(o, number(&c[1]).unwrap_or(0))))).collect()
+    let one = |place: &Value, length: u64| match place {
+        Value::List(p) => {
+            let [codec, at, packed, skip] = p.iter().filter_map(number).collect::<Vec<_>>()[..] else { return None };
+            Some(Piece::Packed(Packed { codec, at, packed, skip, length }))
+        }
+        p => Some(number(p).map_or(Piece::Zeros(length), |o| Piece::Disk(o, length))),
+    };
+    l.chunks_exact(2).filter_map(|c| one(&c[0], number(&c[1])?)).collect()
 }
 
 /// The answer to a question of spec/step-contract.md, "Maps": the pieces from `offset` on.
-fn answer(pieces: &[Piece], offset: u64, disk: Span) -> Output<'static> {
+fn answer(pieces: &[Piece], codecs: &'static [(&'static str, &'static str)], offset: u64, disk: Span) -> Output<'static> {
     let (mut at, mut out) = (0u64, Vec::new());
     for p in pieces {
-        let (Piece::Disk(_, n) | Piece::Zeros(n)) = *p;
+        let n = p.length();
         let skip = offset.saturating_sub(at).min(n);
         at = at.saturating_add(n);
         if skip < n && out.len() < map::MOST_PIECES {
@@ -801,6 +876,11 @@ fn answer(pieces: &[Piece], offset: u64, disk: Span) -> Output<'static> {
             let from = match p {
                 Piece::Disk(o, _) => map::From::Span(Span { offset: disk.offset.saturating_add(o + skip), length, ..disk }),
                 Piece::Zeros(_) => map::From::Fill(0),
+                Piece::Packed(p) => {
+                    let Some((codec, format)) = codecs.get(p.codec as usize) else { break };
+                    let span = Span { offset: disk.offset.saturating_add(p.at), length: p.packed, ..disk };
+                    map::From::Codec { codec, params: Value::Map(vec![(Value::Text("format"), Value::Text(format))]), span, skip: p.skip + skip }
+                }
             };
             out.push(map::Piece { length, from }.value());
         }
@@ -809,18 +889,29 @@ fn answer(pieces: &[Piece], offset: u64, disk: Span) -> Output<'static> {
 }
 
 impl<V: Volume> Files<V> {
-    /// The fixed state: options, or the params of [`sparse`].
+    /// The fixed state: options, or the [`params`] of a source.
     pub fn fixed(&mut self, value: &Value) {
         self.opts = Opts::default();
         self.opts.set(value);
         self.pieces = pieces_of(value);
+        self.view = None;
+        if let Value::Map(m) = value {
+            let asked = m.iter().find(|(k, _)| *k == Value::Text("view")).map(|(_, v)| v);
+            self.view = V::VIEWS.iter().position(|w| asked == Some(&Value::Text(w)));
+        }
     }
     pub fn step<'a>(&'a mut self, input: &Input) -> Output<'a> {
         if !input.live && let Some((offset, ..)) = map::question(&input.state) {
-            return answer(&self.pieces, offset, input.span);
+            return answer(&self.pieces, V::CODECS, offset, input.span);
         }
         let opts = &self.opts;
-        self.live.step(input, |cx, st| st.step(cx, opts, input))
+        let view = self.view;
+        self.live.step(input, |cx, st| {
+            if let Some(v) = view {
+                st.inner.view(v);
+            }
+            st.step(cx, opts, input)
+        })
     }
 }
 

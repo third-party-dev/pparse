@@ -119,6 +119,7 @@ So the paths, a hunt and everything that reads archives work with file systems a
 | one extent | the entry's span |
 | several extents | a child `data` over a source made by `join` |
 | with holes, or a tail that was never written | a child `data` over a mapped source ([step-contract.md](step-contract.md), "Maps") that the parser itself makes: `{map: LENGTH, name: "sparse", pieces: [place, length, ...]}`, with -1 as the place of zeros. So a hunt steps over a hole and doesn't read it |
+| in blocks that are packed one by one | the same, with the name of the packing, such as `zisofs`. The place of a packed block is `[codec, offset, length on the disk, bytes to leave out]`, where `codec` is the number of one that the parser knows |
 | in the inode or the directory (inline) | a span there |
 | compressed | a child `data` over the codec's source, for several blocks joined |
 | nothing (directories, devices, links) | no span |
@@ -145,8 +146,10 @@ ISO 9660 can name its files three times: in plain capitals, by Rock Ridge, and b
 {variant: "rock-ridge", views: ["plain", "rock-ridge", "joliet"], ...}
 ```
 
-- The profiles `iso9660-joliet` and `iso9660-plain` open the same disc by another view: `disc.iso#ns+iso9660-joliet:/docs/Read me.txt`. Nothing is identified as them.
+- The profiles `iso9660-joliet` and `iso9660-plain` open the same disc by another view: `disc.iso#ns+iso9660-joliet:/docs/Read me.txt`. Nothing is identified as them. If the disc doesn't have the view, that is an error (`unsupported`).
 - **What the chosen view doesn't have isn't lost:** files whose bytes only another view names are in a list `other_views` beside the entries, each with its `view`. A disc that shows different files to different systems is worth knowing about.
+- **An earlier session is a view, too:** the tree is that of the newest one, and files that were removed or replaced since are in `other_views` with `view: "session-1"`. The root counts them in `sessions`.
+- **An image to start from** (El Torito) that no file of the tree has is an entry `[boot]/N-PLATFORM.img`, with N from 1 on and `x86`, `powerpc`, `mac`, `efi` or `other`. One that is a file is an area `boot` with its path in `file`. Both have `index`, `platform`, `emulation` and `bootable`.
 - A short name (8.3) beside a long one is `short_name` in the same entry.
 - UDF and ISO 9660 on one disc are two file systems with the same bytes: `udf` names `iso9660` in `supersedes`, and `ns+iso9660:` opens the other one.
 
@@ -200,7 +203,7 @@ These formats have their mark behind a boot sector, or behind 32 KiB that belong
 - A probe can read anywhere in the source ([identification.md](identification.md), "The probe step"), so it checks what is further on, such as the anchor of UDF at 524,288.
 - **A mark of two bytes needs a probe:** the entry has the rank `structure`, and the probe says `false` when the numbers beside the mark make no sense.
 - **The boot sectors look alike.** `55 aa` at 510 is there in an MBR, in FAT, exFAT and NTFS, and on discs that also start from a USB stick. So the probes exclude each other: `vfat` and `exfat` need their own numbers. `mbr` needs a partition table in which each entry is empty or starts with `00` or `80`, with
-  at least one that isn't empty, and says `false` for a boot sector of a file system. `gpt` names `mbr` in `supersedes`, since a GPT disk has an MBR for old programs, and `iso9660` does so, too.
+  at least one that isn't empty, and says `false` for a boot sector of a file system. `gpt` names `mbr` in `supersedes`, since a GPT disk has an MBR for old programs, and `iso9660` names both. The root of such a disc has `hybrid`, a list with `mbr`, `gpt` or both, and `dev+gpt:` or `dev+mbr:` opens the other view. In a hunt, the judges of the two tables say `no` if a disc's descriptor is at 32,768 of the same disk.
 
 Inside of a table, each part is identified by its bytes and without a name (`identify` with an empty one), so a label doesn't count.
 

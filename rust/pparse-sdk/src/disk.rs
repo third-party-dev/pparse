@@ -16,6 +16,9 @@ const R_BYTES: u64 = 1;
 const R_IDENT: u64 = 1 << 32;
 /// Nodes of one step.
 const NODES: usize = 32;
+/// Where a disk that is a disc as well has its first descriptor, and how that begins. An ISO 9660 image that also starts from a USB stick has partition tables in front, which are the smaller part of what it is: the judges
+/// of those tables leave it to the parser of the disc.
+pub const DISC: (u64, &[u8]) = (32768, b"\x01CD001\x01");
 /// Of one kind of overlap between the parts, only so much is worth being said.
 pub const OVERLAPS: &str = "it overlaps another part";
 
