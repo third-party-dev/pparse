@@ -110,6 +110,10 @@ def box(kind, data=b""):
     return struct.pack(">I", 8 + len(data)) + kind + data
 
 
+def summed(kind, data=b""):
+    return chunk(kind, data) + zlib.crc32(kind + data).to_bytes(4, "big")
+
+
 def with_sum(data, where, start, stop, order, kind=zlib.crc32):
     return data[:where] + kind(data[start:stop]).to_bytes(4, order) + data[where + 4 :]
 
@@ -166,11 +170,72 @@ SAMPLES = {
     "android_sparse": sparse(),
     "uimage": uimage(),
     "fdt": at(60, (0, struct.pack(">IIIIIII", 0xD00DFEED, 60, 56, 56, 40, 17, 16))),
+    "exfat": at(4096, (0, b"\xeb\x76\x90EXFAT   "), (72, le(8, 8)), (108, b"\x09")),
+    "fat": at(4096, (0, b"\xeb\x3c\x90mkfs.fat"), (11, le(512, 2)), (19, le(8, 2)), (54, b"FAT12   ")),
+    "jpeg-2000": box(b"jP  ", b"\r\n\x87\n") + box(b"ftyp", b"jp2 \0\0\0\0jp2 ") + struct.pack(">I4sQ", 1, b"jp2c", 30) + bytes(14),
+    "sony-wave64-riff-data": at(80, (0, b"riff\x2e\x91\xcf\x11\xa5\xd6\x28\xdb\x04\xc1\0\0" + le(80, 8))),
+    "fontconfig-cache-file": at(80, (0, b"\x04\xfc\x02\xfc" + le(9) + le(80, 8))),
+    "g-ir-binary-database": at(80, (0, b"GOBJ\nMETADATA\r\n\x1a\4"), (40, le(80))),
+    "mng": b"\x8aMNG\r\n\x1a\n" + summed(b"MHDR", bytes(28)) + summed(b"MEND"),
+    "jng": b"\x8bJNG\r\n\x1a\n" + summed(b"JHDR", bytes(16)) + summed(b"JDAT", b"abc") + summed(b"IEND"),
+    "icns": b"icns" + struct.pack(">I", 20) + b"ic07" + struct.pack(">I", 12) + b"abcd",
+    "iff-data": b"FORM" + struct.pack(">I", 16) + b"AIFF" + chunk(b"COMM", b"abcd"),
+    "linux-swap-file": at(3 * 4096, (1024, le(1) + le(2)), (4086, b"SWAPSPACE2")),
+    "coreaudio-format-audio-file": b"caff\0\1\0\0" + b"desc" + struct.pack(">Q", 32) + bytes(32) + b"data" + struct.pack(">Q", 5) + b"abcde",
+    "sun-next-audio-data": b".snd" + struct.pack(">IIIII", 24, 7, 1, 8000, 1) + b"abcdefg",
+    "wavpack-lossless-audio": b"".join(b"wvpk" + le(29) + le(0x410) + le(20) + le(10 * n) + le(10) + bytes(8) + b"abcde" for n in range(2)),
+    "ivf": at(32, (0, b"DKIF\0\0\x20\0VP80"), (24, le(2))) + (le(3) + bytes(8) + b"abc") * 2,
+    "gimp-gbr": struct.pack(">5I4sI", 33, 2, 4, 3, 1, b"GIMP", 10) + b"brush" + bytes(12),
+    "gimp-pat": struct.pack(">5I4s", 30, 1, 4, 3, 3, b"GPAT") + b"patt\0\0" + bytes(36),
+    "farbfeld-image-data": b"farbfeld" + struct.pack(">II", 3, 2) + bytes(48),
+    "sun-raster-image-data": struct.pack(">8I", 0x59A66A95, 4, 3, 8, 12, 1, 1, 6) + bytes(18),
+    "svg-xml": b'<svg xmlns="http://www.w3.org/2000/svg"><svg></svg></svg>',
+    "apple-file-system": at(3 * 4096, (24, le(0x80000001)), (32, b"NXSB" + le(4096) + le(3, 8))),
+    "apple-hfs-plus": at(2048, (1024, b"H+\0\4"), (1064, struct.pack(">II", 512, 4)), (1088, b"\0\0\0\x10")),
+    "btrfs-stream-file": b"btrfs-stream\0" + le(1) + le(3) + b"\1\0" + bytes(4) + b"abc" + le(0) + b"\x15\0" + bytes(4),
+    "ms-evtx": with_sum(at(4096 + 65536, (0, b"ElfFile\0"), (32, le(128) + le(1, 2) + le(3, 2) + le(4096, 2) + le(1, 2))), 124, 0, 120, "little"),
+    "ms-windows-registry-file": at(8192, (0, b"regf"), (20, le(1) + le(5) + le(0) + le(1) + le(32) + le(4096)), (4096, b"hbin")),
+    "ms-htmlhelp": at(200, (0, b"ITSF" + le(3) + le(96)), (56, le(96, 8) + le(24, 8)), (96, le(0x1FE) + le(0) + le(200, 8))),
+    "windows-enhanced-metafile": at(120, (0, le(1) + le(100)), (40, b" EMF\0\0\1\0" + le(120))),
+    "linux-kernel": at(3 * 512 + 16 * 5, (497, b"\2"), (500, le(5)), (510, b"\x55\xaa\xeb\x66HdrS\x0f\2")),
+    "arsc": b"\2\0\x0c\0" + le(40) + le(1) + b"\1\0\x1c\0" + le(28) + bytes(20),
+    "hermes-javascript-bytecode": at(160, (0, b"\xc6\x1f\xbc\x03\xc1\x03\x19\x1f" + le(76)), (32, le(160))),
+    "allwinner-egon-bt0-boot": at(512, (4, b"eGON.BT0"), (16, le(512))),
+    "intel-aml": at(50, (0, b"DSDT" + le(50) + b"\2"), (10, b"PPARSETEST    \1\0\0\0INTL")),
+    "uf2": b"".join(at(512, (0, b"UF2\n\x57\x51\x5d\x9e" + le(0) + le(256 * n) + le(256) + le(n) + le(2)), (508, b"\x30\x6f\xb1\x0a")) for n in range(2)),
+    "dfu": b"DfuSe\1" + le(11 + 274 + 4 + 16) + b"\1Target" + at(268, (260, le(4) + le(1))) + b"abcd" + bytes(6) + b"\x1a\1UFD\x10crc.",
+    "dsf": at(100, (0, b"DSD " + le(28, 8) + le(100, 8)), (28, b"fmt ")),
+    "dff": b"FRM8" + struct.pack(">Q", 28) + b"DSD " + b"FVER" + struct.pack(">Q", 4) + b"\1\5\0\0" + bytes(8),
+    "fli": at(140, (0, le(140) + b"\x11\xaf\1\0\x40\1\xc8\0\x08\0")),
+    "flc": at(140, (0, le(140) + b"\x12\xaf\1\0\x40\1\xc8\0\x08\0")),
+    "vgm": at(100, (0, b"Vgm " + le(96) + le(0x171))),
+    "djvu": b"AT&TFORM" + struct.pack(">I", 16) + b"DJVU" + b"INFO" + struct.pack(">I", 4) + b"abcd",
+    "ktx2": at(200, (0, b"\xabKTX 20\xbb\r\n\x1a\n"), (40, le(2)), (80, le(180, 8) + le(20, 8) + le(20, 8) + le(130, 8) + le(50, 8) + le(50, 8))),
+    "aseprite": at(150, (0, le(150) + b"\xe0\xa5"), (12, b"\x20"), (132, b"\xfa\xf1")),
+    "gltf-binary": b"glTF" + le(2) + le(28) + le(8) + b"JSON{}      ",
+    "e57": at(1024, (0, b"ASTM-E57" + le(1) + le(0) + le(1024, 8))),
+    "zim": at(120, (0, b"ZIM\x04\6\0\3\0"), (56, le(80, 8)), (72, le(104, 8))),
+    "esri-shapefile": at(128, (0, b"\0\0\x27\x0a"), (24, struct.pack(">I", 64) + le(1000))),
+    "grb2": (b"GRIB\xff\xff\0\2" + struct.pack(">Q", 40) + bytes(20) + b"7777") * 2,
+    "mopaq": at(80, (0, b"MPQ\x1a" + le(32) + le(80))),
+    "doom-main-iwad-data": b"IWAD" + le(1) + le(17) + b"abcde" + le(12) + le(5) + b"LUMP\0\0\0\0",
+    "doom-patch-pwad-data": b"PWAD" + le(1) + le(12) + le(28) + le(5) + b"LUMP\0\0\0\0" + b"abcde",
 }
 #: Those whose sums cover all of it.
-SURE = {"png", "dex", "cramfs", "uimage"}
+SURE = {"png", "dex", "cramfs", "uimage", "mng", "jng"}
+#: Those with a last chunk, or a number of them.
+EXACT = {"png", "jpeg", "android_sparse", "mng", "jng", "ivf", "btrfs-stream-file"}
+#: Those whose end is only a mark.
+WEAK = {"pdf", "svg-xml", "dfu"}
 #: Those that end where the next one does not begin: a cut one can look whole.
-OPEN = {"iso-media", "quicktime", "ogg", "midi", "pdf"}
+OPEN = {"iso-media", "quicktime", "ogg", "midi", "pdf", "jpeg-2000", "coreaudio-format-audio-file", "wavpack-lossless-audio", "uf2", "grb2", "svg-xml"}
+#: Those with a mark that is long enough to be found everywhere, or with checks beside it.
+MARKED = {
+    "exfat", "fat", "jpeg-2000", "sony-wave64-riff-data", "fontconfig-cache-file", "g-ir-binary-database", "mng", "jng", "icns", "iff-data", "linux-swap-file", "coreaudio-format-audio-file",
+    "sun-next-audio-data", "wavpack-lossless-audio", "ivf", "gimp-gbr", "gimp-pat", "farbfeld-image-data", "sun-raster-image-data", "apple-file-system", "apple-hfs-plus", "btrfs-stream-file", "ms-evtx",
+    "ms-windows-registry-file", "ms-htmlhelp", "windows-enhanced-metafile", "linux-kernel", "arsc", "hermes-javascript-bytecode", "allwinner-egon-bt0-boot", "intel-aml", "uf2", "dfu", "dsf", "dff", "vgm",
+    "djvu", "ktx2", "gltf-binary", "e57", "zim", "esri-shapefile", "mopaq", "doom-main-iwad-data", "doom-patch-pwad-data",
+}
 
 
 class Recipes(unittest.TestCase):
@@ -189,8 +254,8 @@ class Recipes(unittest.TestCase):
             for behind in (b"", NOTHING[:300]):
                 with self.subTest(name, behind=len(behind)):
                     got = says(self.frames[name], data + behind)
-                    self.assertEqual((got["length"], got["end"]), (len(data), "exact" if name in ("png", "jpeg", "android_sparse") else "claimed"))
-                    self.assertEqual(got["confidence"], "sure" if name in SURE else "weak" if name == "pdf" else "likely")
+                    self.assertEqual((got["length"], got["end"]), (len(data), "exact" if name in EXACT else "claimed"))
+                    self.assertEqual(got["confidence"], "sure" if name in SURE else "weak" if name in WEAK else "likely")
 
     def test_cut(self):
         for name, data in SAMPLES.items():
@@ -201,10 +266,29 @@ class Recipes(unittest.TestCase):
                     self.assertNotEqual(got["end"], "exact", (name, n))
                     self.assertTrue(got["length"] is None or name in OPEN and got["length"] <= n, (name, n, got))
 
+    def test_other_layouts_have_no_end(self):
+        """What a recipe isn't for: no end is better than a wrong one."""
+        kernel = SAMPLES["linux-kernel"]
+        for name, data in (
+            ("linux-swap-file", at(3 * 16384, (1028, le(2)), (16374, b"SWAPSPACE2"))),  # pages of 16 KiB
+            ("mopaq", SAMPLES["mopaq"][:12] + b"\1" + SAMPLES["mopaq"][13:]),  # version 2
+            ("linux-kernel", kernel[:518] + b"\3" + kernel[519:]),  # an old protocol, whose length has two bytes
+            ("linux-kernel", at(4096, (0, b"MZ\0\0zimg"), (500, le(1)))),
+            ("ms-htmlhelp", at(200, (0, b"ITSF" + le(3) + le(96)), (56, le(120, 8)), (104, le(150, 8)))),
+            ("sun-raster-image-data", struct.pack(">8I", 0x59A66A95, 4, 3, 8, 0, 0, 0, 0) + bytes(12)),
+            ("sun-next-audio-data", b".snd" + struct.pack(">IIIII", 24, 0xFFFFFFFF, 1, 8000, 1) + b"abcdefg"),
+            ("coreaudio-format-audio-file", b"caff\0\1\0\0" + b"data" + b"\xff" * 8 + b"abcde"),
+            ("jpeg-2000", box(b"jP  ", b"\r\n\x87\n") + b"\0\0\0\0jp2cabcd"),
+            ("fontconfig-cache-file", b"\x04\xfc\x02\xfc" + le(9) + le(40) + le(32) + bytes(24)),  # 32 bits
+        ):
+            with self.subTest(name):
+                got = says(self.frames[name], data)
+                self.assertIsNone((got or {}).get("length"))
+
     def test_damaged(self):
         for name in SURE:
             data = SAMPLES[name]
-            for n in range(8 if name in ("png", "dex") else 0, len(data)):
+            for n in range(8 if name in ("png", "dex", "mng", "jng") else 0, len(data)):
                 got = says(self.frames[name], data[:n] + bytes([data[n] ^ 0x10]) + data[n + 1 :])
                 self.assertNotEqual((got or {}).get("confidence"), "sure", (name, n))
 
@@ -222,7 +306,7 @@ class Framed(Both):
         return [r for r in self.records(*path) if r["record"] == "named"]
 
     def test_where_they_are(self):
-        buried = ("png", "jpeg", "webp", "iso-media", "ogg", "midi", "pdf", "sqlite3", "woff", "cab", "dex", "squashfs", "cramfs", "romfs", "ext", "erofs", "xfs", "ntfs", "iso9660", "gpt", "android_sparse", "uimage", "fdt")
+        buried = ("png", "jpeg", "webp", "iso-media", "ogg", "midi", "pdf", "sqlite3", "woff", "cab", "dex", "squashfs", "cramfs", "romfs", "ext", "erofs", "xfs", "ntfs", "iso9660", "gpt", "android_sparse", "uimage", "fdt", *sorted(MARKED))
         data, want = bytearray(NOTHING[:700]), []
         for name in buried:
             if name != "pdf":  # the last mark is all that it has

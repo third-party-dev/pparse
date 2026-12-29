@@ -1,5 +1,5 @@
 # What make_catalog.py adds to the rules of libmagic, and what it changes in them. The facts are from the specifications and headers of the formats.
-version = "1"
+version = "2"
 
 # Types of libmagic that are left out, by the names that they would have.
 # The last two have marks that few of these files have, and are below by their extension.
@@ -444,6 +444,196 @@ name = "xfs"
 title = "XFS file system"
 tags = [{ bytes = "'XFSB' 00 00 ?? 00", sweep = true, checks = [["required", 4, "u32be", "range", 512, 65536], ["required", 8, "u32be", "range", 0, 65535]] }]
 
+# ----- marks for the formats that have an end below, long enough to be found everywhere -----
+# GRIB, FLIC, Aseprite and SVG are left out: every message of a GRIB file would be found, SVG has only text, and the others have two bytes. Those of Aseprite begin many letters of Hindi.
+
+[[format]]
+name = "mng"
+title = "MNG video data"
+tags = [{ bytes = "8a 'MNG' 0d 0a 1a 0a 00 00 00 1c 'MHDR'" }]
+
+[[format]]
+name = "jng"
+title = "JNG video data"
+tags = [{ bytes = "8b 'JNG' 0d 0a 1a 0a 00 00 00 10 'JHDR'" }]
+
+[[format]]
+name = "icns"
+title = "Mac OS X icon"
+# The type of the first element is letters or signs, and its length is smaller than 16 MiB.
+tags = [{ bytes = "'icns'", sweep = true, checks = [["required", 4, "u32be", "range", 16, 0x3ffffff], ["required", 8, "u8", "range", 0x20, 0x7a], ["required", 9, "u8", "range", 0x20, 0x7a], ["required", 10, "u8", "range", 0x20, 0x7a], ["required", 11, "u8", "range", 0x20, 0x7a], ["required", 12, "u32be", "range", 8, 0xffffff]] }]
+
+[[format]]
+name = "iff-data"
+title = "IFF data"
+tags = [
+    { bytes = "'FORM' ?? ?? ?? ?? 'AIFF'", sweep = true }, { bytes = "'FORM' ?? ?? ?? ?? 'AIFC'", sweep = true }, { bytes = "'FORM' ?? ?? ?? ?? 'ILBM'", sweep = true }, { bytes = "'FORM' ?? ?? ?? ?? 'PBM '", sweep = true },
+    { bytes = "'FORM' ?? ?? ?? ?? '8SVX'", sweep = true }, { bytes = "'FORM' ?? ?? ?? ?? 'ANIM'", sweep = true }, { bytes = "'FORM' ?? ?? ?? ?? 'FTXT'", sweep = true }, { bytes = "'FORM' ?? ?? ?? ?? 'SMUS'", sweep = true },
+]
+
+[[format]]
+name = "linux-swap-file"
+title = "Linux swap file"
+# Version 1, and at most 637 bad pages, both 3,062 and more bytes before the mark.
+tags = [{ bytes = "'SWAPSPACE2'", at = 4086, sweep = true, checks = [["required", -3062, "u32le", "range", 1, 1], ["required", -3054, "u32le", "range", 0, 637]] }]
+
+[[format]]
+name = "apple-file-system"
+title = "Apple File System"
+# The block at the start is a container's superblock: its type and flags are 80000001.
+tags = [{ bytes = "'NXSB'", at = 32, sweep = true, checks = [["required", -8, "u32le", "range", 0x80000001, 0x80000001], ["required", 4, "u32le", "in", 4096, 8192, 16384, 32768, 65536]] }]
+
+[[format]]
+name = "apple-hfs-plus"
+title = "Apple HFS Plus"
+tags = [{ bytes = "'H+' 00 04", at = 1024, sweep = true, checks = [["required", 40, "u32be", "in", 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536], ["required", 44, "u32be", "range", 1, 0xffffffff], ["required", 64, "u32be", "range", 16, 0xffffffff]] }]
+
+[[format]]
+name = "btrfs-stream-file"
+title = "BTRFS stream file"
+tags = [{ bytes = "'btrfs-stream' 00", sweep = true, checks = [["required", 13, "u32le", "range", 1, 3]] }]
+
+[[format]]
+name = "ms-windows-registry-file"
+title = "MS Windows registry file"
+tags = [{ bytes = "'regf'", sweep = true, checks = [["required", 20, "u32le", "range", 1, 1], ["required", 24, "u32le", "range", 1, 6], ["required", 32, "u32le", "range", 1, 1], ["required", 40, "u32le", "multiple", 4096]] }]
+
+[[format]]
+name = "linux-kernel"
+title = "Linux kernel"
+tags = [{ bytes = "55 aa ?? ?? 'HdrS'", at = 510, sweep = true, checks = [["required", 8, "u16le", "range", 0x200, 0x21f]] }]
+
+[[format]]
+name = "arsc"
+title = "Android package resource table"
+# One package or a few, and then a pool of strings.
+tags = [{ bytes = "02 00 0c 00 ?? ?? ?? ?? ?? 00 00 00 01 00 1c 00", sweep = true, checks = [["required", 8, "u8", "range", 1, 32], ["required", 4, "u32le", "range", 40, 0x3fffffff], ["required", 4, "u32le", "multiple", 4]] }]
+
+[[format]]
+name = "allwinner-egon-bt0-boot"
+title = "Allwinner eGON.BT0 Boot Image"
+tags = [{ bytes = "'eGON.BT0'", at = 4, sweep = true, checks = [["required", 12, "u32le", "range", 512, 0x100000], ["required", 12, "u32le", "multiple", 512]] }]
+
+[[format]]
+name = "intel-aml"
+title = "ACPI Machine Language file"
+tags = [
+    { bytes = "'DSDT'", sweep = true, checks = [["required", 4, "u32le", "range", 36, 0xffffff], ["required", 8, "u8", "range", 1, 6], ["required", 10, "u8", "range", 0x20, 0x7a], ["required", 28, "u8", "range", 0x20, 0x7a], ["required", 29, "u8", "range", 0x20, 0x7a]] },
+    { bytes = "'SSDT'", sweep = true, checks = [["required", 4, "u32le", "range", 36, 0xffffff], ["required", 8, "u8", "range", 1, 6], ["required", 10, "u8", "range", 0x20, 0x7a], ["required", 28, "u8", "range", 0x20, 0x7a], ["required", 29, "u8", "range", 0x20, 0x7a]] },
+]
+
+[[format]]
+name = "uf2"
+title = "UF2 firmware image"
+tags = [{ bytes = "'UF2' 0a 57 51 5d 9e", sweep = true, checks = [["required", 20, "u32le", "range", 0, 0], ["required", 16, "u32le", "range", 1, 476]] }]
+
+[[format]]
+name = "dfu"
+title = "DFU image"
+tags = [{ bytes = "'DfuSe' 01 ?? ?? ?? ?? ?? 'Target'", sweep = true }]
+
+[[format]]
+name = "coreaudio-format-audio-file"
+title = "CoreAudio Format audio file"
+tags = [{ bytes = "'caff' 00 01 00 00 'desc'", sweep = true }]
+
+[[format]]
+name = "sun-next-audio-data"
+title = "Sun/NeXT audio data"
+tags = [{ bytes = "'.snd'", sweep = true, checks = [["required", 4, "u32be", "range", 24, 65535], ["required", 12, "u32be", "range", 1, 27], ["required", 16, "u32be", "range", 1000, 400000], ["required", 20, "u32be", "range", 1, 64]] }]
+
+[[format]]
+name = "wavpack-lossless-audio"
+title = "WavPack Lossless Audio"
+# Only the first block: its samples begin at 0.
+tags = [{ bytes = "'wvpk'", sweep = true, checks = [["required", 4, "u32le", "range", 24, 0xfffff], ["required", 8, "u16le", "range", 0x402, 0x410], ["required", 16, "u32le", "range", 0, 0], ["required", 20, "u32le", "range", 1, 0xfffff]] }]
+
+[[format]]
+name = "ivf"
+title = "Duck IVF video file"
+tags = [{ bytes = "'DKIF' 00 00 20 00", sweep = true }]
+
+[[format]]
+name = "gimp-gbr"
+title = "GIMP brush data"
+tags = [{ bytes = "'GIMP'", at = 20, sweep = true, checks = [["required", -20, "u32be", "range", 28, 4096], ["required", -16, "u32be", "range", 2, 3], ["required", -12, "u32be", "range", 1, 65535], ["required", -8, "u32be", "range", 1, 65535], ["required", -4, "u32be", "range", 1, 18]] }]
+
+[[format]]
+name = "gimp-pat"
+title = "GIMP pattern data"
+tags = [{ bytes = "'GPAT'", at = 20, sweep = true, checks = [["required", -20, "u32be", "range", 24, 4096], ["required", -16, "u32be", "range", 1, 1], ["required", -12, "u32be", "range", 1, 65535], ["required", -8, "u32be", "range", 1, 65535], ["required", -4, "u32be", "range", 1, 4]] }]
+
+[[format]]
+name = "farbfeld-image-data"
+title = "farbfeld image data"
+tags = [{ bytes = "'farbfeld'", sweep = true, checks = [["required", 8, "u32be", "range", 1, 65535], ["required", 12, "u32be", "range", 1, 65535]] }]
+
+[[format]]
+name = "sun-raster-image-data"
+title = "Sun raster image data"
+tags = [{ bytes = "59 a6 6a 95", sweep = true, checks = [["required", 4, "u32be", "range", 1, 65535], ["required", 8, "u32be", "range", 1, 65535], ["required", 12, "u32be", "in", 1, 8, 24, 32], ["required", 20, "u32be", "range", 0, 5], ["required", 24, "u32be", "range", 0, 2]] }]
+
+[[format]]
+name = "windows-enhanced-metafile"
+title = "Windows Enhanced Metafile"
+tags = [{ bytes = "' EMF' 00 00 01 00", at = 40, sweep = true, checks = [["required", -40, "u32le", "range", 1, 1], ["required", -36, "u32le", "range", 88, 4096]] }]
+
+[[format]]
+name = "dsf"
+title = "DSF audio bitstream data"
+tags = [{ bytes = "'DSD ' 1c 00 00 00 00 00 00 00", sweep = true, checks = [["required", 28, "u32be", "range", 0x666d7420, 0x666d7420]] }]
+
+[[format]]
+name = "dff"
+title = "DSDIFF audio bitstream data"
+tags = [{ bytes = "'FRM8' 00 ?? ?? ?? ?? ?? ?? ?? 'DSD '", sweep = true }]
+
+[[format]]
+name = "vgm"
+title = "VGM Video Game Music dump"
+tags = [{ bytes = "'Vgm '", sweep = true, checks = [["required", 8, "u32le", "range", 0x100, 0x1ff], ["required", 4, "u32le", "range", 60, 0xfffffff]] }]
+
+[[format]]
+name = "djvu"
+title = "DjVu document"
+extensions = ["djvu", "djv"]
+tags = [{ bytes = "'AT&TFORM' ?? ?? ?? ?? 'DJV' ??", sweep = true }]
+
+[[format]]
+name = "gltf-binary"
+title = "glTF binary model"
+tags = [{ bytes = "'glTF' ?? 00 00 00 ?? ?? ?? ?? ?? ?? ?? ?? 'JSON'", sweep = true }]
+
+[[format]]
+name = "e57"
+title = "ASTM E57 three-dimensional model"
+tags = [{ bytes = "'ASTM-E57' 01 00 00 00", sweep = true }]
+
+[[format]]
+name = "zim"
+title = "ZIM archive data"
+tags = [{ bytes = "'ZIM' 04", sweep = true, checks = [["required", 4, "u16le", "range", 5, 6], ["required", 6, "u16le", "range", 0, 16], ["required", 56, "u64le", "range", 72, 4096]] }]
+
+[[format]]
+name = "esri-shapefile"
+title = "ESRI Shapefile"
+tags = [{ bytes = "00 00 27 0a 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ?? ?? ?? ?? e8 03 00 00", sweep = true }]
+
+[[format]]
+name = "mopaq"
+title = "MoPaQ"
+tags = [{ bytes = "'MPQ' 1a ?? 00 00 00", sweep = true, checks = [["required", 4, "u8", "in", 32, 44, 68, 208], ["required", 12, "u16le", "range", 0, 3], ["required", 14, "u16le", "range", 0, 16]] }]
+
+[[format]]
+name = "doom-main-iwad-data"
+title = "doom main IWAD data"
+tags = [{ bytes = "'IWAD'", sweep = true, checks = [["required", 4, "u32le", "range", 1, 65535], ["required", 8, "u32le", "range", 12, 0xfffffff]] }]
+
+[[format]]
+name = "doom-patch-pwad-data"
+title = "doom patch PWAD data"
+tags = [{ bytes = "'PWAD'", sweep = true, checks = [["required", 4, "u32le", "range", 1, 65535], ["required", 8, "u32le", "range", 12, 0xfffffff]] }]
+
 # ----- where they end (spec/hunting.md, "Frames") -----
 # Bytes have a colon in front, and are written as above. A recipe is for all rows with the name, so formats of both byte orders have one only if their
 # rows here are apart.
@@ -546,3 +736,174 @@ sums = [{ kind = "crc32", from = 0, length = 64, at = [4, "u32be"], zero = [4, 4
 
 [frames.fdt]
 size = ["number", ["field", 4, "u32be"]]
+
+# Frames can't choose between several layouts of a format, but a num without a value makes no frame. So `["sub", a, b]` asks that a is not less than b, `["mul", 0, ...]` keeps only the question, and
+# `["shl", ["shl", n, 63], 1]` is 0 for n = 0 and has no value for another. `["mul", ["swap", n, magic, x], ...]` is too large to be a number if n is not the magic.
+
+[frames.exfat]
+size = ["number", ["shl", ["field", 72, "u64le"], ["field", 108, "u8"]]] # exFAT file system specification, "Main and Backup Boot Sector": VolumeLength, BytesPerSectorShift
+
+[frames.fat]
+# FAT32 File System Specification: BPB_BytsPerSec, and BPB_TotSec16 or BPB_TotSec32, of which one is 0.
+size = ["number", ["mul", ["field", 11, "u16le"], ["add", ["field", 19, "u16le"], ["field", 32, "u32le"]]]]
+
+[frames.jpeg-2000]
+# ISO/IEC 15444-1, annex I: boxes. A last one with the length 0, which goes to the end of the file, gives no frame.
+size = ["chunks", { at = 0, add = 0, align = 1, length = [0, "u32be"], long = [1, 8, "u64be"], only = [4, [":'jP  '", ":'ftyp'", ":'jp2h'", ":'jp2c'", ":'jp2i'", ":'xml '", ":'uuid'", ":'uinf'", ":'rreq'", ":'asoc'", ":'jpch'", ":'jplh'", ":'ftbl'", ":'free'", ":'res '"]] }]
+
+[frames.sony-wave64-riff-data]
+size = ["number", ["field", 16, "u64le"]] # Sony Wave64: the length of the first chunk, with its own head of 24 bytes
+
+[frames.fontconfig-cache-file]
+# fontconfig, src/fcint.h: struct _FcCache, whose size is an intptr_t. Those for 32 bits and with the other order of bytes get no end.
+size = ["number", ["field", 8, "u64le"]]
+
+[frames.g-ir-binary-database]
+size = ["number", ["field", 40, "u32le"]] # GLib, girepository/gitypelib-internal.h: Header.size
+
+[frames.mng]
+size = ["chunks", { at = 8, add = 12, align = 1, length = [0, "u32be"], sum = ["crc32", 4, "u32be"], last = [4, ":'MEND'"] }] # MNG 1.0, 2 and 4.1.2
+
+[frames.jng]
+size = ["chunks", { at = 8, add = 12, align = 1, length = [0, "u32be"], sum = ["crc32", 4, "u32be"], last = [4, ":'IEND'"] }] # JNG 1.0
+
+[frames.icns]
+size = ["number", ["field", 4, "u32be"]] # Apple, IconFamilyElement: with the head of 8 bytes
+
+[frames.iff-data]
+# EA IFF 85: the length of FORM is without its head, and every chunk in it is filled up to an even length, which it counts. A FORM of an odd length is wrong, and its last byte is not counted here.
+size = ["number", ["add", 8, ["field", 4, "u32be"]]]
+
+[frames.linux-swap-file]
+# Linux, include/linux/swap.h: last_page. The mark is in the last bytes of the first page, and only for pages of 4 KiB is it here: for others there is no frame.
+size = ["number", ["mul", ["swap", ["field", 4086, "u64be"], 0x5357415053504143, 4096], ["add", 1, ["field", 1028, "u32le"]]]]
+
+[frames.coreaudio-format-audio-file]
+# Apple Core Audio Format Specification 1.0. A stream that was not finished has the length -1, which is no end.
+size = ["chunks", { at = 8, add = 12, align = 1, length = [4, "u64be"], only = [0, [":'desc'", ":'data'", ":'pakt'", ":'kuki'", ":'chan'", ":'free'", ":'info'", ":'strg'", ":'mark'", ":'regn'", ":'inst'", ":'midi'", ":'ovvw'", ":'peak'", ":'edct'", ":'umid'", ":'uuid'"]] }]
+
+[frames.sun-next-audio-data]
+size = ["number", ["add", ["field", 4, "u32be"], ["swap", ["field", 8, "u32be"], 0xffffffff, "2^64-1"]]] # Sun, audio_filehdr.h: an unknown length is ffffffff
+
+[frames.wavpack-lossless-audio]
+size = ["chunks", { at = 0, add = 8, align = 1, length = [4, "u32le"], only = [0, [":'wvpk'"]] }] # WavPack 4 & 5 Binary File Format: blocks. A tag (APE or ID3) behind them is not counted
+
+[frames.ivf]
+# libvpx, ivfenc.c. Whoever writes to a pipe leaves 0 as the number of frames, which has no end.
+size = ["chunks", { at = 32, add = 12, align = 1, length = [0, "u32le"], count = ["field", 24, "u32le"] }]
+
+[frames.gimp-gbr]
+size = ["number", ["add", ["field", 0, "u32be"], ["mul", ["field", 16, "u32be"], ["mul", ["field", 8, "u32be"], ["field", 12, "u32be"]]]]] # GIMP, devel-docs/gbr.txt
+
+[frames.gimp-pat]
+size = ["number", ["add", ["field", 0, "u32be"], ["mul", ["field", 16, "u32be"], ["mul", ["field", 8, "u32be"], ["field", 12, "u32be"]]]]] # GIMP, devel-docs/pat.txt
+
+[frames.farbfeld-image-data]
+size = ["number", ["add", 16, ["mul", 8, ["mul", ["field", 8, "u32be"], ["field", 12, "u32be"]]]]] # farbfeld(5): four channels of 16 bits
+
+[frames.sun-raster-image-data]
+# Sun, rasterfile.h: ras_length and ras_maplength. The length can be 0 in old files (type 0), and these get no frame.
+size = ["number", ["add", ["swap", ["field", 16, "u32be"], 0, "2^64-1"], ["add", 32, ["field", 28, "u32be"]]]]
+
+[frames.svg-xml]
+size = ["mark", ":'</svg>'", 0, "last"] # the last, since one SVG can be in another
+
+[frames.apple-file-system]
+size = ["number", ["mul", ["field", 36, "u32le"], ["field", 40, "u64le"]]] # Apple File System Reference, nx_superblock_t: nx_block_size, nx_block_count
+
+[frames.apple-hfs-plus]
+size = ["number", ["mul", ["field", 1064, "u32be"], ["field", 1068, "u32be"]]] # Technical Note TN1150, HFSPlusVolumeHeader: blockSize, totalBlocks
+
+[frames.btrfs-stream-file]
+size = ["chunks", { at = 17, add = 10, align = 1, length = [0, "u32le"], last = [4, ":15 00"] }] # Btrfs, "Send stream format": commands up to the first BTRFS_SEND_C_END
+
+[frames.ms-evtx]
+# libevtx, "Windows XML Event Log (EVTX)": the head of 4,096 bytes, the number of chunks, and the CRC-32 of the head. One that was not closed can have more chunks than it says.
+size = ["number", ["add", 4096, ["mul", 65536, ["field", 42, "u16le"]]]]
+sums = [{ kind = "crc32", from = 0, length = 120, at = [124, "u32le"] }]
+
+[frames.ms-windows-registry-file]
+size = ["number", ["add", 4096, ["field", 40, "u32le"]]] # libregf, "Windows NT Registry File (REGF) format": the hive bins. What can be behind the last is not counted
+
+[frames.ms-htmlhelp]
+# "Unofficial (Preliminary) HTML Help Specification": header section 0, whose place is in the head, has the size of the file at 8. Asked: the section is where it always is.
+size = ["number", ["add", ["field", 104, "u64le"], ["shl", ["shl", ["sub", ["field", 56, "u64le"], 96], 63], 1]]]
+
+[frames.windows-enhanced-metafile]
+size = ["number", ["field", 48, "u32le"]] # MS-EMF, 2.2.9: Bytes
+
+[frames.linux-kernel]
+# Linux, Documentation/arch/x86/boot.rst: setup_sects and syssize, which has four bytes from protocol 2.04 on (Linux 2.6.14). Asked: HdrS, and that protocol. The signature of an EFI program is behind it, and not counted.
+size = ["number", ["add", ["mul", ["swap", ["field", 514, "u32be"], 0x48647253, 512], ["add", 1, ["swap", ["field", 497, "u8"], 0, 4]]], ["add", ["mul", 16, ["field", 500, "u32le"]], ["mul", 0, ["sub", ["field", 518, "u16le"], 0x204]]]]]
+
+[frames.arsc]
+size = ["number", ["field", 4, "u32le"]] # Android, ResourceTypes.h: ResChunk_header.size
+
+[frames.hermes-javascript-bytecode]
+size = ["number", ["field", 32, "u32le"]] # Hermes, BytecodeFileFormat.h: fileLength, with the SHA-1 at the end
+
+[frames.allwinner-egon-bt0-boot]
+size = ["number", ["field", 16, "u32le"]] # U-Boot, include/sunxi_image.h: boot_file_head.length
+
+[frames.intel-aml]
+size = ["number", ["field", 4, "u32le"]] # ACPI 6.5, 5.2.6: Length, with the head
+
+[frames.uf2]
+# Microsoft, UF2: blocks of 512 bytes. Files for several chips are several series of them, so the number in a block isn't used. The length is that of the data in a block, at most 476, so that each becomes 512.
+size = ["chunks", { at = 0, add = 1, align = 512, length = [16, "u32le"], only = [0, [":'UF2' 0a 57 51 5d 9e"]] }]
+
+[frames.dfu]
+# STMicroelectronics UM0391. By it DFUImageSize is the whole file, and so dfu-util's dfuse-pack has it from 0.10 on, but the tools of STMicroelectronics leave the suffix out. So the end is that of the suffix:
+# UFD, its length 16, and a CRC. Plain DFU files have no mark where they begin.
+size = ["mark", ":'UFD' 10", 4, "first"]
+
+[frames.dsf]
+size = ["number", ["field", 12, "u64le"]] # Sony, DSF File Format Specification 1.01: with the metadata behind the sound
+
+[frames.dff]
+size = ["number", ["add", 12, ["field", 4, "u64be"]]] # Philips, DSDIFF 1.5: the FRM8 chunk
+
+[frames.fli]
+size = ["number", ["field", 0, "u32le"]] # Autodesk Animator, FLIC: with the head
+
+[frames.flc]
+size = ["number", ["field", 0, "u32le"]]
+
+[frames.vgm]
+size = ["number", ["add", 4, ["field", 4, "u32le"]]] # VGM Specification 1.71: EoF offset, counted from where it is; with the GD3 tag
+
+[frames.djvu]
+size = ["number", ["add", 12, ["field", 8, "u32be"]]] # DjVu3 Specification: the FORM behind the mark AT&T
+
+[frames.ktx2]
+# Khronos KTX File Format 2.0, 3: the levels are the last thing in a file, behind the data for supercompression.
+size = ["table", { at = 80, count = ["swap", ["field", 40, "u32le"], 0, 1], each = 24, offset = [0, "u64le"], length = [8, "u64le"], align = 1 }]
+
+[frames.aseprite]
+size = ["number", ["field", 0, "u32le"]] # Aseprite, docs/ase-file-specs.md
+
+[frames.gltf-binary]
+size = ["number", ["field", 8, "u32le"]] # glTF 2.0, 4.4
+
+[frames.e57]
+size = ["number", ["field", 16, "u64le"]] # ASTM E2807: filePhysicalLength
+
+[frames.zim]
+size = ["number", ["add", 16, ["field", 72, "u64le"]]] # openZIM, "ZIM file format": checksumPos, and an MD5 that isn't tested
+
+[frames.esri-shapefile]
+size = ["number", ["mul", 2, ["field", 24, "u32be"]]] # ESRI Shapefile Technical Description: in words of 16 bits
+
+[frames.grb2]
+# WMO Manual on Codes, FM 92 GRIB, section 0. A file is often many messages, one behind the other, and all of them are one here. A message of edition 1 between them has no length at this place, and ends it.
+size = ["chunks", { at = 0, add = 0, align = 1, length = [8, "u64be"], only = [0, [":'GRIB'"]] }]
+
+[frames.mopaq]
+size = ["number", ["add", ["field", 8, "u32le"], ["shl", ["shl", ["field", 12, "u16le"], 63], 1]]] # "The MoPaQ Archive Format": only for version 1 (0 here). Later ones have a length of 64 bits, and no frame
+
+[frames.doom-main-iwad-data]
+# The Unofficial Doom Specs, 2: the directory can be anywhere, so its lumps count, too. One with more than 4,096 has no frame.
+size = ["table", { at = ["field", 8, "u32le"], count = ["field", 4, "u32le"], each = 16, offset = [0, "u32le"], length = [4, "u32le"], align = 1 }]
+
+[frames.doom-patch-pwad-data]
+size = ["table", { at = ["field", 8, "u32le"], count = ["field", 4, "u32le"], each = 16, offset = [0, "u32le"], length = [4, "u32le"], align = 1 }]

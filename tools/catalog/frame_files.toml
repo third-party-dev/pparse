@@ -1,0 +1,623 @@
+# Real files, with which try_frame.py tries the recipes of own.toml. None of them is in the repository: they are made or downloaded into the cache (cache/frames), and nothing of pparse, its tests included,
+# needs them. A file has a command (`make`: a script for bash, that writes $OUT), or a place at a pinned revision, its hash and its license. `end` is where the format ends if that isn't the end of the file: a
+# negative number is counted from its end, and "none" asks for no frame or no end.
+# A package is unpacked into the cache, and not installed. Ubuntu removes old ones from this address; they are then at launchpad.net under the same name.
+
+[package."hfsprogs"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/h/hfsprogs/hfsprogs_540.1.linux3-6build1_amd64.deb"
+file = "hfsprogs_540.1.linux3-6build1_amd64.deb"
+sha256 = "b00c8ffa61541c8809a637ff080afee28836440730c1b192b6ca5a266f6948e6"
+license = "APSL-2.0"
+
+[package."apfsprogs"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/a/apfsprogs/apfsprogs_0.2.1-4_amd64.deb"
+file = "apfsprogs_0.2.1-4_amd64.deb"
+sha256 = "efd811bd8b33d9e647e2f46afe9b052066c9cbe6cb1a8faabc0597642340f6b8"
+license = "GPL-2.0-only"
+
+[package."acpica-tools"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/a/acpica-unix/acpica-tools_20251212-1_amd64.deb"
+file = "acpica-tools_20251212-1_amd64.deb"
+sha256 = "03b7d262d807298648cfe51430cec16e330e3730f37557a26e99a63f0e181848"
+license = "BSD-3-Clause or GPL-2.0-only"
+
+[package."djvulibre-bin"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/d/djvulibre/djvulibre-bin_3.5.29-1ubuntu0.1_amd64.deb"
+file = "djvulibre-bin_3.5.29-1ubuntu0.1_amd64.deb"
+sha256 = "52d9c013c8e1bd26701d3822dd1607db81037b658a46e80615c545c8780e117a"
+license = "GPL-2.0-or-later"
+
+[package."libdjvulibre21"]
+url = "http://archive.ubuntu.com/ubuntu/pool/main/d/djvulibre/libdjvulibre21_3.5.29-1ubuntu0.1_amd64.deb"
+file = "libdjvulibre21_3.5.29-1ubuntu0.1_amd64.deb"
+sha256 = "f04772ee7e72b0dac1849f19c5e4e76c4098571713593399b736faf5a628a520"
+license = "GPL-2.0-or-later"
+
+[package."smpq"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/s/smpq/smpq_1.6-3_amd64.deb"
+file = "smpq_1.6-3_amd64.deb"
+sha256 = "7e0f95288948dee99979b5d4460fdaeccc976f6cabd1a92ec3caac3667d47462"
+license = "GPL-3.0-or-later"
+
+[package."libstorm9"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/s/stormlib/libstorm9_9.30-1_amd64.deb"
+file = "libstorm9_9.30-1_amd64.deb"
+sha256 = "8e3715e42c67f0a7f5229d60a2c72e567fd7e35c467d01ae273495b85568f66d"
+license = "MIT"
+
+[package."freedoom"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/f/freedoom/freedoom_0.13.0-3_all.deb"
+file = "freedoom_0.13.0-3_all.deb"
+sha256 = "a50e362ef3fe6f509cb1ce214565289c6b3757f8804289a1fd1e7adfdd849ba5"
+license = "BSD-3-Clause"
+
+[package."dfu-util"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/d/dfu-util/dfu-util_0.11-3build1_amd64.deb"
+file = "dfu-util_0.11-3build1_amd64.deb"
+sha256 = "fd3939a5d4c42229086fdb957dc5bd9815fab35c92de0594a2525b8ebba23762"
+license = "GPL-2.0-or-later"
+
+[package."linux-image-unsigned-7.0.0-56-generic"]
+url = "http://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-image-unsigned-7.0.0-56-generic_7.0.0-56.56_amd64.deb"
+file = "linux-image-unsigned-7.0.0-56-generic_7.0.0-56.56_amd64.deb"
+sha256 = "c0a30d033987fd1094885e54e45686088e45e0693b02978e7f39e32964c4b9dd"
+license = "GPL-2.0-only"
+
+[package."zim-tools"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/z/zim-tools/zim-tools_3.5.0-1.2ubuntu3_amd64.deb"
+file = "zim-tools_3.5.0-1.2ubuntu3_amd64.deb"
+sha256 = "9f669518ec305a37a56d8087bdc33520328041c62f96607bf2fc4e424c808135"
+license = "GPL-3.0-or-later"
+
+[package."libzim9"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/libz/libzim/libzim9_9.2.3-1.1build1_amd64.deb"
+file = "libzim9_9.2.3-1.1build1_amd64.deb"
+sha256 = "3d680bb49b7775feb4f120a75d79154622b590fcf80fa2436cd3869759fca4a7"
+license = "GPL-2.0-or-later"
+
+[package."libxapian30"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/x/xapian-core/libxapian30_1.4.31-2_amd64.deb"
+file = "libxapian30_1.4.31-2_amd64.deb"
+sha256 = "10c3b03816eb27b7ef05402ce53cab96e625c0bf78455a95097d582af2e4d31e"
+license = "GPL-2.0-or-later"
+
+[package."libgumbo3"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/g/gumbo-parser/libgumbo3_0.13.0%2bdfsg-2build1_amd64.deb"
+file = "libgumbo3_0.13.0+dfsg-2build1_amd64.deb"
+sha256 = "1bfb7d2d82679a14c9bf24019012002d190229d296fc42bd7041a3ab1a041e9c"
+license = "Apache-2.0"
+
+[package."libdocopt0"]
+url = "http://archive.ubuntu.com/ubuntu/pool/universe/d/docopt.cpp/libdocopt0_0.6.3-5build1_amd64.deb"
+file = "libdocopt0_0.6.3-5build1_amd64.deb"
+sha256 = "4fdeaccba629c3c46db0c6b6126581c2df9799fbc713a53ac6de397fe313b435"
+license = "MIT or BSL-1.0"
+
+[[file]]
+format = "allwinner-egon-bt0-boot"
+file = "spl.bin"
+make = '''head -c 20000 /dev/zero | tr '\\0' x > spl; mksunxiboot spl $OUT'''
+
+[[file]]
+format = "apple-file-system"
+file = "empty.apfs"
+make = 'truncate -s 2M $OUT; mkapfs $OUT'
+packages = ["apfsprogs"]
+
+[[file]]
+format = "apple-hfs-plus"
+file = "empty.hfsplus"
+make = 'truncate -s 4M $OUT; mkfs.hfsplus $OUT'
+packages = ["hfsprogs"]
+
+[[file]]
+format = "arsc"
+file = "one.arsc"
+make = '''mkdir -p r/values; echo '<resources><string name="a">hello</string></resources>' > r/values/s.xml; echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="a.b"/>' > m.xml; aapt2 compile r/values/s.xml -o .; aapt2 link --manifest m.xml -o a.apk *.flat; unzip -p a.apk resources.arsc > $OUT'''
+
+[[file]]
+format = "aseprite"
+file = "abcd.aseprite"
+repository = "aseprite/tests"
+revision = "891564f5783e57c8d1b55c7f86ea74ce7c330b27"
+path = "sprites/abcd.aseprite"
+sha256 = "e802c34fd630ca48a4711c6ac951b07ab0fab5fa037d74fe4f5dd2f7d44dd94b"
+license = "MIT"
+
+[[file]]
+format = "aseprite"
+file = "groups3abc.aseprite"
+repository = "aseprite/tests"
+revision = "891564f5783e57c8d1b55c7f86ea74ce7c330b27"
+path = "sprites/groups3abc.aseprite"
+sha256 = "6111eee8c2e09dc6a1ffb5300767411470c47975ed8bc0e251dccbffe4d0673f"
+license = "MIT"
+
+[[file]]
+format = "btrfs-stream-file"
+file = "multi-clone-src.stream"
+repository = "kdave/btrfs-progs"
+revision = "4be1f7d9ca3323984f7e0749bfffe8e83c953e99"
+path = "tests/misc-tests/016-send-clone-src/multi-clone-src-v4.8.2.stream.xz"
+sha256 = "cf15c61cf823e530dc994f83921638c2998ace3739d1fe2ec0daaad9b1a396e6"
+license = "GPL-2.0-only"
+packed = "xz"
+end = 1050308
+note = "the first of several streams, each with a head"
+
+[[file]]
+format = "coreaudio-format-audio-file"
+file = "sine.caf"
+make = 'ffmpeg -loglevel error -f lavfi -i sine=duration=1 $OUT'
+
+[[file]]
+format = "coreaudio-format-audio-file"
+file = "pipe.caf"
+make = 'ffmpeg -loglevel error -f lavfi -i sine=duration=1 -f caf pipe:1 | cat > $OUT'
+end = "none"
+note = "written to a pipe, so without a length"
+
+[[file]]
+format = "dff"
+file = "2822400-1ch-0s-silence.dff"
+repository = "quodlibet/mutagen"
+revision = "48b3463d0ed70ba2b797ac9cc83983066ecf076a"
+path = "tests/data/2822400-1ch-0s-silence.dff"
+sha256 = "ceafe4c90370ee6d9cb2a7fdc4d147497865e9e718a035cd99f264c85adad777"
+license = "GPL-2.0-or-later"
+
+[[file]]
+format = "dff"
+file = "5644800-2ch-s01-silence.dff"
+repository = "quodlibet/mutagen"
+revision = "48b3463d0ed70ba2b797ac9cc83983066ecf076a"
+path = "tests/data/5644800-2ch-s01-silence.dff"
+sha256 = "88810b5dfe77c47d7e4f9609e22a4164f6241d36caded026254081678a19b63a"
+license = "GPL-2.0-or-later"
+
+[[file]]
+format = "dff"
+file = "5644800-2ch-s01-silence-dst.dff"
+repository = "quodlibet/mutagen"
+revision = "48b3463d0ed70ba2b797ac9cc83983066ecf076a"
+path = "tests/data/5644800-2ch-s01-silence-dst.dff"
+sha256 = "3700f81580585cc2be277810f4f9c8286bc913102fc56775658440ba41151841"
+license = "GPL-2.0-or-later"
+
+[[file]]
+format = "dfu"
+file = "two.dfu"
+make = 'head -c 1001 /dev/zero > a.bin; python3 $ROOT/usr/bin/dfuse-pack -b 0x08000000:a.bin $OUT'
+packages = ["dfu-util"]
+
+[[file]]
+format = "djvu"
+file = "one.djvu"
+make = 'convert rose: a.ppm; c44 a.ppm $OUT'
+packages = ["djvulibre-bin", "libdjvulibre21"]
+
+[[file]]
+format = "djvu"
+file = "pages.djvu"
+make = 'convert rose: a.ppm; c44 a.ppm a.djvu; c44 -percent 50 a.ppm b.djvu; djvm -c $OUT a.djvu b.djvu'
+packages = ["djvulibre-bin", "libdjvulibre21"]
+note = "two pages"
+
+[[file]]
+format = "doom-main-iwad-data"
+file = "freedoom1.wad"
+make = 'cp $ROOT/usr/share/games/doom/freedoom1.wad $OUT'
+packages = ["freedoom"]
+
+[[file]]
+format = "dsf"
+file = "with-id3.dsf"
+repository = "quodlibet/mutagen"
+revision = "48b3463d0ed70ba2b797ac9cc83983066ecf076a"
+path = "tests/data/with-id3.dsf"
+sha256 = "142a1bd41cb6d876ff79db09f2863c36463cf34765395f3f3208f67911bc47c9"
+license = "GPL-2.0-or-later"
+
+[[file]]
+format = "dsf"
+file = "without-id3.dsf"
+repository = "quodlibet/mutagen"
+revision = "48b3463d0ed70ba2b797ac9cc83983066ecf076a"
+path = "tests/data/without-id3.dsf"
+sha256 = "5b7df131b4b3504d8544412135f0407104137d94371503a05c27bb41d5018cdf"
+license = "GPL-2.0-or-later"
+
+[[file]]
+format = "e57"
+file = "ZeroPoints.e57"
+repository = "asmaloney/libE57Format-test-data"
+revision = "24201531715945ba7d49af6dfcb8e07b6b9b6b7f"
+path = "self/ZeroPoints.e57"
+sha256 = "d0a44d8b97069cf5c52ca64d2495c5086717faaa4262066abb24c9bf39089051"
+license = "CC-BY-4.0"
+
+[[file]]
+format = "e57"
+file = "ColourRepresentation.e57"
+repository = "asmaloney/libE57Format-test-data"
+revision = "24201531715945ba7d49af6dfcb8e07b6b9b6b7f"
+path = "3rdParty/las2e57/ColourRepresentation.e57"
+sha256 = "cffe21f05e254994fea0d1444b574d160746d0743e515c3837b3721a4d97a5e6"
+license = "CC-BY-4.0"
+
+[[file]]
+format = "esri-shapefile"
+file = "blockgroups.shp"
+repository = "GeospatialPython/pyshp"
+revision = "b3a988fd5b70fea98577543d2d4a8f26967e575e"
+path = "tests/shapefiles/blockgroups.shp"
+sha256 = "0734683afc4030b06f6bd4bf8a608eb35f2da29bf0dbfe8857ee8804a4e9efef"
+license = "MIT"
+
+[[file]]
+format = "esri-shapefile"
+file = "blockgroups.shx"
+repository = "GeospatialPython/pyshp"
+revision = "b3a988fd5b70fea98577543d2d4a8f26967e575e"
+path = "tests/shapefiles/blockgroups.shx"
+sha256 = "984eb900695a630ea74b1e5f19af82f7ee4998e0f2d26847ea10f99a35298b2a"
+license = "MIT"
+
+[[file]]
+format = "esri-shapefile"
+file = "latin1.shp"
+repository = "GeospatialPython/pyshp"
+revision = "b3a988fd5b70fea98577543d2d4a8f26967e575e"
+path = "tests/shapefiles/latin1.shp"
+sha256 = "18ef378a8c4ffd3c9acd9218189dcf2f867c4b4b78936fe89c0122199dba8cc4"
+license = "MIT"
+
+[[file]]
+format = "exfat"
+file = "small.img"
+make = 'truncate -s 5M $OUT; mkfs.exfat $OUT'
+
+[[file]]
+format = "farbfeld-image-data"
+file = "rose.ff"
+make = 'convert rose: $OUT'
+
+[[file]]
+format = "fat"
+file = "fat12.img"
+make = 'truncate -s 2M $OUT; mkfs.fat -F 12 $OUT'
+
+[[file]]
+format = "fat"
+file = "fat16.img"
+make = 'truncate -s 20M $OUT; mkfs.fat -F 16 $OUT'
+
+[[file]]
+format = "fat"
+file = "fat32.img"
+make = 'truncate -s 40M $OUT; mkfs.fat -F 32 $OUT'
+
+[[file]]
+format = "flc"
+file = "2422.flc"
+repository = "python-pillow/Pillow"
+revision = "d5ee1fd6051c637f7ef8e6df75f631f9710b11b4"
+path = "Tests/images/2422.flc"
+sha256 = "2dfe6613b3ca0d5bbfbf82010b7e4234c7f26e8eb44d67071fef20ffa3a494c5"
+license = "MIT-CMU"
+
+[[file]]
+format = "fli"
+file = "a.fli"
+repository = "python-pillow/Pillow"
+revision = "d5ee1fd6051c637f7ef8e6df75f631f9710b11b4"
+path = "Tests/images/a.fli"
+sha256 = "0ecd22c21f7d48cbcc3473ec374b00f5b5814d690142e7c3648279cd244a5421"
+license = "MIT-CMU"
+
+[[file]]
+format = "fontconfig-cache-file"
+file = "one.cache-9"
+make = '''mkdir f c; cp $(fc-match -f '%{file}' sans) f/; echo "<fontconfig><dir>$PWD/f</dir><cachedir>$PWD/c</cachedir></fontconfig>" > conf; env -u SOURCE_DATE_EPOCH FONTCONFIG_FILE=$PWD/conf fc-cache -f; cp c/*.cache-* $OUT'''
+
+[[file]]
+format = "g-ir-binary-database"
+file = "GLib.typelib"
+make = 'cp /usr/lib/x86_64-linux-gnu/girepository-1.0/GLib-2.0.typelib $OUT'
+
+[[file]]
+format = "gimp-gbr"
+file = "one.gbr"
+make = '''python3 -c "import os, struct; open(os.environ['OUT'], 'wb').write(struct.pack('>5I4sI', 33, 2, 20, 10, 1, b'GIMP', 10) + b'brush' + bytes(200))"'''
+note = "by the specification: no program here writes one"
+
+[[file]]
+format = "gimp-pat"
+file = "burlap.pat"
+make = 'cp /usr/share/gimp/3.0/patterns/Fabric/burlap.pat $OUT'
+
+[[file]]
+format = "gltf-binary"
+file = "Box.glb"
+repository = "KhronosGroup/glTF-Sample-Assets"
+revision = "6927e3f720516e33929f0361d564a2c075f4b3d2"
+path = "Models/Box/glTF-Binary/Box.glb"
+sha256 = "ed52f7192b8311d700ac0ce80644e3852cd01537e4d62241b9acba023da3d54e"
+license = "CC-BY-4.0"
+
+[[file]]
+format = "grb2"
+file = "many.grib2"
+repository = "NOAA-EMC/NCEPLIBS-g2c"
+revision = "e426ba62186a985ffb2d759b74c556123a4f2083"
+path = "tests/data/gdaswave.t00z.wcoast.0p16.f000.grib2"
+sha256 = "61e174d53c9185174446e1562dc87d378fbd8c23ea9843b6b0cd96c1437ca615"
+license = "LGPL-3.0"
+note = "many messages"
+
+[[file]]
+format = "hermes-javascript-bytecode"
+file = "v59.hbc"
+repository = "bongtrop/hbctool"
+revision = "c5733cbb9fde7a893188a6e15e002ed128f69b0d"
+path = "tests/fixtures/59/sample.hbc"
+sha256 = "e57952b5580d7f020312fd02f69b3530fab5d25c1114ddf2ce44f09aa2ccaf32"
+license = "MIT"
+
+[[file]]
+format = "hermes-javascript-bytecode"
+file = "v76.hbc"
+repository = "bongtrop/hbctool"
+revision = "c5733cbb9fde7a893188a6e15e002ed128f69b0d"
+path = "tests/fixtures/76/sample.hbc"
+sha256 = "ca0265ec9ad70c3131697ff660be06cfbb3de6e4c3ffe9de70b607dc5d653f80"
+license = "MIT"
+
+[[file]]
+format = "hermes-javascript-bytecode"
+file = "v83.hbc"
+repository = "bongtrop/hbctool"
+revision = "c5733cbb9fde7a893188a6e15e002ed128f69b0d"
+path = "tests/fixtures/83/sample.hbc"
+sha256 = "28abc162bc6ebd050bc5fa2efd72e7c63eddcce898247c61204294cda4374c64"
+license = "MIT"
+
+[[file]]
+format = "icns"
+file = "one.icns"
+make = '''python3 -c "from PIL import Image; import os; Image.new('RGBA', (128, 128), 'red').save(os.environ['OUT'])"'''
+
+[[file]]
+format = "iff-data"
+file = "sine.aiff"
+make = 'ffmpeg -loglevel error -f lavfi -i sine=duration=1 $OUT'
+
+[[file]]
+format = "iff-data"
+file = "odd.aiff"
+make = 'ffmpeg -loglevel error -f lavfi -i sine=duration=1 -frames:a 1 -af atrim=end_sample=1001 -c:a pcm_s8 $OUT'
+note = "an odd number of samples"
+
+[[file]]
+format = "intel-aml"
+file = "one.aml"
+make = '''echo 'DefinitionBlock ("", "DSDT", 2, "PPARSE", "TEST", 1) { Name (ABCD, 7) }' > a.dsl; iasl -p a a.dsl; mv a.aml $OUT'''
+packages = ["acpica-tools"]
+
+[[file]]
+format = "ivf"
+file = "test.ivf"
+make = 'ffmpeg -loglevel error -f lavfi -i testsrc=duration=1:size=64x48:rate=10 -c:v libvpx $OUT'
+
+[[file]]
+format = "jng"
+file = "rose.jng"
+make = 'convert rose: $OUT'
+
+[[file]]
+format = "jpeg-2000"
+file = "rose.jp2"
+make = 'convert rose: $OUT'
+
+[[file]]
+format = "ktx2"
+file = "2d_astc4x4.ktx2"
+repository = "mrdoob/three.js"
+revision = "0d7cfb5b34929167564723ff8fbeb5140002fcf7"
+path = "examples/textures/ktx2/2d_astc4x4.ktx2"
+sha256 = "8fa06a8659482f5edbfa0a7ff486718600e9335fbe9bb6e5341fd0689de8bc33"
+license = "MIT"
+
+[[file]]
+format = "ktx2"
+file = "2d_etc1s.ktx2"
+repository = "mrdoob/three.js"
+revision = "0d7cfb5b34929167564723ff8fbeb5140002fcf7"
+path = "examples/textures/ktx2/2d_etc1s.ktx2"
+sha256 = "e56ddcc757fc73ff06bb0dac2a3533ce79c1e196ad895a3ff7dcc4d9de6b9d5d"
+license = "MIT"
+
+[[file]]
+format = "linux-kernel"
+file = "unsigned.bzImage"
+make = 'cp $ROOT/boot/vmlinuz-7.0.0-56-generic $OUT'
+packages = ["linux-image-unsigned-7.0.0-56-generic"]
+
+[[file]]
+format = "linux-swap-file"
+file = "swap4k.img"
+make = 'truncate -s 1M $OUT; chmod 600 $OUT; mkswap -p 4096 $OUT'
+
+[[file]]
+format = "linux-swap-file"
+file = "swap16k.img"
+make = 'truncate -s 1M $OUT; chmod 600 $OUT; mkswap -p 16384 $OUT'
+end = "none"
+note = "pages of 16 KiB"
+
+[[file]]
+format = "mng"
+file = "two.mng"
+make = 'convert -size 40x30 xc:red xc:blue $OUT'
+
+[[file]]
+format = "mopaq"
+file = "one.mpq"
+make = 'echo hello > a.txt; smpq -c -M 1 $OUT a.txt'
+packages = ["smpq", "libstorm9"]
+
+[[file]]
+format = "mopaq"
+file = "two.mpq"
+make = 'echo hello > a.txt; smpq -c -M 2 $OUT a.txt'
+packages = ["smpq", "libstorm9"]
+end = "none"
+note = "version 2"
+
+[[file]]
+format = "ms-evtx"
+file = "MSExchange.evtx"
+repository = "omerbenamram/evtx"
+revision = "af41bd7040e42f58cb2567ab330618f12e19ad1d"
+path = "samples/MSExchange_Management_wec.evtx"
+sha256 = "5a2b42a8975ca824459a51da8bd3110d72c84a572e46075ea10132e7e70ca66f"
+license = "MIT or Apache-2.0"
+
+[[file]]
+format = "ms-htmlhelp"
+file = "example.chm"
+repository = "dottedmag/pychm"
+revision = "2a654ebfcf97a75b77e5c952cc27e64d936e88ba"
+path = "tests/integration/example.chm"
+sha256 = "729ecdc2a8c29e9672b0162d07fb01910882ce012bd5f7f1d72ac87f2df9ca54"
+license = "GPL-3.0-or-later"
+
+[[file]]
+format = "ms-htmlhelp"
+file = "test.chm"
+end = "none"
+note = "a small one for a test, without header section 0"
+repository = "sumatrapdfreader/sumatrapdf"
+revision = "bfef2d1779a28c39ab4648370ba23af3ee25c564"
+path = "docs/test/test.chm"
+sha256 = "c85aee8bdb1009b7eeb9965520faa6c50c31ab074fdb9eec549ffc51fb6f09f0"
+license = "GPL-3.0-only"
+
+[[file]]
+format = "ms-windows-registry-file"
+file = "minimal.hive"
+repository = "libguestfs/hivex"
+revision = "d971aebb0f6ffb29d21e4d789df2d0d878f6ecca"
+path = "images/minimal"
+sha256 = "4d97a594c11e5b56a0e0370ee181b9c7c9493ac16b7e7fc2b4e1b0199b6085e1"
+license = "LGPL-2.1-only"
+
+[[file]]
+format = "ms-windows-registry-file"
+file = "special.hive"
+repository = "libguestfs/hivex"
+revision = "d971aebb0f6ffb29d21e4d789df2d0d878f6ecca"
+path = "images/special"
+sha256 = "cc558c3628f8bf0a69e2c61eb5151492026b6d5041372cc90e20cbb880537271"
+license = "LGPL-2.1-only"
+
+[[file]]
+format = "ms-windows-registry-file"
+file = "rlenvalue_test_hive.hive"
+repository = "libguestfs/hivex"
+revision = "d971aebb0f6ffb29d21e4d789df2d0d878f6ecca"
+path = "images/rlenvalue_test_hive"
+sha256 = "26f04cddd91b4e39124eae2b822f857eb2c40db944b7a29364da5dc50a4b913c"
+license = "LGPL-2.1-only"
+
+[[file]]
+format = "sony-wave64-riff-data"
+file = "sine.w64"
+make = 'ffmpeg -loglevel error -f lavfi -i sine=duration=1 $OUT'
+
+[[file]]
+format = "sun-next-audio-data"
+file = "sine.au"
+make = 'ffmpeg -loglevel error -f lavfi -i sine=duration=1 $OUT'
+
+[[file]]
+format = "sun-next-audio-data"
+file = "pipe.au"
+make = 'ffmpeg -loglevel error -f lavfi -i sine=duration=1 -f au pipe:1 | cat > $OUT'
+end = "none"
+note = "written to a pipe, so without a length"
+
+[[file]]
+format = "sun-raster-image-data"
+file = "rose.ras"
+make = 'convert rose: $OUT'
+
+[[file]]
+format = "sun-raster-image-data"
+file = "ffmpeg.ras"
+make = 'ffmpeg -loglevel error -f lavfi -i testsrc=size=63x48 -frames:v 1 $OUT'
+
+[[file]]
+format = "svg-xml"
+file = "rose.svg"
+make = '''printf '<svg xmlns="http://www.w3.org/2000/svg"><svg><path d="M0 0"/></svg></svg>' > $OUT'''
+note = "one in another"
+
+[[file]]
+format = "uf2"
+file = "blink.uf2"
+repository = "microsoft/uf2"
+revision = "70fdee51cf15a487526e88ada2d52346596f80af"
+path = "utils/uf2conv.py"
+sha256 = "ad36ba2d61fb2ea371832262392088281eee474c609df4142adbee4ea3c20f26"
+license = "MIT"
+make = "head -c 1001 /dev/zero > a.bin; cp $IN conv.py; echo '{}' > uf2families.json; python3 conv.py -c -b 0x2000 -o $OUT a.bin"
+
+[[file]]
+format = "vgm"
+file = "lemmings.vgm"
+repository = "vgmrips/vgmplay-legacy"
+revision = "8262c68570d65bf2f41aee11b833552c388d149a"
+path = "VGMPlay/XMasFiles/lemmings_012_tim7.vgm"
+sha256 = "47d7ad2368d76121a483fbdc2604b9aa71c6cbe22c24e90a71ffb19d4f64b729"
+license = "GPL-2.0 (the program; nothing is said of the music)"
+
+[[file]]
+format = "wavpack-lossless-audio"
+file = "sine.wv"
+make = 'ffmpeg -loglevel error -f lavfi -i sine=duration=1 $OUT'
+end = -92
+note = "an APE tag is behind the sound"
+
+[[file]]
+format = "windows-enhanced-metafile"
+file = "wrench.emf"
+repository = "apache/poi"
+revision = "03550aa15dccae910fde11a45585cf3112892c58"
+path = "test-data/slideshow/wrench.emf"
+sha256 = "3c9e27e68d0322daaff3477a957d46ae5b32b23f058d29e65d3947b6eeafb2cb"
+license = "Apache-2.0"
+
+[[file]]
+format = "windows-enhanced-metafile"
+file = "vector_image.emf"
+repository = "apache/poi"
+revision = "03550aa15dccae910fde11a45585cf3112892c58"
+path = "test-data/document/vector_image.emf"
+sha256 = "eaa202a7682e9f8db12bf4d6e76e0e1c6c99fbeb9a59577b96b482e1f46a8475"
+license = "Apache-2.0"
+
+[[file]]
+format = "windows-enhanced-metafile"
+file = "SimpleEMF_mac.emf"
+repository = "apache/poi"
+revision = "03550aa15dccae910fde11a45585cf3112892c58"
+path = "test-data/spreadsheet/SimpleEMF_mac.emf"
+sha256 = "a4ad531ab19f4f085dd987ce18dc5e04ded3493190b99e43b6295ec31035bcbf"
+license = "Apache-2.0"
+
+[[file]]
+format = "zim"
+file = "one.zim"
+make = "mkdir h; echo '<html><head><title>a</title></head><body>hello</body></html>' > h/index.html; convert -size 48x48 xc:red h/i.png; zimwriterfs --welcome=index.html --illustration=i.png --language=eng --name=a --title=a --description=a --creator=a --publisher=a h $OUT"
+packages = ["zim-tools", "libzim9", "libxapian30", "libdocopt0", "libgumbo3"]
