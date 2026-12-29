@@ -227,6 +227,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | `.dex` | `dex` | |
 | images of disks (`.img .raw .dd`), and volumes of LVM | `gpt mbr lvm` | |
 | disks of virtual machines (`.qcow2 .qcow .vmdk`) | `qcow2 vmdk` | `deflate zstd` |
+| device trees (`.dtb .dtbo`), and FIT images of U-Boot (`.itb`) | `fdt` | |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
 | file systems, in a partition or by themselves | `exfat ext4 iso9660 udf vfat` | |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
@@ -262,6 +263,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | elf | parser | 125 | 48 |
 | exfat | parser | 198 | 73 |
 | ext4 | parser | 286 | 102 |
+| fdt | parser | 152 | 58 |
 | flatbuffers | parser | 168 | 65 |
 | flexbuffers | parser | 108 | 41 |
 | gpt | parser | 148 | 56 |

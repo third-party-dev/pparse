@@ -53,6 +53,7 @@ MORE = {
     "udf": ["test_probe"],
     "qcow2": ["test_probe"],
     "vmdk": ["test_probe"],
+    "fdt": ["test_probe"],
     "lvm": ["test_probe"],
     "rawcd": ["test_probe"],
     "cue": ["test_probe", "test_rawcd"],

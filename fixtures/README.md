@@ -57,6 +57,8 @@ scripts from synthetic data, and is under the repository's licence.
 | disks/tiny.qcow2 | 11776 | `generators/qcow2.py` | QCOW2, version 3: the volume of fat12.img in clusters of 512 bytes that are stored, packed, zero or not there, and a snapshot in which one file is different |
 | disks/tiny.vmdk | 10752 | `generators/vmdk.py` | VMDK as in an OVA file: the volume of fat12.img in packed grains of 4 KiB, with the tables at the end |
 | disks/split.vmdk, split-s001.vmdk, split-s002.vmdk | 278, 12288, 8192 | `generators/vmdk.py` | a VMDK in two parts, and the text that names them |
+| fdt/board.dtb | 636 | `generators/fdt.py` | a device tree, version 17: values of each kind, and reserved memory |
+| fdt/image.itb | 2132 | `generators/fdt.py` | a FIT image of U-Boot with its data behind the tree: a gzip file, JSON and board.dtb, with their hashes |
 | disks/lvm-a.img, lvm-b.img | 102400, 73728 | `generators/lvm.py` | two physical volumes of one LVM group: a volume on one of them, one in two pieces, one with stripes, and two older versions of the metadata |
 | disks/lvm-kinds.img | 225280 | `generators/lvm.py` | an LVM volume with a RAID 1, a RAID 5, a thin pool with a file system and its snapshot, and a snapshot of the old kind |
 | disks/exfat.img | 58880 | `generators/exfat.py` | exFAT with files in a row and in four pieces, one that was never written to its end, a deleted one, times with and without a zone |

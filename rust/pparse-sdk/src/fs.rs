@@ -17,6 +17,9 @@ use crate::walk::{File, Stop};
 const R_BYTES: u64 = 1;
 const R_JOIN: u64 = 1 << 32;
 const R_IDENT: u64 = 2 << 32;
+const R_DIGEST: u64 = 3 << 32;
+/// Checksums of one file.
+const SUMS: usize = 8;
 /// Nodes of one step, and the pieces that all of them have.
 const NODES: usize = 32;
 const PIECES: usize = 1 << 14;
@@ -36,7 +39,10 @@ const NO_JOIN: &str = "the pieces of the file are not put together";
 const BAD_NAME: &str = "a name that can't be one: it is empty, a dot or two, or has a slash or a zero in it";
 const TWICE: &str = "the directory was there already: it has a second name, or is inside of itself";
 const DEEP: &str = "the path is longer than what is read";
-const OURS: [&str; 6] = [TOO_MANY, ENDS, NO_JOIN, BAD_NAME, TWICE, DEEP];
+const WRONG: &str = "its checksum is wrong";
+const NO_SUM: &str = "its checksum isn't compared: the files here are the same bytes many times over";
+const OURS: [&str; 8] = [TOO_MANY, ENDS, NO_JOIN, BAD_NAME, TWICE, DEEP, WRONG, NO_SUM];
+const KINDS: [&str; 4] = ["entry", "area", "node", "property"];
 const LISTS: [&str; 2] = ["deleted", "other_views"];
 const CODES: [ErrorCode; 4] = [ErrorCode::Malformed, ErrorCode::Truncated, ErrorCode::Unsupported, ErrorCode::Limit];
 
@@ -122,10 +128,20 @@ pub fn cut_pieces(pieces: &mut Vec<Piece>, length: u64) {
     });
 }
 
+/// A checksum of all bytes of a file that the host compares.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Sum {
+    Crc32(u32),
+    Sha256([u8; 32]),
+}
+
 #[derive(Default)]
 pub struct Node {
     /// An area, and not an entry.
     pub area: bool,
+    /// What it is if it is neither: `node` or `property`, in a format that isn't one of files. Nobody asks what is in it.
+    pub kind: Option<&'static str>,
+    pub sums: Vec<Sum>,
     /// Not in the tree, but in the list with this name beside it: `deleted` or `other_views`.
     pub list: Option<&'static str>,
     pub value: Fields,
@@ -176,6 +192,10 @@ pub trait Volume: Sized {
     fn view(&mut self, _: usize) {}
     /// What comes next; `None` is the end. What it needs is read first; only then it changes itself. It can be nothing, if there is more to do. One call should read well below 4 MiB.
     fn next(&mut self, f: &File) -> Result<Option<Vec<Give>>, Stop>;
+    /// How much of the disk it is, at the end.
+    fn used(&self, whole: u64) -> u64 {
+        whole
+    }
     fn save(&self, to: &mut Saver);
     fn load(from: &mut Loader) -> Option<Self>;
 }
@@ -503,7 +523,7 @@ pub fn free_areas(taken: &Taken, places: core::ops::Range<u64>, at: u64, unit: u
 /// What waits for its node. It is made of bytes, so that it can be saved.
 enum Held {
     /// `split`: the file is in pieces. Then it has a node for its bytes, also if only one of them is there.
-    Node { area: bool, list: usize, value: Vec<u8>, data: Option<Vec<Piece>>, split: bool, error: Option<Fault>, source: u64 },
+    Node { kind: usize, sums: Vec<Sum>, list: usize, value: Vec<u8>, data: Option<Vec<Piece>>, split: bool, error: Option<Fault>, source: u64 },
     Set(Vec<u8>, Vec<u8>),
     Error(Fault),
 }
@@ -541,6 +561,8 @@ impl Held {
                                 d.pop();
                             }
                         }
+                        // Of what isn't all there, no checksum is right.
+                        n.sums.clear();
                         if !n.area {
                             n.error.get_or_insert((ErrorCode::Truncated, ENDS));
                         }
@@ -548,7 +570,9 @@ impl Held {
                 }
                 let value = PV::map(n.value.iter().map(|(k, v)| (*k, v.value(&mut pool))).collect());
                 let list = n.list.and_then(|l| LISTS.iter().position(|x| *x == l)).map_or(0, |i| i + 1);
-                Held::Node { area: n.area, list, value: encoded(value, &pool), data: n.data, split, error: n.error, source: 0 }
+                let kind = n.kind.and_then(|k| KINDS.iter().position(|x| *x == k)).unwrap_or(usize::from(n.area));
+                n.sums.truncate(SUMS);
+                Held::Node { kind, sums: n.sums, list, value: encoded(value, &pool), data: n.data, split, error: n.error, source: 0 }
             }
         }
     }
@@ -560,11 +584,16 @@ impl Held {
             to.bytes(e.1.as_bytes());
         };
         match self {
-            Held::Node { area, list, value, data, split, error, source } => {
-                to.ints(&[0, u64::from(*area), *list as u64, *source, u64::from(data.is_some()), u64::from(*split)]);
+            Held::Node { kind, sums, list, value, data, split, error, source } => {
+                to.ints(&[0, *kind as u64, *list as u64, *source, u64::from(data.is_some()), u64::from(*split)]);
                 to.bytes(value);
                 to.pieces(data.as_deref().unwrap_or(&[]));
                 fault(to, error);
+                to.int(sums.len() as u64);
+                sums.iter().for_each(|s| match s {
+                    Sum::Crc32(n) => to.bytes(&n.to_be_bytes()),
+                    Sum::Sha256(b) => to.bytes(b),
+                });
             }
             Held::Set(k, v) => {
                 to.ints(&[1]);
@@ -585,9 +614,11 @@ impl Held {
             Some((!text.is_empty()).then_some((code, known.unwrap_or("damaged"))))
         };
         Some(match from.ints()?[..] {
-            [0, area, list, source, some, split] => {
-                let (value, data) = (from.bytes()?, from.pieces()?);
-                Held::Node { area: area != 0, list: list as usize, value, data: (some != 0).then_some(data), split: split != 0, error: fault(from)?, source }
+            [0, kind, list, source, some, split] => {
+                let (value, data, error) = (from.bytes()?, from.pieces()?, fault(from)?);
+                let sum = |b: Vec<u8>| b[..].try_into().map(|b| Sum::Crc32(u32::from_be_bytes(b))).or_else(|_| b[..].try_into().map(Sum::Sha256)).ok();
+                let sums = (0..from.count(8)?).map(|_| from.bytes().and_then(sum)).collect::<Option<_>>()?;
+                Held::Node { kind: (kind as usize).min(KINDS.len() - 1), sums, list: list as usize, value, data: (some != 0).then_some(data), split: split != 0, error, source }
             }
             [1] => Held::Set(from.bytes()?, from.bytes()?),
             [2] => Held::Error(fault(from)??),
@@ -609,10 +640,13 @@ enum End {
 enum Stage {
     Gather,
     Join,
+    Digest,
     Identify,
 }
 
-const STAGES: [Stage; 3] = [Stage::Gather, Stage::Join, Stage::Identify];
+const STAGES: [Stage; 4] = [Stage::Gather, Stage::Join, Stage::Digest, Stage::Identify];
+/// How often all of the disk can go into checksums.
+const TIMES: u64 = 4;
 
 struct St<V> {
     reads: Reads,
@@ -626,11 +660,13 @@ struct St<V> {
     /// Children of the root, and which of them are the lists (from 1).
     children: u64,
     lists: [u64; 2],
+    /// The bytes that went into checksums.
+    summed: u64,
 }
 
 impl<V: Volume> State for St<V> {
     fn decode(v: &Value, _: Span) -> Option<Self> {
-        let mut st = St { reads: Reads::default(), inner: V::new(), again: false, held: Vec::new(), stage: Stage::Gather, end: End::No, children: 0, lists: [0; 2] };
+        let mut st = St { reads: Reads::default(), inner: V::new(), again: false, held: Vec::new(), stage: Stage::Gather, end: End::No, children: 0, lists: [0; 2], summed: 0 };
         if *v == Value::Null {
             return Some(st);
         }
@@ -639,8 +675,8 @@ impl<V: Volume> State for St<V> {
         st.reads = Reads::read(&mut r)?;
         let b = r.chunks()?;
         let mut from = Loader(&b);
-        let [again, stage, end, children, a, b] = from.ints()?[..] else { return None };
-        (st.again, st.stage, st.children, st.lists) = (again != 0, *STAGES.get(stage as usize)?, children, [a, b]);
+        let [again, stage, end, children, a, b, summed] = from.ints()?[..] else { return None };
+        (st.again, st.stage, st.children, st.lists, st.summed) = (again != 0, *STAGES.get(stage as usize)?, children, [a, b], summed);
         let text = from.bytes()?;
         st.end = match end {
             0 => End::No,
@@ -659,7 +695,7 @@ impl<V: Volume> State for St<V> {
             End::Fail(code, m) => (2 + CODES.iter().position(|c| *c == code).unwrap_or(0) as u64, m),
         };
         let stage = STAGES.iter().position(|s| *s == self.stage).unwrap_or(0) as u64;
-        to.ints(&[u64::from(self.again), stage, end, self.children, self.lists[0], self.lists[1]]);
+        to.ints(&[u64::from(self.again), stage, end, self.children, self.lists[0], self.lists[1], self.summed]);
         to.bytes(text.as_bytes());
         to.int(self.held.len() as u64);
         self.held.iter().for_each(|h| h.save(&mut to));
@@ -718,7 +754,7 @@ impl<V: Volume> St<V> {
 
     fn asks(&self, stage: Stage, cx: &mut Cx, opts: &Opts, span: Span) -> Vec<PReq> {
         let nodes = self.held.iter().zip(0u64..).filter_map(|(h, i)| match h {
-            Held::Node { area: false, data: Some(d), split, source, .. } if !d.is_empty() => Some((i, d, *split, *source)),
+            Held::Node { kind: 0, data: Some(d), split, source, .. } if !d.is_empty() => Some((i, d, *split, *source)),
             _ => None,
         });
         let mapped = |d: &[Piece]| d.iter().any(|p| !matches!(p, Piece::Disk(..)));
@@ -736,6 +772,18 @@ impl<V: Volume> St<V> {
                     PReq::Derive { id, codec: "join", params: PV::Null, inputs: d.iter().filter_map(input).collect() }
                 })
                 .collect(),
+            Stage::Digest => {
+                let mut out = Vec::new();
+                for (i, d, split, source) in nodes {
+                    let Held::Node { sums, .. } = &self.held[i as usize] else { continue };
+                    let Some(s) = self.place(d, split, source, span) else { continue };
+                    for (sum, k) in sums.iter().zip(0u64..) {
+                        let algorithm = if let Sum::Crc32(_) = sum { Algorithm::Crc32 } else { Algorithm::Sha256 };
+                        out.push(PReq::Digest { id: R_DIGEST + i * SUMS as u64 + k, algorithm, range: Range { source: s.source, offset: s.offset, length: s.length } });
+                    }
+                }
+                out
+            }
             Stage::Identify if !opts.identify => Vec::new(),
             Stage::Identify => {
                 let name = cx.pool.file_name(b"");
@@ -762,6 +810,19 @@ impl<V: Volume> St<V> {
     /// Take the answers to what was asked in this stage.
     fn answers(&mut self, input: &Input) {
         for r in &input.replies {
+            if let (Stage::Digest, ReplyResult::Digest(have), Some(id)) = (self.stage, &r.result, r.id.checked_sub(R_DIGEST)) {
+                if let Some(Held::Node { sums, error, .. }) = self.held.get_mut(id as usize / SUMS) {
+                    let right = match sums.get(id as usize % SUMS) {
+                        Some(Sum::Crc32(n)) => **have == n.to_be_bytes(),
+                        Some(Sum::Sha256(b)) => **have == *b,
+                        None => true,
+                    };
+                    if !right {
+                        error.get_or_insert((ErrorCode::Malformed, WRONG));
+                    }
+                }
+                continue;
+            }
             let made = if let ReplyResult::Source(s) = &r.result { Some(*s) } else { None };
             match self.stage {
                 Stage::Join => {
@@ -788,7 +849,7 @@ impl<V: Volume> St<V> {
                     let (key, value) = (cx.pool.text(&key), PV::Encoded(cx.pool.add(value)));
                     cx.ops.push(POp::Set { node: me, path: vec![key], value });
                 }
-                Held::Node { area, list, value, data, split, error, source } => {
+                Held::Node { kind, list, value, data, split, error, source, .. } => {
                     let parent = match list.checked_sub(1) {
                         None => {
                             self.children += 1;
@@ -810,7 +871,7 @@ impl<V: Volume> St<V> {
                     let own = !split;
                     let local = next(cx);
                     let value = PV::Encoded(cx.pool.add(value));
-                    cx.ops.push(POp::Add { local, parent, kind: if area { "area" } else { "entry" }, span: at.filter(|_| own), value });
+                    cx.ops.push(POp::Add { local, parent, kind: KINDS[kind], span: at.filter(|_| own), value });
                     let mut holder = local;
                     if let Some(span) = at.filter(|_| !own) {
                         holder += 1;
@@ -839,6 +900,18 @@ impl<V: Volume> St<V> {
             self.answers(input);
         }
         let done = STAGES.iter().position(|s| *s == self.stage).unwrap_or(0);
+        if self.stage == Stage::Gather {
+            for h in &mut self.held {
+                let Held::Node { sums, data: Some(d), error, .. } = h else { continue };
+                let n = d.iter().map(Piece::length).fold(0u64, u64::saturating_add).saturating_mul(sums.len() as u64);
+                if self.summed.saturating_add(n) > input.span.length.saturating_mul(TIMES) {
+                    sums.clear();
+                    error.get_or_insert((ErrorCode::Limit, NO_SUM));
+                } else {
+                    self.summed += n;
+                }
+            }
+        }
         for s in &STAGES[done + 1..] {
             let asks = self.asks(*s, cx, opts, input.span);
             if !asks.is_empty() {
@@ -850,7 +923,7 @@ impl<V: Volume> St<V> {
         self.stage = Stage::Gather;
         match self.end {
             End::No => Flow::Again,
-            End::Done => Flow::Done(input.span.length),
+            End::Done => Flow::Done(self.inner.used(input.span.length).min(input.span.length)),
             End::Fail(code, message) => Flow::Fail(code, message),
         }
     }

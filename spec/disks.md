@@ -48,6 +48,7 @@ These are new. unipath's registry gets each of them together with its parser:
 | UBIFS, JFFS2, YAFFS2, LogFS | `ns+ubifs`, `ns+jffs2`, `ns+yaffs2`, `ns+logfs` | |
 | cpio | `ns+cpio` | `id.occurrence`, as for tar |
 | U-Boot legacy image, FIT | `ns+uimage`, `ns+fit` | |
+| device tree | `ns+fdt`; `ns+fit` is the same parser | |
 
 - An index is decimal and is the one that Linux shows: 2 is `/dev/sda2`. Parts of an MBR's extended partition begin at 5.
 - A UUID or GUID is written in small letters with hyphens, as `blkid` prints it. GPT's fields are in mixed byte order, and the text follows that.
@@ -112,6 +113,12 @@ or `mixed`. `pool` is the thin pool that a volume is in, and `origin` what a sna
 of the root and isn't used.
 
 The label is in `label` and not in `name`: it is no path, several parts can have the same, and a hunt would take `x.zip` for the name of a file.
+
+**A device tree** (`fdt`) is flat, too. The root is `{version, size, boot_cpu, reserved, variant}`: `reserved` has `[address, length]` for each reserved memory, and `variant` is `fit` if there are images in it, else `dtb`. In the order of the tree follow a `node` `{name}` for each node and a `property` `{name}` for each property, with full paths without the first `/`.
+A property has its value as its range. The format doesn't store types, so the value is also in one of three fields, by the same guess as that of `dtc`: `text` (a list if there are several), `cells` (numbers of 32 bits), or `bytes`. None of them is there for an empty value, or one of more than 4 KiB.
+
+An image of a FIT is no `node` but an `entry` `{name: "images/kernel-1", description, type, arch, os, compression, load, entry, size, hashes, unchecked, signatures}` behind its properties and nodes. Its range is the data, wherever that is, and what is in it is identified. `hashes` is a map of the algorithms. CRC-32 and SHA-256 are compared, and a wrong one is an error;
+the others are named in `unchecked`. `signatures` has the algorithms, and nothing is verified.
 
 ## 3. Directories
 

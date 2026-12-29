@@ -45,6 +45,7 @@ parts:
   - {id: compression, type: md, src: chapters/formats/compression.md}
   - {id: archive-relatives, type: md, src: chapters/formats/archive-relatives.md}
   - {id: disks, type: md, src: chapters/formats/disks.md}
+  - {id: firmware, type: md, src: chapters/formats/firmware.md}
   - {id: file-systems, type: md, src: chapters/formats/file-systems.md}
   - {id: hdf5, type: md, src: chapters/formats/hdf5.md}
   - {id: hdf5-relatives, type: md, src: chapters/formats/hdf5-relatives.md}
