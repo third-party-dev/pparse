@@ -8,7 +8,9 @@
 extern crate alloc;
 
 mod group;
+mod map;
 mod text;
+mod thin;
 mod volume;
 
 use alloc::vec;

@@ -84,16 +84,16 @@ pub struct Item {
     /// It has no entry: it is what the root stands for.
     pub bare: bool,
     pub error: Option<(ErrorCode, &'static str)>,
-    /// One more error, whose text is made of what was read.
-    pub said: Option<(ErrorCode, String)>,
+    /// More errors, whose text is made of what was read.
+    pub said: Vec<(ErrorCode, String)>,
 }
 
 impl Item {
     pub fn area(word: &'static str, at: (u64, u64)) -> Item {
-        Item { part: false, value: vec![("area", Say::Word(word))], at: Some(at), made: None, bare: false, error: None, said: None }
+        Item { part: false, value: vec![("area", Say::Word(word))], at: Some(at), made: None, bare: false, error: None, said: Vec::new() }
     }
     pub fn part(value: Fields, at: Option<(u64, u64)>) -> Item {
-        Item { part: true, value, at, made: None, bare: false, error: None, said: None }
+        Item { part: true, value, at, made: None, bare: false, error: None, said: Vec::new() }
     }
     pub fn made(value: Fields, made: Made) -> Item {
         Item { made: Some(made), ..Item::part(value, None) }
@@ -104,7 +104,7 @@ impl Item {
     }
     /// A place in the table without a part.
     pub fn unused(index: u64) -> Item {
-        Item { part: false, value: vec![("area", Say::Word("unused")), ("index", Say::Int(index))], at: None, made: None, bare: false, error: None, said: None }
+        Item { part: false, value: vec![("area", Say::Word("unused")), ("index", Say::Int(index))], at: None, made: None, bare: false, error: None, said: Vec::new() }
     }
     /// The first error stays.
     pub fn error(&mut self, code: ErrorCode, message: &'static str) {
@@ -420,7 +420,7 @@ fn step<T: Table>(cx: &mut Cx, st: &mut St<T>, volumes: &[Span], input: &Input) 
         if let Some((code, message)) = i.error.or(cut.then_some((ErrorCode::Truncated, "the disk ends before this part does"))) {
             cx.ops.push(POp::Error { node: if i.bare { here } else { holder }, code, message });
         }
-        if let Some((code, message)) = &i.said {
+        for (code, message) in &i.said {
             let message = cx.pool.file_name(message.as_bytes());
             cx.ops.push(POp::Said { node: holder, code: *code, message });
         }

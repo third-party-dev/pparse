@@ -48,6 +48,7 @@ static SUITE: Suite = Suite {
         ("qcow2", "disks/tiny.qcow2", 0, 256),
         ("lvm", "disks/lvm-a.img", 0, 1024),
         ("lvm", "disks/lvm-b.img", 0, 1024),
+        ("lvm", "disks/lvm-kinds.img", 0, 1024),
         ("ext4", "disks/ext4.img", 0, 1024),
         ("ext4", "disks/ext2.img", 0, 1024),
         ("pickle", "sample-p0.pkl", 2000, 0),

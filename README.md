@@ -272,7 +272,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | java | parser | 124 | 47 |
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
-| lvm | parser | 197 | 73 |
+| lvm | parser | 247 | 90 |
 | macho | parser | 120 | 45 |
 | mbr | parser | 150 | 56 |
 | mlir | parser | 190 | 70 |

@@ -22,10 +22,10 @@ pub const LABEL: &str = "the checksum of the label is wrong";
 pub const DAMAGED: &str = "the metadata is damaged";
 pub const CUT: &str = "the volume ends before its metadata does";
 
-fn u32_(b: &[u8], at: usize) -> u32 {
+pub fn u32_(b: &[u8], at: usize) -> u32 {
     b.get(at..at + 4).map_or(0, |b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
 }
-fn u64_(b: &[u8], at: usize) -> u64 {
+pub fn u64_(b: &[u8], at: usize) -> u64 {
     u64::from(u32_(b, at)) | u64::from(u32_(b, at + 4)) << 32
 }
 

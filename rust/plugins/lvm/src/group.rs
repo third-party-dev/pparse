@@ -1,5 +1,6 @@
 //! What the root says, and where the bytes of a logical volume are.
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec;
@@ -8,165 +9,25 @@ use pparse_sdk::disk::*;
 use pparse_sdk::msg::ErrorCode;
 use pparse_sdk::walk::{File, Stop, bad, unsupported};
 
+use crate::map::*;
 use crate::text::{Node, Val};
+use crate::thin;
 use crate::volume::*;
-
-const SECTOR: u64 = 512;
-/// Logical volumes, and pieces of them, in a group.
-const LOGICAL: usize = 4096;
-const SEGMENTS: usize = 65536;
-/// How deep a volume can be made of others, and the pieces of one answer.
-const DEEP: usize = 8;
-const MOST: usize = 4096;
 
 const NONE: &str = "nothing in it says that it is a physical volume";
 const OLD: &str = "a volume of LVM 1, which isn't read";
 const SHORT: &str = "the volume is longer than what is here";
 const MANY: &str = "more logical volumes, or pieces of them, than what is read";
-const PIECES: &str = "its pieces don't lie side by side";
 const PAST: &str = "a piece of it is behind the end of a physical volume";
 const UNKNOWN: &str = "it is made of something that the group doesn't have";
-const KINDS: &str = "it has pieces of a kind that isn't read";
-const ROUND: &str = "it is made of itself, or of too many others";
 
-/// Where a piece of a segment is.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Where {
-    /// Of a file, by its number.
-    File(usize),
-    /// Of a physical volume that isn't here, by its number among those.
-    Missing(usize),
-    /// Of another logical volume, by the number of its table.
-    Table(usize),
-}
-
-/// Some extents of a logical volume in a row, in bytes.
-#[derive(Clone, Debug, Default)]
-struct Segment {
-    start: u64,
-    length: u64,
-    kind: u64,
-    /// The bytes of a stripe.
-    stripe: u64,
-    areas: Vec<(Where0, u64)>,
-}
-
-/// [`Where`] as numbers.
-type Where0 = (u64, u64);
-
-const STRIPED: u64 = 0;
-const OTHER: u64 = 1;
-
-impl Where {
-    fn load((kind, n): Where0) -> Where {
-        match kind {
-            0 => Where::File(n as usize),
-            1 => Where::Missing(n as usize),
-            _ => Where::Table(n as usize),
-        }
-    }
-    fn numbers(self) -> Where0 {
-        match self {
-            Where::File(n) => (0, n as u64),
-            Where::Missing(n) => (1, n as u64),
-            Where::Table(n) => (2, n as u64),
-        }
-    }
-}
-
-/// The segments of each logical volume that is needed for one.
-type Tables = Vec<Vec<Segment>>;
-
-fn save(t: &Tables) -> Vec<u64> {
-    let mut out = vec![t.len() as u64];
-    for segments in t {
-        out.push(segments.len() as u64);
-        for s in segments {
-            out.extend([s.start, s.length, s.kind, s.stripe, s.areas.len() as u64]);
-            out.extend(s.areas.iter().flat_map(|((k, n), at)| [*k, *n, *at]));
-        }
-    }
-    out
-}
-
-fn load(numbers: &[u64]) -> Option<Tables> {
-    let mut i = numbers.iter().copied();
-    let mut next = || i.next();
-    let mut out = Vec::new();
-    for _ in 0..next()?.min(LOGICAL as u64) {
-        let mut segments = Vec::new();
-        for _ in 0..next()?.min(SEGMENTS as u64) {
-            let mut s = Segment { start: next()?, length: next()?, kind: next()?, stripe: next()?, areas: Vec::new() };
-            for _ in 0..next()? {
-                s.areas.push(((next()?, next()?), next()?));
-            }
-            segments.push(s);
-        }
-        out.push(segments);
-    }
-    Some(out)
-}
-
-/// Where the byte `at` of a table is, and how many of the next ones, at most `most`, lie behind it.
-fn find(tables: &Tables, table: usize, at: u64, most: u64, names: &[&str], deep: usize) -> (Src, u64) {
-    let Some(segments) = tables.get(table).filter(|_| deep < DEEP) else { return (Src::Missing(ErrorCode::Malformed, ROUND.into()), most) };
-    let i = segments.partition_point(|s| s.start <= at);
-    let Some(s) = i.checked_sub(1).map(|i| &segments[i]).filter(|s| at - s.start < s.length) else {
-        return (Src::Missing(ErrorCode::Malformed, PIECES.into()), segments.get(i).map_or(most, |s| (s.start - at).min(most)));
-    };
-    let inside = at - s.start;
-    let mut run = (s.length - inside).min(most);
-    if s.kind != STRIPED || s.areas.is_empty() {
-        return (Src::Missing(ErrorCode::Unsupported, KINDS.into()), run);
-    }
-    let n = s.areas.len() as u64;
-    let (area, inner) = if n == 1 {
-        (0, inside)
-    } else {
-        run = run.min(s.stripe - inside % s.stripe);
-        let stripe = inside / s.stripe;
-        (stripe % n, stripe / n * s.stripe + inside % s.stripe)
-    };
-    let (what, base) = s.areas[area as usize];
-    let to = base.saturating_add(inner);
-    match Where::load(what) {
-        Where::File(f) => (Src::File(f, to), run),
-        Where::Missing(m) => (Src::Missing(ErrorCode::Truncated, format!("these bytes are on the volume {}, which is not here (--volumes gives it)", names.get(m).unwrap_or(&""))), run),
-        Where::Table(t) => find(tables, t, to, run, names, deep + 1),
-    }
-}
-
-/// Where these bytes are, in at most so many pieces.
-fn places(tables: &Tables, from: u64, to: u64, names: &[&str], most: usize) -> Vec<Place> {
-    let (mut out, mut at) = (Vec::new(), from);
-    // Stripes that are missing side by side are one place, so the steps are counted as well.
-    for _ in 0..16 * MOST {
-        if at >= to || out.len() >= most {
-            break;
-        }
-        let (from, length) = find(tables, 0, at, to - at, names, 0);
-        add_place(&mut out, Place { length, from });
-        at += length;
-    }
-    out
-}
-
-/// How many bytes are on which missing volumes.
-fn missing(tables: &Tables, table: usize, parts: u64, deep: usize, out: &mut Vec<(usize, u64)>) {
-    for s in tables.get(table).filter(|_| deep < DEEP).into_iter().flatten().filter(|s| s.kind == STRIPED) {
-        let each = s.length / s.areas.len().max(1) as u64 / parts;
-        for (what, _) in &s.areas {
-            match Where::load(*what) {
-                Where::Missing(m) => match out.iter_mut().find(|(n, _)| *n == m) {
-                    Some((_, n)) => *n = n.saturating_add(each),
-                    None => out.push((m, each)),
-                },
-                Where::Table(t) => missing(tables, t, parts, deep + 1, out),
-                Where::File(_) => {}
-            }
-        }
-    }
-}
+const NO_BYTES: &str = "it is an old kind of cache, or one whose data isn't in the volume behind it";
+const SHAPE: &str = "the RAID was given another shape, which isn't read";
+const MERGED: &str = "a snapshot is being merged into it, which isn't read";
+/// The disks of a RAID, as LVM has them.
+const DISKS: usize = 64;
+/// Superblocks and tables that are looked at.
+const HEADS: usize = 4096;
 
 struct Physical {
     uuid: String,
@@ -238,10 +99,136 @@ impl Volumes {
     }
 }
 
-/// The segments of a logical volume.
-fn segments(lv: &Node, extent: u64, physical: &[(&[u8], Physical)], logical: &[Node]) -> (Vec<Segment>, Option<&'static str>) {
-    let (mut out, mut fault, mut end) = (Vec::new(), None, 0);
-    let mut nodes: Vec<&Node> = lv.nodes.iter().filter(|n| n.name.starts_with(b"segment")).collect();
+/// What the names in a segment stand for.
+struct Names<'a> {
+    physical: &'a [(&'a [u8], Physical)],
+    logical: &'a BTreeMap<&'a [u8], usize>,
+}
+
+impl Names<'_> {
+    fn table(&self, name: &[u8]) -> Result<Area, &'static str> {
+        self.logical.get(name).map(|i| (Where::Table(*i).numbers(), 0)).ok_or(UNKNOWN)
+    }
+    /// `count` extents from the number `from` on.
+    fn area(&self, name: &Val, from: &Val, count: u64, extent: u64) -> Result<Area, &'static str> {
+        let (Val::Text(name), Val::Int(from)) = (name, from) else { return Err(UNKNOWN) };
+        let from = u64::try_from(*from).unwrap_or(u64::MAX);
+        match self.physical.iter().find(|(n, _)| n == name) {
+            Some((_, p)) if from.checked_add(count).is_none_or(|e| e > p.extents) => Err(PAST),
+            Some((_, p)) => Ok((p.here.numbers(), p.start.saturating_add(from * extent))),
+            None => Ok((self.table(name)?.0, from.saturating_mul(extent))),
+        }
+    }
+}
+
+/// What kind a segment is, without what LVM adds to the word.
+fn word(n: &Node) -> &[u8] {
+    n.text("type").split(|c| *c == b'+').next().unwrap_or(&[])
+}
+
+/// Fill in what a segment is made of. Of RAID also where the superblocks are.
+fn fill(n: &Node, extent: u64, names: &Names, s: &mut Segment, metas: &mut Vec<Area>) -> Result<(), &'static str> {
+    let sectors = |key| n.int(key).unwrap_or(0).saturating_mul(SECTOR);
+    let table = |key| names.table(n.text(key));
+    match word(n) {
+        b"striped" => {
+            s.stripe = sectors("stripe_size");
+            let list = n.list("stripes");
+            let count = (list.len() / 2) as u64;
+            // Each one has the same number of extents, in whole stripes.
+            let each = s.length / count.max(1);
+            if count == 0 || n.int("stripe_count") != Some(count) || s.length % (extent * count) != 0 || count > 1 && (s.stripe == 0 || each % s.stripe != 0) {
+                return Err(PIECES);
+            }
+            for pair in list.chunks_exact(2) {
+                s.areas.push(names.area(&pair[0], &pair[1], each / extent, extent)?);
+            }
+            s.kind = STRIPED;
+        }
+        b"mirror" => {
+            for pair in n.list("mirrors").chunks_exact(2) {
+                s.areas.push(names.area(&pair[0], &pair[1], s.length / extent, extent)?);
+            }
+            s.kind = MIRROR;
+        }
+        b"error" => s.kind = ERROR,
+        b"zero" => s.kind = ZERO,
+        b"thin-pool" | b"cache-pool" => s.kind = POOL,
+        b"thin" => {
+            s.kind = THIN;
+            s.areas.push(table("thin_pool")?);
+            s.more = n.int("device_id").unwrap_or(0);
+            if !n.text("external_origin").is_empty() {
+                s.areas.push(table("external_origin")?);
+            }
+        }
+        b"cache" | b"writecache" => {
+            s.kind = STRIPED;
+            s.areas.push(table("origin")?);
+        }
+        b"integrity" => {
+            // Otherwise the checksums are between the data.
+            if n.text("meta_dev").is_empty() {
+                return Err(NO_BYTES);
+            }
+            s.kind = STRIPED;
+            s.areas.push(table("origin")?);
+        }
+        raid => {
+            let level = layout(raid);
+            if level.is_none() && !matches!(raid, b"raid0" | b"raid0_meta" | b"raid1" | b"raid10" | b"raid10_near") {
+                return Ok(());
+            }
+            if n.int("reshape_count").unwrap_or(0) > 0 || n.int("data_offset").unwrap_or(0) > 0 {
+                return Err(SHAPE);
+            }
+            let list = [n.list("raids"), n.list("raid0_lvs")].concat();
+            let count = n.int("device_count").or(n.int("stripe_count")).unwrap_or(0) as usize;
+            // With or without superblocks.
+            let each = if count > 0 && count <= DISKS { list.len() / count } else { 0 };
+            if !matches!(each, 1 | 2) || list.len() != each * count {
+                return Err(PIECES);
+            }
+            for (i, name) in list.iter().enumerate() {
+                let Val::Text(name) = name else { return Err(UNKNOWN) };
+                let to = if each == 2 && i % 2 == 0 { &mut *metas } else { &mut s.areas };
+                to.push(names.table(name)?);
+            }
+            s.stripe = sectors("stripe_size");
+            s.kind = match (raid, level) {
+                (b"raid1", _) => {
+                    s.stripe = 0;
+                    MIRROR
+                }
+                (_, Some(level)) => {
+                    s.more = level;
+                    PARITY
+                }
+                (b"raid10" | b"raid10_near", _) => {
+                    s.more = n.int("data_copies").unwrap_or(2);
+                    TEN
+                }
+                _ => STRIPED,
+            };
+            let least = match s.kind {
+                PARITY => with_data(s.more, count as u64) > 0,
+                TEN => (1..=count as u64).contains(&s.more),
+                _ => true,
+            };
+            if !least || s.kind != MIRROR && s.stripe == 0 {
+                return Err(PIECES);
+            }
+        }
+    }
+    Ok(())
+}
+
+type Metas = Vec<(usize, Vec<Area>)>;
+
+/// The segments of a logical volume, and for RAID the superblocks of each.
+fn segments(lv: &Node, extent: u64, names: &Names) -> (Vec<Segment>, Metas, Option<&'static str>) {
+    let (mut out, mut all, mut fault, mut end) = (Vec::new(), Vec::new(), None, 0);
+    let mut nodes: Vec<&Node> = parts(lv).collect();
     nodes.sort_by_key(|n| n.int("start_extent"));
     for n in nodes {
         let bytes = |key| n.int(key).and_then(|v| v.checked_mul(extent));
@@ -257,79 +244,163 @@ fn segments(lv: &Node, extent: u64, physical: &[(&[u8], Physical)], logical: &[N
         }
         end = start + length;
         let mut s = Segment { start, length, kind: OTHER, ..Segment::default() };
-        if n.text("type") == b"striped" {
-            s.kind = STRIPED;
-            s.stripe = n.int("stripe_size").unwrap_or(0).saturating_mul(SECTOR);
-            let list = n.list("stripes");
-            let count = list.len() / 2;
-            // Each one has the same number of extents, in whole stripes.
-            let each = length / count.max(1) as u64;
-            let right = count > 0 && n.int("stripe_count") == Some(count as u64) && length % (extent * count as u64) == 0 && (count == 1 || s.stripe > 0 && each % s.stripe == 0);
-            if !right {
-                (s.kind, fault) = (OTHER, fault.or(Some(PIECES)));
-            }
-            for pair in list.chunks_exact(2).filter(|_| right) {
-                let [Val::Text(name), Val::Int(from)] = pair else {
-                    (s.kind, fault) = (OTHER, fault.or(Some(UNKNOWN)));
-                    break;
-                };
-                let from = u64::try_from(*from).unwrap_or(u64::MAX);
-                if let Some((_, p)) = physical.iter().find(|(n, _)| n == name) {
-                    if from.checked_add(each / extent).is_none_or(|e| e > p.extents) {
-                        (s.kind, fault) = (OTHER, fault.or(Some(PAST)));
-                        break;
-                    }
-                    s.areas.push((p.here.numbers(), p.start.saturating_add(from * extent)));
-                } else if let Some(i) = logical.iter().position(|l| l.name == *name) {
-                    s.areas.push((Where::Table(i).numbers(), from.saturating_mul(extent)));
-                } else {
-                    (s.kind, fault) = (OTHER, fault.or(Some(UNKNOWN)));
-                    break;
-                }
-            }
+        let mut metas = Vec::new();
+        if let Err(m) = fill(n, extent, names, &mut s, &mut metas) {
+            fault = fault.or(Some(m));
+            s = Segment { start, length, kind: OTHER, ..Segment::default() };
+        } else if !metas.is_empty() {
+            all.push((out.len(), metas));
         }
         out.push(s);
     }
-    (out, fault)
+    (out, all, fault)
 }
 
-/// The table `first` and those that it is made of, numbered anew.
-fn needed(all: &Tables, first: usize) -> Tables {
-    let mut order = vec![first];
-    let mut i = 0;
-    while i < order.len() {
-        for s in &all[order[i]] {
-            for (what, _) in &s.areas {
-                if let Where::Table(t) = Where::load(*what) && !order.contains(&t) {
-                    order.push(t);
+fn parts(lv: &Node) -> impl Iterator<Item = &Node> {
+    lv.nodes.iter().filter(|n| n.name.starts_with(b"segment"))
+}
+
+/// The table that belongs to a snapshot: LVM has a volume of its own for what ties the two together, which nobody sees.
+fn tied(lv: &Node) -> Option<&Node> {
+    parts(lv).find(|n| word(n) == b"snapshot")
+}
+
+/// The tables of all logical volumes of a group.
+struct Group<'a> {
+    tables: Tables,
+    faults: Vec<Option<(ErrorCode, String)>>,
+    metas: Vec<Metas>,
+    logical: BTreeMap<&'a [u8], usize>,
+}
+
+impl<'a> Group<'a> {
+    fn new(logical: &'a [Node], extent: u64, physical: &[(&[u8], Physical)]) -> Self {
+        let mut by_name = BTreeMap::new();
+        for (i, l) in logical.iter().enumerate() {
+            by_name.entry(&l.name[..]).or_insert(i);
+        }
+        let mut out = Group { tables: Vec::new(), faults: Vec::new(), metas: Vec::new(), logical: by_name };
+        for v in logical {
+            let (table, metas, fault) = segments(v, extent, &Names { physical, logical: &out.logical });
+            out.tables.push(table);
+            out.metas.push(metas);
+            out.faults.push(fault.map(|m| (ErrorCode::Malformed, m.into())));
+        }
+        // A thin volume is made of the two volumes of its pool.
+        for i in 0..logical.len() {
+            for (s, n) in out.tables[i].iter_mut().filter(|s| s.kind == THIN).zip(parts(&logical[i])) {
+                let pool = out.logical.get(n.text("thin_pool")).and_then(|p| parts(&logical[*p]).find(|n| word(n) == b"thin-pool"));
+                let two = pool.map(|p| [p.text("metadata"), p.text("pool")].map(|n| out.logical.get(n)));
+                match (pool, two) {
+                    (Some(p), Some([Some(tables), Some(data)])) => {
+                        s.areas[0] = (Where::Table(*tables).numbers(), 0);
+                        s.areas.insert(1, (Where::Table(*data).numbers(), 0));
+                        s.stripe = p.int("chunk_size").unwrap_or(0).saturating_mul(SECTOR);
+                    }
+                    _ => {
+                        *s = Segment { start: s.start, length: s.length, kind: OTHER, ..Segment::default() };
+                        out.faults[i].get_or_insert((ErrorCode::Malformed, UNKNOWN.into()));
+                    }
                 }
             }
         }
-        i += 1;
+        out
     }
-    let mut out: Tables = order.iter().map(|i| all[*i].clone()).collect();
-    for (what, _) in out.iter_mut().flatten().flat_map(|s| s.areas.iter_mut()) {
-        if let Where::Table(t) = Where::load(*what) {
-            *what = Where::Table(order.iter().position(|o| *o == t).unwrap_or(0)).numbers();
-        }
-    }
-    out
-}
 
-/// Is a table made of itself?
-fn deep(all: &Tables, table: usize, level: usize) -> bool {
-    level >= DEEP || all[table].iter().flat_map(|s| &s.areas).any(|(what, _)| matches!(Where::load(*what), Where::Table(t) if deep(all, t, level + 1)))
+    /// The table of a snapshot, in place of that of its store, if the store is one.
+    fn snapshots(&mut self, logical: &[Node]) -> BTreeMap<usize, (usize, Vec<u8>)> {
+        let mut out = BTreeMap::new();
+        for lv in logical {
+            let Some(n) = tied(lv) else { continue };
+            let origin = self.logical.get(n.text("origin")).copied();
+            if !n.text("merging_store").is_empty() {
+                if let Some(o) = origin {
+                    self.faults[o].get_or_insert((ErrorCode::Unsupported, MERGED.into()));
+                }
+                continue;
+            }
+            let (Some(o), Some(store)) = (origin, self.logical.get(n.text("cow_store")).copied()) else { continue };
+            let length = self.tables[o].last().map_or(0, |s| s.start + s.length);
+            let stripe = n.int("chunk_size").unwrap_or(0).saturating_mul(SECTOR);
+            let areas = [o, store].map(|t| (Where::Table(t).numbers(), 0)).to_vec();
+            out.insert(store, (self.tables.len(), n.text("origin").to_vec()));
+            self.tables.push(vec![Segment { length, kind: if stripe > 0 { SNAPSHOT } else { OTHER }, stripe, areas, ..Segment::default() }]);
+            self.faults.push(None);
+            self.metas.push(Vec::new());
+        }
+        out
+    }
+
+    /// Read what the disks themselves say of RAID, thin volumes and snapshots, and give what each table lacks.
+    fn settle(&mut self, names: &[&str], files: &[File]) -> Result<Vec<Option<Lacks>>, Stop> {
+        let (mut wait, mut left, mut looks) = (None, HEADS, LOOKED);
+        let (faults, metas) = (&mut self.faults, &self.metas);
+        let lacks = in_order(&mut self.tables, |tables, t| {
+            for i in 0..tables[t].len() {
+                let s = tables[t][i].clone();
+                let map = Map::new(tables, names, files);
+                map.left.set(looks);
+                let metas = metas[t].iter().find(|(n, _)| *n == i).map(|(_, m)| m);
+                let heads = metas.map_or(usize::from(matches!(s.kind, THIN | SNAPSHOT)), Vec::len);
+                if heads == 0 {
+                    continue;
+                }
+                if heads > left {
+                    faults[t].get_or_insert((ErrorCode::Limit, MANY.into()));
+                    tables[t][i].kind = OTHER;
+                    continue;
+                }
+                left -= heads;
+                let said = match (metas, s.kind) {
+                    (Some(m), _) => thin::up_to_date(&map, m).map(|until| Segment { until, ..s.clone() }),
+                    (_, THIN) => thin::device(&map, s.areas[0], s.more, s.stripe).map(|more| Segment { more, ..s.clone() }),
+                    _ => thin::lists(&map, s.areas[1], s.stripe).map(|more| Segment { more, ..s.clone() }),
+                };
+                looks = map.left.get();
+                match said {
+                    Ok(s) => tables[t][i] = s,
+                    Err(No::Wait(w)) => wait = Some(w),
+                    // If the tables are on a volume that isn't here, the entry says that by itself. Nobody knows how many lists a snapshot has, so its bytes are missing, and not those of its origin.
+                    Err(No::Is(Src::Missing(ErrorCode::Truncated, _))) => {
+                        if s.kind == SNAPSHOT {
+                            tables[t][i].more = u64::MAX;
+                        }
+                    }
+                    Err(No::Is(Src::Missing(code, m))) => {
+                        tables[t][i].kind = BROKEN;
+                        faults[t].get_or_insert((code, m));
+                    }
+                    Err(No::Is(_)) => {}
+                }
+            }
+        });
+        wait.map_or(Ok(lacks), Err)
+    }
 }
 
 fn kind(lv: &Node) -> Vec<u8> {
     let mut kinds: Vec<Vec<u8>> = Vec::new();
-    for n in lv.nodes.iter().filter(|n| n.name.starts_with(b"segment")) {
-        let k = if n.text("type") == b"striped" && n.int("stripe_count") == Some(1) { b"linear".to_vec() } else { n.text("type").to_vec() };
+    for n in parts(lv) {
+        let k = if word(n) == b"striped" && n.int("stripe_count") == Some(1) { b"linear".to_vec() } else { word(n).to_vec() };
         if !kinds.contains(&k) {
             kinds.push(k);
         }
     }
     if kinds.len() == 1 { kinds.remove(0) } else { b"mixed".to_vec() }
+}
+
+/// Can a cache have newer blocks than the volume behind it?
+fn stale(logical: &[Node], lv: &Node) -> bool {
+    parts(lv).any(|n| match word(n) {
+        b"writecache" => true,
+        b"cache" => {
+            // The mode is in the segment, or in that of the pool.
+            let pool = logical.iter().find(|l| l.name == n.text("cache_pool")).and_then(|p| parts(p).next());
+            let mode = [Some(n), pool].into_iter().flatten().map(|n| n.text("cache_mode")).find(|m| !m.is_empty());
+            !matches!(mode, Some(b"writethrough" | b"passthrough"))
+        }
+        _ => false,
+    })
 }
 
 fn texts_of(list: &[Val]) -> Vec<Vec<u8>> {
@@ -404,7 +475,11 @@ impl Table for Lvm {
             l.errors.push((ErrorCode::Limit, MANY));
             return Ok(l);
         };
-        let (tables, mut faults): (Tables, Vec<_>) = logical.iter().map(|v| segments(v, extent, &physical, logical)).unzip();
+        let names: Vec<&str> = lost.iter().map(String::as_str).collect();
+        let mut made = Group::new(logical, extent, &physical);
+        let snapshots = made.snapshots(logical);
+        let lacks = made.settle(&names, files)?;
+        let (tables, mut faults) = (made.tables, made.faults);
         // Two pieces on the same extents.
         let mut used: Vec<(Where0, u64, u64, usize)> = Vec::new();
         for (i, t) in tables.iter().enumerate() {
@@ -416,48 +491,74 @@ impl Table for Lvm {
         let mut end = ((9, 0), 0);
         for (w, at, n, i) in &used {
             if end.0 == *w && *at < end.1 {
-                faults[*i] = faults[*i].or(Some(OVERLAPS));
+                faults[*i].get_or_insert((ErrorCode::Malformed, OVERLAPS.into()));
             }
             end = (*w, if end.0 == *w { end.1.max(at + n) } else { at + n });
         }
-        let names: Vec<&str> = lost.iter().map(String::as_str).collect();
-        for (i, v) in logical.iter().enumerate() {
-            let size = tables[i].last().map_or(0, |s| s.start + s.length);
-            let round = deep(&tables, i, 0);
-            let mine = if round { vec![Vec::new()] } else { needed(&tables, i) };
-            let mut lacks = Vec::new();
-            missing(&mine, 0, 1, 0, &mut lacks);
-            let visible = v.has("status", b"VISIBLE");
-            let mut value = vec![("index", Say::Int(i as u64 + 1)), ("name", Say::Text([&group.name[..], b"/", &v.name[..]].concat())), ("uuid", text(v.text("id"))), ("size", Say::Int(size)), ("type", Say::Text(kind(v)))];
-            value.push(("complete", if lacks.is_empty() { Say::Yes } else { Say::No }));
+        let mut needed = Needed::new(tables.len());
+        let mut index = 0;
+        for (i, v) in logical.iter().enumerate().filter(|(_, v)| tied(v).is_none()) {
+            index += 1;
+            let snapshot = snapshots.get(&i);
+            let t = snapshot.map_or(i, |(t, _)| *t);
+            let size = tables[t].last().map_or(0, |s| s.start + s.length);
+            let visible = snapshot.is_some() || v.has("status", b"VISIBLE");
+            let full = |name: &[u8]| Say::Text([&group.name[..], b"/", name].concat());
+            let mut value = vec![("index", Say::Int(index)), ("name", full(&v.name)), ("uuid", text(v.text("id"))), ("size", Say::Int(size)), ("type", if snapshot.is_some() { Say::Word("snapshot") } else { Say::Text(kind(v)) })];
+            let whole = lacks[t].as_ref().is_some_and(Vec::is_empty);
+            value.push(("complete", if whole { Say::Yes } else { Say::No }));
             value.extend((!visible).then_some(("visible", Say::No)));
+            let first = parts(v).next();
+            let named = |key| first.map(|n| n.text(key)).filter(|t| !t.is_empty());
+            let is_thin = tables[i].iter().any(|s| s.kind == THIN) || first.is_some_and(|n| word(n) == b"thin");
+            value.extend(named("thin_pool").map(|p| ("pool", full(p))));
+            value.extend(snapshot.map(|(_, o)| &o[..]).or(if is_thin { named("origin").or(named("external_origin")) } else { None }).map(|o| ("origin", full(o))));
+            value.extend(stale(logical, v).then_some(("stale", Say::Yes)));
             value.extend(v.int("creation_time").map(|n| ("crtime", Say::Int(n))));
             value.extend((!v.list("tags").is_empty()).then(|| ("tags", Say::Texts(texts_of(v.list("tags"))))));
             let mut item = Item::part(value, None);
-            if round || size == 0 {
-                item.error(ErrorCode::Malformed, if round { ROUND } else { PIECES });
-            } else if visible {
-                // In one piece on this volume, it is a range of it.
-                match &places(&mine, 0, size, &names, 2)[..] {
-                    [Place { length, from: Src::File(0, at) }] if *length == size => item.at = Some((*at, size)),
-                    _ => {
-                        let mut params = vec![("tables", Say::Ints(save(&mine)))];
-                        params.extend((!lost.is_empty()).then(|| ("lost", Say::Text(lost.join(" ").into_bytes()))));
-                        item.made = Some(Made { length: size, name: "lvm", params });
+            let pool = tables[t].iter().any(|s| s.kind == POOL);
+            let mine = if lacks[t].is_none() || size == 0 { None } else { Some(needed.of(&tables, t)) };
+            match &mine {
+                None if lacks[t].is_none() => item.error(ErrorCode::Malformed, ROUND),
+                None => item.error = faults[t].is_none().then_some((ErrorCode::Malformed, PIECES)),
+                Some(None) => item.error(ErrorCode::Limit, WIDEST),
+                Some(Some(mine)) if visible && !pool => {
+                    // In one piece on this volume, it is a range of it. Others can need to read before anybody knows where they are.
+                    let plain = mine.iter().flatten().all(|s| s.kind == STRIPED);
+                    let one = if plain { Map::new(mine, &names, files).places(0, size, 2)? } else { Vec::new() };
+                    match &one[..] {
+                        [Place { length, from: Src::File(0, at) }] if *length == size => item.at = Some((*at, size)),
+                        _ => {
+                            let mut params = vec![("tables", Say::Ints(save(mine)))];
+                            params.extend((!lost.is_empty()).then(|| ("lost", Say::Text(lost.join(" ").into_bytes()))));
+                            item.made = Some(Made { length: size, name: "lvm", params });
+                        }
                     }
                 }
+                Some(Some(_)) => {}
             }
-            if let Some(m) = faults[i] {
-                item.error(ErrorCode::Malformed, m);
-            } else if mine.iter().flatten().any(|s| s.kind == OTHER) {
-                item.error(ErrorCode::Unsupported, KINDS);
+            // The first of the errors of what it is made of.
+            let fault = faults[t].take();
+            if let Some(Some(mine)) = &mine
+                && fault.is_none()
+            {
+                if mine.iter().flatten().any(|s| s.kind == OTHER) {
+                    item.error(ErrorCode::Unsupported, KINDS);
+                } else if mine.iter().flatten().any(|s| s.kind == BROKEN) {
+                    item.error(ErrorCode::Malformed, LOST);
+                }
             }
+            let (old, lacks): (Lacks, Lacks) = lacks[t].iter().flatten().partition(|(m, _)| *m == STALE);
+            item.said.extend(old.iter().map(|(_, n)| (ErrorCode::Truncated, format!("{n} of {size} bytes are only on a part of the RAID that was out of date"))));
             if !lacks.is_empty() {
                 let bytes = lacks.iter().fold(0u64, |a, (_, n)| a.saturating_add(*n));
+                let some = if bytes == 0 { String::from("some of its") } else { format!("{bytes} of {size}") };
                 let which: Vec<&str> = lacks.iter().map(|(m, _)| names[*m]).collect();
                 let which = if let [one] = which[..] { format!("the volume {one}, which is") } else { format!("the volumes {}, which are", which.join(", ")) };
-                item.said = Some((ErrorCode::Truncated, format!("{bytes} of {size} bytes are on {which} not here (--volumes gives {})", if lacks.len() == 1 { "it" } else { "them" })));
+                item.said.push((ErrorCode::Truncated, format!("{some} bytes are on {which} not here (--volumes gives {})", if lacks.len() == 1 { "it" } else { "them" })));
             }
+            item.said.extend(fault);
             l.items.push(item);
         }
         // What no logical volume has, of the volume itself.
@@ -484,9 +585,9 @@ impl Table for Lvm {
         Ok(l)
     }
 
-    fn map(ask: &Ask, _: &[File]) -> Result<Vec<Place>, Stop> {
+    fn map(ask: &Ask, files: &[File]) -> Result<Vec<Place>, Stop> {
         let Some(tables) = load(ask.ints("tables")) else { return bad(PIECES) };
         let names: Vec<&str> = ask.text("lost").split(' ').collect();
-        Ok(places(&tables, ask.offset, ask.size(), &names, MOST))
+        Map::new(&tables, &names, files).places(ask.offset, ask.size(), MOST)
     }
 }

@@ -1,14 +1,15 @@
 # FORMAT: physical volumes of LVM 2
 
-Status: linear and striped volumes complete, others named   Updated: 2026-12-29
-(complete = the logical volumes have the same bytes as the devices that LVM 2.03.31 and Linux 6.18 make of them, on one disk and on two)
+Status: linear, striped, mirror, RAID, thin and snapshot volumes complete; caches show what is behind them   Updated: 2026-12-29
+(complete = the logical volumes have the same bytes as the devices that LVM 2.03.31 and Linux 6.18 and 7.0 make of them, on one disk and on up to six)
 Blocked: none
-Producer(s): LVM 2, installers of Linux distributions        Extensions: none, it is a disk or a partition        Issue: yannt-lfp3.17
+Producer(s): LVM 2, installers of Linux distributions        Extensions: none, it is a disk or a partition        Issue: yannt-lfp3.17, yannt-lfp3.19
 
 ## Sources
 | Source | Kind | Covers | Notes |
 | --- | --- | --- | --- |
 | Disks that LVM 2.03.31 made and read in a virtual machine (QEMU, Linux 6.18.5), 2026-12-29 | program | label, header, ring, text, linear and striped segments | compared with, byte for byte |
+| The same with Linux 7.0.0, 2026-12-29: every type in "Segments of other types" below, and a RAID 1, 5 and 10 that were written to while one disk was away | program | layouts of RAID, its superblocks, thin pools, old snapshots, caches | 38 volumes have the same SHA-256 as the device of the kernel. The disks aren't kept |
 | The layout of the label and of the headers | from memory | names and offsets of the fields, the start of the checksum | confirmed by the disks above. No source code was read |
 
 The bit that marks metadata as ignored, and the header of LVM 1, are from memory only.
@@ -47,6 +48,34 @@ stripes = [
 
 A linear segment is one with a single stripe. Every physical volume has the same text.
 
+## Segments of other types
+A segment names other logical volumes, whose names end in what they are for (`_rimage_0`, `_tdata`). They aren't `VISIBLE`.
+
+**RAID** has `raids`, a list of (superblock, data) for each disk, `device_count` and `stripe_size`. (`raid0` has `raid0_lvs`, without superblocks, and `stripe_count`. `mirror` has `mirrors` with offsets.) The types are the layouts of md:
+
+| Type | Parity of stripe `r` with `n` disks | The data |
+| --- | --- | --- |
+| `raid4` | disk 0 | the others in order |
+| `raid5_n` | the last disk | in order |
+| `raid5_ls`, which is also `raid5` | `n-1 - r%n` | begins behind the parity, and goes around |
+| `raid5_la` | `n-1 - r%n` | in order, without the parity |
+| `raid5_rs`, `raid5_ra` | `r%n` | as `ls` and `la` |
+| `raid6_zr`, which is also `raid6` | `r%n` and the next one | in order, without the two |
+| `raid6_nr` | `n-1 - (r+1)%n` and the next one | in order, without the two |
+| `raid6_nc` | `n-1 - r%n` and the next one | begins behind the two, and goes around |
+| `raid6_ls_6` and others with `_6` | as RAID 5 with one disk less | the last disk has the second parity |
+| `raid10`, `data_copies` | none | copy `j` of chunk `c` is on disk `(c*copies + j) % n` |
+
+**The superblock** of a disk (`_rmeta_`): `DmRd`, features (4), number of disks (4), its own number (4), events (8), a bit for each disk that failed (8), and up to which sector it is filled (8, all ones when it is whole). A disk with fewer events than the others is out of date. `raid1` with integrity has the bytes in the volume `origin` of the segment `integrity`.
+
+**A thin pool** has the volumes `metadata` and `pool`, and a chunk size. The metadata is in blocks of 4 KiB with a CRC-32C (not turned over at the end) mixed with a number for each kind of block: 160774 for the first one, 121107 for the nodes of trees. The first one has the number 27022010 at +32, the root of the tree of volumes at +320, and the sectors of a chunk at +336.
+A node has flags (1 has others below it, 2 is a leaf), its own number, how many entries it has and how many fit, and the size of a value; then all keys, and then all values. The key of the first tree is `device_id`, and its value the root of the volume's own tree. There, the key is the chunk of the volume, and the value the chunk of the pool, 24 bits to the left.
+A chunk without an entry was never written: it is in `external_origin`, or zero.
+
+**A snapshot of the old kind** is three volumes: the origin, the store (`cow_store`, which has the name of the snapshot), and `snapshot0` or so, whose segment ties them together. The store begins with a chunk: `SnAp`, valid (4), version 1 (4), sectors of a chunk (4). Then comes a list in one chunk of (chunk, place in the store), 16 bytes for each, then the chunks that it names, the next list, and so on up to an entry with the place 0. What isn't in a list is as it is in the origin.
+
+**Caches** (`cache`, `writecache`) name the slow volume `origin`.
+
 ## What the parser says
 See spec/disks.md.
 
@@ -56,5 +85,10 @@ See spec/disks.md.
 - **Several volumes** belong together by `group_uuid`: `--volumes` gives them, and a hunt groups them by the claim `by-id` (spec/hunting.md, "Relating findings").
 - `history` has the older texts of the first ring that can still be read whole. What they say of the volumes isn't shown.
 
+- **RAID** reads a copy that is here and up to date. Data on a disk of RAID 4, 5 or 6 that isn't is an error: nothing is worked out from the parity.
+- **A cache isn't read.** The volume has the bytes behind it, and `stale: true` if newer ones can be in the cache.
+- A snapshot whose lists take more than 960 KiB is an error (`limit`).
+- A snapshot that ran full, and pools whose tables have a wrong checksum, are errors.
+
 ## Not done
-Segments of other types (mirrors, RAID, thin pools, snapshots, caches) are entries with the error `unsupported`. LVM 1 is only recognized.
+Working out missing data from parity; what is in a cache; a RAID that is being reshaped, a snapshot that is being merged, VDO: these are entries with the error `unsupported`. LVM 1 is only recognized.

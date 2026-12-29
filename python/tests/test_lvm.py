@@ -5,6 +5,8 @@ What LVM 2.03.31 itself says of the same disks is in docs/formats/FORMAT-lvm.md:
 import json
 import os
 import random
+import struct
+import time
 import unittest
 
 from tests import FIXTURES
@@ -33,7 +35,7 @@ class Lvm(Disks):
         out = {}
         for v, e in nodes(r, root, "entry"):
             data = None
-            if v.get("complete") and v.get("visible", True) and not e:
+            if v.get("complete") and v.get("visible", True) and not e and not v["type"].endswith("-pool"):
                 data = read(r, path, "dev+lvm:/?id.uuid=" + v["uuid"])
             out[v["name"]] = v, e, data
         return errors(r, root), out
@@ -219,6 +221,214 @@ class Lvm(Disks):
         self.assertIn("5000\t%d\tlvm\t" % len(whole), said)
         said = self.reports(A, "--paths")
         self.assertIn("lvm-a.img#dev+lvm:/?id.index=1#ns+vfat:/docs/deep/pieces.json", said)
+
+    # ---------- mirrors, RAID, thin pools and snapshots ----------
+
+    def test_the_fixture_of_kinds(self):
+        path = os.path.join(FIXTURES, "disks", "lvm-kinds.img")
+        wrong, have = self.given(path)
+        self.assertEqual(wrong, [])
+        self.assertEqual({n[4:]: d for n, (v, _, d) in have.items() if d is not None}, MADE.kinds())
+        self.assertEqual({n[4:]: (v["type"], v.get("pool"), v.get("origin")) for n, (v, _, _) in have.items() if v.get("visible", True)}, {
+            "notes": ("raid1", None, None), "five": ("raid5_ls", None, None), "pool": ("thin-pool", None, None), "home": ("thin", "box/pool", None),
+            "before": ("thin", "box/pool", "box/home"), "var": ("linear", None, None), "old": ("snapshot", None, "box/var"),
+        })  # fmt: skip
+        self.steps_that_save("lvm", path)
+
+    def alone(self, group, name="x", *less):
+        """(value, errors, bytes) of a volume, as both hosts say, without the disks in `less`."""
+        disks = [p for i, p in enumerate(self.files(group.write())) if i not in less]
+        wrong, have = self.given(*disks)
+        self.assertEqual(wrong, [])
+        v, e, data = have["laptop/" + name]
+        got = self.same("get", disks[0] + "#dev+lvm:/?id.name=laptop/" + name, "--bytes", *(a for d in disks[1:] for a in ("--volumes", d)))
+        # `read` gives what is there, and the command says that it isn't all.
+        self.assertTrue(data is None or got.stdout == data and (len(data) == v["size"]) == (got.returncode == 0), (v, e, got.stderr))
+        return v, e, data, got
+
+    def test_raid(self):
+        """Every layout: with all disks, and with each one missing in turn."""
+        data = random.Random(1).randbytes(24 * 4096)
+        for kind, disks in (("raid0", 3), ("raid1", 3), ("raid10", 4), ("raid10", 3), *((k, n) for k in ("raid4", "raid5_n", "raid5_la", "raid5_ra", "raid5_ls", "raid5_rs") for n in (3, 5)),
+                            *((k, 5) for k in ("raid6_zr", "raid6_nr", "raid6_nc", "raid6_n_6", "raid6_la_6", "raid6_ra_6", "raid6_ls_6", "raid6_rs_6"))):  # fmt: skip
+            with self.subTest(kind=kind, disks=disks):
+                g = MADE.Group([30] * disks)
+                g.raid("x", data, kind, list(range(disks)), stripe=1024, metas=kind != "raid0")
+                v, e, got, _ = self.alone(g)
+                self.assertTrue((v["type"], v["complete"], e, got) == (kind, True, [], data))
+                last = self.alone(g, "x", disks - 1)
+                if kind in ("raid1", "raid10"):
+                    self.assertTrue((last[0]["complete"], last[1], last[2]) == (True, [], data))
+                elif kind == "raid5_n":
+                    # The last disk has only parity.
+                    self.assertTrue((last[0]["complete"], last[2]) == (True, data))
+                elif kind.endswith("_6"):
+                    self.assertTrue((last[0]["complete"], last[2]) == (True, data))
+                else:
+                    self.assertFalse(last[0]["complete"])
+                    self.assertIn("the volume disk%s0-" % "ABCDE"[disks - 1], last[1][0][1])
+                    self.assertIn(b"which is not here", last[3].stderr)
+                    self.assertTrue(data.startswith(last[3].stdout))
+
+    def test_a_disk_of_a_raid_that_is_out_of_date(self):
+        data, stale = random.Random(2).randbytes(8 * 4096), b"old".ljust(4096, b"!")
+        for kind, n in (("raid1", 2), ("raid10", 4), ("raid5_ls", 3)):
+            with self.subTest(kind=kind):
+                g = MADE.Group([30] * n)
+                g.raid("x", data, kind, list(range(n)), stripe=4096, events=[3] + [5] * (n - 1))
+                # Its bytes are others, and nobody gets to see them.
+                name, _, (text,) = next(l for l in g.logical if l[0] == "x_rimage_0")
+                at = g.start + int(text[-2].rsplit(", ")[1]) * MADE.EXTENT
+                g.disks[0][at : at + 4096] = stale
+                v, e, got, said = self.alone(g)
+                if kind == "raid5_ls":
+                    self.assertEqual((v["complete"], e), (False, [("truncated", "10922 of 32768 bytes are only on a part of the RAID that was out of date")]))
+                    self.assertIn(b"a part of the RAID that was out of date", said.stderr)
+                else:
+                    self.assertTrue((v["complete"], e, got) == (True, [], data))
+        # One that is being filled is right up to some place.
+        g = MADE.Group([30, 30])
+        g.raid("x", data, "raid1", [0, 1], until=[5000 // 512 * 512, -1])
+        name, _, (text,) = next(l for l in g.logical if l[0] == "x_rimage_0")
+        at = g.start + int(text[-2].rsplit(", ")[1]) * MADE.EXTENT
+        g.disks[0][at + 8192 : at + 12288] = stale
+        self.assertTrue(self.alone(g)[2] == data)
+
+    def pool_of(self, *volumes, **more):
+        g = MADE.Group((200,))
+        g.pool("pool", list(volumes), **more)
+        return g
+
+    def test_thin(self):
+        r = random.Random(3)
+        long = bytearray(150 * 4096)
+        for i in r.sample(range(150), 60):
+            long[i * 4096 : i * 4096 + 5000] = r.randbytes(5000)
+        long = bytes(long[: 150 * 4096])
+        for fanout in (252, 7, 3):
+            with self.subTest(fanout=fanout):
+                g = self.pool_of(("x", long, None), ("y", long[4096:], "x"), ("z", bytes(4 * 4096), None), fanout=fanout)
+                self.assertTrue(self.alone(g)[2] == long)
+                self.assertTrue(self.alone(g, "y")[2] == long[4096:])
+                self.assertEqual(self.alone(g, "z")[2], bytes(4 * 4096))
+        # What was never written is in the volume that it was made of, up to the end of that.
+        behind, thin = r.randbytes(3 * 4096), bytearray(5 * 4096)
+        thin[4096:8192] = r.randbytes(4096)
+        g = self.pool_of(("x", bytes(thin), None))
+        g.hidden("ext", behind, 0)
+        text = next(l for l in g.logical if l[0] == "x")[2][0]
+        text.append('external_origin = "ext"')
+        v, _, got, _ = self.alone(g)
+        self.assertEqual(v["origin"], "laptop/ext")
+        self.assertTrue(got == behind[:4096] + thin[4096:8192] + behind[8192:] + bytes(8192))
+
+    def test_damaged_pools(self):
+        data = random.Random(4).randbytes(12 * 4096)
+
+        def with_blocks(change, **more):
+            return self.alone(self.pool_of(("x", data, None), change=change, **more))
+
+        def put(n, at, form, *v):
+            return lambda blocks: struct.pack_into(form, blocks[n], at, *v)
+
+        tables = "the tables that say where its bytes are can't be read"
+        # The table of the volume is block 1, or the leaves are the first ones and the root is behind them.
+        for change, more, want in (
+            (put(0, 32, "<Q", 5), {}, "the thin pool has no tables"),
+            (put(0, 336, "<I", 128), {}, "the thin pool has chunks of another size than what LVM says"),
+            (put(2, 32, "<Q", 9), {}, "the thin pool doesn't know this volume"),
+            (put(0, 320, "<Q", 1 << 50), {}, tables),
+            (put(2, 16, "<I", 253), {}, tables),
+        ):
+            with self.subTest(want=want):
+                v, e, got, said = with_blocks(change, **more)
+                self.assertEqual((e, got), ([("malformed", want)], None))
+                self.assertIn(tables.encode(), said.stderr)
+        for n, (change, more) in enumerate(((put(1, 8, "<Q", 7), {}), (put(1, 24, "<I", 4), {}), (put(1, 40, "<Q", 0), {}), (put(4, 32 + 8 * 252, "<Q", 4), {"fanout": 4}))):
+            v, e, got, said = with_blocks(change, **more)
+            self.assertEqual((e, len(got) < len(data)), ([], True), (n, said.stderr))
+            self.assertIn(tables.encode(), said.stderr)
+        # A place behind the end of the pool.
+        got = with_blocks(put(1, 32 + 8 * 252, "<Q", 1 << 63))[3]
+        self.assertIn(b"its pieces don't lie side by side", got.stderr)
+        # A wrong checksum.
+        g = self.pool_of(("x", data, None))
+        g.disks[0][g.start + 4096 + 100] ^= 1
+        self.assertIn(tables.encode(), self.alone(g)[3].stderr)
+
+    def test_old_snapshots(self):
+        r = random.Random(5)
+        then = r.randbytes(40 * 4096)
+        now = bytearray(then)
+        for i in r.sample(range(160), 100):
+            now[i * 1024 : i * 1024 + 9] = b"not then!"
+        for change in (0, 1, 64, 65, 100):
+            with self.subTest(change=change):
+                now = bytearray(then)
+                for i in r.sample(range(160), change):
+                    now[i * 1024 : i * 1024 + 9] = b"not then!"
+                g = MADE.Group((120,))
+                g.hidden("base", bytes(now), 0)
+                g.snapshot("x", "base", bytes(now), then)
+                v, e, got, _ = self.alone(g)
+                self.assertTrue((v["type"], v["size"], e, got) == ("snapshot", len(then), [], then))
+        g = MADE.Group((120,))
+        g.hidden("base", bytes(now), 0)
+        g.snapshot("x", "base", bytes(now), then, valid=0)
+        self.assertEqual(self.alone(g)[1], [("malformed", "the snapshot isn't valid any more: there was no room for what has changed")])
+        # Without its store nobody knows what has changed: the bytes of now aren't those of then.
+        g = MADE.Group((50, 50))
+        g.hidden("base", bytes(now), 0)
+        g.snapshot("x", "base", bytes(now), then, disk=1, spare=0)
+        v, e, got, said = self.alone(g, "x", 1)
+        self.assertEqual((v["complete"], e[0][0], said.stdout), (False, "truncated", b""))
+        self.assertIn(b"which is not here", said.stderr)
+        # One that was never used has nothing in it.
+        g = MADE.Group((120,))
+        g.hidden("base", then, 0)
+        g.hidden("x", bytes(8192), 0)
+        g.snapshot("y", "base", then, then)
+        g.logical[-1][2][0][-1] = 'cow_store = "x"'
+        self.assertTrue(self.alone(g)[2] == then)
+
+    def test_caches(self):
+        data = random.Random(6).randbytes(4096)
+        for kind, mode, want in (("cache+CACHE_USES_CACHEVOL", "writeback", True), ("cache", "writethrough", None), ("cache", None, True), ("writecache", None, True)):
+            g = MADE.Group((9,))
+            g.hidden("base", data, 0)
+            g.add("x", b"", extra=[["start_extent = 0", "extent_count = 1", 'type = "%s"' % kind, 'origin = "base"'] + (['cache_mode = "%s"' % mode] if mode else [])])
+            v, e, got, _ = self.alone(g)
+            self.assertEqual((v["type"], v.get("stale"), e, got == data), (kind.split("+")[0], want, [], True))
+
+    def test_too_much_of_each_other(self):
+        """Volumes made of volumes many times over, which takes a program that goes every way forever."""
+        for deep in (6, 12):
+            g = MADE.Group((9,))
+            g.hidden("v0", b"at the bottom".ljust(4096, b"."), 0)
+            for i in range(1, deep):
+                text = ["start_extent = 0", "extent_count = 200", 'type = "mirror"', "mirror_count = 200", "mirrors = [", ",".join('"v%d", 0' % (i - 1) for _ in range(200)), "]"]
+                g.add("x" if i == deep - 1 else "v%d" % i, b"", extra=[text])
+            g.ring, g.start = 60 * 4096, 61 * 4096
+            for i in range(len(g.disks)):
+                g.disks[i] = bytearray(g.start + 9 * 4096)
+            path = self.file(g.write()[0])
+            at = time.monotonic()
+            said = self.same("parse", path, "--depth", "1").stdout.decode()
+            self.assertLess(time.monotonic() - at, 20)
+            self.assertIn("laptop/x", said)
+            self.assertEqual("it is made of itself, or of too many others" in said, deep == 12)
+
+    def test_damaged_kinds(self):
+        """Any byte of the tables can be wrong. That is an error or other bytes, and never a crash."""
+        with open(os.path.join(FIXTURES, "disks", "lvm-kinds.img"), "rb") as f:
+            whole = f.read()
+        r = random.Random(7)
+        for _ in range(12):
+            broken = bytearray(whole)
+            for _ in range(6):
+                at = r.randrange(45056, len(whole))
+                broken[at] = r.randrange(256)
+            self.assertNotIn(b"trap", self.same("parse", self.file(bytes(broken))).stderr)
 
     @unittest.skipUnless(os.path.exists(BURY.PPARSE), MISSING)
     def test_the_option(self):

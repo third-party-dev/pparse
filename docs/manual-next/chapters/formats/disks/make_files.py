@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 make_files.py FOLDER: writes the disks of this chapter, mbr.img, gpt.img, tiny.qcow2, lvm-a.img and lvm-b.img, which are fixtures of the tests."""
+"""python3 make_files.py FOLDER: writes the disks of this chapter, mbr.img, gpt.img, tiny.qcow2, lvm-a.img, lvm-b.img and lvm-kinds.img, which are fixtures of the tests."""
 
 import importlib.util
 import os
@@ -17,5 +17,5 @@ for name in ("mbr", "gpt"):
     with open(os.path.join(sys.argv[1], name + ".img"), "wb") as f:
         f.write(made.disk())
 
-for name in ("tiny.qcow2", "lvm-a.img", "lvm-b.img"):
+for name in ("tiny.qcow2", "lvm-a.img", "lvm-b.img", "lvm-kinds.img"):
     shutil.copy(os.path.join(ROOT, "fixtures", "disks", name), sys.argv[1])

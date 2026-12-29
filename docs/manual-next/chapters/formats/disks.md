@@ -200,6 +200,43 @@ $ pparse hunt found-disks | grep -A 1 group
 
 The second hunt says which disk is missing. If two images say that they are the same disk, one is a copy, and the hunt can't know which one is right. It lists both, and uses neither.
 
+### Volumes that need to be worked out
+
+So far a logical volume was a list of extents. LVM can do more. It can keep the same bytes on two disks (a **mirror**, or RAID 1), or add parity, so that one disk can fail (RAID 5). It can also give out more room than there is (a **thin pool**). `lvm-kinds.img` has one of each, all on a single disk, which would be pointless in real life and is handy here:
+
+```console
+$ pparse parse lvm-kinds.img --depth 1 | grep entry | grep -v visible | sed 's/= .*"name", //; s/, ."uuid"[^]]*.//' | cut -c1-120
+  entry "box/notes"], ["size", 4096], ["type", "raid1"], ["complete", true], ["crtime", 1714567830]])
+  entry "box/five"], ["size", 49152], ["type", "raid5_ls"], ["complete", true], ["crtime", 1714567830]])
+  entry "box/pool"], ["size", 20480], ["type", "thin-pool"], ["complete", true], ["crtime", 1714567830]])
+  entry "box/home"], ["size", 65536], ["type", "thin"], ["complete", true], ["pool", "box/pool"], ["crtime", 1714567830]
+  entry "box/before"], ["size", 65536], ["type", "thin"], ["complete", true], ["pool", "box/pool"], ["origin", "box/home
+  entry @1:188416+16384 "box/var"], ["size", 16384], ["type", "linear"], ["complete", true], ["crtime", 1714567830]])
+  entry "box/old"], ["size", 16384], ["type", "snapshot"], ["complete", true], ["origin", "box/var"], ["crtime", 1714567
+```
+
+Only `var` lies in one piece, and has a range (`@1:...`). For the others, there is a hidden volume for each part, which `grep -v` left out, and for each byte pparse has to work out where it is. For `five` that takes some arithmetic with the layout. For `home`, a thin volume, it takes a look into the tables of the pool, which have a row for each chunk that somebody wrote. A chunk without a row is zeros.
+
+`before` is a snapshot of `home`: the tables of the two have the same places for all chunks that didn't change. `old` is a snapshot of an older kind. It keeps only the chunks that have changed since, and for the rest one has to read `var`. In a path, nothing of this shows:
+
+```console
+$ pparse get 'lvm-kinds.img#dev+lvm:/?id.name=box/home#ns+vfat:/HELLO.TXT' --bytes
+hello
+$ pparse get 'lvm-kinds.img#dev+lvm:/?id.name=box/before#ns+vfat:/HELLO.TXT' --bytes
+HELLO
+$ pparse get 'lvm-kinds.img#dev+lvm:/?id.name=box/old' --bytes | head -c 130
+00000 what is here now
+00001 what is here now
+00002 what is here now
+00003 what is here now
+00004 whBEFORE IT! now
+00005 what is h
+```
+
+*What if a disk of a RAID is missing?* With a mirror, one half is enough. If a half was away for a while, its superblock says so, and pparse reads the other one. With RAID 5, LVM would work out the missing bytes from the parity. pparse doesn't: those bytes are an error, and you can read the rest.
+
+One kind needs care. A volume with a **cache** keeps its newest blocks on a faster disk, and pparse reads only the slow one. If the cache can have something newer, the entry says `stale: true`.
+
 ## The disk of a virtual machine
 
 A virtual machine has a disk, too, and it is a file on the computer below. Most of a new disk of 200 GB is empty, and nobody wants to store that. So QEMU's format, **QCOW2**, cuts the disk into **clusters**, usually of 64 KB, and stores only those that somebody wrote. Two tables say where each one is. This one is a toy with clusters of 512 bytes:
@@ -244,4 +281,4 @@ An image can also be built on another one, and store only what is different. It 
 ## Summary
 
 The image of a disk is its sectors, one after another. Sector 0 has the old table with four rows, whose last bytes are `55 aa`, and maybe a chain of more. Newer disks have GPT, with names, checksums and a copy at the end. pparse lists the partitions under the numbers that Linux uses, and with them the gaps between. So in `backup.img`, things
-begin where the table says, and `pparse hunt` looks there and everywhere else. The disk of a virtual machine is in pieces in a file of its own, and `dev+qcow2` puts it together. `dev+lvm` does the same for the volumes that LVM makes of several disks, and `--volumes` names the other disks.
+begin where the table says, and `pparse hunt` looks there and everywhere else. The disk of a virtual machine is in pieces in a file of its own, and `dev+qcow2` puts it together. `dev+lvm` does the same for the volumes that LVM makes of several disks, mirrors and snapshots included, and `--volumes` names the other disks.
