@@ -27,16 +27,28 @@ pub enum Say {
     Word(&'static str),
     Text(Vec<u8>),
     Words(Vec<&'static str>),
+    /// A number that can be negative, such as a time before 1970.
+    Num(i128),
+    Bytes(Vec<u8>),
+    Texts(Vec<Vec<u8>>),
+    Ints(Vec<u64>),
+    /// Names that come from the disk.
+    Map(Vec<(Vec<u8>, Say)>),
 }
 
 impl Say {
-    fn value(&self, pool: &mut Pool) -> PV {
+    pub fn value(&self, pool: &mut Pool) -> PV {
         match self {
             Say::Int(n) => PV::int(*n),
             Say::Yes => PV::Bool(true),
             Say::Word(w) => PV::Str(w),
             Say::Text(t) => pool.text(t),
             Say::Words(w) => PV::List(w.iter().map(|w| PV::Str(w)).collect()),
+            Say::Num(n) => PV::Int(*n),
+            Say::Bytes(b) => pool.bytes(b),
+            Say::Texts(t) => PV::List(t.iter().map(|t| pool.text(t)).collect()),
+            Say::Ints(n) => PV::List(n.iter().map(|n| PV::int(*n)).collect()),
+            Say::Map(m) => PV::Map(m.iter().map(|(k, v)| (pool.text(k), v.value(pool))).collect()),
         }
     }
 }

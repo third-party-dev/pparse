@@ -1,0 +1,839 @@
+//! Parsers of file systems (spec/disks.md). A parser says what is next, one file or one block of a directory at a time, as if the disk were in memory ([`Volume`]); this adds the nodes, puts the pieces of each file together, and
+//! asks what is in it. [`Dirs`] and [`Taken`] are what all of them need: which directories are still to be read, and which places belong to a file already.
+
+use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
+use alloc::vec;
+use alloc::vec::Vec;
+use pparse_cbor::{Value, encode_value};
+use pparse_msg::*;
+
+use crate::archive::Opts;
+use crate::disk::{Fields, Say};
+use crate::live::{Cx, Flow, Live, State};
+use crate::pool::{POp, PReq, PV, Pool, StateReader};
+use crate::reads::{Miss, Reads};
+use crate::walk::{File, Stop};
+
+const R_BYTES: u64 = 1;
+const R_ZEROS: u64 = 2;
+const R_JOIN: u64 = 1 << 32;
+const R_IDENT: u64 = 2 << 32;
+/// Nodes of one step, and the pieces that all of them have.
+const NODES: usize = 32;
+const PIECES: usize = 1 << 14;
+/// A file in more pieces is given up to there.
+pub const MOST_PIECES: usize = 1 << 16;
+/// What is kept of the disk before it is read again.
+const KEEP: u64 = 4 << 20;
+/// Records of one step.
+const RECORDS: usize = 1024;
+/// Zeros for all holes.
+const ZEROS: u64 = 1 << 56;
+/// The longest path, and how deep it goes.
+const PATH: usize = 4096;
+const LEVELS: u64 = 256;
+
+const TOO_MANY: &str = "the file is in more pieces than what is read";
+const ENDS: &str = "the disk ends before the file does";
+const NO_JOIN: &str = "the pieces of the file are not put together";
+const BAD_NAME: &str = "a name that can't be one: it is empty, a dot or two, or has a slash or a zero in it";
+const TWICE: &str = "the directory was there already: it has a second name, or is inside of itself";
+const DEEP: &str = "the path is longer than what is read";
+const OURS: [&str; 6] = [TOO_MANY, ENDS, NO_JOIN, BAD_NAME, TWICE, DEEP];
+const LISTS: [&str; 2] = ["deleted", "other_views"];
+const CODES: [ErrorCode; 4] = [ErrorCode::Malformed, ErrorCode::Truncated, ErrorCode::Unsupported, ErrorCode::Limit];
+
+pub type Fault = (ErrorCode, &'static str);
+
+/// Some bytes of a file.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Piece {
+    /// Offset and length on the disk.
+    Disk(u64, u64),
+    Zeros(u64),
+}
+
+/// Add a piece, as one with the last if it goes on there.
+pub fn add_piece(to: &mut Vec<Piece>, p: Piece) {
+    match (to.last_mut(), p) {
+        (_, Piece::Disk(_, 0) | Piece::Zeros(0)) => {}
+        (Some(Piece::Disk(o, n)), Piece::Disk(at, more)) if *o + *n == at => *n += more,
+        (Some(Piece::Zeros(n)), Piece::Zeros(more)) => *n += more,
+        _ => to.push(p),
+    }
+}
+
+/// Keep only the first `length` bytes.
+pub fn cut_pieces(pieces: &mut Vec<Piece>, length: u64) {
+    let mut left = length;
+    pieces.retain_mut(|p| {
+        let (Piece::Disk(_, n) | Piece::Zeros(n)) = p;
+        *n = (*n).min(left);
+        left -= *n;
+        *n > 0
+    });
+}
+
+#[derive(Default)]
+pub struct Node {
+    /// An area, and not an entry.
+    pub area: bool,
+    /// Not in the tree, but in the list with this name beside it: `deleted` or `other_views`.
+    pub list: Option<&'static str>,
+    pub value: Fields,
+    /// The bytes; `None` for what has none, such as a directory.
+    pub data: Option<Vec<Piece>>,
+    pub error: Option<Fault>,
+}
+
+impl Node {
+    pub fn entry(value: Fields) -> Node {
+        Node { value, ..Node::default() }
+    }
+    pub fn area(word: &'static str, offset: u64, length: u64) -> Node {
+        Node { area: true, value: vec![("area", Say::Word(word))], data: Some(vec![Piece::Disk(offset, length)]), ..Node::default() }
+    }
+    /// The first error stays.
+    pub fn error(&mut self, code: ErrorCode, message: &'static str) {
+        self.error.get_or_insert((code, message));
+    }
+}
+
+/// What a file system gives, in the order in which it comes.
+pub enum Give {
+    Node(Node),
+    /// A field of the root's value.
+    Set(&'static str, Say),
+    /// An error of the root.
+    Error(ErrorCode, &'static str),
+}
+
+/// A parser of a file system.
+pub trait Volume: Sized {
+    /// All messages of its errors: one that was saved is found again here.
+    const MESSAGES: &'static [&'static str];
+    /// What a disk that ends too early is told.
+    const CUT: &'static str;
+
+    fn new() -> Self;
+    /// What comes next; `None` is the end. What it needs is read first; only then it changes itself. It can be nothing, if there is more to do. One call should read well below 4 MiB.
+    fn next(&mut self, f: &File) -> Result<Option<Vec<Give>>, Stop>;
+    fn save(&self, to: &mut Saver);
+    fn load(from: &mut Loader) -> Option<Self>;
+}
+
+/// The bytes of a state.
+#[derive(Default)]
+pub struct Saver(pub Vec<u8>);
+
+impl Saver {
+    pub fn int(&mut self, n: u64) {
+        self.0.extend_from_slice(&n.to_le_bytes());
+    }
+    pub fn ints(&mut self, n: &[u64]) {
+        self.int(n.len() as u64);
+        n.iter().for_each(|n| self.int(*n));
+    }
+    pub fn bytes(&mut self, b: &[u8]) {
+        self.int(b.len() as u64);
+        self.0.extend_from_slice(b);
+    }
+    pub fn pieces(&mut self, p: &[Piece]) {
+        self.int(p.len() as u64);
+        for p in p {
+            let (at, n) = match p {
+                Piece::Disk(o, n) => (*o, *n),
+                Piece::Zeros(n) => (u64::MAX, *n),
+            };
+            self.int(at);
+            self.int(n);
+        }
+    }
+}
+
+pub struct Loader<'a>(pub &'a [u8]);
+
+impl Loader<'_> {
+    pub fn int(&mut self) -> Option<u64> {
+        let (n, rest) = self.0.split_first_chunk::<8>()?;
+        self.0 = rest;
+        Some(u64::from_le_bytes(*n))
+    }
+    /// How many things follow, of at least `each` bytes.
+    pub fn count(&mut self, each: usize) -> Option<usize> {
+        let n = usize::try_from(self.int()?).ok()?;
+        (n.checked_mul(each)? <= self.0.len()).then_some(n)
+    }
+    pub fn ints(&mut self) -> Option<Vec<u64>> {
+        (0..self.count(8)?).map(|_| self.int()).collect()
+    }
+    pub fn bytes(&mut self) -> Option<Vec<u8>> {
+        let n = self.count(1)?;
+        let (b, rest) = self.0.split_at_checked(n)?;
+        self.0 = rest;
+        Some(b.to_vec())
+    }
+    pub fn pieces(&mut self) -> Option<Vec<Piece>> {
+        (0..self.count(16)?).map(|_| self.int().zip(self.int()).map(|(o, n)| if o == u64::MAX { Piece::Zeros(n) } else { Piece::Disk(o, n) })).collect()
+    }
+}
+
+/// The directories that are still to be read, one after another in the order in which they were found.
+#[derive(Default)]
+pub struct Dirs {
+    queue: VecDeque<Dir>,
+    seen: BTreeSet<u64>,
+}
+
+#[derive(Clone, Default, Debug)]
+pub struct Dir {
+    /// Without a slash at its end; empty for the root.
+    pub path: Vec<u8>,
+    /// What tells it from others: its inode, or its first cluster.
+    pub id: u64,
+    pub level: u64,
+}
+
+impl Dirs {
+    /// Begin with the root.
+    pub fn root(id: u64) -> Dirs {
+        let mut d = Dirs::default();
+        d.seen.insert(id);
+        d.queue.push_back(Dir { path: Vec::new(), id, level: 0 });
+        d
+    }
+    /// The next one.
+    pub fn take(&mut self) -> Option<Dir> {
+        self.queue.pop_front()
+    }
+    /// The directory `node`, whose path is `path`, was found in `from`. It is read later, or the node gets an error.
+    pub fn found(&mut self, from: &Dir, path: Vec<u8>, id: u64, node: &mut Node) {
+        if from.level + 1 >= LEVELS || path.len() > PATH {
+            node.error(ErrorCode::Limit, DEEP);
+        } else if node.error.is_some() {
+        } else if self.seen.insert(id) {
+            self.queue.push_back(Dir { path, id, level: from.level + 1 });
+        } else {
+            node.error(ErrorCode::Malformed, TWICE);
+        }
+    }
+    pub fn save(&self, to: &mut Saver) {
+        to.int(self.queue.len() as u64);
+        self.queue.iter().for_each(|d| d.save(to));
+        to.ints(&self.seen.iter().copied().collect::<Vec<_>>());
+    }
+    pub fn load(from: &mut Loader) -> Option<Dirs> {
+        Some(Dirs { queue: (0..from.count(24)?).map(|_| Dir::load(from)).collect::<Option<_>>()?, seen: from.ints()?.into_iter().collect() })
+    }
+}
+
+impl Dir {
+    pub fn save(&self, to: &mut Saver) {
+        to.bytes(&self.path);
+        to.int(self.id);
+        to.int(self.level);
+    }
+    pub fn load(from: &mut Loader) -> Option<Dir> {
+        Some(Dir { path: from.bytes()?, id: from.int()?, level: from.int()? })
+    }
+    /// The path of `name` in it. A name that would lead elsewhere stays as it is, with an error.
+    pub fn join(&self, name: &[u8]) -> (Vec<u8>, Option<Fault>) {
+        let bad = name.is_empty() || name == b"." || name == b".." || name.iter().any(|c| matches!(c, 0 | b'/'));
+        let slash: &[u8] = if self.path.is_empty() { b"" } else { b"/" };
+        ([&self.path, slash, name].concat(), bad.then_some((ErrorCode::Malformed, BAD_NAME)))
+    }
+}
+
+/// Places that belong to something, in any unit.
+#[derive(Default)]
+pub struct Taken {
+    /// Where each run begins and ends.
+    runs: BTreeMap<u64, u64>,
+}
+
+impl Taken {
+    /// Is a part of it taken already? Then it is not added. With very many runs, nobody knows any more.
+    pub fn add(&mut self, from: u64, count: u64) -> bool {
+        const MOST: usize = 1 << 20;
+        let to = from.saturating_add(count);
+        if count == 0 || self.runs.len() >= MOST {
+            return false;
+        }
+        let before = self.runs.range(..=from).next_back().map(|(a, b)| (*a, *b));
+        if before.is_some_and(|(_, b)| b > from) || self.runs.range(from..to).next().is_some() {
+            return true;
+        }
+        let end = self.runs.remove(&to).unwrap_or(to);
+        match before {
+            Some((a, b)) if b == from => self.runs.insert(a, end),
+            _ => self.runs.insert(from, end),
+        };
+        false
+    }
+    /// The runs in `from..to` that are not taken: (first, count).
+    pub fn free(&self, from: u64, to: u64) -> impl Iterator<Item = (u64, u64)> {
+        let mut at = from;
+        let ends = self.runs.range(..to).map(|(a, b)| (*a, *b)).chain([(to, to)]);
+        ends.filter_map(move |(a, b)| {
+            let free = (a > at).then(|| (at, a - at));
+            at = at.max(b);
+            free
+        })
+    }
+    pub fn save(&self, to: &mut Saver) {
+        to.ints(&self.runs.iter().flat_map(|(a, b)| [*a, *b]).collect::<Vec<_>>());
+    }
+    pub fn load(from: &mut Loader) -> Option<Taken> {
+        Some(Taken { runs: from.ints()?.chunks_exact(2).map(|c| (c[0], c[1])).collect() })
+    }
+}
+
+/// What the table of a file system says of a cluster.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Link {
+    Next(u64),
+    End,
+    /// It is free, bad, or no cluster.
+    Not,
+}
+
+const SHORT: &str = "the chain of its clusters ends before the file does";
+const LONG: &str = "the chain of its clusters goes on behind the end of the file";
+const SHARED: &str = "one of its clusters belongs to something else, or is there twice";
+/// For [`Volume::MESSAGES`].
+pub const CHAIN: [&str; 3] = [SHORT, LONG, SHARED];
+/// Clusters that one call follows.
+const LINKS: usize = 1 << 13;
+
+/// Following a chain of clusters, in several calls if it is long. What was found is kept when something has to be read first.
+#[derive(Default)]
+pub struct Chain {
+    pub pieces: Vec<Piece>,
+    pub fault: Option<Fault>,
+    at: u64,
+    /// Clusters that are still to come; for a directory, that is the most that it can have.
+    left: u64,
+    dir: bool,
+}
+
+impl Chain {
+    pub fn new(first: u64, clusters: u64, dir: bool) -> Chain {
+        Chain { at: first, left: clusters, dir, ..Chain::default() }
+    }
+    /// True at its end. `place` is where a cluster is on the disk, if it is one, and `link` what the table says of it.
+    pub fn follow(&mut self, taken: &mut Taken, size: u64, place: impl Fn(u64) -> Option<u64>, link: impl Fn(u64) -> Result<Link, Miss>) -> Result<bool, Miss> {
+        for _ in 0..LINKS {
+            if self.left == 0 {
+                self.fault = Some((ErrorCode::Malformed, LONG));
+                return Ok(true);
+            }
+            let Some(at) = place(self.at) else {
+                self.fault = Some((ErrorCode::Malformed, SHORT));
+                return Ok(true);
+            };
+            let next = link(self.at)?;
+            if taken.add(self.at, 1) {
+                self.fault = Some((ErrorCode::Malformed, SHARED));
+                return Ok(true);
+            }
+            add_piece(&mut self.pieces, Piece::Disk(at, size));
+            self.left -= 1;
+            match next {
+                Link::Next(n) => self.at = n,
+                Link::End => {
+                    if self.left > 0 && !self.dir {
+                        self.fault = Some((ErrorCode::Malformed, SHORT));
+                    }
+                    return Ok(true);
+                }
+                Link::Not => self.at = u64::MAX,
+            }
+            if self.left == 0 && next == Link::Not {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+    pub fn save(&self, to: &mut Saver) {
+        // A chain with a fault has ended, and is not saved.
+        to.pieces(&self.pieces);
+        to.ints(&[self.at, self.left, u64::from(self.dir)]);
+    }
+    pub fn load(from: &mut Loader) -> Option<Chain> {
+        let pieces = from.pieces()?;
+        let [at, left, dir] = from.ints()?[..] else { return None };
+        Some(Chain { pieces, fault: None, at, left, dir: dir != 0 })
+    }
+}
+
+/// Where the byte `pos` of something in pieces is on the disk, and how many follow it there.
+pub fn place_of(pieces: &[Piece], pos: u64) -> Option<(u64, u64)> {
+    let mut at = 0;
+    for p in pieces {
+        let (Piece::Disk(_, n) | Piece::Zeros(n)) = p;
+        if pos < at + n {
+            return if let Piece::Disk(o, _) = p { Some((o + pos - at, at + n - pos)) } else { None };
+        }
+        at += n;
+    }
+    None
+}
+
+/// The most areas of the kind `free` that are listed.
+pub const FREE: usize = 1024;
+
+/// What nothing uses, as areas and in the root: `unit` is the size of a place, and the first one is at `at`.
+pub fn free_areas(taken: &Taken, places: core::ops::Range<u64>, at: u64, unit: u64) -> Vec<Give> {
+    let (mut out, mut count, mut sum) = (Vec::new(), 0u64, 0u64);
+    for (from, n) in taken.free(places.start, places.end) {
+        if out.len() < FREE {
+            out.push(Give::Node(Node::area("free", at + (from - places.start) * unit, n * unit)));
+        }
+        count += 1;
+        sum += n;
+    }
+    out.extend([Give::Set("free_areas", Say::Int(count)), Give::Set("free", Say::Int(sum * unit))]);
+    out
+}
+
+/// What waits for its node. It is made of bytes, so that it can be saved.
+enum Held {
+    /// `split`: the file is in pieces. Then it has a node for its bytes, also if only one of them is there.
+    Node { area: bool, list: usize, value: Vec<u8>, data: Option<Vec<Piece>>, split: bool, error: Option<Fault>, source: u64 },
+    Set(Vec<u8>, Vec<u8>),
+    Error(Fault),
+}
+
+fn encoded(v: PV, pool: &Pool) -> Vec<u8> {
+    let mut out = Vec::new();
+    encode_value(&mut out, &v.build(pool));
+    out
+}
+
+impl Held {
+    /// `end`: how many bytes the disk has.
+    fn new(g: Give, end: u64) -> Held {
+        let mut pool = Pool::default();
+        match g {
+            Give::Set(key, v) => {
+                let v = v.value(&mut pool);
+                Held::Set(key.as_bytes().to_vec(), encoded(v, &pool))
+            }
+            Give::Error(code, message) => Held::Error((code, message)),
+            Give::Node(mut n) => {
+                let split = n.data.as_ref().is_some_and(|d| d.len() > 1 || matches!(d[..], [Piece::Zeros(_)]));
+                if let Some(d) = &mut n.data {
+                    if d.len() > MOST_PIECES {
+                        d.truncate(MOST_PIECES);
+                        n.error.get_or_insert((ErrorCode::Limit, TOO_MANY));
+                    }
+                    // From the first byte that is not there, nothing is given.
+                    if let Some(i) = d.iter().position(|p| matches!(p, Piece::Disk(o, n) if o.saturating_add(*n) > end)) {
+                        d.truncate(i + 1);
+                        if let Some(Piece::Disk(o, n)) = d.last_mut() {
+                            *n = end.saturating_sub(*o);
+                        }
+                        if matches!(d.last(), Some(Piece::Disk(_, 0))) {
+                            d.pop();
+                        }
+                        if !n.area {
+                            n.error.get_or_insert((ErrorCode::Truncated, ENDS));
+                        }
+                    }
+                }
+                let value = PV::map(n.value.iter().map(|(k, v)| (*k, v.value(&mut pool))).collect());
+                let list = n.list.and_then(|l| LISTS.iter().position(|x| *x == l)).map_or(0, |i| i + 1);
+                Held::Node { area: n.area, list, value: encoded(value, &pool), data: n.data, split, error: n.error, source: 0 }
+            }
+        }
+    }
+
+    fn save(&self, to: &mut Saver) {
+        let fault = |to: &mut Saver, e: &Option<Fault>| {
+            let e = e.unwrap_or((ErrorCode::Malformed, ""));
+            to.int(CODES.iter().position(|c| *c == e.0).unwrap_or(0) as u64);
+            to.bytes(e.1.as_bytes());
+        };
+        match self {
+            Held::Node { area, list, value, data, split, error, source } => {
+                to.ints(&[0, u64::from(*area), *list as u64, *source, u64::from(data.is_some()), u64::from(*split)]);
+                to.bytes(value);
+                to.pieces(data.as_deref().unwrap_or(&[]));
+                fault(to, error);
+            }
+            Held::Set(k, v) => {
+                to.ints(&[1]);
+                to.bytes(k);
+                to.bytes(v);
+            }
+            Held::Error(e) => {
+                to.ints(&[2]);
+                fault(to, &Some(*e));
+            }
+        }
+    }
+
+    fn load(from: &mut Loader, messages: &[&'static str]) -> Option<Held> {
+        let fault = |from: &mut Loader| -> Option<Option<Fault>> {
+            let (code, text) = (*CODES.get(from.int()? as usize)?, from.bytes()?);
+            let known = messages.iter().chain(&OURS).find(|m| m.as_bytes() == text).copied();
+            Some((!text.is_empty()).then_some((code, known.unwrap_or("damaged"))))
+        };
+        Some(match from.ints()?[..] {
+            [0, area, list, source, some, split] => {
+                let (value, data) = (from.bytes()?, from.pieces()?);
+                Held::Node { area: area != 0, list: list as usize, value, data: (some != 0).then_some(data), split: split != 0, error: fault(from)?, source }
+            }
+            [1] => Held::Set(from.bytes()?, from.bytes()?),
+            [2] => Held::Error(fault(from)??),
+            _ => return None,
+        })
+    }
+}
+
+/// How it ends.
+#[derive(Clone, Copy, PartialEq)]
+enum End {
+    No,
+    Done,
+    Fail(ErrorCode, &'static str),
+}
+
+/// Requests whose answers are waited for.
+#[derive(Clone, Copy, PartialEq)]
+enum Stage {
+    Gather,
+    Zeros,
+    Join,
+    Identify,
+}
+
+const STAGES: [Stage; 4] = [Stage::Gather, Stage::Zeros, Stage::Join, Stage::Identify];
+
+struct St<V> {
+    reads: Reads,
+    inner: V,
+    /// What was read was let go for what is next: from now on it is kept.
+    again: bool,
+    held: Vec<Held>,
+    stage: Stage,
+    end: End,
+    /// The source for holes, once there is one.
+    zeros: u64,
+    /// Children of the root, and which of them are the lists (from 1).
+    children: u64,
+    lists: [u64; 2],
+}
+
+impl<V: Volume> State for St<V> {
+    fn decode(v: &Value, _: Span) -> Option<Self> {
+        let mut st = St { reads: Reads::default(), inner: V::new(), again: false, held: Vec::new(), stage: Stage::Gather, end: End::No, zeros: 0, children: 0, lists: [0; 2] };
+        if *v == Value::Null {
+            return Some(st);
+        }
+        let mut r = StateReader::new(v, "fs")?;
+        st.reads = Reads::read(&mut r)?;
+        let b = r.chunks()?;
+        let mut from = Loader(&b);
+        let [again, stage, end, zeros, children, a, b] = from.ints()?[..] else { return None };
+        (st.again, st.stage, st.zeros, st.children, st.lists) = (again != 0, *STAGES.get(stage as usize)?, zeros, children, [a, b]);
+        let text = from.bytes()?;
+        st.end = match end {
+            0 => End::No,
+            1 => End::Done,
+            n => End::Fail(*CODES.get(n as usize - 2)?, V::MESSAGES.iter().chain([&V::CUT]).find(|m| m.as_bytes() == text).copied().unwrap_or("damaged")),
+        };
+        st.held = (0..from.count(8)?).map(|_| Held::load(&mut from, V::MESSAGES)).collect::<Option<_>>()?;
+        st.inner = V::load(&mut from)?;
+        Some(st)
+    }
+    fn encode(&self, pool: &mut Pool) -> PV {
+        let mut to = Saver::default();
+        let (end, text) = match self.end {
+            End::No => (0, ""),
+            End::Done => (1, ""),
+            End::Fail(code, m) => (2 + CODES.iter().position(|c| *c == code).unwrap_or(0) as u64, m),
+        };
+        let stage = STAGES.iter().position(|s| *s == self.stage).unwrap_or(0) as u64;
+        to.ints(&[u64::from(self.again), stage, end, self.zeros, self.children, self.lists[0], self.lists[1]]);
+        to.bytes(text.as_bytes());
+        to.int(self.held.len() as u64);
+        self.held.iter().for_each(|h| h.save(&mut to));
+        self.inner.save(&mut to);
+        PV::List(vec![PV::Str("fs"), self.reads.encode(pool), pool.chunks(&to.0)])
+    }
+}
+
+impl<V: Volume> St<V> {
+    /// Collect what comes next. `Some` if something has to be read first.
+    fn gather(&mut self, input: &Input) -> Option<Flow> {
+        let span = input.span;
+        let mut pieces = 0;
+        for _ in 0..RECORDS {
+            if self.end != End::No || self.held.len() >= NODES || pieces >= PIECES {
+                return None;
+            }
+            let f = File::new(&self.reads, span.offset, span.length);
+            let end = f.end();
+            match self.inner.next(&f) {
+                Ok(Some(some)) => {
+                    self.again = false;
+                    for g in some {
+                        if let Give::Node(Node { data: Some(d), .. }) = &g {
+                            pieces += d.len();
+                        }
+                        self.held.push(Held::new(g, end));
+                    }
+                }
+                Ok(None) => self.end = End::Done,
+                Err(Stop::Miss(Miss::Need)) => {
+                    if self.reads.size() > KEEP && !self.again {
+                        self.again = true;
+                        self.reads.clear();
+                        continue;
+                    }
+                    return Some(self.reads.ask(input, R_BYTES));
+                }
+                Err(Stop::Miss(Miss::Cut)) => self.end = End::Fail(ErrorCode::Truncated, V::CUT),
+                Err(Stop::Bad(code, message)) => self.end = End::Fail(code, message),
+            }
+        }
+        if self.held.is_empty() { Some(Flow::Again) } else { None }
+    }
+
+    /// Where the bytes of a node are: a range of the disk, or of the source that was made for it.
+    fn place(&self, data: &[Piece], split: bool, source: u64, span: Span) -> Option<Span> {
+        match data {
+            [] if split => None,
+            [] => Some(Span { length: 0, ..span }),
+            [Piece::Disk(o, n)] if !split => Some(Span { source: span.source, offset: span.offset + o, length: *n }),
+            _ if source == 0 => None,
+            many => Some(Span { source, offset: 0, length: many.iter().map(|p| match p { Piece::Disk(_, n) | Piece::Zeros(n) => *n }).sum() }),
+        }
+    }
+
+    fn asks(&self, stage: Stage, cx: &mut Cx, opts: &Opts, span: Span) -> Vec<PReq> {
+        let nodes = self.held.iter().zip(0u64..).filter_map(|(h, i)| match h {
+            Held::Node { area: false, data: Some(d), split, source, .. } if !d.is_empty() => Some((i, d, *split, *source)),
+            _ => None,
+        });
+        let holes = |d: &[Piece]| d.iter().any(|p| matches!(p, Piece::Zeros(_)));
+        match stage {
+            Stage::Gather => Vec::new(),
+            Stage::Zeros if self.zeros == 0 && nodes.clone().any(|(_, d, ..)| holes(d)) => {
+                let zero = cx.pool.bytes(&[0]);
+                vec![PReq::Derive { id: R_ZEROS, codec: "fill", params: PV::List(vec![zero, PV::int(ZEROS)]), inputs: Vec::new() }]
+            }
+            Stage::Zeros => Vec::new(),
+            Stage::Join => nodes
+                .filter(|(_, _, split, _)| *split)
+                .map(|(i, d, ..)| {
+                    let input = |p: &Piece| match p {
+                        Piece::Disk(o, n) => Span { source: span.source, offset: span.offset + o, length: *n },
+                        Piece::Zeros(n) => Span { source: self.zeros, offset: 0, length: (*n).min(ZEROS) },
+                    };
+                    PReq::Derive { id: R_JOIN + i, codec: "join", params: PV::Null, inputs: d.iter().map(input).collect() }
+                })
+                .collect(),
+            Stage::Identify if !opts.identify => Vec::new(),
+            Stage::Identify => {
+                let name = cx.pool.file_name(b"");
+                let mut out = Vec::new();
+                for (i, d, split, source) in nodes {
+                    let Held::Node { value, list: 0, .. } = &self.held[i as usize] else { continue };
+                    let Some(s) = self.place(d, split, source, span) else { continue };
+                    // The name of the file says what it could be, too.
+                    let own = pparse_cbor::decode_value(value, &pparse_cbor::Limits::DEFAULT).ok().and_then(|v| match v {
+                        Value::Map(m) => m.into_iter().find(|(k, _)| *k == Value::Text("name")).and_then(|(_, v)| match v {
+                            Value::Text(t) => Some(cx.pool.file_name(t.as_bytes())),
+                            Value::EncodedText { raw, .. } => Some(cx.pool.file_name(raw)),
+                            _ => None,
+                        }),
+                        _ => None,
+                    });
+                    out.push(PReq::Identify { id: R_IDENT + i, name: own.unwrap_or(name), range: Range { source: s.source, offset: s.offset, length: s.length } });
+                }
+                out
+            }
+        }
+    }
+
+    /// Take the answers to what was asked in this stage.
+    fn answers(&mut self, input: &Input) {
+        for r in &input.replies {
+            let made = if let ReplyResult::Source(s) = &r.result { Some(*s) } else { None };
+            match self.stage {
+                Stage::Zeros if r.id == R_ZEROS => self.zeros = made.unwrap_or(0),
+                Stage::Join => {
+                    if let Some(Held::Node { source, error, .. }) = r.id.checked_sub(R_JOIN).and_then(|i| self.held.get_mut(i as usize)) {
+                        match made {
+                            Some(s) => *source = s,
+                            None => *error = Some((ErrorCode::Limit, NO_JOIN)),
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn emit(&mut self, cx: &mut Cx, input: &Input) {
+        let me = NodeTarget::SelfNode;
+        let mut lists = [None; 2];
+        for (i, h) in core::mem::take(&mut self.held).into_iter().enumerate() {
+            let next = |cx: &Cx| cx.ops.len() as u64;
+            match h {
+                Held::Error((code, message)) => cx.ops.push(POp::Error { node: me, code, message }),
+                Held::Set(key, value) => {
+                    let (key, value) = (cx.pool.text(&key), PV::Encoded(cx.pool.add(value)));
+                    cx.ops.push(POp::Set { node: me, path: vec![key], value });
+                }
+                Held::Node { area, list, value, data, split, error, source } => {
+                    let parent = match list.checked_sub(1) {
+                        None => {
+                            self.children += 1;
+                            me
+                        }
+                        Some(l) => *lists[l].get_or_insert_with(|| {
+                            let local = next(cx);
+                            if self.lists[l] == 0 {
+                                self.children += 1;
+                                self.lists[l] = self.children;
+                                cx.ops.push(POp::Add { local, parent: me, kind: "array", span: None, value: PV::Str(LISTS[l]) });
+                            } else {
+                                cx.ops.push(POp::At { local, parent: me, ordinal: self.lists[l] - 1 });
+                            }
+                            NodeTarget::Local(local)
+                        }),
+                    };
+                    let at = data.as_deref().and_then(|d| self.place(d, split, source, input.span));
+                    let own = !split;
+                    let local = next(cx);
+                    let value = PV::Encoded(cx.pool.add(value));
+                    cx.ops.push(POp::Add { local, parent, kind: if area { "area" } else { "entry" }, span: at.filter(|_| own), value });
+                    let mut holder = local;
+                    if let Some(span) = at.filter(|_| !own) {
+                        holder += 1;
+                        cx.ops.push(POp::Add { local: holder, parent: NodeTarget::Local(local), kind: "data", span: Some(span), value: PV::Null });
+                    }
+                    if let (Some(span), Some((parser, fixed))) = (at, cx.pool.identified(input, R_IDENT + i as u64)) {
+                        cx.ops.push(POp::Thunk { local: holder + 1, parent: NodeTarget::Local(holder), parser, fixed, init: PV::Null, span, required: false, kind: None });
+                    }
+                    if let Some((code, message)) = error {
+                        // Where the bytes end is said of the bytes.
+                        let node = NodeTarget::Local(if code == ErrorCode::Truncated { holder } else { local });
+                        cx.ops.push(POp::Error { node, code, message });
+                    }
+                }
+            }
+        }
+    }
+
+    fn step(&mut self, cx: &mut Cx, opts: &Opts, input: &Input) -> Flow {
+        self.reads.take(input, R_BYTES, input.span.offset + input.span.length);
+        if self.stage == Stage::Gather {
+            if let Some(flow) = self.gather(input) {
+                return flow;
+            }
+        } else {
+            self.answers(input);
+        }
+        let done = STAGES.iter().position(|s| *s == self.stage).unwrap_or(0);
+        for s in &STAGES[done + 1..] {
+            let asks = self.asks(*s, cx, opts, input.span);
+            if !asks.is_empty() {
+                self.stage = *s;
+                return Flow::Wait(asks);
+            }
+        }
+        self.emit(cx, input);
+        self.stage = Stage::Gather;
+        match self.end {
+            End::No => Flow::Again,
+            End::Done => Flow::Done(input.span.length),
+            End::Fail(code, message) => Flow::Fail(code, message),
+        }
+    }
+}
+
+/// The running nodes of a plugin whose file system is `V`.
+pub struct Files<V>(Live<St<V>>);
+
+impl<V> Default for Files<V> {
+    fn default() -> Self {
+        Files(Live::default())
+    }
+}
+
+impl<V: Volume> Files<V> {
+    pub fn step<'a>(&'a mut self, opts: &Opts, input: &Input) -> Output<'a> {
+        self.0.step(input, |cx, st| st.step(cx, opts, input))
+    }
+}
+
+/// A time of FAT, as text: the local time of a computer that nobody knows. `tens` are hundredths of a second to add.
+pub fn dos_time(date: u16, time: Option<u16>, tens: u8) -> Option<Vec<u8>> {
+    let (y, m, d) = (1980 + (date >> 9), date >> 5 & 15, date & 31);
+    if date == 0 {
+        return None;
+    }
+    let mut out = alloc::format!("{y:04}-{m:02}-{d:02}");
+    if let Some(t) = time {
+        let s = (t & 31) * 2 + u16::from(tens / 100);
+        out += &alloc::format!(" {:02}:{:02}:{s:02}", t >> 11, t >> 5 & 63);
+        if tens % 100 != 0 {
+            out += &alloc::format!(".{:02}", tens % 100);
+        }
+    }
+    Some(out.into_bytes())
+}
+
+/// UTF-16 as text, with U+FFFD for half of a pair.
+pub fn utf16(units: &[u16]) -> Vec<u8> {
+    char::decode_utf16(units.iter().copied()).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)).collect::<alloc::string::String>().into_bytes()
+}
+
+/// Seconds since 1970 of a date and time in UTC.
+pub fn unix_time(y: i64, m: i64, d: i64, h: i64, min: i64, s: i64) -> i64 {
+    // Days since 1 March of the year 0: a leap day is the last one of such a year.
+    let (y, m) = if m > 2 { (y, m - 3) } else { (y - 1, m + 9) };
+    let days = 365 * y + y.div_euclid(4) - y.div_euclid(100) + y.div_euclid(400) + (153 * m + 2) / 5 + d - 1 - 719_468;
+    days * 86_400 + h * 3600 + min * 60 + s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn times() {
+        assert_eq!(unix_time(1970, 1, 1, 0, 0, 0), 0);
+        assert_eq!(unix_time(2024, 5, 1, 12, 30, 8), 1_714_566_608);
+        assert_eq!(unix_time(2000, 2, 29, 23, 59, 59), 951_868_799);
+        assert_eq!(unix_time(1969, 12, 31, 23, 59, 59), -1);
+        assert_eq!(dos_time(0x58a1, Some(0x63c4), 150).unwrap(), b"2024-05-01 12:30:09.50");
+    }
+
+    #[test]
+    fn taken_places() {
+        let mut t = Taken::default();
+        assert!(!t.add(2, 3) && !t.add(10, 5) && !t.add(5, 5));
+        assert!(t.add(14, 1) && t.add(0, 3) && t.add(1, 20) && !t.add(15, 0));
+        assert!(!t.add(20, 1));
+        assert_eq!(t.free(0, 30).collect::<Vec<_>>(), [(0, 2), (15, 5), (21, 9)]);
+        let mut to = Saver::default();
+        t.save(&mut to);
+        assert_eq!(Taken::load(&mut Loader(&to.0)).unwrap().runs, t.runs);
+    }
+
+    #[test]
+    fn pieces_of_a_file() {
+        let mut p = Vec::new();
+        for x in [Piece::Disk(0, 10), Piece::Disk(10, 10), Piece::Zeros(5), Piece::Zeros(5), Piece::Disk(0, 0), Piece::Disk(50, 10)] {
+            add_piece(&mut p, x);
+        }
+        assert_eq!(p, [Piece::Disk(0, 20), Piece::Zeros(10), Piece::Disk(50, 10)]);
+        cut_pieces(&mut p, 25);
+        assert_eq!(p, [Piece::Disk(0, 20), Piece::Zeros(5)]);
+    }
+}

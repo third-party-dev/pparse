@@ -50,6 +50,7 @@ scripts from synthetic data, and is under the repository's licence.
 | cpio/old-little.cpio, old-big.cpio | 512 | `generators/cpio.py` | the same in the oldest variant, in both byte orders |
 | disks/mbr.img | 32768 | `generators/mbr.py` | a partition table: numbers 1 and 3, and 4 with a chain of three logical ones, with ZIP and JSON in them, and a boot loader's bytes in the gap |
 | disks/gpt.img | 49152 | `generators/gpt.py` | GPT with the partitions 1, 2 and 4 and both tables: ZIP and JSON in them, a label that isn't ASCII, attributes |
+| disks/fat12.img, fat32.img | 48640, 63488 | `generators/vfat.py` | FAT with names of every kind, a file in three pieces, a directory in two clusters, two deleted files |
 | cpio/initramfs.img | 5258 | `generators/cpio.py` | two archives with zeros between them, and a third one with gzip behind them |
 | stored.zip | 121 | core.py | zip: stored member, local header and central directory |
 | deflated.zip | 123 | core.py | zip: deflated member (deflate codec inside zip) |

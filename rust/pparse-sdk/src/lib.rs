@@ -24,6 +24,7 @@ mod context;
 pub mod disk;
 pub mod dtype;
 pub mod fields;
+pub mod fs;
 pub mod glue;
 pub mod pool;
 pub mod live;

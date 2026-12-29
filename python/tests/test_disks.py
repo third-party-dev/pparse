@@ -13,6 +13,12 @@ import zlib
 from tests import FIXTURES, PYPATH
 from tests.test_archives import Archives
 from tests.test_hunt_buried import BURY, MISSING
+from tests.test_truncation import registry
+from thirdparty.pparse import cbor, msg
+from thirdparty.pparse.driver import Config, Driver
+from thirdparty.pparse.scanner import ScanPolicy
+from thirdparty.pparse.sources import SourceSet
+from thirdparty.pparse.store import Store
 
 ROOT = os.path.abspath(os.path.join(FIXTURES, ".."))
 SFDISK = shutil.which("sfdisk", path=os.environ.get("PATH", "") + ":/usr/sbin:/sbin")
@@ -43,6 +49,25 @@ class Disks(Archives):
         root = nodes[0]
         got = [(n[4], n[5], n[8], errors.get(n[0], [])) for n in nodes if n[2] == root[:2] and (kind is None or n[4] == kind)]
         return root[8], got
+
+    def steps_that_save(self, parser, path):
+        """The same tree if the state is saved after each step and read again, and if a step gets only a few bytes."""
+        reg = registry()
+        plugins, _ = reg.plugin_set()
+        dumps = []
+        for config in (Config(), Config(reuse_contexts=False), Config(budget=msg.Budget(5, 1 << 20, 700), reuse_contexts=False)):
+            store, sources = Store(), SourceSet()
+            driver = Driver(store, plugins, sources, ScanPolicy(), config)
+            span = cbor.Span(sources.add_file(store, path), 0, os.path.getsize(path))
+            root, _ = reg.scanner().open(driver, reg.scanner().match_for(parser), span, None)
+            dumps.append(repr([(n.kind, n.span, n.value) for n in self.flat(store, root)]))
+        self.assertEqual(dumps[0], dumps[1])
+        self.assertEqual(dumps[0], dumps[2])
+
+    def flat(self, store, root):
+        yield store.node(root)
+        for c in store.children(root):
+            yield from self.flat(store, c)
 
     def parts(self, path):
         """{index: (offset, length, type)} of the partitions with bytes."""
@@ -83,6 +108,7 @@ class Mbr(Disks):
     def test_the_fixture_is_what_the_script_makes(self):
         with open(self.path, "rb") as f:
             self.assertEqual(f.read(), MBR.disk())
+        self.steps_that_save("mbr", self.path)
 
     @unittest.skipUnless(SFDISK, "needs sfdisk")
     def test_beside_sfdisk(self):
@@ -215,6 +241,7 @@ class Gpt(Disks):
     def test_the_fixture_is_what_the_script_makes(self):
         with open(self.path, "rb") as f:
             self.assertEqual(f.read(), GPT.disk())
+        self.steps_that_save("gpt", self.path)
 
     def beside(self, path, size=512):
         root, got, wrong, errors = self.entries(path)

@@ -33,6 +33,7 @@ members = [
     "plugins/deflate",
     "plugins/dex",
     "plugins/gpt",
+    "plugins/vfat",
     "plugins/mbr",
     "plugins/bzip2",
     "plugins/lz4",

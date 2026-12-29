@@ -5,14 +5,14 @@ use pparse_testing::{Suite, empty, every_prefix};
 
 static SUITE: Suite = Suite {
     plugins: &[
-        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "cpio", "mbr", "gpt", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
+        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "cpio", "mbr", "gpt", "vfat", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
     ],
     fixtures: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures"),
     bundles: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/bundles"),
     tmp: env!("CARGO_TARGET_TMPDIR"),
     tables: &["tflite"],
     messages: &["protobuf", "onnx"],
-    random_access: &["mbr", "gpt"],
+    random_access: &["mbr", "gpt", "vfat"],
     padded: &[],
     may_be_empty: &[],
     ends_in_json: |parser, _| parser == "json",
@@ -40,6 +40,8 @@ static SUITE: Suite = Suite {
         ("dex", "dex/tiny.dex", 1000, 0),
         ("mbr", "disks/mbr.img", 600, 1024),
         ("gpt", "disks/gpt.img", 0, 1024),
+        ("vfat", "disks/fat12.img", 600, 1024),
+        ("vfat", "disks/fat32.img", 0, 1024),
         ("pickle", "sample-p0.pkl", 2000, 0),
         ("pickle", "sample-p2.pkl", 2000, 0),
         ("pickle", "sample-p4.pkl", 2000, 0),

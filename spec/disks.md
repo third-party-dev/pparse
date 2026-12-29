@@ -121,6 +121,7 @@ So the paths, a hunt and everything that reads archives work with file systems a
 | compressed | a child `data` over the codec's source, for several blocks joined |
 | nothing (directories, devices, links) | no span |
 
+- A file in several pieces has the child `data` also when the disk ends and only one piece is left. The error that the disk ends is there, and not on the entry.
 - Extents that lie next to one another are one. The last one ends at `size`, not at the end of its block.
 - An extent outside of the file system, or a map that never ends, is an error on the entry. What comes before it is given.
 - **A hard link is a second name and not a second copy.** The first entry of an inode has the bytes, or in a cpio archive the one that comes with them. The others have the same value, but `typeflag: "hardlink"`, no bytes, `linkname` with the name of that entry, and `link: "hard"` with the same name as `target`. A path to it goes on to the first, by the rule for links in unipath.md,

@@ -37,8 +37,8 @@ class Harmless(unittest.TestCase):
         for name in names:
             with open(fixture_path(name), "rb") as f:
                 data = f.read()
-            self.assertRegex("".join(harmless.problems(data)), "^(ELF|PE|Mach-O|universal Mach-O): encode it")
-            self.assertRegex("".join(harmless.problems(zipped("a", data))), "^a: (ELF|PE|Mach-O|universal Mach-O): encode it")
+            self.assertRegex("".join(harmless.problems(data)), "^(ELF|PE|Mach-O|universal Mach-O|DEX): encode it")
+            self.assertRegex("".join(harmless.problems(zipped("a", data))), "^a: (ELF|PE|Mach-O|universal Mach-O|DEX): encode it")
         self.assertEqual(harmless.problems(b"dex\n035\0" + bytes(100)), ["DEX: encode it with tools/xor_fixtures.py"])
         for other in (b"", b"MZ", b"MZ but this is a text", struct.pack(">HHI", 0xACED, 5, 0), bytes(1000)):
             self.assertEqual(harmless.problems(other), [])
