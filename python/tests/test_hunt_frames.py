@@ -239,7 +239,7 @@ MARKED = {
 
 
 #: The catalog says nothing where a plugin knows the format, and these samples have a frame but no contents.
-PARSED = {"arsc", "dex", "exfat", "ext", "fdt", "gpt", "iso9660", "uimage"}
+PARSED = {"arsc", "dex", "exfat", "ext", "fdt", "gpt", "iso9660", "squashfs", "uimage"}
 
 
 class Recipes(unittest.TestCase):
@@ -323,13 +323,13 @@ class Framed(Both):
     def test_what_is_inside(self):
         """Nobody has opened it, so the hunt goes on in there."""
         z = zipped([("x.txt", b"hello")])
-        disk = at(5000, (0, SAMPLES["squashfs"][:40] + le(5000, 8)), (1000, z))
+        disk = at(5000, (0, SAMPLES["romfs"][:8] + struct.pack(">I", 5000)), (1000, z))
         path = self.file("f", NOTHING[:300] + disk + NOTHING[:200] + z)
         got = self.framed(path)
-        self.assertEqual([(r["offset"], r["length"], r["format"]) for r in got], [(300, 5000, "squashfs")])
+        self.assertEqual([(r["offset"], r["length"], r["format"]) for r in got], [(300, 5000, "romfs")])
         inside = [r for r in self.records(path) if r["record"] == "finding" and r["offset"] == 1300]
         self.assertEqual(got[0]["holds"], [inside[0]["id"]])
-        self.assertRegex(self.hunt(path), r"(?m)^ *@300 +squashfs, framed, likely, 5000 bytes \(SquashFS file system\); holds 1 finding$")
+        self.assertRegex(self.hunt(path), r"(?m)^ *@300 +romfs, framed, likely, 5000 bytes \([^)]+\); holds 1 finding$")
 
     def test_a_file_that_is_longer_cut_or_damaged(self):
         self.file("a.png", PNG + b"more")

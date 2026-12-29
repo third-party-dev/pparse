@@ -230,11 +230,11 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | device trees (`.dtb .dtbo`), and FIT images of U-Boot (`.itb`) | `fdt` | |
 | images and environments of U-Boot, and dumps of flash chips | `uimage uboot_env mtd` | |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
-| file systems, in a partition or by themselves | `exfat ext4 iso9660 udf vfat` | |
+| file systems, in a partition or by themselves | `exfat ext4 iso9660 squashfs udf vfat` | `deflate lz4 lzma lzo zstd` for SquashFS |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
-of RAR before 2.9. The codec `lzo` is for file systems: no parser asks for it yet. Every codec passes the tests of `python/tests/test_codecs.py`: what it decodes against another tool, in small steps,
+of RAR before 2.9. Every codec passes the tests of `python/tests/test_codecs.py`: what it decodes against another tool, in small steps,
 from saved state, cut at every byte, and damaged. `python3 tools/fuzz_codecs.py` damages more of them at random (needs the debug build).
 
 Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
@@ -262,16 +262,16 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | dex | parser | 127 | 49 |
 | dot | parser | 114 | 42 |
 | elf | parser | 125 | 48 |
-| exfat | parser | 198 | 73 |
-| ext4 | parser | 289 | 103 |
-| fdt | parser | 153 | 58 |
+| exfat | parser | 213 | 78 |
+| ext4 | parser | 301 | 107 |
+| fdt | parser | 166 | 62 |
 | flatbuffers | parser | 168 | 65 |
 | flexbuffers | parser | 108 | 41 |
 | gpt | parser | 151 | 57 |
 | gzip | parser | 97 | 38 |
 | hdf5 | parser | 303 | 108 |
 | hunt | parser | 292 | 98 |
-| iso9660 | parser | 221 | 82 |
+| iso9660 | parser | 237 | 88 |
 | java | parser | 124 | 47 |
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
@@ -288,15 +288,16 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | protobuf | parser | 197 | 84 |
 | qcow2 | parser | 155 | 59 |
 | rar | parser | 126 | 49 |
-| rawcd | parser | 148 | 57 |
+| rawcd | parser | 168 | 64 |
 | sevenzip | parser | 135 | 52 |
+| squashfs | parser | 201 | 75 |
 | stream | parser | 97 | 38 |
 | tar | parser | 114 | 43 |
 | ubjson | parser | 109 | 42 |
 | uboot_env | parser | 150 | 57 |
-| udf | parser | 247 | 91 |
+| udf | parser | 259 | 95 |
 | uimage | parser | 143 | 55 |
-| vfat | parser | 199 | 73 |
+| vfat | parser | 210 | 77 |
 | vmdk | parser | 167 | 63 |
 | xml | parser | 91 | 35 |
 | zarr | parser | 143 | 63 |

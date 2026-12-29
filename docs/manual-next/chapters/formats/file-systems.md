@@ -203,10 +203,36 @@ $ pparse get 'cd.cue#ns+cue:/02' --bytes | wc -c
 
 The second command goes through a **cue sheet**, a text file that comes with many images and names their tracks.
 
+## SquashFS: a packed file system
+
+The software in a router has to fit into a few megabytes, and nobody writes to it. **SquashFS**, from 2002, is made for that. Everything in it is compressed: the files, and also the names, the inodes and the owners. You also find it in snaps, in AppImages, and on discs that start a Linux.
+
+A ZIP file is compressed, too. But to read the last byte of a file in a ZIP, you unpack all that is before it. SquashFS packs each block of a file by itself, 128 KiB by default, so any place can be reached at once. The ends of files, which don't fill a block, are collected in shared blocks, the **fragments**.
+
+`squashfs.img` has blocks of 4 KiB:
+
+```console
+$ pparse parse squashfs.img --depth 1 | head -1 | cut -c1-140
+node @1:0+12360 = 40003([["version", "4.0"], ["compression", "gzip"], ["block_size", 4096], ["inodes", 13], ["fragments", 1], ["size", 12360
+$ pparse parse squashfs.img --depth 2 | grep -A 1 'hundred.txt"\], \["size' | cut -c1-90
+  entry = 40003([["name", "docs/a hundred.txt"], ["size", 28890], ["mode", 416], ["uid", 1
+    data @5:0+28890
+$ pparse get 'squashfs.img#ns+squashfs:/docs/a%20hundred.txt' --bytes | tail -n 1
+line 2999
+$ pparse get 'squashfs.img#ns+squashfs:/pieces.json#ns+json:/pieces/3'
+int @4:21+1 = 3
+```
+
+The file has 28,890 bytes, and the whole image has 12,360 in use. Its bytes are at `@5`, a source that pparse has made but not filled: a block is unpacked when somebody reads it.
+
+There are six compressions, and pparse reads all of them. Before 2009 there were versions 1 to 3, which old routers still have. pparse names the version and the size of such an image and reads no more. Some makers changed the first four bytes or the compression to their liking, and those images aren't recognized.
+
+The tables are at the end. If an image is cut, there's no list of files left, and pparse can only say so. `pparse hunt` still finds what lies unpacked in it.
+
 ## If something is wrong
 
 Chains are the weak spot: one wrong number, and a file goes on in the middle of another. pparse remembers every cluster that it has given to a file. If one comes up a second time, the file gets the error `one of its clusters belongs to something else, or is there twice`, and the bytes up to there. The same check ends a chain that runs in a circle, and it's there for the blocks of ext4, too.
 
 ## Summary
 
-A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. A disc has every file in one piece, but up to three names for it. What was deleted keeps its name for a while, and what's damaged is given up to the damage.
+A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. A disc has every file in one piece, but up to three names for it. SquashFS packs each block, and its tables, too. What was deleted keeps its name for a while, and what's damaged is given up to the damage.

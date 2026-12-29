@@ -531,6 +531,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-squashfs"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-stream"
 version = "0.1.0"
 dependencies = [

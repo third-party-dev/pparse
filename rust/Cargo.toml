@@ -39,6 +39,7 @@ members = [
     "plugins/lvm", "plugins/fdt", "plugins/uimage", "plugins/uboot_env", "plugins/mtd", "plugins/qcow2", "plugins/vmdk", "plugins/udf", "plugins/rawcd",
     "plugins/cue",
     "plugins/ext4",
+    "plugins/squashfs",
     "plugins/mbr",
     "plugins/bzip2",
     "plugins/lz4",

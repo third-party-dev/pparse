@@ -67,6 +67,7 @@ scripts from synthetic data, and is under the repository's licence.
 | disks/lvm-kinds.img | 225280 | `generators/lvm.py` | an LVM volume with a RAID 1, a RAID 5, a thin pool with a file system and its snapshot, and a snapshot of the old kind |
 | disks/exfat.img | 58880 | `generators/exfat.py` | exFAT with files in a row and in four pieces, one that was never written to its end, a deleted one, times with and without a zone |
 | disks/ext4.img, ext2.img | 196608, 131072 | `generators/ext4.py`, with mke2fs and debugfs 1.47.2 | the same files with extents and with lists of blocks: one in pieces, one with holes, one in its inode (ext4), links of both kinds, devices, a time before 1970 |
+| disks/squashfs.img, squashfs-xz.img | 16384, 8192 | `generators/squashfs.py`, with mksquashfs 4.7.5 | files in blocks of 4 KiB with gzip, and in shared blocks with xz: one with a hole, one that isn't packed, links of both kinds, devices, attributes, one of them stored once for two files |
 | cpio/initramfs.img | 5258 | `generators/cpio.py` | two archives with zeros between them, and a third one with gzip behind them |
 | stored.zip | 121 | core.py | zip: stored member, local header and central directory |
 | deflated.zip | 123 | core.py | zip: deflated member (deflate codec inside zip) |

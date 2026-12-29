@@ -57,6 +57,8 @@ These are new. unipath's registry gets each of them together with its parser:
 - **ext2, ext3 and ext4 are one parser.** It is called `ext4`, as the driver in Linux that mounts all three, and that is what pparse writes. `ns+ext2` and `ns+ext3` open the same. The root's `variant` says which of them it is, so
   `ns+ext4:/?is.variant=ext2` checks it.
 
+- **SquashFS** has its tables packed. They are read through one mapped source called `tables`, in which the block whose head is at byte n of the disk begins at n * 8192. The root is `{version, compression, block_size, inodes, fragments, size, crtime}`, and `{version, byte_order, size}` for versions 1 to 3, which are `unsupported`.
+
 ## 2. The value of a file
 
 The fields are those of tar, with the same names and the same words. A field that the format doesn't have is left out, never 0.

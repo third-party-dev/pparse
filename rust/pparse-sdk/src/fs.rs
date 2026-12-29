@@ -4,6 +4,7 @@
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::vec;
 use alloc::vec::Vec;
+use core::cell::RefCell;
 use pparse_cbor::{Value, encode_value};
 use pparse_msg::*;
 
@@ -18,6 +19,8 @@ const R_BYTES: u64 = 1;
 const R_JOIN: u64 = 1 << 32;
 const R_IDENT: u64 = 2 << 32;
 const R_DIGEST: u64 = 3 << 32;
+const R_TABLES: u64 = 4 << 32;
+const R_BLOCKS: u64 = 5 << 32;
 /// Checksums of one file.
 const SUMS: usize = 8;
 /// Nodes of one step, and the pieces that all of them have.
@@ -39,6 +42,7 @@ const NO_JOIN: &str = "the pieces of the file are not put together";
 const BAD_NAME: &str = "a name that can't be one: it is empty, a dot or two, or has a slash or a zero in it";
 const TWICE: &str = "the directory was there already: it has a second name, or is inside of itself";
 const DEEP: &str = "the path is longer than what is read";
+const NO_BLOCK: &str = "the block of a table ends before this";
 const WRONG: &str = "its checksum is wrong";
 const NO_SUM: &str = "its checksum isn't compared: the files here are the same bytes many times over";
 const OURS: [&str; 8] = [TOO_MANY, ENDS, NO_JOIN, BAD_NAME, TWICE, DEEP, WRONG, NO_SUM];
@@ -180,8 +184,18 @@ pub trait Volume: Sized {
     const MESSAGES: &'static [&'static str];
     /// What a disk that ends too early is told.
     const CUT: &'static str;
-    /// For [`Packed`]: the name of a codec, and its `format`.
+    /// For [`Packed`]: the name of a codec, and its `format`, which is empty if the codec has only one.
     const CODECS: &'static [(&'static str, &'static str)] = &[];
+    /// For tables that are packed as well, in blocks: the length of the head of each block, and what one unpacks to at most.
+    const BLOCKS: (u64, u64) = (0, 0);
+    /// What such a head says: how many bytes follow it, and which codec they need, if any. `params` is what [`Volume::tables`] gave.
+    fn block_head(_params: u64, _head: &[u8]) -> (u64, Option<u64>) {
+        (0, None)
+    }
+    /// A number for [`Volume::block_head`], once it is known.
+    fn tables(&self) -> u64 {
+        0
+    }
     /// What the sources of files with such pieces are called.
     const PACKED: &'static str = "unpacked";
     /// Names of views that `{view: NAME}` in the fixed state can ask for.
@@ -192,12 +206,142 @@ pub trait Volume: Sized {
     fn view(&mut self, _: usize) {}
     /// What comes next; `None` is the end. What it needs is read first; only then it changes itself. It can be nothing, if there is more to do. One call should read well below 4 MiB.
     fn next(&mut self, f: &File) -> Result<Option<Vec<Give>>, Stop>;
+    /// The same with the blocks of packed tables, for those that have them.
+    fn next_with(&mut self, f: &File, _: &Blocks) -> Result<Option<Vec<Give>>, Stop> {
+        self.next(f)
+    }
     /// How much of the disk it is, at the end.
     fn used(&self, whole: u64) -> u64 {
         whole
     }
     fn save(&self, to: &mut Saver);
     fn load(from: &mut Loader) -> Option<Self>;
+}
+
+/// The unpacked blocks of tables. They come from one mapped source for all of them: the block whose head is at `n` on the disk begins there at `n` times the most that a block unpacks to, so nobody needs a list of the blocks.
+#[derive(Default)]
+pub struct Blocks {
+    /// The bytes, and whether they are all.
+    have: BTreeMap<u64, (bool, Vec<u8>)>,
+    size: u64,
+    need: RefCell<BTreeSet<u64>>,
+    source: u64,
+    /// There is no such source.
+    none: bool,
+}
+
+impl Blocks {
+    /// The block whose head is at this place on the disk. One that can't be unpacked is empty, or ends where the damage is.
+    pub fn get(&self, at: u64) -> Result<&[u8], Miss> {
+        if self.none {
+            return Err(Miss::Cut);
+        }
+        self.have.get(&at).filter(|b| b.0).map(|b| &b.1[..]).ok_or_else(|| {
+            self.need.borrow_mut().insert(at);
+            Miss::Need
+        })
+    }
+    fn clear(&mut self) {
+        self.have.clear();
+        self.size = 0;
+    }
+    fn take(&mut self, input: &Input, most: u64) {
+        for r in input.replies.iter().filter(|r| r.id == R_TABLES) {
+            match r.result {
+                ReplyResult::Source(s) => self.source = s,
+                _ => self.none = true,
+            }
+        }
+        for w in input.windows.iter().filter(|w| w.request == R_BLOCKS) {
+            let (at, skip) = (w.range.offset / most.max(1), w.range.offset % most.max(1));
+            let (all, b) = self.have.entry(at).or_default();
+            if b.len() as u64 == skip {
+                b.extend_from_slice(w.data);
+                self.size += w.data.len() as u64;
+                // What was asked for fits into a step, so only the end of the block makes a window short.
+                *all = b.len() as u64 >= most || (w.data.len() as u64) < w.range.length;
+            }
+        }
+    }
+    /// Ask for the blocks that were missing, or for their source.
+    fn ask<V: Volume>(&self, input: &Input, params: u64) -> Option<Flow> {
+        let need = core::mem::take(&mut *self.need.borrow_mut());
+        if need.is_empty() {
+            return None;
+        }
+        let most = V::BLOCKS.1;
+        if self.source == 0 {
+            let params = PV::map(vec![("map", PV::int(input.span.length.saturating_mul(most))), ("name", PV::Str("tables")), ("tables", PV::int(params))]);
+            return Some(Flow::Wait(vec![PReq::Derive { id: R_TABLES, codec: V::ID, params, inputs: vec![input.span] }]));
+        }
+        let mut room = input.budget.bytes.max(1);
+        let mut ranges = Vec::new();
+        for at in need {
+            let there = self.have.get(&at).map_or(0, |b| b.1.len() as u64);
+            let length = most.saturating_sub(there).min(room);
+            if length > 0 {
+                ranges.push(Range { source: self.source, offset: at.saturating_mul(most) + there, length });
+            }
+            room -= length;
+        }
+        Some(Flow::Wait(vec![PReq::Bytes { id: R_BLOCKS, ranges }]))
+    }
+    fn save(&self, to: &mut Saver) {
+        to.ints(&[self.source, self.none.into(), self.have.len() as u64]);
+        for (at, (all, b)) in &self.have {
+            to.ints(&[*at, (*all).into()]);
+            to.bytes(b);
+        }
+    }
+    fn load(from: &mut Loader) -> Option<Blocks> {
+        let [source, none, count] = from.ints()?[..] else { return None };
+        let mut out = Blocks { source, none: none != 0, ..Blocks::default() };
+        for _ in 0..count {
+            let [at, all] = from.ints()?[..] else { return None };
+            let b = from.bytes()?;
+            out.size += b.len() as u64;
+            out.have.insert(at, (all != 0, b));
+        }
+        Some(out)
+    }
+}
+
+/// Where the bytes of [`Blocks`] are: the answer to a question about one block. `None` as long as its head has to be read.
+fn block_place<V: Volume>(params: u64, offset: u64, length: u64, input: &Input) -> Output<'static> {
+    let (head, most) = V::BLOCKS;
+    let disk = input.span;
+    let (at, skip) = (offset / most.max(1), offset % most.max(1));
+    let done = |length, from| Output { live: false, state: Value::List(vec![map::Piece { length, from }.value()]), ops: Vec::new(), requests: Vec::new(), status: Status::Done(0) };
+    let missing = |code, message| done(most.max(1) - skip, map::From::Missing(StepError { code, message }));
+    let Some(end) = at.checked_add(head).filter(|e| head > 0 && *e <= disk.length) else { return missing(ErrorCode::Truncated, V::CUT) };
+    let Some(w) = input.windows.first() else {
+        let ranges = vec![Range { source: disk.source, offset: disk.offset + at, length: head }];
+        return Output { live: false, state: map::asked(offset, length), ops: Vec::new(), requests: vec![Request::Bytes { id: 1, ranges }], status: Status::Wait };
+    };
+    if (w.data.len() as u64) < head {
+        return missing(ErrorCode::Truncated, V::CUT);
+    }
+    let (packed, codec) = V::block_head(params, w.data);
+    if end.saturating_add(packed) > disk.length {
+        return missing(ErrorCode::Truncated, V::CUT);
+    }
+    let span = Span { offset: disk.offset + end, length: packed, ..disk };
+    match codec {
+        None if skip < packed.min(most) => {
+            let length = packed.min(most) - skip;
+            done(length, map::From::Span(Span { offset: span.offset + skip, length, ..span }))
+        }
+        None => missing(ErrorCode::Malformed, NO_BLOCK),
+        Some(c) => match V::CODECS.get(c as usize) {
+            Some(c) => done(most - skip, map::From::Codec { codec: c.0, params: codec_params(c.1), span, skip }),
+            None => missing(ErrorCode::Unsupported, NO_BLOCK),
+        },
+    }
+}
+
+/// The params of one of [`Volume::CODECS`]: some codecs have only one format, and no word for it.
+fn codec_params(format: &'static str) -> Value<'static> {
+    Value::Map(if format.is_empty() { vec![] } else { vec![(Value::Text("format"), Value::Text(format))] })
 }
 
 /// Places in a state that are none.
@@ -656,7 +800,7 @@ struct St<V> {
     held: Vec<Held>,
     stage: Stage,
     end: End,
-    /// The source for holes, once there is one.
+    blocks: Blocks,
     /// Children of the root, and which of them are the lists (from 1).
     children: u64,
     lists: [u64; 2],
@@ -666,7 +810,7 @@ struct St<V> {
 
 impl<V: Volume> State for St<V> {
     fn decode(v: &Value, _: Span) -> Option<Self> {
-        let mut st = St { reads: Reads::default(), inner: V::new(), again: false, held: Vec::new(), stage: Stage::Gather, end: End::No, children: 0, lists: [0; 2], summed: 0 };
+        let mut st = St { reads: Reads::default(), blocks: Blocks::default(), inner: V::new(), again: false, held: Vec::new(), stage: Stage::Gather, end: End::No, children: 0, lists: [0; 2], summed: 0 };
         if *v == Value::Null {
             return Some(st);
         }
@@ -684,6 +828,7 @@ impl<V: Volume> State for St<V> {
             n => End::Fail(*CODES.get(n as usize - 2)?, messages.iter().chain(&OURS).find(|m| m.as_bytes() == text).copied().unwrap_or("damaged")),
         };
         st.held = (0..from.count(8)?).map(|_| Held::load(&mut from, &messages)).collect::<Option<_>>()?;
+        st.blocks = Blocks::load(&mut from)?;
         st.inner = V::load(&mut from)?;
         Some(st)
     }
@@ -699,6 +844,7 @@ impl<V: Volume> State for St<V> {
         to.bytes(text.as_bytes());
         to.int(self.held.len() as u64);
         self.held.iter().for_each(|h| h.save(&mut to));
+        self.blocks.save(&mut to);
         self.inner.save(&mut to);
         PV::List(vec![PV::Str("fs"), self.reads.encode(pool), pool.chunks(&to.0)])
     }
@@ -715,7 +861,7 @@ impl<V: Volume> St<V> {
             }
             let f = File::new(&self.reads, span.offset, span.length);
             let end = f.end();
-            match self.inner.next(&f) {
+            match self.inner.next_with(&f, &self.blocks) {
                 Ok(Some(some)) => {
                     self.again = false;
                     for g in some {
@@ -727,11 +873,19 @@ impl<V: Volume> St<V> {
                 }
                 Ok(None) => self.end = End::Done,
                 Err(Stop::Miss(Miss::Need)) => {
-                    if self.reads.size() > KEEP && !self.again {
+                    if self.reads.size() + self.blocks.size > KEEP && !self.again {
                         self.again = true;
                         self.reads.clear();
+                        self.blocks.clear();
                         continue;
                     }
+                    // What was missing before comes first.
+                    if !self.reads.waits()
+                        && let Some(flow) = self.blocks.ask::<V>(input, self.inner.tables())
+                    {
+                        return Some(flow);
+                    }
+                    self.blocks.need.borrow_mut().clear();
                     return Some(self.reads.ask(input, R_BYTES));
                 }
                 Err(Stop::Miss(Miss::Cut)) => self.end = End::Fail(ErrorCode::Truncated, V::CUT),
@@ -766,7 +920,9 @@ impl<V: Volume> St<V> {
                     let id = R_JOIN + i;
                     if mapped(d) {
                         let name = if d.iter().any(|p| matches!(p, Piece::Packed(_) | Piece::Rows(_))) { V::PACKED } else { "sparse" };
-                        return PReq::Derive { id, codec: V::ID, params: params(d, name), inputs: vec![span] };
+                        // Only the part of the disk that the file needs: the host compares a new source with all that were made from the same bytes.
+                        let (d, from, length) = closer(d, span.length);
+                        return PReq::Derive { id, codec: V::ID, params: params(&d, name), inputs: vec![Span { offset: span.offset + from, length, ..span }] };
                     }
                     let input = |p: &Piece| if let Piece::Disk(o, n) = p { Some(Span { source: span.source, offset: span.offset + o, length: *n }) } else { None };
                     PReq::Derive { id, codec: "join", params: PV::Null, inputs: d.iter().filter_map(input).collect() }
@@ -892,6 +1048,7 @@ impl<V: Volume> St<V> {
 
     fn step(&mut self, cx: &mut Cx, opts: &Opts, input: &Input) -> Flow {
         self.reads.take(input, R_BYTES, input.span.offset + input.span.length);
+        self.blocks.take(input, V::BLOCKS.1);
         if self.stage == Stage::Gather {
             if let Some(flow) = self.gather(input) {
                 return flow;
@@ -935,12 +1092,14 @@ pub struct Files<V> {
     opts: Opts,
     /// Of the file with holes that is asked for.
     pieces: Vec<Piece>,
+    /// Of the source of [`Blocks`].
+    tables: Option<u64>,
     view: Option<usize>,
 }
 
 impl<V> Default for Files<V> {
     fn default() -> Self {
-        Files { live: Live::default(), opts: Opts::default(), pieces: Vec::new(), view: None }
+        Files { live: Live::default(), opts: Opts::default(), pieces: Vec::new(), tables: None, view: None }
     }
 }
 
@@ -957,6 +1116,26 @@ fn params(pieces: &[Piece], name: &'static str) -> PV {
         all.push(PV::int(p.length()));
     }
     PV::map(vec![("map", PV::int(pieces.iter().fold(0, |a, p| a.saturating_add(p.length())))), ("name", PV::Str(name)), ("pieces", PV::List(all))])
+}
+
+/// The same pieces, counted from the first byte that one of them needs, with that place and how many bytes there are up to the last one.
+fn closer(pieces: &[Piece], disk: u64) -> (Vec<Piece>, u64, u64) {
+    let place = |p: &Piece| match p {
+        Piece::Disk(at, n) => Some((*at, *n)),
+        Piece::Zeros(_) => None,
+        Piece::Packed(p) => Some((p.at, p.packed)),
+        Piece::Rows(r) => Some((r.at, (r.count().saturating_sub(1)).saturating_mul(r.step).saturating_add(r.take))),
+    };
+    let Some(from) = pieces.iter().filter_map(place).map(|p| p.0).min().filter(|f| *f <= disk) else { return (pieces.to_vec(), 0, disk) };
+    let end = pieces.iter().filter_map(place).fold(from, |e, (at, n)| e.max(at.saturating_add(n))).min(disk);
+    let mut out = pieces.to_vec();
+    for p in &mut out {
+        match p {
+            Piece::Disk(at, _) | Piece::Packed(Packed { at, .. }) | Piece::Rows(Rows { at, .. }) => *at -= from,
+            Piece::Zeros(_) => {}
+        }
+    }
+    (out, from, end - from)
 }
 
 fn pieces_of(params: &Value) -> Vec<Piece> {
@@ -1002,7 +1181,7 @@ fn answer(pieces: &[Piece], codecs: &'static [(&'static str, &'static str)], off
                 Piece::Packed(p) => {
                     let Some((codec, format)) = codecs.get(p.codec as usize) else { break };
                     let span = Span { offset: disk.offset.saturating_add(p.at), length: p.packed, ..disk };
-                    map::From::Codec { codec, params: Value::Map(vec![(Value::Text("format"), Value::Text(format))]), span, skip: p.skip + skip }
+                    map::From::Codec { codec, params: codec_params(format), span, skip: p.skip + skip }
                 }
             };
             out.push(map::Piece { length, from }.value());
@@ -1017,14 +1196,18 @@ impl<V: Volume> Files<V> {
         self.opts = Opts::default();
         self.opts.set(value);
         self.pieces = pieces_of(value);
-        self.view = None;
+        (self.view, self.tables) = (None, None);
         if let Value::Map(m) = value {
+            self.tables = m.iter().find(|(k, _)| *k == Value::Text("tables")).and_then(|(_, v)| if let Value::Int(n) = v { u64::try_from(*n).ok() } else { None });
             let asked = m.iter().find(|(k, _)| *k == Value::Text("view")).map(|(_, v)| v);
             self.view = V::VIEWS.iter().position(|w| asked == Some(&Value::Text(w)));
         }
     }
     pub fn step<'a>(&'a mut self, input: &Input) -> Output<'a> {
-        if !input.live && let Some((offset, ..)) = map::question(&input.state) {
+        if !input.live && let Some((offset, length, _)) = map::question(&input.state) {
+            if let Some(params) = self.tables {
+                return block_place::<V>(params, offset, length, input);
+            }
             return answer(&self.pieces, V::CODECS, offset, input.span);
         }
         let opts = &self.opts;
@@ -1115,6 +1298,16 @@ mod tests {
         let mut to = Saver::default();
         to.pieces(&[Piece::Rows(r)]);
         assert_eq!(Loader(&to.0).pieces().unwrap(), [Piece::Rows(r)]);
+    }
+
+    #[test]
+    fn only_what_a_file_needs() {
+        let packed = |at| Piece::Packed(Packed { codec: 0, at, packed: 7, skip: 1, length: 9 });
+        assert_eq!(closer(&[Piece::Zeros(5), Piece::Disk(300, 10), packed(100)], 1000), (vec![Piece::Zeros(5), Piece::Disk(200, 10), packed(0)], 100, 210));
+        assert_eq!(closer(&[Piece::Zeros(5)], 1000), (vec![Piece::Zeros(5)], 0, 1000));
+        let r = Rows { at: 16, step: 2352, take: 2048, length: 3 * 2048 };
+        assert_eq!(closer(&[Piece::Rows(r)], 1 << 20), (vec![Piece::Rows(Rows { at: 0, ..r })], 16, 2 * 2352 + 2048));
+        assert_eq!(closer(&[Piece::Rows(r)], 3000).2, 2984);
     }
 
     #[test]
