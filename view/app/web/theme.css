@@ -1,0 +1,6 @@
+/* The names that VS Code gives its colors, for a window without VS Code. The light ones are in style.css. */
+:root { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  :root { --vscode-editor-background: #1e1e1e; --vscode-editor-foreground: #dddddd; --vscode-descriptionForeground: #a8a8a8; --vscode-panel-border: #444448; --vscode-focusBorder: #4f9fe8;
+    --vscode-errorForeground: #f48771; --vscode-textLink-foreground: #6cb2f0; --vscode-input-background: #2a2a2c; }
+}
