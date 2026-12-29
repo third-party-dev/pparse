@@ -130,6 +130,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-lzo"
+version = "0.1.0"
+dependencies = [
+ "pparse-codec",
+]
+
+[[package]]
 name = "pparse-msg"
 version = "0.1.0"
 dependencies = [
@@ -299,6 +306,15 @@ version = "0.1.0"
 dependencies = [
  "pparse-codec",
  "pparse-lzma",
+ "pparse-sdk",
+]
+
+[[package]]
+name = "pparse-plugin-lzo"
+version = "0.1.0"
+dependencies = [
+ "pparse-codec",
+ "pparse-lzo",
  "pparse-sdk",
 ]
 

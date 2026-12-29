@@ -18,6 +18,7 @@ members = [
     "codecs/deflate",
     "codecs/bzip2",
     "codecs/lz4",
+    "codecs/lzo",
     "codecs/lzma",
     "codecs/ppmd",
     "codecs/rar",
@@ -30,6 +31,7 @@ members = [
     "plugins/deflate",
     "plugins/bzip2",
     "plugins/lz4",
+    "plugins/lzo",
     "plugins/lzma",
     "plugins/mlir",
     "plugins/ppmd",
@@ -97,6 +99,8 @@ opt-level = 3
 [profile.dev.package.pparse-rar]
 opt-level = 3
 [profile.dev.package.pparse-lz4]
+opt-level = 3
+[profile.dev.package.pparse-lzo]
 opt-level = 3
 [profile.dev.package.pparse-lzma]
 opt-level = 3

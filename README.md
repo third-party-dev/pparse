@@ -225,7 +225,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | `.zip .tar .cpio .7z .rar` | `zip tar cpio sevenzip rar` | the same, and `ppmd unrar` |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
-of RAR before 2.9. Every codec passes the tests of `python/tests/test_codecs.py`: what it decodes against another tool, in small steps,
+of RAR before 2.9. The codec `lzo` is for file systems: no parser asks for it yet. Every codec passes the tests of `python/tests/test_codecs.py`: what it decodes against another tool, in small steps,
 from saved state, cut at every byte, and damaged. `python3 tools/fuzz_codecs.py` damages more of them at random (needs the debug build).
 
 Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
@@ -237,6 +237,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | deflate | codec | 69 | 27 |
 | lz4 | codec | 82 | 32 |
 | lzma | codec | 114 | 47 |
+| lzo | codec | 77 | 30 |
 | ppmd | codec | 92 | 36 |
 | snappy | codec | 80 | 32 |
 | unrar | codec | 122 | 49 |

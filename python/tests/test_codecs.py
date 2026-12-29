@@ -9,6 +9,7 @@ import lzma
 import os
 import random
 import struct
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,7 @@ from thirdparty.pparse.store import Store, final
 sys.path.insert(0, os.path.join(FIXTURES, "generators"))
 import compressed  # noqa: E402
 import lz4  # noqa: E402
+import lzo  # noqa: E402
 import snappy  # noqa: E402
 
 
@@ -91,6 +93,9 @@ else:
 codec("lz4", {"format": "raw"}, lz4.raw)
 codec("lz4", {"format": "framed"}, lz4.frame)
 codec("lz4", {"format": "framed"}, lz4.frames)
+
+codec("lzo", {}, lzo.raw)
+codec("lzo", {"most": 1 << 20}, lambda data: lzo.raw(data, runs=True))
 
 codec("deflate", {"format": "zlib"}, zlib.compress)
 codec("deflate", {"format": "raw"}, lambda data: zlib.compress(data, 1)[2:-4])
@@ -388,6 +393,61 @@ class Cases(unittest.TestCase):
         bad[5000] ^= 0x10
         out, _, error, lost = decoded("bzip2", {}, bytes(bad))
         self.assertEqual((error[0], lost), ("malformed", 0))
+
+    def lzop(self, data, level):
+        """[(compressed, plain)] of the blocks of 256 KiB that the program lzop packs."""
+        b = subprocess.run(["lzop", "-c", "-%d" % level], input=data, capture_output=True, check=True).stdout
+        number = lambda at, n=4: int.from_bytes(b[at : at + n], "big")
+        self.assertEqual((b[:9], number(9, 2) >= 0x0940), (b"\x89LZO\0\r\n\x1a\n", True))
+        flags, at = number(17), 34 + b[33] + 4
+        # Checksums of the plain and of the packed bytes, Adler-32 or CRC-32.
+        plain_sums, packed_sums = (4 * sum(flags >> k & 1 for k in pair) for pair in ((0, 8), (1, 9)))
+        blocks, done = [], 0
+        while number(at):
+            size, packed = number(at), number(at + 4)
+            at += 8 + plain_sums + (packed_sums if packed < size else 0)
+            if packed < size:  # what doesn't get smaller is stored
+                blocks.append((b[at : at + packed], data[done : done + size]))
+            at, done = at + packed, done + size
+        self.assertEqual((done, at + 4), (len(data), len(b)))
+        return blocks
+
+    @unittest.skipUnless(shutil.which("lzop"), "needs the program lzop")
+    def test_blocks_of_lzop(self):
+        seen = 0
+        for level in (1, 3, 7, 9):
+            for label, data in corpus():
+                for k, (packed, plain) in enumerate(self.lzop(data, level) if data else []):
+                    with self.subTest(level=level, data=label, block=k):
+                        seen += 1
+                        self.assertEqual(decoded("lzo", {"most": len(plain)}, packed), (plain, len(packed), None, 0))
+                        self.assertEqual(decoded("lzo", {"most": len(plain) - 1}, packed)[2], ("malformed", "an LZO stream makes more than it should"))
+        self.assertGreater(seen, 15)
+
+    def test_lzo_by_hand(self):
+        """The instructions as the document of Linux has them."""
+        for packed, plain in (
+            ("110000", b""),
+            ("12 61 110000", b"a"),
+            ("15 61626364 110000", b"abcd"),  # 21 is four literals
+            ("01 61626364 110000", b"abcd"),  # no first byte of its own: 3 + 1
+            ("15 61626364 6c00 110000", b"abcd" + b"abcd"),  # 01LDDDSS: 4 bytes from 4 back
+            ("12 61 20 00000000 01 0000 110000", b"a" + b"a" * (2 + 31 + 255 * 4 + 1)),
+            ("12 61 0100 7a 110000", b"aaa" + b"z"),  # after one literal: two bytes from 1 back, and a literal
+            ("1101 12 61 19 fdff 01 7a 110000", b"a" + b"\0" * (8 + 1 + 4) + b"z"),  # a run of zeros
+        ):
+            data = bytes.fromhex(packed)
+            self.assertEqual(decoded("lzo", {}, data), (plain, len(data), None, 0), packed)
+        for packed, says in (
+            ("16", "truncated"), ("12 61 6400 110000", "malformed"), ("120000", "truncated"), ("10 01 0000", "malformed"), ("120061", "truncated"),
+            ("1102 12 61 110000", "unsupported"), ("12 61 120000", "malformed"),
+        ):
+            self.assertEqual(decoded("lzo", {}, bytes.fromhex(packed))[2][0], says, packed)
+
+    def test_an_lzo_length_without_end(self):
+        """255 bytes for each of a million zeros: nothing of it is made if nobody can need it, and it's no reason to hang."""
+        bomb = b"\x12a\x20" + bytes(1 << 20) + b"\1\0\0" + b"\x11\0\0"
+        self.assertEqual(decoded("lzo", {"most": 1 << 17}, bomb)[0::2], (b"a", ("malformed", "an LZO stream makes more than it should")))
 
     def test_files_of_the_lz4_tool(self):
         folder = os.path.join(LEGACY, "tests", "data", "lz4")

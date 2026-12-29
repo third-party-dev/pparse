@@ -7,7 +7,7 @@ import zipfile
 from tests import BUNDLES, fixture_path
 
 #: The plugins that ``registry()`` of test_truncation puts together.
-PLUGINS = ["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "pickle", "numpy", "protobuf", "hdf5"]
+PLUGINS = ["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "pickle", "numpy", "protobuf", "hdf5"]
 
 #: Names of parsers that are profiles, from the bundles in fixtures/bundles, of the protobuf plugin and of the flatbuffers plugin.
 MESSAGES = ("protobuf", "onnx")
@@ -245,7 +245,7 @@ GROWING = [("json", "mixed.json"), ("numpy", "matrix.npy"), ("java", "weka/logis
 WEB = (("json",), ["mixed.json", "nested.json", "model.safetensors.index.json"])
 
 #: test_codecs: the codecs, and streams of those that have no writer here.
-CODECS = ("bzip2", "deflate", "latin1", "lz4", "lzma", "ppmd", "snappy", "unrar", "zstd")
+CODECS = ("bzip2", "deflate", "latin1", "lz4", "lzo", "lzma", "ppmd", "snappy", "unrar", "zstd")
 CODEC_STREAMS = "codecs.json.zlib"
 
 #: test_truncation: parsers that find their parts by offsets, so that a cut shows only in the parts; those whose files are whole without the zeros that fill them up; and those for which an empty file
