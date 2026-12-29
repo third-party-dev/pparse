@@ -28,6 +28,9 @@ binary, or as a program `pparse-source-SCHEME` beside the plugins. Of the preset
 
 Hunting is in every build but `small`, with the catalog that names other formats. The catalogs of other packages (`bundles/*.pparse-catalog`) come with it: inside the binary if plugins are, else beside it.
 
+pparse-view (`../view`), a program of its own that uses pparse, is built beside it unless `VIEW` is turned off, as in `small` and `full`. `VIEW_VSIX` and `VIEW_APP` add the extension
+for VS Code and the native app, with the plugins of the plain build; `just build-vsix` and `just build-app` do that without a configuration.
+
 ## Presets
 
 `just defconfig` lists them and `just defconfig NAME` starts from one. The `.config` that was there becomes `.config.old`.

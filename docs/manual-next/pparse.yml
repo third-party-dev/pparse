@@ -74,5 +74,6 @@ parts:
   - {id: dev-pparse-sources, type: md, src: chapters/developer/pparse-sources.md}
   - {id: dev-pparse-boundaries, type: md, src: chapters/developer/pparse-boundaries.md}
   - {id: dev-pparse-testing, type: md, src: chapters/developer/pparse-testing.md}
+  - {id: dev-pparse-releasing, type: md, src: chapters/developer/pparse-releasing.md}
 info:
   - {name: pparse-book, include: all}

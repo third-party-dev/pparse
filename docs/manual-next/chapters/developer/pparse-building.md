@@ -30,7 +30,7 @@ $ ./do build
 | `release/libpparse_plugin_*.so` | the plugins, each a file of its own |
 | `wasm32v1-none/release/*.wasm` | the same plugins as WebAssembly, which run on any computer inside a sealed box |
 
-The program and its plugins are separate files, and the program doesn't guess where they are. The variable `PPARSE_PLUGINS` says it:
+The program and its plugins are separate files. If nobody says where the plugins are, the program looks beside itself, where the build has just put them. The variable `PPARSE_PLUGINS` names other folders, and we'll need that in a moment. You can set it now:
 
 ```text
 $ export PPARSE_PLUGINS=$PWD/rust/target/release
@@ -155,6 +155,19 @@ $ ./do build
 
 Besides the plugins, the menu has what the host can do, what the compiler optimizes for, and sources of bytes that aren't files, such as the memory of a program.
 
+### pparse-view
+
+The menu has an entry for another program, too. **pparse-view** shows a file as pparse sees it, in a terminal: its tree, its bytes, and the way between them. It uses pparse's code, and pparse has nothing of it, so the entry changes nothing in pparse. It's on in the usual build, and off in `small` and `full`.
+
+The same program works behind an extension for VS Code and an app with a window of its own. These need more tools, node above all, so they're off in the menu. You don't have to open it for them:
+
+```text
+$ ./do build-vsix
+$ ./do build-app
+```
+
+Each builds what it needs, and leaves one file in `dist/`. Its name has the version of pparse, since both are released together. In the workspace, `./do build pparse-vsix` and `./do build pparse-app` make the same with the formats of models inside.
+
 ## See it before you build it
 
 The menu writes a file, and you can write it by hand, too. `buildconfig.py`, in the folder `buildconfig`, is what `./do` calls for all this. Its command `show` says what would be built. `--config` names a file other than `.config`, so you can keep several:
@@ -170,6 +183,7 @@ $ buildconfig.py show --config my.config --out .
   profile                         opt-level z, strip true
   plugins inside, native       1  json
   plugins beside, native       5  bzip2 deflate lzma zip zstd
+  pparse-view                  1  program
 ```
 
 In words: nothing, except JSON inside the program and ZIP beside it. You asked for two plugins and get six, because with `zip` come the ways in which a ZIP can be packed. Nobody keeps a list of this. It's read from the source, where a parser names the one it hands data to.
@@ -183,6 +197,7 @@ $ buildconfig.py show --config my.config --out .
   profile                         opt-level z, strip true
   plugins inside, native       1  json
   plugins beside, native       1  zip
+  pparse-view                  1  program
   note: zip can hand data to bzip2, deflate, lzma, zstd, which this build does not have
 ```
 
@@ -253,10 +268,12 @@ To add a preset, choose it in the menu and copy `.config` to `buildconfig/preset
 
 ## When it goes wrong
 
-A `pparse` that finds no plugins says so. One that finds only some of them is harder to see through, since it blames the file:
+A `pparse` that finds no plugins says so. One that finds only some of them is harder to see through, since it blames the file. Take the program away from the plugins that lie beside it, and then name a folder with nothing in it:
 
 ```console
-$ env -u PPARSE_PLUGINS pparse plugins
+$ mkdir alone
+$ cp $(command -v pparse) alone/
+$ env -u PPARSE_PLUGINS alone/pparse plugins
 pparse: no plugin directory: use --plugins DIR or set PPARSE_PLUGINS
 $ mkdir nothing
 $ PPARSE_PLUGINS=nothing pparse parse model.safetensors
@@ -267,7 +284,7 @@ pparse: no plugin identifies model.safetensors; name one with --parser
 | --- | --- |
 | Rust isn't here | install it with `rustup`, or run `./do build` once in the top folder of the workspace |
 | no matching package named `wasmi` | the crates were never fetched: `cargo fetch --locked`. It has nothing to do with the crate |
-| no plugin directory | `PPARSE_PLUGINS` isn't set |
+| no plugin directory | `PPARSE_PLUGINS` isn't set, and there are no plugins beside the program |
 | no plugin identifies FILE | a folder is missing in `PPARSE_PLUGINS`, often that of the bundles, or the plugin isn't in your build |
 | the new program isn't in `rust/target/release` | there's a `.config`: look in `outputs/configured/out`, or delete it |
 | no such option: CONFIG_... | a typing mistake in `.config`, or the plugin is gone, or it belongs to pparse-models |

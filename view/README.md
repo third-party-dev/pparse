@@ -5,14 +5,14 @@ The **views** (`web/`) are pages of their own that hang on it, and a shell shows
 (`rust/src/tui/`) are programs of their own. All that show the same file share its session, so they move together.
 Messages: [PROTOCOL.md](PROTOCOL.md). It lives in the repository of pparse and has its version, but pparse needs nothing of it: a workspace of its own (`rust/`), which uses pparse's crates.
 
-`./build.sh` makes the VSIX, in `dist/` at the top of the workspace, with the program and the plugins in it (`--plugins` builds those first; `--help` tells the rest).
-With docker it is built to run on Ubuntu 22.04, Debian 12 and newer, on x86-64. It also works in code-server; files and notes are then those of the server.
+In the top folder of pparse, `./do build` builds the program with everything else, and `./do build-vsix` makes the VSIX in `dist/`, with the program and pparse's plugins in it. `./do build pparse-vsix` in yannt-ws
+puts those of pparse-models in, too (`./build.sh --help` tells the rest). With docker or podman it is built to run on Ubuntu 22.04, Debian 12 and newer, on x86-64. It also works in code-server; files and notes are then those of the server.
 Install it with `code --install-extension FILE` and right-click a file: Open with pparse. To work on it:
 
     ./build.sh dev
     code --extensionDevelopmentPath="$PWD/extension"
 
-**Native app** (Linux): `./build.sh app` makes a `.tar.gz` to unpack anywhere. It needs docker to be built, and WebKitGTK 4.1 to run (Debian, Ubuntu: `libwebkit2gtk-4.1-0`).
+**Native app** (Linux): `./do build-app` makes a `.tar.gz` to unpack anywhere. It needs docker or podman to be built, and WebKitGTK 4.1 to run (Debian, Ubuntu: `libwebkit2gtk-4.1-0`).
 `pparse-view-app FILE` opens a window; tabs are dragged to where one wants them, and the layout is kept.
 
 **Terminal**, from the same package: `pparse-view tui FILE` opens all views in a window of tmux, `pparse-view tui VIEW FILE` one of them (`tree`, `bytes`, `map`, `details`,
