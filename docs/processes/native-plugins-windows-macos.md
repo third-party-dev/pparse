@@ -4,7 +4,7 @@ The loaders (`rust/pparse-platform/src/{native,object}.rs`, `python/thirdparty/p
 `x86_64-pc-windows-gnu`, `x86_64-apple-darwin` and `aarch64-apple-darwin`, and what they read of a library is tested on libraries that
 were linked for Windows and Apple silicon. Loading one takes the system itself. No CI machine does that yet, so it is done by hand.
 
-On the machine, with Rust 1.95.0 (`rustup` reads `rust/rust-toolchain.toml`) and Python 3.10 or later, in `packages/pparse`:
+On the machine, with Rust 1.95.0 (`rustup` reads `rust/rust-toolchain.toml`) and Python 3.9 or later, in `packages/pparse`:
 
     cd rust
     cargo test --release -p pparse-platform --lib
