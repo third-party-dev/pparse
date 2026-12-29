@@ -1,0 +1,4 @@
+The names and numbers of the public attributes of Android's framework, from the package android-framework-res 1:14~beta1-5 of Debian
+(https://android.googlesource.com/platform/frameworks/base), Copyright (C) The Android Open Source Project, are in the plugins axml and arsc.
+Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+

@@ -7,7 +7,8 @@
 //! * Behind the entries there is a `signing_block` with a `signature` for each pair of the APK Signing Block, `{id, name}`, and one for each signature of the kind that JAR files have,
 //!   `{name: "v1", file}`. Those that say who signed have `signer` nodes with `certificate` nodes: `{subject, issuer, serial, not_before, not_after, key, bits, sha256}`.
 //!   **Nothing is verified,** and the root says so.
-//! * The root: `{entries, layout, signatures, verified: false, abis, dex}`. `layout` is `apk`, `apex`, `aab` (an app bundle), `apks` or `xapk` (an archive of packages) or `aar` (a library).
+//! * The root: `{entries, layout, signatures, verified: false, abis, dex}`, and of its manifest `package`, `version_code`, `version_name`, `label`, `min_sdk`, `target_sdk`, `permissions` and
+//!   `features`, as far as it says them. What the manifest refers to is looked up in the table of resources: the value for every device, or else the first. `layout` is `apk`, `apex`, `aab` (an app bundle), `apks` or `xapk` (an archive of packages) or `aar` (a library).
 #![cfg_attr(not(test), no_std)]
 #![deny(unsafe_code)]
 
@@ -24,7 +25,10 @@ use pparse_sdk::live::{Cx, Flow, Live, State};
 use pparse_sdk::msg::fields::Asked;
 use pparse_sdk::msg::*;
 use pparse_sdk::pool::*;
+use pparse_android::package::{self, Package};
+use pparse_android::{Scalar, table};
 use pparse_sdk::reads::{Miss, Reads};
+use pparse_sdk::walk::File;
 use pparse_sdk::{Fields, Plugin, Probe, export_plugin, zip};
 use pparse_zip::{Entry, Opts, St as ZipSt, Zip};
 use signing::{FOOTER, MAGIC};
@@ -92,6 +96,8 @@ pub struct Apk {
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
     Zip,
+    /// What the manifest says, and what that refers to.
+    Manifest,
     /// The signature files. They come first, so that an archive that is cut before its signing block has the same nodes in the same order.
     File,
     /// The end of the signing block, and its beginning.
@@ -124,14 +130,24 @@ struct St {
     pairs: u64,
     /// Nodes below the root.
     nodes: u64,
+    /// The data of the manifest and of the table of resources.
+    manifest: Option<Span>,
+    table: Option<Span>,
+    /// References of the manifest that are still to be looked up: which value it is, and the number of the resource.
+    links: Vec<(u64, u64)>,
 }
+
+/// Keys of the root whose values can be in the table.
+const LINKED: [&str; 3] = ["version_code", "version_name", "label"];
+/// A manifest that is longer is not read.
+const LONGEST: u64 = 16 << 20;
 
 impl State for St {
     fn decode(v: &Value, span: Span) -> Option<St> {
         let zip = |v: &Value| ZipSt::decode(v, span);
         let mut st = St {
             zip: zip(&Value::Null)?, phase: Phase::Zip, reads: Reads::default(), directory: 0, seen: 0, dex: 0, abis: BTreeSet::new(), names: BTreeSet::new(), files: Vec::new(), signatures: Vec::new(),
-            at: 0, to: 0, pairs: 0, nodes: 0,
+            at: 0, to: 0, pairs: 0, nodes: 0, manifest: None, table: None, links: Vec::new(),
         };
         if *v == Value::Null {
             return Some(st);
@@ -139,12 +155,19 @@ impl State for St {
         let mut r = StateReader::new(v, "apk")?;
         st.zip = zip(r.list_value()?)?;
         st.reads = Reads::read(&mut r)?;
-        st.phase = *[Phase::Zip, Phase::File, Phase::Block, Phase::Pair, Phase::End].get(r.u64()? as usize)?;
+        st.phase = *[Phase::Zip, Phase::Manifest, Phase::File, Phase::Block, Phase::Pair, Phase::End].get(r.u64()? as usize)?;
         for n in [&mut st.directory, &mut st.seen, &mut st.dex, &mut st.at, &mut st.to, &mut st.pairs, &mut st.nodes] {
             *n = r.u64()?;
         }
         st.signatures = r.chunks()?;
         st.names = r.chunks()?.chunks_exact(8).filter_map(|c| Some(u64::from_le_bytes(c.try_into().ok()?))).collect();
+        for to in [&mut st.manifest, &mut st.table] {
+            let span = Span { source: r.u64()?, offset: r.u64()?, length: r.u64()? };
+            *to = (span.length > 0).then_some(span);
+        }
+        for _ in 0..r.u64()? {
+            st.links.push((r.u64()?, r.u64()?));
+        }
         for _ in 0..r.u64()? {
             st.abis.insert(r.bytes()?.to_vec());
         }
@@ -160,6 +183,12 @@ impl State for St {
         out.push(pool.chunks(&self.signatures));
         let names: Vec<u8> = self.names.iter().flat_map(|n| n.to_le_bytes()).collect();
         out.push(pool.chunks(&names));
+        for span in [self.manifest, self.table] {
+            let s = span.unwrap_or(Span { source: 0, offset: 0, length: 0 });
+            out.extend([s.source, s.offset, s.length].map(PV::int));
+        }
+        out.push(PV::int(self.links.len() as u64));
+        out.extend(self.links.iter().flat_map(|l| [PV::int(l.0), PV::int(l.1)]));
         out.push(PV::int(self.abis.len() as u64));
         out.extend(self.abis.iter().map(|a| pool.bytes(a)));
         for f in &self.files {
@@ -212,6 +241,14 @@ fn entry(cx: &mut Cx, st: &mut St, e: Entry, base: u64) {
     }
     if !irregular.is_empty() {
         set("irregular", PV::List(irregular));
+    }
+    if e.whole {
+        // The first of a name is the one that counts.
+        match &e.name[..] {
+            b"AndroidManifest.xml" => st.manifest = st.manifest.or(e.data),
+            b"resources.arsc" => st.table = st.table.or(e.data),
+            _ => {}
+        }
     }
     if e.whole && signs(&e.name) && st.files.len() < MAX_FILES {
         if let Some(data) = e.data {
@@ -288,12 +325,13 @@ impl Apk {
                 }
                 match flow {
                     Flow::Done(_) => {
-                        st.phase = Phase::File;
+                        st.phase = Phase::Manifest;
                         Flow::Again
                     }
                     f => f,
                 }
             }
+            Phase::Manifest => Self::says(cx, st, input),
             Phase::Block | Phase::Pair => {
                 st.reads.take(input, R_FILE, end);
                 let flow = if st.phase == Phase::Block { Self::block(cx, st, span) } else { Self::pair(cx, st, input) };
@@ -313,6 +351,53 @@ impl Apk {
                 Flow::Done(span.length)
             }
         }
+    }
+
+    fn says(cx: &mut Cx, st: &mut St, input: &Input) -> Flow {
+        // The manifest first, and then the table for each reference.
+        let link = st.links.last().copied();
+        let Some(data) = (if link.is_some() { st.table } else { st.manifest }) else {
+            (st.phase, st.reads) = (Phase::File, Reads::default());
+            return Flow::Again;
+        };
+        st.reads.take_from(input, R_DERIVED, data.offset + data.length, data.source);
+        let f = File::new(&st.reads, data.offset, if link.is_some() { data.length } else { data.length.min(LONGEST) });
+        let set = |cx: &mut Cx, key: &'static str, value| cx.ops.push(POp::Set { node: NodeTarget::SelfNode, path: vec![PV::Str(key)], value });
+        if let Some((what, id)) = link {
+            match table::resolve(&f, id) {
+                Err(Miss::Need) if st.reads.size() > 2 * LONGEST => {}
+                Err(Miss::Need) => return Flow::Wait(vec![st.reads.request_from(input, R_DERIVED, data.source)]),
+                Ok(Some(v)) => {
+                    let value = v.value(&mut cx.pool);
+                    set(cx, LINKED[(what as usize).min(2)], value);
+                }
+                _ => {}
+            }
+            st.links.pop();
+            return Flow::Again;
+        }
+        let read = match package::read(&f) {
+            Err(Miss::Need) => return Flow::Wait(vec![st.reads.request_from(input, R_DERIVED, data.source)]),
+            Ok(p) => p,
+            Err(Miss::Cut) => None,
+        };
+        (st.manifest, st.reads) = (None, Reads::default());
+        if let Some(p) = read {
+            let Package { name, version_code, version_name, label, min_sdk, target_sdk, permissions, features } = p;
+            for (key, v) in [("package", name), ("version_code", version_code), ("version_name", version_name), ("label", label), ("min_sdk", min_sdk), ("target_sdk", target_sdk)] {
+                let Some(v) = v else { continue };
+                if let (Scalar::Link("reference", id), Some(i)) = (&v, LINKED.iter().position(|k| *k == key)) {
+                    st.links.push((i as u64, *id));
+                }
+                let value = v.value(&mut cx.pool);
+                set(cx, key, value);
+            }
+            for (key, all) in [("permissions", permissions), ("features", features)] {
+                let list = all.iter().map(|t| cx.pool.text(t)).collect();
+                set(cx, key, PV::List(list));
+            }
+        }
+        Flow::Again
     }
 
     /// Is there a signing block before the directory?

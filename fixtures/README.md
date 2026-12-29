@@ -44,7 +44,7 @@ scripts from synthetic data, and is under the repository's licence.
 | weights.tar.gz | 187 | core.py | the gzip → tar → safetensors chain end to end |
 | android/tiny.apk | 7349 | `generators/android.py` | Android package: binary XML, a table of resources, libraries (one aligned), signatures of versions 1, 2 and 3 that nobody has a key for |
 | android/odd.apk | 1508 | `generators/android.py` | the same with a method that doesn't exist, a false flag for encryption and a name that comes twice |
-| android/manifest.axml, resources.arsc | 1288, 1360 | `generators/android.py` | binary XML and a table of resources by themselves |
+| android/manifest.axml, resources.arsc | 1288, 1540 | `generators/android.py` | binary XML and a table of resources by themselves |
 | cpio/newc.cpio, crc.cpio, odc.cpio | 1536 | `generators/cpio.py` | cpio, three variants with numbers as text: every kind of file, three names of one file, a name that isn't UTF-8 |
 | cpio/old-little.cpio, old-big.cpio | 512 | `generators/cpio.py` | the same in the oldest variant, in both byte orders |
 | cpio/initramfs.img | 5258 | `generators/cpio.py` | two archives with zeros between them, and a third one with gzip behind them |

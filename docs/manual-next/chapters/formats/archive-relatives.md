@@ -190,6 +190,25 @@ $ pparse parse android/tiny.apk | grep -E '^  *(node|entry|signing|signature|cer
       certificate @5:45+738 = 40003([["subject", "CN=Nobody, O=Beispiel, C=DE"], ["issuer"
 ```
 
+The manifest and `resources.arsc`, the table of texts and other resources, are binary. pparse reads both, so the first line tells you what the app is:
+
+```console
+$ pparse parse android/tiny.apk | head -1 | cut -c1-330
+node @1:0+7349 = 40003([["entries", 7], ["package", "org.example.tiny"], ["version_code", 7], ["version_name", "1.2"], ["label", "Tiny"], ["min_sdk", 26], ["target_sdk", 34], ["permissions", ["android.permission.CAMERA"]], ["features", ["android.hardware.camera"]], ["verified", false], ["dex", 0], ["layout", "apk"], ["signatures
+```
+
+The manifest only has a number for the `label`. pparse looked it up in the table. The manifest on its own, as a file, looks like this:
+
+```console
+$ pparse parse android/manifest.axml
+node @1:0+1288
+  element @1:764+500 = 40003([["name", "manifest"], ["attributes", 40003([["android:versionCode", 7], ["android:versionName", "1.2"], ["package", "org.example.tiny"]])]])
+    element @1:860+100 = 40003([["name", "uses-sdk"], ["attributes", 40003([["android:minSdkVersion", 26], ["android:targetSdkVersion", 34]])]])
+    element @1:960+80 = 40003([["name", "uses-permission"], ["attributes", 40003([["android:name", "android.permission.CAMERA"]])]])
+    element @1:1040+100 = 40003([["name", "uses-feature"], ["attributes", 40003([["android:name", "android.hardware.camera"], ["android:required", false]])]])
+    element @1:1140+100 = 40003([["name", "application"], ["attributes", 40003([["android:label", 40003([["reference", 2130771968]])], ["android:hasCode", false]])]])
+```
+
 Between the last file and the list is a block that no ZIP program sees. It has the signatures. pparse shows whose they are, but doesn't check them: `verified` is always `false`.
 
 Android is lenient when it reads a ZIP. It ignores the flag that says "encrypted", and it takes an unknown method for "stored". Hostile packages set both, and then many tools give up. pparse reads them as Android would, and tells you:

@@ -228,6 +228,7 @@ TABLE = [
     ]),
     ("color", ["accent"], [(config(), {"accent": (COLOR, 0xFF336699)}, "")]),
     ("style", ["Theme"], [(config(density=320), {"Theme": [0x01030005, (0x01010001, "a label"), (0x01010098, (REFERENCE, 0x7F020000))]}, "")]),
+    ("array", ["names"], [(config(), {"names": [0, (0x02000000, "one"), (0x02000001, "Tiny")]}, "")]),
 ]
 
 

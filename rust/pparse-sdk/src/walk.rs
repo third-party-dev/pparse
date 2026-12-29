@@ -132,7 +132,11 @@ pub struct File<'r> {
     length: u64,
 }
 
-impl File<'_> {
+impl<'r> File<'r> {
+    /// The bytes of `reads` from `base` on, for a parser that isn't a [`Walk`].
+    pub fn new(reads: &'r Reads, base: u64, length: u64) -> Self {
+        File { reads, base, length }
+    }
     pub fn get(&self, offset: u64, length: u64) -> Result<&[u8], Miss> {
         self.reads.get(self.base.checked_add(offset).ok_or(Miss::Cut)?, length)
     }

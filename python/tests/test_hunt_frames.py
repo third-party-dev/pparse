@@ -238,6 +238,10 @@ MARKED = {
 }
 
 
+#: The catalog says nothing where a plugin knows the format, and these samples have a frame but no contents.
+PARSED = {"arsc"}
+
+
 class Recipes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -306,7 +310,7 @@ class Framed(Both):
         return [r for r in self.records(*path) if r["record"] == "named"]
 
     def test_where_they_are(self):
-        buried = ("png", "jpeg", "webp", "iso-media", "ogg", "midi", "pdf", "sqlite3", "woff", "cab", "dex", "squashfs", "cramfs", "romfs", "ext", "erofs", "xfs", "ntfs", "iso9660", "gpt", "android_sparse", "uimage", "fdt", *sorted(MARKED))
+        buried = ("png", "jpeg", "webp", "iso-media", "ogg", "midi", "pdf", "sqlite3", "woff", "cab", "dex", "squashfs", "cramfs", "romfs", "ext", "erofs", "xfs", "ntfs", "iso9660", "gpt", "android_sparse", "uimage", "fdt", *sorted(MARKED - PARSED))
         data, want = bytearray(NOTHING[:700]), []
         for name in buried:
             if name != "pdf":  # the last mark is all that it has

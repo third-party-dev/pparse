@@ -1,7 +1,7 @@
 # FORMAT: apk (container)
 
 Status: complete   Updated: 2026-12-29
-(complete = entries, signature blocks and certificates are read and compared with apksigner 35.0.2; what the manifest says comes with yannt-lfp3.34)
+(complete = entries, signature blocks and certificates are read and compared with apksigner 35.0.2; for the manifest see FORMAT-android-resources.md)
 Blocked: none
 Producer(s): Android's build tools, bundletool, others        Extensions: `.apk .aab .apks .xapk .apex .aar`        Issue: yannt-lfp3.33
 
