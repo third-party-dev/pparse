@@ -511,8 +511,10 @@ fn config(o: &Options) -> Config {
         config.hunt_decoded = o.hunt.decoded;
         config.hunt_contents = o.hunt.contents.unwrap_or(config.hunt_contents);
         config.hunt_levels = o.hunt.levels.map_or(config.hunt_levels, |n| n as usize);
-        // The innermost one may be packed, too.
-        config.derived_depth = config.derived_depth.max(config.hunt_levels.saturating_add(1));
+        // The innermost one may be packed, too. A parse without a hunt keeps the limit of rule 53.
+        if o.hunt.on {
+            config.derived_depth = config.derived_depth.max(config.hunt_levels.saturating_add(1));
+        }
     }
     config
 }

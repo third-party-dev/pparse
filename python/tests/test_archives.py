@@ -1,5 +1,6 @@
 """7z and RAR: archives of the 7z tool and of the small writers of the old pparse, on both hosts."""
 
+import gzip
 import json
 import os
 import random
@@ -61,6 +62,20 @@ class Archives(unittest.TestCase):
             with self.subTest(member=name):
                 r = self.run_host("rust", "get", "%s#ns+%s:/%s" % (path, driver, name), "--bytes")
                 self.assertEqual((r.returncode, r.stderr, r.stdout == data), (0, b"", True))
+
+
+class Nested(Archives):
+    def test_the_limit_of_a_parse(self):
+        """Rule 53: 16 derived sources from one another. Only a hunt allows one more, in both hosts."""
+        data = b"hello"
+        for _ in range(20):
+            data = gzip.compress(data, mtime=0)
+        path = os.path.join(self.dir, "deep.gz")
+        with open(path, "wb") as f:
+            f.write(data)
+        out = self.tree(path).stdout
+        self.assertEqual(len([line for line in out.splitlines() if line.lstrip().startswith(b"data @")]), 16)
+        self.assertIn(b"archives nest too deep", out)
 
 
 @unittest.skipUnless(TOOL, "needs the 7z tool")
