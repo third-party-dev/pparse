@@ -101,7 +101,7 @@ hold instructions, and pickle can. Reading the file as data gives you its conten
 when the original software is gone, when the file is too large and when part of it is missing.
 
 That last claim ought to sound suspicious. How do you read a file that's too large for memory, or one that has a hole in it? Programs normally fall
-over at that point. Part 2 is about a parser that was designed not to.
+over at that point. pparse is a parser that was designed not to.
 
 ## Try it
 

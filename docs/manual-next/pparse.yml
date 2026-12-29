@@ -5,16 +5,17 @@ version: "0.1 (draft)"
 output: outputs/manual
 toc_depth: 2
 number_depth: 1
+number_parts: true
 theme: theme/book.css
 print_theme: theme/print.css
 parts:
   - {id: reading-this-book, type: md, src: chapters/front/reading-this-book.md, numbered: false}
-  - {id: part-basics, type: md, src: chapters/front/part-basics.md, numbered: false}
+  - {id: part-basics, type: md, src: chapters/front/part-basics.md}
   - {id: model-file, type: md, src: chapters/basics/model-file.md}
   - {id: bytes, type: md, src: chapters/basics/bytes.md}
   - {id: tensors-on-disk, type: md, src: chapters/basics/tensors.md}
   - {id: loading, type: md, src: chapters/basics/loading.md}
-  - {id: part-pparse, type: md, src: chapters/front/part-pparse.md, numbered: false}
+  - {id: part-pparse, type: md, src: chapters/front/part-pparse.md}
   - {id: first-session, type: md, src: chapters/pparse/first-session.md}
   - {id: big-or-broken, type: md, src: chapters/pparse/big-or-broken.md}
   - {id: nesting, type: md, src: chapters/pparse/nesting.md}
@@ -24,7 +25,7 @@ parts:
   - {id: saving, type: md, src: chapters/pparse/saving.md}
   - {id: hunting, type: md, src: chapters/pparse/hunting.md}
   - {id: memory, type: md, src: chapters/pparse/memory.md}
-  - {id: part-formats, type: md, src: chapters/front/part-formats.md, numbered: false}
+  - {id: part-formats, type: md, src: chapters/front/part-formats.md}
   - {id: safetensors, type: md, src: chapters/formats/safetensors.md}
   - {id: gguf, type: md, src: chapters/formats/gguf.md}
   - {id: numpy, type: md, src: chapters/formats/numpy.md}
@@ -56,11 +57,11 @@ parts:
   - {id: compiled, type: md, src: chapters/formats/compiled.md}
   - {id: compiled-relatives, type: md, src: chapters/formats/compiled-relatives.md}
   - {id: identification, type: md, src: chapters/formats/identification.md}
-  - {id: part-building, type: md, src: chapters/front/part-building.md, numbered: false}
+  - {id: part-building, type: md, src: chapters/front/part-building.md}
   - {id: unknown-file, type: md, src: chapters/building/unknown-file.md}
   - {id: new-format, type: md, src: chapters/building/new-format.md}
   - {id: parser, type: md, src: chapters/building/parser.md}
-  - {id: part-developer, type: md, src: chapters/front/part-developer.md, numbered: false}
+  - {id: part-developer, type: md, src: chapters/front/part-developer.md}
   - {id: dev-pparse-design, type: md, src: chapters/developer/pparse-design.md}
   - {id: dev-pparse-components, type: md, src: chapters/developer/pparse-components.md}
   - {id: dev-pparse-code, type: md, src: chapters/developer/pparse-code.md}

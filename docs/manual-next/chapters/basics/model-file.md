@@ -109,7 +109,7 @@ That leaves you with a rough map, and it will hold for most of this book:
 | run on one kind of chip | instructions for that chip, weights rearranged to suit it | TensorRT, Huawei OM |
 
 The last row is the strange one. There the recipe has been cooked into ready meals, and recovering the original
-card is detective work. Part 3 ends with those.
+card is detective work. The part on the formats ends with those.
 
 > **Aside.** People say "the model" for all of these, and also for the idea behind it, the company's product and the
 > website. In this book a model file is a file. What it means to run it belongs to other books.
