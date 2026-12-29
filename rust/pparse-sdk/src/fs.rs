@@ -754,7 +754,7 @@ impl<V: Volume> St<V> {
 
     fn asks(&self, stage: Stage, cx: &mut Cx, opts: &Opts, span: Span) -> Vec<PReq> {
         let nodes = self.held.iter().zip(0u64..).filter_map(|(h, i)| match h {
-            Held::Node { kind: 0, data: Some(d), split, source, .. } if !d.is_empty() => Some((i, d, *split, *source)),
+            Held::Node { kind, sums, data: Some(d), split, source, .. } if !d.is_empty() && (*kind == 0 || stage == Stage::Digest && !*split && !sums.is_empty()) => Some((i, d, *split, *source)),
             _ => None,
         });
         let mapped = |d: &[Piece]| d.iter().any(|p| !matches!(p, Piece::Disk(..)));

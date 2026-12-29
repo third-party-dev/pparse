@@ -10,13 +10,12 @@ extern crate alloc;
 mod tree;
 
 use alloc::vec;
-use alloc::vec::Vec;
 use pparse_sdk::cbor::Value;
 use pparse_sdk::fs::{Files, Volume};
 use pparse_sdk::msg::hunt::{Candidate, End, Number, Tag, Test, Verdict};
 use pparse_sdk::msg::*;
-use pparse_sdk::reads::{Miss, Reads};
-use pparse_sdk::walk::{File, Stop, probe_head};
+use pparse_sdk::reads::Miss;
+use pparse_sdk::walk::{File, Stop, judge_file, probe_head};
 use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
 use tree::{HEAD, Head, MARK, Tree};
 
@@ -89,27 +88,16 @@ impl Plugin for Plug {
     const JUDGES: bool = true;
 
     fn judge(&mut self, _tag: &str, offset: u64, input: &Input) -> Judged {
-        let span = input.span;
-        let space = (span.offset + span.length).saturating_sub(offset);
-        let mut reads = Reads::default();
-        reads.take(input, 1, span.offset + span.length);
-        match end(&File::new(&reads, offset, space)) {
-            Err(Miss::Need) => {
-                let mut ranges = input.windows.iter().map(|w| w.range).collect::<Vec<_>>();
-                if let pparse_sdk::pool::PReq::Bytes { ranges: more, .. } = reads.request(input, 1) {
-                    ranges.extend(more);
-                }
-                Judged::Read(ranges.into_iter().map(|r| (1, r)).collect())
-            }
-            Err(Miss::Cut) | Ok(None) => Judged::Is(Verdict::No),
-            Ok(Some((n, right))) => {
-                let mut evidence = vec!["header"];
-                evidence.extend(right.then_some("tree"));
-                evidence.extend((n > space).then_some("cut"));
-                let end = if right && n <= space { End::Exact } else { End::Claimed };
-                Judged::Is(Verdict::Candidate(Candidate { start: offset, length: n.min(space), end, checked: HEAD, part: false, evidence, variant: None }))
-            }
-        }
+        judge_file(input, |f| {
+            let at = offset - input.span.offset;
+            let space = f.end() - at;
+            let Some((n, right)) = end(&f.from(at))? else { return Ok(Verdict::No) };
+            let mut evidence = vec!["header"];
+            evidence.extend(right.then_some("tree"));
+            evidence.extend((n > space).then_some("cut"));
+            let end = if right && n <= space { End::Exact } else { End::Claimed };
+            Ok(Verdict::Candidate(Candidate { start: offset, length: n.min(space), end, checked: HEAD, part: false, evidence, variant: None }))
+        })
     }
 
     fn probe(&mut self, _name: &str, input: &Input) -> Probe {

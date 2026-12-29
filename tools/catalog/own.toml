@@ -117,6 +117,12 @@ title = "U-Boot image"
 tags = [{ bytes = "27 05 19 56", sweep = true, checks = [["required", 28, "u8", "range", 0, 40], ["required", 29, "u8", "range", 0, 40], ["required", 30, "u8", "range", 1, 40], ["required", 31, "u8", "range", 0, 10]] }]
 
 [[format]]
+# Its version text: "U-Boot 2024.01 (May 01 2024 - 12:50:30 +0000)". The program itself has no mark. It is somewhere in it, so this is a hint, and says nothing about where it begins.
+name = "u-boot"
+title = "U-Boot, the version text of the boot loader"
+tags = [{ bytes = "'U-Boot 20'", sweep = true, checks = [["required", 9, "u8", "range", 48, 57], ["required", 11, "u8", "range", 46, 46]] }]
+
+[[format]]
 name = "fdt"
 title = "Flattened device tree"
 extensions = ["dtb", "dtbo", "itb"]

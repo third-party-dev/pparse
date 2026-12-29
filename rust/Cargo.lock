@@ -438,6 +438,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-mtd"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-numpy"
 version = "0.1.0"
 dependencies = [
@@ -545,9 +552,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-uboot_env"
+version = "0.1.0"
+dependencies = [
+ "pparse-digest",
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-udf"
 version = "0.1.0"
 dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
+name = "pparse-plugin-uimage"
+version = "0.1.0"
+dependencies = [
+ "pparse-digest",
  "pparse-sdk",
 ]
 

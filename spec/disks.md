@@ -49,6 +49,8 @@ These are new. unipath's registry gets each of them together with its parser:
 | cpio | `ns+cpio` | `id.occurrence`, as for tar |
 | U-Boot legacy image, FIT | `ns+uimage`, `ns+fit` | |
 | device tree | `ns+fdt`; `ns+fit` is the same parser | |
+| U-Boot environment | `ns+uboot-env` | |
+| flash chip | `dev+mtd` | `id.index`, `id.name` |
 
 - An index is decimal and is the one that Linux shows: 2 is `/dev/sda2`. Parts of an MBR's extended partition begin at 5.
 - A UUID or GUID is written in small letters with hyphens, as `blkid` prints it. GPT's fields are in mixed byte order, and the text follows that.
@@ -119,6 +121,14 @@ A property has its value as its range. The format doesn't store types, so the va
 
 An image of a FIT is no `node` but an `entry` `{name: "images/kernel-1", description, type, arch, os, compression, load, entry, size, hashes, unchecked, signatures}` behind its properties and nodes. Its range is the data, wherever that is, and what is in it is identified. `hashes` is a map of the algorithms. CRC-32 and SHA-256 are compared, and a wrong one is an error;
 the others are named in `unchecked`. `signatures` has the algorithms, and nothing is verified.
+
+**A legacy image of U-Boot** (`uimage`) has the root `{name, type, arch, os, compression, load, entry, crtime, size}` and an `entry` `{name, size}` for each part, whose name is its number from 0 on, as in `dumpimage -p`. In front of them are the areas `header`, and for several parts `table`. An area `data` follows them, if all of it is there: the checksum is that of all data, so a wrong one is an error of that area,
+or of the entry if there is only one.
+
+**An environment** (`uboot_env`) has the root `{variant, size, copies, current}`, an area `copy` `{index, crc32, flag}` for each copy, and then a `property` `{name, text}` for each variable of the current copy. What is different in the other copy follows with `[old]/` in front of its name.
+
+**A flash chip** (`mtd`) has the root `{source, device, size, parts, loaders}`. `source` is `mtdparts` or `fixed-partitions`: what described the partitions. Child number N is partition N, from 0 on as in Linux, an `entry` `{index, name, read_only}`. Behind them are the areas `gap`, and a `table` `{source, device, fits, used, parts}` for each description on the chip, also for those that don't
+fit. Its `parts` are lists of name, offset and size, or `rest` in place of the size.
 
 ## 3. Directories
 

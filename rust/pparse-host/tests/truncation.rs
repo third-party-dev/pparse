@@ -5,7 +5,7 @@ use pparse_testing::{Suite, empty, every_prefix};
 
 static SUITE: Suite = Suite {
     plugins: &[
-        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "cpio", "mbr", "gpt", "vfat", "exfat", "ext4", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
+        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "cpio", "mbr", "gpt", "vfat", "exfat", "ext4", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "uboot_env", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
     ],
     fixtures: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures"),
     bundles: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/bundles"),
@@ -48,6 +48,8 @@ static SUITE: Suite = Suite {
         ("qcow2", "disks/tiny.qcow2", 0, 256),
         ("vmdk", "disks/tiny.vmdk", 0, 256),
         ("fdt", "fdt/board.dtb", 4096, 0),
+        ("uimage", "flash/multi.uimage", 4096, 0),
+        ("uboot_env", "flash/env.bin", 0, 32),
         ("fdt", "fdt/image.itb", 512, 64),
         ("vmdk", "disks/split-s001.vmdk", 0, 256),
         ("lvm", "disks/lvm-a.img", 0, 1024),

@@ -3,11 +3,11 @@
 
 use alloc::vec::Vec;
 use pparse_cbor::Value;
-use pparse_msg::{ErrorCode, Input, NodeTarget, Output, Range, Span};
+use pparse_msg::{ErrorCode, hunt, Input, NodeTarget, Output, Range, Span};
 
-use crate::Probe;
+use crate::{Judged, Probe};
 use crate::live::{Cx, Flow, Live, State};
-use crate::pool::{PFixed, POp, PV, Pool, StateReader};
+use crate::pool::{PFixed, POp, PReq, PV, Pool, StateReader};
 use crate::reads::{Miss, Reads};
 
 const R_BYTES: u64 = 1;
@@ -162,6 +162,10 @@ impl<'r> File<'r> {
     pub fn u64(&self, offset: u64) -> Result<u64, Miss> {
         self.uint(offset, 8)
     }
+    /// The same from this offset on.
+    pub fn from(&self, offset: u64) -> File<'r> {
+        File { reads: self.reads, base: self.base.saturating_add(offset), length: self.length.saturating_sub(offset) }
+    }
     /// Where it ends, as far as that is known.
     pub fn end(&self) -> u64 {
         self.length.min(self.reads.end().saturating_sub(self.base))
@@ -315,6 +319,26 @@ pub fn probe_head(input: &Input, length: u64, is: impl FnOnce(&[u8]) -> Probe) -
         None if span.length == 0 => Probe::Is(false),
         None => Probe::Read(alloc::vec![(R_BYTES, Range { source: span.source, offset: span.offset, length: length.min(span.length) })]),
     }
+}
+
+/// A judge that reads the space as a [`File`]. What it says is only made of the bytes: it is asked again when more was read, and no is the answer when a part of it is not there.
+pub fn judge_file(input: &Input, is: impl FnOnce(&File) -> Result<hunt::Verdict<'static>, Miss>) -> Judged {
+    let span = input.span;
+    let mut reads = Reads::default();
+    reads.take(input, R_BYTES, span.offset + span.length);
+    let verdict = is(&File::new(&reads, span.offset, span.length));
+    Judged::Is(match verdict {
+        Ok(v) => v,
+        Err(Miss::Cut) => hunt::Verdict::No,
+        Err(Miss::Need) => {
+            // What is there is let go with this step.
+            let mut ranges: alloc::vec::Vec<_> = input.windows.iter().map(|w| w.range).collect();
+            if let PReq::Bytes { ranges: more, .. } = reads.request(input, R_BYTES) {
+                ranges.extend(more);
+            }
+            return Judged::Read(ranges.into_iter().map(|r| (R_BYTES, r)).collect());
+        }
+    })
 }
 
 /// A number as decimal text, for the names of what has none.

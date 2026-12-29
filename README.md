@@ -228,6 +228,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | images of disks (`.img .raw .dd`), and volumes of LVM | `gpt mbr lvm` | |
 | disks of virtual machines (`.qcow2 .qcow .vmdk`) | `qcow2 vmdk` | `deflate zstd` |
 | device trees (`.dtb .dtbo`), and FIT images of U-Boot (`.itb`) | `fdt` | |
+| images and environments of U-Boot, and dumps of flash chips | `uimage uboot_env mtd` | |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
 | file systems, in a partition or by themselves | `exfat ext4 iso9660 udf vfat` | |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
@@ -262,11 +263,11 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | dot | parser | 114 | 42 |
 | elf | parser | 125 | 48 |
 | exfat | parser | 198 | 73 |
-| ext4 | parser | 286 | 102 |
-| fdt | parser | 152 | 58 |
+| ext4 | parser | 289 | 103 |
+| fdt | parser | 153 | 58 |
 | flatbuffers | parser | 168 | 65 |
 | flexbuffers | parser | 108 | 41 |
-| gpt | parser | 148 | 56 |
+| gpt | parser | 151 | 57 |
 | gzip | parser | 97 | 38 |
 | hdf5 | parser | 303 | 108 |
 | hunt | parser | 291 | 97 |
@@ -274,11 +275,12 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | java | parser | 124 | 47 |
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
-| lvm | parser | 247 | 90 |
+| lvm | parser | 250 | 91 |
 | macho | parser | 120 | 45 |
 | mbr | parser | 150 | 56 |
 | mlir | parser | 190 | 70 |
 | msgpack | parser | 117 | 44 |
+| mtd | parser | 143 | 53 |
 | numpy | parser | 102 | 40 |
 | ocdbt | parser | 118 | 43 |
 | pe | parser | 115 | 43 |
@@ -291,8 +293,10 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | stream | parser | 97 | 38 |
 | tar | parser | 114 | 43 |
 | ubjson | parser | 109 | 42 |
-| udf | parser | 244 | 90 |
-| vfat | parser | 195 | 72 |
+| uboot_env | parser | 150 | 57 |
+| udf | parser | 247 | 91 |
+| uimage | parser | 143 | 55 |
+| vfat | parser | 199 | 73 |
 | vmdk | parser | 167 | 63 |
 | xml | parser | 91 | 35 |
 | zarr | parser | 143 | 63 |

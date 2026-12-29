@@ -254,6 +254,12 @@ pub trait Table {
     fn read(_: &File) -> Result<Layout, Stop> {
         bad("nothing reads this")
     }
+    /// Marks that can be anywhere on the disk. They are looked for first, and [`Table::read_found`] is called in place of [`Table::read`].
+    const FIND: &'static [&'static [u8]] = &[];
+    /// `found`: which mark, and where, in the order of the places for each mark.
+    fn read_found(f: &File, _found: &[(usize, u64)]) -> Result<Layout, Stop> {
+        Self::read(f)
+    }
     /// The same with the volumes that the user gave beside it: they come behind the first one.
     fn read_all(files: &[File]) -> Result<Layout, Stop> {
         Self::read(&files[0])
@@ -265,6 +271,9 @@ pub trait Table {
 }
 
 const STAGES: u64 = 3;
+const R_SCAN: u64 = 3 << 32;
+/// As often one mark is looked for.
+const FOUND: usize = 64;
 
 struct St<T> {
     /// Of the disk itself, and of the volumes beside it.
@@ -276,12 +285,15 @@ struct St<T> {
     /// The sources of the children that come next, 0 for those that need none.
     sources: Vec<u64>,
     layout: Option<Layout>,
+    /// Of [`Table::FIND`]: which marks were found where, and from where on each is looked for next, or `u64::MAX`.
+    found: Vec<(usize, u64)>,
+    next: Vec<u64>,
     table: PhantomData<T>,
 }
 
 impl<T> State for St<T> {
     fn decode(v: &Value, _: Span) -> Option<Self> {
-        let mut st = St { reads: Vec::new(), done: 0, stage: 0, sources: Vec::new(), layout: None, table: PhantomData };
+        let mut st = St { reads: Vec::new(), done: 0, stage: 0, sources: Vec::new(), layout: None, found: Vec::new(), next: Vec::new(), table: PhantomData };
         if *v != Value::Null {
             let mut r = StateReader::new(v, "disk")?;
             (st.done, st.stage) = (r.u64()? as usize, r.u64().filter(|s| *s < STAGES)?);
@@ -290,6 +302,12 @@ impl<T> State for St<T> {
                 return None;
             }
             st.sources = (0..sources).map(|_| r.u64()).collect::<Option<_>>()?;
+            let (next, found) = (r.u64()?, r.u64()?);
+            if next > 8 || found > 8 * FOUND as u64 {
+                return None;
+            }
+            st.next = (0..next).map(|_| r.u64()).collect::<Option<_>>()?;
+            st.found = (0..found).map(|_| Some((r.u64()? as usize, r.u64()?))).collect::<Option<_>>()?;
             st.reads = (0..files).map(|_| Reads::read(&mut r)).collect::<Option<_>>()?;
         }
         Some(st)
@@ -297,6 +315,9 @@ impl<T> State for St<T> {
     fn encode(&self, pool: &mut Pool) -> PV {
         let mut out = vec![PV::Str("disk"), PV::int(self.done as u64), PV::int(self.stage), PV::int(self.sources.len() as u64), PV::int(self.reads.len() as u64)];
         out.extend(self.sources.iter().map(|s| PV::int(*s)));
+        out.extend([PV::int(self.next.len() as u64), PV::int(self.found.len() as u64)]);
+        out.extend(self.next.iter().map(|n| PV::int(*n)));
+        out.extend(self.found.iter().flat_map(|(i, at)| [PV::int(*i as u64), PV::int(*at)]));
         out.extend(self.reads.iter().map(|r| r.encode(pool)));
         PV::List(out)
     }
@@ -325,13 +346,36 @@ fn step<T: Table>(cx: &mut Cx, st: &mut St<T>, volumes: &[Span], input: &Input) 
     let span = input.span;
     let spans: Vec<Span> = [span].iter().chain(volumes).copied().collect();
     st.reads.resize_with(spans.len(), Reads::default);
+    if !T::FIND.is_empty() && st.layout.is_none() {
+        st.next.resize(T::FIND.len(), 0);
+        for r in &input.replies {
+            let Some(i) = r.id.checked_sub(R_SCAN).map(|i| i as usize).filter(|i| *i < st.next.len()) else { continue };
+            st.next[i] = u64::MAX;
+            if let ReplyResult::Scan(Some(at)) = &r.result
+                && let Some(at) = at.checked_sub(span.offset)
+            {
+                st.found.push((i, at));
+                if st.found.iter().filter(|f| f.0 == i).count() < FOUND {
+                    st.next[i] = at + 1;
+                }
+            }
+        }
+        let asks: Vec<PReq> = (T::FIND.iter().zip(&st.next).zip(0..))
+            .filter(|((_, n), _)| **n < span.length)
+            .map(|((mark, n), i)| PReq::Scan { id: R_SCAN + i, pattern: cx.pool.add(mark.to_vec()), range: Range { source: span.source, offset: span.offset + n, length: span.length - n } })
+            .collect();
+        if !asks.is_empty() {
+            return Flow::Wait(asks);
+        }
+    }
     for (i, (r, s)) in st.reads.iter_mut().zip(&spans).enumerate() {
         r.take_from(input, R_BYTES + i as u64, s.offset + s.length, s.source);
     }
     let files: Vec<File> = st.reads.iter().zip(&spans).map(|(r, s)| File::new(r, s.offset, s.length)).collect();
     let end = files[0].end();
     if st.layout.is_none() {
-        st.layout = Some(match T::read_all(&files) {
+        let read = if T::FIND.is_empty() { T::read_all(&files) } else { T::read_found(&files[0], &st.found) };
+        st.layout = Some(match read {
             Ok(l) => l,
             Err(Stop::Miss(Miss::Need)) => {
                 let waits = st.reads.iter().zip(&spans).enumerate().filter(|(_, (r, _))| r.waits());
