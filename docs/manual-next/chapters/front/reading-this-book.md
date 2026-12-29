@@ -25,7 +25,7 @@ discussion are marked in both columns, and a key below the dump names them:
 
 Four kinds of box appear in the text, and each always means the same thing.
 
-> **The question.** What a chapter sets out to answer. There is one near the start of each chapter, and the
+> **The question.** What a chapter sets out to answer. It comes right after the first lines, which say what the chapter is about, and the
 > summary answers it.
 
 > **Rule.** A principle to take away. It only appears after the case that earned it.

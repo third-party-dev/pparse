@@ -1,20 +1,8 @@
 # Safetensors
 
-By 2022 the world of open models had an awkward habit. People downloaded files from strangers, thousands of times a day, in a format
-that could run programs. Everyone knew. The chapter on loading showed how it works: a pickle is a list of instructions, and one of them is "call this". It went on anyway,
-because the alternatives were each missing something, and because nearly everybody is nice.
-
-Hugging Face, whose site most of those files were on, decided to make a format so dull that nothing could hide in it. No objects, no code, no
-cleverness. Just numbers, and a list of where they are. It's called Safetensors, and being dull turned out to be its best feature.
-
-Picture a moving truck with everything you own in it. Taped inside the door is an inventory: each
-item, its size, and how many feet back from the front of the cargo space it sits. Behind that, the
-boxes are packed wall to wall with no gaps. If all you want is the lamp, you read one sheet of paper
-and walk straight to it.
-
-A Safetensors file is packed like that truck. You'll meet it whenever you download a model from the hub, usually as
-`model.safetensors`. It's the best format to open first, because the whole idea fits in fewer than a
-hundred bytes.
+Safetensors is a format for the weights of a model: a short list that names each tensor and says where it is, then all the numbers, and nothing that can run.
+It's what you usually get when you download a model from Hugging Face, as `model.safetensors`. This chapter takes a complete file of 88 bytes apart by hand,
+shows what such a file can get wrong or lie about, and then does the same with pparse on a real model.
 
 > **The question.** You have a Safetensors file and no library that can read it. How do you find one tensor in
 > it? Which bytes do you read first, and how do they tell you where to go next?
@@ -68,8 +56,8 @@ There's one entry for each tensor. This one says that `w` holds 32-bit floating-
 (`F32`) in two rows of two, and that its values run from 0 up to, but not including, 16.
 
 *From 0, counted from where?* It can't be the start of the file, because that is where the length
-was. The offsets count from the end of the header, just as the inventory in the truck measures from
-the front of the cargo space and not from the bumper. You have to add the distance yourself:
+was. The offsets count from the end of the header. Picture a moving truck with an inventory taped inside the door: for each item it says
+how many feet back it stands, and that's measured from the front of the cargo space, not from the bumper. So you have to add the distance yourself:
 
 | Step | Bytes |
 | --- | ---: |
@@ -140,6 +128,12 @@ That's why the layout works so well. The small part tells you everything about t
 it comes first. You can list every tensor in the file without reading a single weight.
 
 ## Why is it like this?
+
+By 2022 the world of open models had an awkward habit. People downloaded files from strangers, thousands of times a day, in a format
+that could run programs. [The chapter on loading](../basics/loading.md) showed how: a pickle is a list of instructions, and one of them is "call this". Everyone knew. It went on anyway,
+because the alternatives were each missing something, and because nearly everybody is nice.
+
+Hugging Face, whose site most of those files were on, decided to make a format so dull that nothing could hide in it. No objects, no code. Just numbers, and a list of where they are.
 
 What pickle offers is flexibility: any object, of any kind, comes back as it was. Safetensors gives that up on purpose. The header can name tensors and say where they
 are, and it has no way to say "now call this". It can't describe the model's structure either:

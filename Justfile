@@ -47,6 +47,6 @@ validate:
 wasm-profile:
     ./rust/tools/wasm-profile/run.sh
 
-# The book of this package, in outputs/manual, with docpub (the package beside this one). TARGETS=pdf,web,epub,info chooses formats.
+# The book of this package, in outputs/manual, with docpub: tools/docpub.sh says where that is looked for. TARGETS=pdf,web,epub,info,llms chooses formats.
 docs:
-    ../docpub/bin/docpub build --manifest docs/manual-next/pparse.yml --targets "${TARGETS:-pdf,web,epub}"
+    tools/docpub.sh build --manifest docs/manual-next/pparse.yml --targets "${TARGETS:-pdf,web,epub}"

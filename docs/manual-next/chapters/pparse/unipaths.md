@@ -129,7 +129,7 @@ stops it from naming your private keys? pparse only follows references to files 
 A unipath is directions from a file to one thing inside it: a chain of legs joined by `#`, where `dat` legs give bytes and `ns` legs find something by name. A third type, `dev`, is for disks and other devices. When names repeat, the last one counts, unless
 you say otherwise. The `is.` checks turn a location into a location plus a promise.
 
-Here a unipath began at a file. It can also begin at the disk that the file is on. The unipath manual is about that, and about the notation as a whole. The combined volume contains it as a part of its own.
+Here a unipath began at a file. It can also begin at the disk that the file is on: [From the disk to the tensor](disk-to-tensor.md) shows how. The unipath manual is about the notation as a whole.
 
 Two chapters now have talked about plugins as if it were obvious what they are. It isn't, and there's a reason why they're never allowed near a file.
 

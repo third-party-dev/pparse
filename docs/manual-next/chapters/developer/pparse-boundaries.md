@@ -1,11 +1,8 @@
 # Walls
 
-When the crew of Apollo 11 came home, they went straight into quarantine. Nobody expected germs on the Moon. But nobody could rule them out, so NASA had built a laboratory in Houston with sealed rooms, air pressure that pulled inward, and glove boxes for the rocks. The men stayed in there for the rest of their 21 days.
-
-It was a serious wall, and it leaked. A technician picked up a film magazine that had been dropped on the Moon, with a bare hand, and had to move in with the astronauts. On August 1, a glove ripped, and two more people followed. Four days later there was trouble with a sterilizer, and four more came. In 2002, a report by the National Research Council looked back on
-it and noted that many of the breaches had never been reported.
-
-The lesson isn't that walls are useless. It's that you should know, for each one, exactly what it stops, and what you'll do on the day it doesn't.
+pparse runs plugins, and not all of them deserve trust. This chapter is about what separates a plugin from the program that runs it: the checks on every answer, and the
+three ways to run a plugin, as a shared library, as a process of its own, or as a WebAssembly module. After it you can say what each kind can do to your computer, and choose one for a parser that
+you didn't write.
 
 > **The question.** A plugin can be wrong, broken, or written by somebody who means you harm. What does each of pparse's walls stop, and what gets through?
 
@@ -95,6 +92,10 @@ This is what makes it cheap to be strict. If starting over were expensive, there
 ## What gets through
 
 Here's the honest part. Some things aren't stopped, and you should know which.
+
+> **Story. Twenty-one days.** When the crew of Apollo 11 came home, they went into quarantine, in case there were germs on the Moon. NASA had built a laboratory for it, with sealed rooms, air pressure that pulled inward,
+> and glove boxes for the rocks. It was a serious wall, and it leaked. A technician picked up a film magazine from the Moon with a bare hand, and had to move in with the astronauts. A glove ripped, and two more people followed; after trouble with a sterilizer, four more.
+> In 2002, a report by the National Research Council noted that many of the breaches had never been reported. That's the worse failure: a wall that leaks can be planned for, if somebody says where.
 
 **A plausible lie.** A parser that reports a wrong name, or a wrong number of the right type, passes every check. The host can verify the form of an answer. It can't verify that it's true, or it would have to know the format. This is caught by tests and by comparison with other tools, or it isn't caught.
 

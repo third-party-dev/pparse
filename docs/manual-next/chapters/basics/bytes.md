@@ -1,16 +1,10 @@
 # Bytes, numbers and hex dumps
 
-In December 2014 YouTube announced that a pop video had outgrown its view counter. "We never thought a video would be watched
-in numbers greater than a 32-bit integer," the company wrote, "but that was before we met PSY." The
-video was *Gangnam Style*, and the number was 2,147,483,647.
+A file is a row of bytes, and everything in a model file has to be written with them: names, sizes, and billions of weights. This chapter shows how text, whole numbers and
+fractions become bytes, and how to read them back from a **hex dump**, a file printed as numbers. Every later chapter prints dumps, so this is the one to
+read first if you've never seen one.
 
-It made headlines around the world as the song that broke YouTube. It hadn't, really: the counter had been given more room months before,
-and nothing had stopped working. But the limit was real, and the number wasn't a round one that somebody had picked.
-It fell out of how numbers are kept in a computer, and by the end of this chapter you'll be able to
-see why it's that one and no other.
-
-> **The question.** A file is a row of bytes and nothing else. How does a row of bytes become the number 1000, or
-> minus two, or 0.1? And given only the bytes, how can you tell which one was meant?
+> **The question.** How does a row of bytes become the number 1000, or minus two, or 0.1? And given only the bytes, how can you tell which one was meant?
 
 ## One wheel of the odometer
 
@@ -90,8 +84,12 @@ the range stands for distances driven in reverse, then 99999 is minus one and 99
 exactly how computers do it, and it's called **two's complement**. In two bytes `ff ff` is -1, and `fe ff` is -2.
 
 The price is half of the range. Four bytes can count to 4,294,967,295, but if half of the positions stand for negative numbers, they
-stop at 2,147,483,647. That's the number from the start of this chapter. A counter of views has no use for negative
-numbers, but a signed integer is what programmers reach for by habit.
+stop at 2,147,483,647.
+
+That number once made headlines. In December 2014 YouTube announced that a pop video, *Gangnam Style*, had outgrown its view counter. "We never thought a video would be watched
+in numbers greater than a 32-bit integer," the company wrote, "but that was before we met PSY." Nothing had stopped working, since the counter had been given more room
+months before. But the limit was real, and now you can see why it's that number and no rounder one: four bytes, with half of the positions set aside for negative
+numbers. A counter of views has no use for those, but a signed integer is what programmers reach for by habit.
 
 ## Numbers with a point
 

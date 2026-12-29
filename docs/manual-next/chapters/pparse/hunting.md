@@ -1,10 +1,9 @@
 # What's in this heap?
 
-In 2007, a Chicago auction house sold the contents of storage lockers whose rent hadn't been paid. John Maloof paid about 400 dollars for a box of negatives. Nothing on it said who had taken them. It took two years until a name turned up on an envelope: Vivian Maier, who had worked as a nanny, and whose pictures now hang in museums.
+`pparse hunt` looks for models and other known formats in bytes that nobody has sorted: a drive from a lab, a backup whose software is long gone, the image of a disk. You get a list of what is in there, where each thing begins,
+and how sure that is, and you can open what was found without unpacking anything.
 
-Digital lockers get emptied, too. A drive comes back from a lab, a server is switched off, a backup turns up whose software is long gone. The labels are missing or wrong, and somewhere in there may be a model.
-
-> **The question.** You have a heap of files, or a disk image that no program opens. Which models are in it, where are they, and how far can you trust the answer?
+> **The question.** Which models are in a heap of files, or in a disk image that no program opens? And how far can you trust the answer?
 
 `pparse parse` begins with one file and asks what it is. `pparse hunt` goes through bytes and asks what begins where in them. It needs the plugin `hunt`, which every usual build has. `pparse help hunt` lists its options.
 
@@ -307,7 +306,8 @@ Not every format is found in the middle of a file. Most that have a mark are, so
 
 `pparse hunt` takes files, folders and images, and says what begins where. Believe `sure`, check `likely`, look at the evidence if it matters, and take `named` as a hint. The tree is for reading, the paths open each finding, the map shows what's left over, and the records are for programs. What was not examined is always said, since that isn't the same as nothing.
 
-Maloof had to go through the box by hand. The heap got its name from one envelope, and with files it's often the same: one index, or one archive with names in it, and the rest falls into place.
+Often it takes a single clue. In 2007, John Maloof paid about 400 dollars at a Chicago auction for a box of negatives from a storage locker. Nothing on it said who had taken them, until a name turned up on one envelope two years later: Vivian Maier, who had worked as a nanny, and whose
+pictures now hang in museums. In a heap of files, the envelope is an index that names its pieces, or an archive with names in it. So look at those first, and the rest falls into place.
 
 A heap isn't always a disk. The next chapter looks for models in the memory of a program.
 
