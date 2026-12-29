@@ -268,7 +268,7 @@ impl Finding {
                 self.after = None;
                 if let Some(ReplyResult::Contents { items, next, left }) = reply {
                     self.reached = items.iter().filter_map(|i| i.to).fold(self.reached, u64::max);
-                    self.listed(items, *next, *left);
+                    self.listed(input.span.source, items, *next, *left);
                     self.broken |= *left > 0 || items.iter().any(|i| i.error.is_some());
                     if self.after.is_none() {
                         self.settle(*left);
@@ -321,7 +321,7 @@ impl Finding {
         }
     }
 
-    fn listed(&mut self, items: &[hunt::ContentItem], next: Option<u64>, left: u64) {
+    fn listed(&mut self, source: u64, items: &[hunt::ContentItem], next: Option<u64>, left: u64) {
         let mut items = items;
         if let [hunt::ContentItem { kind: hunt::ContentKind::Rest, range: Some(r), .. }, others @ ..] = items {
             let f = &mut self.found;
@@ -340,13 +340,15 @@ impl Finding {
         // Behind the last entry that a parser could read before it failed, the hunt goes on by itself.
         let ends = self.error.is_some() && self.found.end == End::Open && self.reached > self.found.start && left == 0;
         let behind = |i: &&hunt::ContentItem| ends && i.kind == hunt::ContentKind::Gap && i.range.is_some_and(|r| r.offset >= self.reached);
+        // An entry that is all of the format would be this finding again, and so on without an end.
+        let whole = |r: &Range| (r.offset, r.length) == (self.found.start, self.found.length) && r.source == source;
         self.new = items
             .iter()
             .filter(|i| !behind(i))
             .map(|i| {
                 let gap = i.kind != hunt::ContentKind::Entry;
                 let about = About { gap, name: i.name.map(|n| n.bytes().to_vec()), at: i.at.clone(), occurrence: i.occurrence, formats: i.formats.iter().map(owned).collect(), error: i.error.as_ref().map(owned), own: own.into(), stage: Stage::Begin };
-                Content { about, range: i.range, same: i.same }
+                Content { about, range: i.range.filter(|r| !whole(r)), same: i.same }
             })
             .collect();
         self.open = self.new.iter().filter(|c| c.range.is_some() && c.same.is_none()).count() as u64;

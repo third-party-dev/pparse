@@ -133,6 +133,22 @@ Newer devices have the same list in the device tree, with the word `fixed-partit
 
 This is weaker than a partition table, because it's only a text that happens to be on the chip. If the sizes don't fit, or nothing in the parts begins as it should, a hunt doesn't believe it. You can still ask with `--parser mtd`, which lists all descriptions that it found.
 
+Some makers do put a table on their chips, and then nobody has to guess. pparse reads those of the ESP32, of Qualcomm and of RedBoot. `esp32.bin` is what the small controllers in lamps and doorbells have:
+
+```console
+$ pparse hunt esp32.bin
+esp32.bin                                       mtd (esp32), sure
+  model                                         json, sure
+# 2 sure, 0 likely, 0 weak; 1 places looked at, 24576 bytes skipped
+$ pparse parse esp32.bin --parser mtd --depth 1 | grep entry
+  entry @1:36864+4096 = 40003([["index", 0], ["name", "nvs"], ["type", "nvs"]])
+  entry @1:40960+4096 = 40003([["index", 1], ["name", "phy_init"], ["type", "phy"]])
+  entry @1:45056+4096 = 40003([["index", 2], ["name", "factory"], ["type", "factory"]])
+  entry @1:49152+8192 = 40003([["index", 3], ["name", "model"], ["read_only", true], ["encrypted", true], ["type", [1, 64]]])
+```
+
+The table is at `8000`. A model on such a chip is usually in a partition of its own, with a type that only its maker knows.
+
 ### The variables of U-Boot
 
 The text was in the **environment**, the settings of U-Boot. It's a list of names and values:

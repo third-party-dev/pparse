@@ -240,6 +240,7 @@ no `data`. So a format that is built on a container, such as PyTorch on zip, has
 - `error` is the code of an error of the entry or its data. With a range, the range is what could be read before the damage. Without one there is nothing to look at: that is so for `unsupported`, such as encrypted data, too.
 - A `gap` is a part of the container's span, of 256 bytes or more, that belongs to no entry, and in which there are tags that are not the container's own: a tag of another entry, or more than two of its own. The host knows
   it when all entries are listed, so gaps come last. One that begins where the container does has its first byte left out: the container would be found in itself again.
+  For the same reason, an entry whose range is all of the container is not looked at.
 - A `rest` is what the parser says is behind the format, a node of the kind `trailing`. It comes first. A parser that takes such a file for a wrong one adds the node, too, and fails then. It does so only if the format is whole before it.
 - `same` is the range of an earlier item of this hunt with equal bytes and equal `formats`. The host compares contents of up to 16 MiB, by SHA-256, and remembers the first 65,536.
 - `at` is where the entry's node is: its position among the children of `node`, then that among the children of this one, and so on. A gap and a rest have none. `occurrence` says which one the entry is of those with an

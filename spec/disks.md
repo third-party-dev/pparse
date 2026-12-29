@@ -127,7 +127,7 @@ or of the entry if there is only one.
 
 **An environment** (`uboot_env`) has the root `{variant, size, copies, current}`, an area `copy` `{index, crc32, flag}` for each copy, and then a `property` `{name, text}` for each variable of the current copy. What is different in the other copy follows with `[old]/` in front of its name.
 
-**A flash chip** (`mtd`) has the root `{source, device, size, parts, loaders}`. `source` is `mtdparts` or `fixed-partitions`: what described the partitions. Child number N is partition N, from 0 on as in Linux, an `entry` `{index, name, read_only}`. Behind them are the areas `gap`, and a `table` `{source, device, fits, used, parts}` for each description on the chip, also for those that don't
+**A flash chip** (`mtd`) has the root `{source, device, size, parts, loaders}`. `source` is what described the partitions: `esp32`, `qualcomm` or `redboot` for a table, `mtdparts` or `fixed-partitions` for a text. Child number N is partition N, from 0 on as in Linux, an `entry` `{index, name, read_only, encrypted, type}`. Behind them are the areas `gap`, and a `table` `{source, device, fits, used, parts}` for each description on the chip, also for those that don't
 fit. Its `parts` are lists of name, offset and size, or `rest` in place of the size.
 
 ## 3. Directories

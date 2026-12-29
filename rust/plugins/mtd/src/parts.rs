@@ -1,4 +1,4 @@
-//! How a flash chip is divided. No chip says so itself: the text `mtdparts=` for the kernel does, or a node `fixed-partitions` in a device tree. So both are looked for in the bytes of the chip, and the first one that fits is taken.
+//! How a flash chip is divided. Some makers put a table on it ([`crate::tables`]). On the others, the text `mtdparts=` for the kernel does, or a node `fixed-partitions` in a device tree. So both are looked for in the bytes of the chip, and the first one that fits best is taken.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -6,6 +6,8 @@ use pparse_sdk::disk::{Fields, Item, Layout, Say, Table};
 use pparse_sdk::msg::ErrorCode;
 use pparse_sdk::reads::Miss;
 use pparse_sdk::walk::{File, Stop, bad, digits};
+
+use crate::tables::{QUALCOMM, REDBOOT, esp_tables, qualcomm, redboot};
 
 pub const TEXT: &[u8] = b"mtdparts=";
 /// The version of U-Boot, which is a hint that it is there.
@@ -18,9 +20,14 @@ const PARTS: usize = 256;
 const TABLES: usize = 32;
 /// A text is not longer, nor a node of a tree.
 const LONGEST: u64 = 4 << 10;
-const NODES: u64 = 16 << 10;
+const NODE_SIZE: u64 = 16 << 10;
 /// How far in front of the node its tree can begin.
 const BEFORE: u64 = 96 << 10;
+
+const TEXTS: &str = "mtdparts";
+const NODES: &str = "fixed-partitions";
+/// Rockchip counts the partitions in sectors.
+const ROCKCHIP: &[u8] = b"rk29xxnand";
 
 const NONE: &str = "nothing says how it is divided";
 const UNFIT: &str = "what says how a flash chip is divided doesn't fit these bytes";
@@ -31,7 +38,10 @@ pub struct Part {
     pub at: u64,
     /// `None`: all that is left.
     pub size: Option<u64>,
-    read_only: bool,
+    pub read_only: bool,
+    /// What a table says it is, and whether it is encrypted.
+    pub kind: Option<Say>,
+    pub encrypted: bool,
 }
 
 /// What divides one chip, and where that is said.
@@ -39,14 +49,18 @@ pub struct Part {
 pub struct Division {
     pub device: Vec<u8>,
     pub parts: Vec<Part>,
-    tree: bool,
-    place: (u64, u64),
+    pub source: &'static str,
+    pub place: (u64, u64),
+    /// How large the chip is, if something on it says so.
+    pub chip: u64,
 }
 
 /// How well a division fits.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub enum Fit {
     No,
+    /// A real table, but the parts are longer than the chip: some of it is missing.
+    Longer,
     /// Something is left behind the last part.
     Smaller,
     /// The last part has all that is left.
@@ -55,6 +69,11 @@ pub enum Fit {
 }
 
 impl Division {
+    /// A table, and not a text or a tree that happens to be there.
+    pub fn is_table(&self) -> bool {
+        self.source != TEXTS && self.source != NODES
+    }
+
     /// Where the last part ends that has a size.
     pub fn end(&self) -> u64 {
         self.parts.iter().map(|p| p.at.saturating_add(p.size.unwrap_or(0))).max().unwrap_or(0)
@@ -66,7 +85,8 @@ impl Division {
         let rest = self.parts.iter().any(|p| p.size.is_none());
         match end.cmp(&whole) {
             // A chip has only whole blocks.
-            _ if !blocks || self.parts.is_empty() || !whole.is_multiple_of(BLOCK) => Fit::No,
+            _ if !blocks || self.parts.is_empty() || !whole.is_multiple_of(BLOCK) && !self.is_table() => Fit::No,
+            core::cmp::Ordering::Greater if self.is_table() => Fit::Longer,
             core::cmp::Ordering::Greater => Fit::No,
             core::cmp::Ordering::Equal if rest => Fit::No,
             core::cmp::Ordering::Equal => Fit::Exact,
@@ -164,16 +184,21 @@ pub fn text(f: &File, hit: u64) -> Result<Vec<Division>, Miss> {
     for d in b[..n].split(|c| *c == b';') {
         let head = d.iter().position(|c| *c == b'(').unwrap_or(d.len());
         if let Some(colon) = d[..head].iter().rposition(|c| *c == b':')
-            && let Some(parts) = parts(&d[colon + 1..])
+            && let Some(mut parts) = parts(&d[colon + 1..])
         {
-            out.push(Division { device: d[..colon].to_vec(), parts, tree: false, place: (at, d.len() as u64) });
+            if &d[..colon] == ROCKCHIP {
+                for p in &mut parts {
+                    (p.at, p.size) = (p.at.saturating_mul(512), p.size.map(|n| n.saturating_mul(512)));
+                }
+            }
+            out.push(Division { device: d[..colon].to_vec(), parts, source: TEXTS, place: (at, d.len() as u64), chip: 0 });
         }
         at += d.len() as u64 + 1;
     }
     Ok(out)
 }
 
-fn b32(b: &[u8], at: usize) -> u64 {
+pub fn b32(b: &[u8], at: usize) -> u64 {
     b.get(at..at + 4).map_or(0, |b| u64::from(u32::from_be_bytes([b[0], b[1], b[2], b[3]])))
 }
 
@@ -193,7 +218,7 @@ pub fn node(f: &File, hit: u64) -> Result<Option<Division>, Miss> {
     if hit < 12 || word(b32(f.get(hit - 4, 4)?, 0)) != b"compatible" {
         return Ok(None);
     }
-    let b = f.up_to(hit, NODES)?;
+    let b = f.up_to(hit, NODE_SIZE)?;
     let mut at = (b32(f.get(hit - 8, 4)?, 0) as usize).next_multiple_of(4);
     let (mut parts, mut level, mut part, mut sized) = (Vec::new(), 0, Part::default(), false);
     // Its properties come before the nodes in it.
@@ -210,7 +235,7 @@ pub fn node(f: &File, hit: u64) -> Result<Option<Division>, Miss> {
             }
             2 if level == 0 => {
                 let place = (hit, at as u64 + 4);
-                return Ok(Some(Division { device: Vec::new(), parts, tree: true, place }));
+                return Ok(Some(Division { device: Vec::new(), parts, source: NODES, place, chip: 0 }));
             }
             2 => {
                 if level == 1 && sized {
@@ -247,12 +272,17 @@ fn list(parts: &[Part]) -> Say {
 pub struct Mtd;
 
 impl Table for Mtd {
-    const FIND: &'static [&'static [u8]] = &[TEXT, NODE, LOADER];
+    const FIND: &'static [&'static [u8]] = &[TEXT, NODE, LOADER, QUALCOMM, REDBOOT];
 
     fn read_found(f: &File, found: &[(usize, u64)]) -> Result<Layout, Stop> {
         let whole = f.end();
         let mut all: Vec<Division> = Vec::new();
         let mut need = false;
+        match esp_tables(f) {
+            Ok(some) => all.extend(some),
+            Err(Miss::Need) => need = true,
+            Err(Miss::Cut) => {}
+        }
         let mut loaders: Vec<Vec<u8>> = Vec::new();
         for (kind, at) in found {
             if *kind == 2 {
@@ -267,7 +297,11 @@ impl Table for Mtd {
                 }
                 continue;
             }
-            let some = if *kind == 0 { text(f, *at) } else { node(f, *at).map(|d| d.into_iter().collect()) };
+            let some = if *kind == 3 {
+                qualcomm(f, *at, Some(0)).map(|d| d.map(|d| d.1).into_iter().collect())
+            } else if *kind == 4 {
+                redboot(f, *at, Some(0)).map(|d| d.map(|d| d.1).into_iter().collect())
+            } else if *kind == 0 { text(f, *at) } else { node(f, *at).map(|d| d.into_iter().collect()) };
             match some {
                 Ok(some) => {
                     for d in some {
@@ -283,6 +317,8 @@ impl Table for Mtd {
         if need {
             return Err(Stop::Miss(Miss::Need));
         }
+        // Tables come first.
+        all.sort_by_key(|d| !d.is_table());
         let mut best: Option<(Fit, usize)> = None;
         for (i, d) in all.iter().enumerate() {
             let fit = d.fit(whole);
@@ -296,16 +332,18 @@ impl Table for Mtd {
         let mut l = Layout::default();
         if let Some((fit, i)) = best {
             let d = &all[i];
-            l.root = vec![("source", Say::Word(if d.tree { "fixed-partitions" } else { "mtdparts" }))];
+            l.root = vec![("source", Say::Word(d.source))];
             l.root.extend((!d.device.is_empty()).then(|| ("device", Say::Text(d.device.clone()))));
             l.root.extend([("size", Say::Int(whole)), ("parts", Say::Int(d.parts.len() as u64))]);
             if fit == Fit::Smaller {
-                l.end = Some(d.end());
+                l.end = Some(d.end().max(d.chip).min(whole));
             }
             for (p, i) in d.parts.iter().zip(0..) {
                 let mut value: Fields = vec![("index", Say::Int(i)), ("name", Say::Text(p.name.clone()))];
                 value.extend(p.read_only.then_some(("read_only", Say::Yes)));
-                l.items.push(Item::part(value, Some((p.at, p.size.unwrap_or(whole - p.at)))));
+                value.extend(p.encrypted.then_some(("encrypted", Say::Yes)));
+                value.extend(p.kind.clone().map(|k| ("type", k)));
+                l.items.push(Item::part(value, Some((p.at, p.size.unwrap_or(whole.saturating_sub(p.at))))));
             }
         } else {
             l.errors.push((ErrorCode::Malformed, UNFIT));
@@ -313,13 +351,14 @@ impl Table for Mtd {
         }
         l.root.extend((!loaders.is_empty()).then(|| ("loaders", Say::Texts(loaders))));
         let parts = l.items.len();
-        l.gaps(l.end.unwrap_or(whole));
+        let to = l.end.unwrap_or(whole);
+        l.gaps(to);
         if parts == 0 {
             l.items.clear();
         }
         for (i, d) in all.iter().enumerate() {
             let mut item = Item::area("table", d.place);
-            item.value.push(("source", Say::Word(if d.tree { "fixed-partitions" } else { "mtdparts" })));
+            item.value.push(("source", Say::Word(d.source)));
             item.value.extend((!d.device.is_empty()).then(|| ("device", Say::Text(d.device.clone()))));
             item.value.extend([("fits", if d.fit(whole) > Fit::No { Say::Yes } else { Say::No }), ("used", if best.is_some_and(|b| b.1 == i) { Say::Yes } else { Say::No }), ("parts", list(&d.parts))]);
             l.items.push(item);

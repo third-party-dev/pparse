@@ -7,15 +7,17 @@
 extern crate alloc;
 
 mod parts;
+mod tables;
 
 use alloc::vec;
 use parts::{Fit, Mtd, NODE, TEXT};
 use pparse_sdk::cbor::Value;
 use pparse_sdk::disk::Disk;
-use pparse_sdk::msg::hunt::{Candidate, End, Tag, Verdict};
+use pparse_sdk::msg::hunt::{Candidate, End, Number, Tag, Test, Verdict};
 use pparse_sdk::msg::*;
 use pparse_sdk::walk::judge_file;
 use pparse_sdk::{Judged, Plugin, Probe, export_plugin};
+use tables::{ESP, QUALCOMM, REDBOOT};
 
 /// How far behind the start of an environment or of a tree the description is looked for.
 const AHEAD: u64 = 96 << 10;
@@ -43,6 +45,11 @@ impl Plugin for Plug {
                 container: Some(Container { enumerates: true, random_access: true }),
                 mime: None,
                 tags: Some(vec![
+                    // A row of the ESP32: the kind of part, and places that are multiples of a sector, below 128 MiB.
+                    Tag::anywhere("esp32", ESP).required(4, Number::U32Le, Test::Multiple(4096)).required(4, Number::U32Le, Test::Range(4096, 1 << 27)).required(8, Number::U32Le, Test::Range(1, 1 << 27)).required(12, Number::U8, Test::Range(33, 126)),
+                    // The version, and the number of parts.
+                    Tag::anywhere("qualcomm", QUALCOMM).required(8, Number::U32Le, Test::Range(3, 4)).required(12, Number::U32Le, Test::Range(1, 48)),
+                    Tag::anywhere("redboot", REDBOOT),
                     Tag::anywhere("text", TEXT),
                     Tag::anywhere("node", NODE),
                     Tag::anywhere("tree", &[0xd0, 0x0d, 0xfe, 0xed]),
@@ -67,6 +74,29 @@ impl Plugin for Plug {
     fn judge(&mut self, tag: &str, offset: u64, input: &Input) -> Judged {
         judge_file(input, |f| {
             let (hit, whole) = (offset - input.span.offset, f.end());
+            let table = match tag {
+                // Of a table, the first row counts.
+                "esp32" if hit >= 32 && f.up_to(hit - 32, 32)?.starts_with(ESP) => return Ok(Verdict::No),
+                "esp32" => Some(tables::esp(f, hit, None)?),
+                "qualcomm" => Some(tables::qualcomm(f, hit, None)?),
+                "redboot" => Some(tables::redboot(f, hit, None)?),
+                _ => None,
+            };
+            if let Some(t) = table {
+                let Some((start, d)) = t else { return Ok(Verdict::No) };
+                let space = whole - start;
+                // An image for a chip can end behind its last part.
+                let end = d.end().max(if d.chip <= space { d.chip } else { 0 });
+                let fit = d.fit(space);
+                let rest = d.parts.iter().any(|p| p.size.is_none());
+                if fit == Fit::No && end <= space && !rest {
+                    return Ok(Verdict::No);
+                }
+                let mut evidence = vec!["table"];
+                evidence.extend((end > space).then_some("cut"));
+                let (length, end) = if rest || end > space { (space, End::Claimed) } else { (end, End::Exact) };
+                return Ok(Verdict::Candidate(Candidate { start: input.span.offset + start, length, end, checked: length, part: false, evidence, variant: Some(d.source.into()) }));
+            }
             let (mark, ahead) = match tag {
                 "text" => (TEXT, 1),
                 "node" => (NODE, 1),

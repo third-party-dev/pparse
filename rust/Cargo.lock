@@ -441,6 +441,7 @@ dependencies = [
 name = "pparse-plugin-mtd"
 version = "0.1.0"
 dependencies = [
+ "pparse-digest",
  "pparse-sdk",
 ]
 

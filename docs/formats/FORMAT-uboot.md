@@ -3,7 +3,7 @@
 Status: complete, but for the headers that chip makers put before U-Boot itself   Updated: 2026-12-29
 (complete = images are the same as those of `mkimage` and `dumpimage`, environments the same as those of `mkenvimage` and `fw_printenv`)
 Blocked: none
-Producer(s): U-Boot, and nearly every router with Linux        Extensions: `.uimage`; the others have none        Issue: yannt-lfp3.21
+Producer(s): U-Boot, and nearly every router with Linux        Extensions: `.uimage`; the others have none        Issue: yannt-lfp3.21, yannt-lfp3.31
 
 ## Sources
 | Source | Kind | Covers | Notes |
@@ -39,12 +39,28 @@ CRC-32 of all that follows (4 bytes, in the byte order of the processor), with t
 - If there are older texts behind the end, up to 96 KiB are compared, and the copies are two findings.
 
 ## Partitions (`mtd`)
-A flash chip has no table. Two texts describe it, which are often on it:
+Some makers put a table on the chip. It is taken first:
+
+| `source` | Where | Mark | Contents |
+| --- | --- | --- | --- |
+| `esp32` | 8000h, or another multiple of 1000h up to 20000h | `aa 50` in each row | rows of 32 bytes, little endian: type, subtype (1 each), offset, size (4 each), name (16), flags (4; 1 encrypted, 2 read-only), then `eb eb`, 14 bytes `ff` and the MD5 of the rows |
+| `qualcomm` | the second page of the part `0:MIBIB` | `aa 73 ee 55 db bd 5e e3` | version (3 or 4), number of rows, and rows of 28 bytes, little endian: name (16), first erase block, number of blocks (`ffffffff`: the rest), attributes |
+| `redboot` | an erase block, often the last | the name `FIS directory` | rows of 256 bytes in the byte order of the processor: name (16), address, address in memory, size, entry, length of the data. `ff` at the start is a deleted row, `ff ff` the end |
+
+- **ESP32:** the first nibble of byte 3 of the boot loader (`e9` at 0, 1000h or 2000h) is the size of the chip, 1 MiB shifted by it.
+- **Qualcomm** doesn't say how large an erase block is. 64, 128, 256, 512 and 4 KiB are tried: the table has to be in the part `0:MIBIB`, and the size in which most parts begin with something known is taken.
+- **RedBoot** has addresses of the processor. The row that the directory has for itself says which one its place on the chip has.
+- In a hunt, where the chip begins follows from the table: for the ESP32 with the boot loader or a program in its place, for Qualcomm with the page `ac 9f 56 fe 7a 12 7f cd` before the table, for RedBoot with the lowest address.
+
+Evidence: `gen_esp32part.py` of ESP-IDF 5.3 reads our table (yes, up to its rule that programs begin at multiples of 64 KiB). The other two are as Linux 6.1 and 6.12 read them (`qcomsmempart.c`, `redboot.c`). The page before Qualcomm's table is from a description on the web.
+
+On other chips there is no table. Two texts describe them, which are often on them:
 
 - `mtdparts=DEVICE:PARTS;DEVICE:PARTS`, in the environment or in the arguments of the kernel. `PARTS` is `SIZE@OFFSET(NAME)ro` with commas. A size has the unit `k`, `m` or `g`, or is `-` for all that is left. Without an offset, a part begins where the last one ended.
+  Rockchip's device `rk29xxnand` counts in sectors of 512 bytes, in a text with `PARM` in front of it.
 - a node with `compatible = "fixed-partitions"` in a device tree. The nodes in it have `reg` and `label`.
 
-They are evidence and no table at a known place, so no file is identified as `mtd`. **A description fits** if all parts begin at multiples of 4 KiB and end inside the chip, whose length is a multiple of 4 KiB as well. Of several, one that ends exactly at the end is taken first, then one whose last part has the rest, then any other.
+No table is at a place where nothing else could be, so no file is identified as `mtd`: a hunt finds one, and `--parser mtd` reads one. **A description fits** if all parts begin at multiples of 4 KiB and end inside the chip, whose length is a multiple of 4 KiB as well. Of several, one that ends exactly at the end is taken first, then one whose last part has the rest, then any other.
 A hunt also asks for more, unless the length is exactly right: something known begins in one of the parts, or the text is in a part called `env`, `dtb`, `fdt`, `kernel` or `conf`. The dump has to begin where the chip does, and has to be without the spare bytes of NAND.
 
 If the text is in an image that was found before it, such as a packed kernel, a hunt doesn't see it, except for the first 96 KiB of a device tree.

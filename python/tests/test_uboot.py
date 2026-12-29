@@ -28,12 +28,13 @@ class Uboot(Disks):
 @unittest.skipUnless(os.path.exists(BURY.PPARSE), MISSING)
 class Images(Uboot):
     def test_the_fixtures(self):
-        for name, data in (("multi.uimage", MADE.multi()), ("env.bin", MADE.env(MADE.NEW, 1024)), ("nor.bin", MADE.chip())):
+        for name, data in (("multi.uimage", MADE.multi()), ("env.bin", MADE.env(MADE.NEW, 1024)), ("nor.bin", MADE.chip()), ("esp32.bin", MADE.esp32())):
             with open(os.path.join(FIXTURES, "flash", name), "rb") as f:
                 self.assertEqual(f.read(), data)
         self.steps_that_save("uimage", os.path.join(FIXTURES, "flash", "multi.uimage"))
         self.steps_that_save("uboot_env", os.path.join(FIXTURES, "flash", "env.bin"))
         self.steps_that_save("mtd", os.path.join(FIXTURES, "flash", "nor.bin"))
+        self.steps_that_save("mtd", os.path.join(FIXTURES, "flash", "esp32.bin"))
         root, rows = self.nodes(os.path.join(FIXTURES, "flash", "multi.uimage"))
         self.assertEqual(root, {"name": "Three parts", "type": "multi", "arch": "arm", "os": "linux", "compression": "gzip", "load": 0x80008000, "entry": 0x80008000, "crtime": MADE.TIME, "size": 740})
         self.assertEqual([(k, v.get("area", v.get("name")), n, e) for k, _, (_, n), v, e in ((k, 0, (o, n), v, e) for k, (_, o, n), v, e in rows)],
@@ -247,6 +248,66 @@ class Chips(Uboot):
                 b = bytearray(chip)
                 b[n] ^= 3
                 self.same("parse", self.file(b), "--parser", "mtd")
+
+    def test_rockchip(self):
+        """Its texts count in sectors."""
+        text = "0x8@0x0(a),0x8@0x8(b),-@0x10(c)"
+        data = MADE.chip().replace(b"mtdparts=spi0.0:" + MADE.PARTS.encode(), b"mtdparts=rk29xxnand:" + text.encode().ljust(len(MADE.PARTS) - 4))
+        self.assertEqual(self.parts(data)[1], [("a", 0, 4096), ("b", 4096, 4096), ("c", 8192, 32768)])
+
+    def test_tables(self):
+        noise = random.Random(6).randbytes(3001)
+        for source, data, want in (
+            ("esp32", MADE.esp32(), [("nvs", 0x9000, 0x1000), ("phy_init", 0xA000, 0x1000), ("factory", 0xB000, 0x1000), ("model", 0xC000, 0x2000)]),
+            ("qualcomm", MADE.qualcomm(), [("0:SBL1", 0, 0x10000), ("0:MIBIB", 0x10000, 0x20000), ("0:HLOS", 0x30000, 0x10000), ("rootfs", 0x40000, 0x10000)]),
+            ("qualcomm", MADE.qualcomm(0x20000, page=0x1000), [("0:SBL1", 0, 0x20000), ("0:MIBIB", 0x20000, 0x40000), ("0:HLOS", 0x60000, 0x20000), ("rootfs", 0x80000, 0x20000)]),
+            ("qualcomm", MADE.qualcomm(rest=True), [("0:SBL1", 0, 0x10000), ("0:MIBIB", 0x10000, 0x20000), ("0:HLOS", 0x30000, 0x10000), ("rootfs", 0x40000, 0x10000)]),
+            *(("redboot", MADE.redboot(big, base), [("RedBoot", 0, 0x4000), ("linux", 0x4000, 0x4000), ("data", 0x8000, 0x4000), ("FIS directory", 0xC000, 0x4000)]) for big in (True, False) for base in (0, 0x50000000, 0xBFC00000)),
+        ):
+            with self.subTest(source, size=len(data)):
+                root, parts, tables = self.parts(data)
+                self.assertEqual((root["source"], parts, tables[0]["fits"]), (source, want, True))
+                path = os.path.join(self.dir, "chip.bin")
+                said = self.reports(path)
+                self.assertRegex(said, r"chip.bin +mtd \(%s\), sure" % source)
+                self.assertRegex(said, r"\n +(model|data|rootfs) +json, sure")
+                for behind in (b"", noise):
+                    said = self.reports(self.file(noise + data + behind), "--as", "list")
+                    self.assertRegex(said, r"(?m)^3001\t%d\tmtd\tsure\t" % (len(data) + (len(behind) if data == MADE.qualcomm(rest=True) else 0)))
+                cut = self.file(data[: len(data) - 0x1000 if source == "esp32" else len(data) * 3 // 4 + 100])
+                if source != "redboot":
+                    self.assertIn(b"the disk ends before this part does", self.same("parse", cut, "--parser", "mtd").stdout)
+                    self.assertRegex(self.reports(cut), r"mtd \(%s\), likely, end claimed, cut" % source)
+
+    def test_the_fields_of_a_table(self):
+        path = os.path.join(FIXTURES, "flash", "esp32.bin")
+        _, rows = self.nodes(path, "entry", "--parser", "mtd")
+        self.assertEqual([v for *_, v, _ in rows], [{"index": 0, "name": "nvs", "type": "nvs"}, {"index": 1, "name": "phy_init", "type": "phy"}, {"index": 2, "name": "factory", "type": "factory"},
+                                                     {"index": 3, "name": "model", "read_only": True, "encrypted": True, "type": [1, 64]}])  # fmt: skip
+        # The boot loader says that the chip has 2 MiB: what is behind the last part is a gap.
+        data = MADE.esp32(1)
+        said = self.reports(self.file(b"\0" * 5000 + data + b"\xff" * (2 << 20)), "--as", "list")
+        self.assertIn("5000\t%d\tmtd\tsure" % (2 << 20), said)
+        # With the table at another place, and without a boot loader.
+        moved = data[:0x1000] + b"\xff" * 0x1000 + data[0x2000:]
+        self.assertEqual(self.parts(moved)[0]["source"], "esp32")
+        self.assertIn("5000\t%d\tmtd\tsure" % 0xE000, self.reports(self.file(b"\0" * 5000 + moved + b"\0" * 999), "--as", "list"))
+
+    def test_damaged_tables(self):
+        r = random.Random(7)
+        for data, (low, high) in ((MADE.esp32(), (0x8000, 0x80A0)), (MADE.qualcomm(), (0x10800, 0x10880)), (MADE.redboot(), (0xC000, 0xC500))):
+            for _ in range(5):
+                b = bytearray(data)
+                for _ in range(3):
+                    b[r.randrange(low, high)] = r.randrange(256)
+                self.same("parse", self.file(b), "--parser", "mtd")
+                self.reports(self.file(b))
+
+    def test_a_part_that_is_all(self):
+        """Its table is in it, so it would be found in itself without an end."""
+        data = bytearray(MADE.qualcomm())
+        data[0x10800 + 16 + 20 : 0x10800 + 16 + 24] = b"\xff" * 3 + b"\0"
+        self.assertRegex(self.reports(self.file(data)), r"mtd \(qualcomm\)")
 
     def test_the_program(self):
         """Its version is only a hint."""

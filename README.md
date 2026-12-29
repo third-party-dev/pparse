@@ -270,7 +270,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | gpt | parser | 151 | 57 |
 | gzip | parser | 97 | 38 |
 | hdf5 | parser | 303 | 108 |
-| hunt | parser | 291 | 97 |
+| hunt | parser | 292 | 98 |
 | iso9660 | parser | 221 | 82 |
 | java | parser | 124 | 47 |
 | json | parser | 114 | 52 |
@@ -280,7 +280,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | mbr | parser | 150 | 56 |
 | mlir | parser | 190 | 70 |
 | msgpack | parser | 117 | 44 |
-| mtd | parser | 143 | 53 |
+| mtd | parser | 168 | 64 |
 | numpy | parser | 102 | 40 |
 | ocdbt | parser | 118 | 43 |
 | pe | parser | 115 | 43 |
