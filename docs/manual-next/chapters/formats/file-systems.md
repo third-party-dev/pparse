@@ -83,10 +83,37 @@ Everything has a checksum: the boot region, the table of capital letters, and th
 
 A deleted file only loses one bit in each of its entries. Its name is whole, then, and the checksum still fits, which tells pparse that nothing was written over them.
 
+## ext2, ext3 and ext4
+
+These three are what most Linux computers have on their disks, and they're one family: ext3 is ext2 with a journal, and ext4 is ext3 with a better way to say where a file is. pparse has one parser for them, `ext4`, and `variant` says which one it is.
+
+The big difference to FAT is where a file's properties are. On FAT they're beside the name, in the directory. Here a directory is only a list of names with a number for each. The number leads to an **inode**, a record of 128 bytes or more that has the length, the owner, the permissions, the times, and the way to the blocks. Two names can have the same number, and that is all a **hard link** is:
+
+```console
+$ pparse parse ext4.img --depth 1 | grep 'hello.txt\|second' | cut -c1-70
+  entry @1:39208+6 = 40003([["name", "hello.txt"], ["size", 6], ["mode
+  entry = 40003([["name", "docs/link"], ["mode", 511], ["uid", 0], ["g
+  entry = 40003([["name", "docs/second"], ["size", 6], ["mode", 416],
+$ pparse get 'ext4.img#ns+ext4:/docs/second' --bytes
+hello
+```
+
+The first name that pparse meets has the bytes. The other one is a `hardlink`, and a path to it leads to the first.
+
+**Where a file is.** ext2 writes down the number of every single block. The first 12 are in the inode, and then come blocks full of numbers, and blocks full of numbers of such blocks. A file of 1 GB in blocks of 4 KiB needs 262,144 numbers. ext4 writes "from here, so many" instead, which is called an **extent**, and one of them covers up to 128 MB.
+
+**Holes.** A program can write the first byte of a file and then one at 300,000. Neither file system stores the blocks in between: their numbers are 0, or no extent mentions them. Whoever reads them gets zeros. So does pparse, and `pparse hunt` steps over a hole and doesn't read it.
+
+**Small files** can live in the inode itself on ext4, where the block numbers would be. Then the entry's range is inside of the table of inodes, and nothing is wrong with that.
+
+ext4 knows about 40 features, each with a bit. pparse lists the ones that a disk uses in `features`. The bits are in three groups, and one group means "whoever doesn't know this must not read on". If pparse meets such a bit, it stops, and names it.
+
+The superblock is what everything begins with, so there are copies of it all over the disk. If the first one is damaged, pparse takes a copy and says so. You have to name the parser then, since the mark that it's recognized by may be gone, too: `--parser ext4`.
+
 ## If something is wrong
 
-Chains are the weak spot: one wrong number, and a file goes on in the middle of another. pparse remembers every cluster that it has given to a file. If one comes up a second time, the file gets the error `one of its clusters belongs to something else, or is there twice`, and the bytes up to there. The same check ends a chain that runs in a circle.
+Chains are the weak spot: one wrong number, and a file goes on in the middle of another. pparse remembers every cluster that it has given to a file. If one comes up a second time, the file gets the error `one of its clusters belongs to something else, or is there twice`, and the bytes up to there. The same check ends a chain that runs in a circle, and it's there for the blocks of ext4, too.
 
 ## Summary
 
-A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. What was deleted keeps its name for a while, and what's damaged is given up to the damage.
+A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. What was deleted keeps its name for a while, and what's damaged is given up to the damage.

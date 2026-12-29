@@ -111,6 +111,28 @@ class Files(Disks):
         areas = [(n[8]["area"], n[5][1], n[5][2]) for n in mine if n[4] == "area"]
         return nodes[0][8], files, deleted, areas, errors.get(root, [])
 
+    def contents(self, path):
+        """{path: bytes} of all files, put together from what the tree says of their places."""
+        rows = [r for r in json.loads(self.run_host("rust", "parse", path, "--dump", "json", "--depth", "2").stdout)]
+        with open(path, "rb") as f:
+            disk = f.read()
+        made = {r[1][0]: r[1][6] for r in rows if r[0] == "source"}
+
+        def read(source, at, n):
+            if made[source] is None:
+                return disk[at : at + n]
+            codec, params, inputs = made[source]
+            if codec == "join":
+                return b"".join(read(*i) for i in inputs)[at : at + n]
+            pieces = params["pieces"]
+            return b"".join(bytes(m) if o < 0 else disk[inputs[0][1] + o :][:m] for o, m in zip(pieces[::2], pieces[1::2]))[at : at + n]
+
+        nodes = [r[1] for r in rows if r[0] == "node"]
+        root = [nodes[0][0], 0]
+        places = {n[2][0]: n[5] for n in nodes if n[4] == "data"}
+        files = [(n[8]["name"], n[5] or places.get(n[0])) for n in nodes if n[4] == "entry" and n[2] == root and n[8]["typeflag"] == "regular"]
+        return {name: place and read(*place) for name, place in files}
+
 
 class Mbr(Disks):
     path = os.path.join(FIXTURES, "disks", "mbr.img")

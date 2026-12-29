@@ -69,6 +69,7 @@ The fields are those of tar, with the same names and the same words. A field tha
 | `inode` | the number of the inode, or for FAT and exFAT the first cluster |
 | `linkname` | where a symbolic link leads, as it is stored |
 | `rdev` | `[major, minor]` of a device |
+| `encrypted` | `true` if the bytes, or the names in a directory, need a key. The file has no bytes then, and the names are those on the disk |
 | `xattrs` | extended attributes, a map of name to bytes. One of more than 4,096 bytes gives its length |
 
 - **A name keeps its bytes.** UTF-8 is text. Other bytes are encoded text, as an archive's names are. Names in UTF-16 become text, with U+FFFD for half of a surrogate pair. If two files have the same path, `id.occurrence` chooses.
@@ -179,7 +180,7 @@ area   {area: "gap"}      512+1048064
 - **Deleted files** are in a list `deleted` beside the entries, a node of the kind `array` as in an archive with several lists. Their values are those of entries, as far as they are left. A path finds one only if no file has its name.
 - A `rest` behind the format is a node of the kind `trailing`, as everywhere.
 
-The root's value has what the superblock says, with these names where they apply: `variant`, `label`, `uuid`, `block_size`, `blocks`, `size` (bytes), and `state`, `clean` or `dirty`. A FAT serial number is written as `blkid` does, `1A2B-3C4D`.
+The root's value has what the superblock says, with these names where they apply: `variant`, `label`, `uuid`, `block_size`, `blocks`, `size` (bytes), and `state`, `clean` or `dirty`. A FAT serial number is written as `blkid` does, `1A2B-3C4D`. Where a file system has a list of features, it is in `features`, with the names that its own tools use. One that nobody can do without and that isn't read here is in `unsupported`, too: then the root is given, with an error, and no files.
 
 ## 7. Identification far from the start
 

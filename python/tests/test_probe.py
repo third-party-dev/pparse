@@ -66,7 +66,7 @@ class Identify(unittest.TestCase):
             store, sources = Store(), SourceSet()
             sid = sources.add_file(store, path)
             span = cbor.Span(sid, 0, sources.length(sid))
-            sample = Sample(os.path.basename(path), sources.read_up_to(cbor.Span(sid, 0, 512)))
+            sample = Sample(os.path.basename(path), sources.read_up_to(cbor.Span(sid, 0, max(512, scanner.sample_len()))))
             with self.subTest(sample.name):
                 winners = scanner.identify(sample, PluginProber(plugins, sources.read_up_to, span, bundle_file))
                 self.assertEqual([m.name for m in winners], [parser] if parser else [])

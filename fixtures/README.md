@@ -52,6 +52,7 @@ scripts from synthetic data, and is under the repository's licence.
 | disks/gpt.img | 49152 | `generators/gpt.py` | GPT with the partitions 1, 2 and 4 and both tables: ZIP and JSON in them, a label that isn't ASCII, attributes |
 | disks/fat12.img, fat32.img | 48640, 63488 | `generators/vfat.py` | FAT with names of every kind, a file in three pieces, a directory in two clusters, two deleted files |
 | disks/exfat.img | 58880 | `generators/exfat.py` | exFAT with files in a row and in four pieces, one that was never written to its end, a deleted one, times with and without a zone |
+| disks/ext4.img, ext2.img | 196608, 131072 | `generators/ext4.py`, with mke2fs and debugfs 1.47.2 | the same files with extents and with lists of blocks: one in pieces, one with holes, one in its inode (ext4), links of both kinds, devices, a time before 1970 |
 | cpio/initramfs.img | 5258 | `generators/cpio.py` | two archives with zeros between them, and a third one with gzip behind them |
 | stored.zip | 121 | core.py | zip: stored member, local header and central directory |
 | deflated.zip | 123 | core.py | zip: deflated member (deflate codec inside zip) |

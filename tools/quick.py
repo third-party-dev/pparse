@@ -48,6 +48,7 @@ MORE = {
     "gpt": ["test_probe", "test_disks"],
     "vfat": ["test_probe"],
     "exfat": ["test_probe"],
+    "ext4": ["test_probe"],
     "apk": ["test_probe", "test_android"],
     "dex": ["test_probe", "test_hunt_frames"],
     "axml": ["test_probe", "test_android"],

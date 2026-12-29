@@ -279,6 +279,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-ext4"
+version = "0.1.0"
+dependencies = [
+ "pparse-digest",
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-flatbuffers"
 version = "0.1.0"
 dependencies = [

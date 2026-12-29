@@ -226,7 +226,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | `.apk .aab .apks .xapk .apex .aar` | `apk` | `deflate` |
 | `.dex` | `dex` | |
 | images of disks (`.img .raw .dd`) | `gpt mbr` | |
-| file systems, in a partition or by themselves | `exfat vfat` | |
+| file systems, in a partition or by themselves | `exfat ext4 vfat` | |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
@@ -258,6 +258,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | dot | parser | 114 | 42 |
 | elf | parser | 125 | 48 |
 | exfat | parser | 195 | 72 |
+| ext4 | parser | 214 | 80 |
 | flatbuffers | parser | 168 | 65 |
 | flexbuffers | parser | 108 | 41 |
 | gpt | parser | 135 | 53 |

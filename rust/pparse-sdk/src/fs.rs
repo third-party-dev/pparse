@@ -269,6 +269,10 @@ impl Taken {
         };
         false
     }
+    /// The runs that are taken: (first, count).
+    pub fn runs(&self) -> impl Iterator<Item = (u64, u64)> {
+        self.runs.iter().map(|(a, b)| (*a, b - a))
+    }
     /// Take as many from `from` on as are free, at most `count`, and say how many.
     pub fn most(&mut self, from: u64, count: u64) -> u64 {
         let free = self.free(from, from.saturating_add(count)).next().filter(|(at, _)| *at == from).map_or(0, |(_, n)| n);
