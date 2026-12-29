@@ -222,7 +222,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | Files | Parser | Codecs |
 | --- | --- | --- |
 | `.gz .tgz`, `.sz .zst .bz2 .lz4 .xz .zlib .lzma` | `gzip`, `stream` | `deflate snappy zstd bzip2 lz4 lzma` |
-| `.zip .tar .7z .rar` | `zip tar sevenzip rar` | the same, and `ppmd unrar` |
+| `.zip .tar .cpio .7z .rar` | `zip tar cpio sevenzip rar` | the same, and `ppmd unrar` |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
 of RAR before 2.9. Every codec passes the tests of `python/tests/test_codecs.py`: what it decodes against another tool, in small steps,
@@ -233,41 +233,42 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 <!-- wasm sizes: tools/wasm_sizes.py -->
 | Plugin | Kind | KB | KB with gzip |
 | --- | --- | --- | --- |
-| bzip2 | codec | 82 | 33 |
-| deflate | codec | 68 | 27 |
-| lz4 | codec | 79 | 31 |
-| lzma | codec | 111 | 46 |
-| ppmd | codec | 89 | 35 |
-| snappy | codec | 77 | 31 |
-| unrar | codec | 119 | 49 |
-| zstd | codec | 97 | 39 |
-| bson | parser | 110 | 42 |
+| bzip2 | codec | 84 | 33 |
+| deflate | codec | 69 | 27 |
+| lz4 | codec | 82 | 32 |
+| lzma | codec | 114 | 47 |
+| ppmd | codec | 92 | 36 |
+| snappy | codec | 80 | 32 |
+| unrar | codec | 122 | 49 |
+| zstd | codec | 100 | 40 |
+| bson | parser | 110 | 41 |
 | bytes | parser | 89 | 33 |
+| cpio | parser | 132 | 50 |
 | cuda_fatbin | parser | 99 | 37 |
-| dot | parser | 114 | 43 |
+| dot | parser | 114 | 42 |
 | elf | parser | 125 | 48 |
 | flatbuffers | parser | 168 | 65 |
-| flexbuffers | parser | 109 | 42 |
-| gzip | parser | 87 | 34 |
-| hdf5 | parser | 302 | 108 |
-| hunt | parser | 244 | 87 |
+| flexbuffers | parser | 108 | 41 |
+| gzip | parser | 97 | 38 |
+| hdf5 | parser | 303 | 108 |
+| hunt | parser | 242 | 85 |
 | java | parser | 124 | 47 |
 | json | parser | 114 | 52 |
-| latin1 | parser | 93 | 34 |
+| latin1 | parser | 95 | 35 |
 | macho | parser | 120 | 45 |
-| mlir | parser | 190 | 71 |
+| mlir | parser | 190 | 70 |
 | msgpack | parser | 117 | 44 |
-| numpy | parser | 101 | 40 |
-| ocdbt | parser | 118 | 44 |
-| pe | parser | 115 | 44 |
-| pickle | parser | 162 | 68 |
+| numpy | parser | 102 | 40 |
+| ocdbt | parser | 118 | 43 |
+| pe | parser | 115 | 43 |
+| pickle | parser | 161 | 67 |
 | protobuf | parser | 197 | 84 |
 | rar | parser | 126 | 49 |
 | sevenzip | parser | 135 | 52 |
 | stream | parser | 97 | 38 |
-| tar | parser | 101 | 38 |
-| ubjson | parser | 110 | 42 |
+| tar | parser | 114 | 43 |
+| ubjson | parser | 109 | 42 |
 | xml | parser | 91 | 35 |
 | zarr | parser | 143 | 63 |
-| zip | parser | 105 | 41 |
+| zip | parser | 118 | 45 |
 <!-- end -->

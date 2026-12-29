@@ -11,8 +11,8 @@ const R_DIGEST: u64 = R_IDENT + 1;
 
 /// The fixed state `{verify: bool, identify: bool}`: whether the bytes of the members are read. Both are true if it is null.
 pub struct Opts {
-    verify: bool,
-    identify: bool,
+    pub verify: bool,
+    pub identify: bool,
 }
 
 impl Default for Opts {

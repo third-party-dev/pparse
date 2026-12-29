@@ -87,6 +87,7 @@ These are the signatures of this book, sorted by the first byte. Unless there's 
 | `1f 8b` | | gzip |
 | `28 b5 2f fd` | | Zstandard |
 | `2f 4e 00 00` | `/N` | VN model |
+| `30 37 30 37 30 31` | `070701` | cpio; `070702` and `070707` are other variants |
 | `37 7a bc af 27 1c` | `7z` | 7z |
 | `42 5a 68` | `BZh` | bzip2 |
 | `43 42 4d 31` | `CBM1` | CatBoost |

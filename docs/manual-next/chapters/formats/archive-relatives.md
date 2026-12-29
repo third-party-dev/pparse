@@ -1,6 +1,6 @@
 # More models in archives
 
-Ten more formats that you'll meet around models, most of them an archive or a folder: Keras, Deeplearning4j, ML.NET, MediaPipe, Qualcomm's DLC, NNabla, NNEF, NNR, 7z and RAR. This chapter says how you tell them apart, and what's in each.
+Eleven more formats that you'll meet around models, most of them an archive or a folder: Keras, Deeplearning4j, ML.NET, MediaPipe, Qualcomm's DLC, NNabla, NNEF, NNR, 7z, RAR and cpio. This chapter says how you tell them apart, and what's in each.
 
 > **The question.** If a file starts with `PK`, how do you find out what it really is?
 
@@ -164,6 +164,44 @@ Remember the two broken models from the pickle chapter? They were PyTorch files,
 
 > **Rule.** An unusual wrapper around a usual thing deserves a second look. Somebody went to some trouble.
 
+## cpio, which starts every Linux
+
+A Linux computer or an Android phone has a small file system that it needs before it can read its disk: the **initramfs**. It's a **cpio** archive. cpio is as old as tar and works in the same way: a label, the contents, the next label.
+
+```console
+$ xxd -l 128 cpio/initramfs.img
+00000000: 3037 3037 3031 3030 3030 3030 3031 3030  0707010000000100
+00000010: 3030 3431 6564 3030 3030 3033 6538 3030  0041ed000003e800
+00000020: 3030 3033 6538 3030 3030 3030 3032 3636  0003e80000000266
+00000030: 3332 3335 6430 3030 3030 3030 3030 3030  3235d00000000000
+00000040: 3030 3030 3038 3030 3030 3030 3031 3030  0000080000000100
+00000050: 3030 3030 3030 3030 3030 3030 3030 3030  0000000000000000
+00000060: 3030 3030 3037 3030 3030 3030 3030 6b65  00000700000000ke
+00000070: 726e 656c 0000 0000 3037 3037 3031 3030  rnel....07070100
+```
+
+The label is text once more, this time in hexadecimal. `070701` is the signature. The numbers after it are eight digits each, and the name follows them. The list ends with a file called `TRAILER!!!`, which isn't one.
+
+*And if something comes after the end?* In an initramfs, that's normal. The first archive has corrections for the processor, which the kernel needs very early. Behind it is a second archive, mostly compressed, with the rest. The kernel unpacks one over the other, so pparse shows them all:
+
+```console
+$ pparse parse cpio/initramfs.img | cut -c1-76
+node @1:0+5258 = 40003([["entries", 4]])
+  entry = 40003([["name", "kernel"], ["size", 0], ["mode", 493], ["uid", 100
+  entry @1:248+200 = 40003([["name", "kernel/x86.bin"], ["size", 200], ["mod
+  entry @1:564+4 = 40003([["name", "init"], ["size", 4], ["mode", 493], ["ui
+  entry @1:1140+4 = 40003([["name", "init"], ["size", 4], ["mode", 493], ["u
+  trailing @1:5120+138
+    node @1:5120+138 = 40003([["members", 1]])
+      stream @1:5120+138 = 40003([["index", 0], ["flags", 0], ["mtime", 0],
+        data @2:0+512
+          node @2:0+512 = 40003([["entries", 2]])
+            entry @2:116+10 = 40003([["name", "init"], ["size", 10], ["mode"
+            entry @2:248+10 = 40003([["name", "etc/fstab"], ["size", 10], ["
+```
+
+`init` is there three times: twice in the archives in front, and once in the compressed one. The kernel keeps the last.
+
 ## Summary
 
 `PK` only tells you that it's a ZIP. The names of the members tell you the rest. Behind them you'll meet acquaintances: JSON for the settings, protobuf or FlatBuffers for the graph, HDF5 or plain rows of numbers for the weights. The format's own contribution is often no more than the choice of the names.
@@ -187,5 +225,6 @@ One of these acquaintances we've put off twice already. It's time for HDF5.
 | NNabla | `.nnp`, `.nnb` | ZIP; own format | `parameter.protobuf` or `.h5` |
 | NNEF | a folder, or `.tgz` | folder | `….dat`, starting with `4E EF` |
 | NNR | `.nnr`, `.nnc` | stream of units | coded units, kind 5 |
+| cpio | `.cpio`, `.img` | archive | starts with `070701`, `070702` or `070707` |
 | 7z | `.7z` | archive | starts with `37 7A BC AF 27 1C` |
 | RAR | `.rar` | archive | starts with `52 61 72 21 1A 07` |

@@ -43,6 +43,7 @@ CARGO = shlex.split(os.environ.get("PPARSE_CARGO", "cargo"))
 MORE = {
     "snapml": ["test_probe"],
     "dot": ["test_probe", "test_dot"],
+    "cpio": ["test_probe"],
     "cuda_fatbin": ["test_probe", "test_binaries"],
     "macho": ["test_probe", "test_binaries"],
     "pe": ["test_probe", "test_binaries"],

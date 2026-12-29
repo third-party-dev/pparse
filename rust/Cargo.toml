@@ -55,6 +55,7 @@ members = [
     "plugins/zarr",
     "plugins/zstd",
     "plugins/gzip",
+    "plugins/cpio",
     "plugins/tar",
     "plugins/zip",
     "plugins/pickle",

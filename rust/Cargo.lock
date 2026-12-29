@@ -179,6 +179,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-cpio"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-cuda_fatbin"
 version = "0.1.0"
 dependencies = [

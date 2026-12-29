@@ -99,7 +99,9 @@ def is_prefix(p, f, path, nested=False):
         grows = (path == "root" or nested) and p.span and f.span and p.span.offset == f.span.offset and p.span.length <= f.span.length
         if p.span != f.span and not grows:
             return "%s: span %s vs %s" % (path, p.span, f.span)
-        if p.value != f.value and not (path == "root" and len(p.children) < len(f.children)):
+        # A name in a cpio archive whose bytes come later, with another name of the file.
+        waits = p.kind == f.kind == "entry" and "'hardlink'" in str(f.value) and "'hardlink'" not in str(p.value) and "'nlink'" in str(p.value)
+        if p.value != f.value and not waits and not (path == "root" and len(p.children) < len(f.children)):
             return "%s: value differs" % path
     if len(p.children) > len(f.children):
         return "%s: %d children vs %d" % (path, len(p.children), len(f.children))
@@ -167,6 +169,9 @@ class Truncation(unittest.TestCase):
             # The end-of-archive blocks are optional: the archive is whole after its last entry's padding.
             sp = whole.children[-1].span
             used = -(-(sp.offset + sp.length) // 512) * 512
+        if parser == "cpio" and b"\x1f\x8b" not in data:
+            # So are the zeros behind the last header.
+            used = data.rindex(b"TRAILER!!!\0") + 11
         if parser in (*TABLES, *PADDED):
             # Alignment padding may follow the last thing the tree names.
             used = max(max_end(c, 1) for c in whole.children)
@@ -186,12 +191,16 @@ class Truncation(unittest.TestCase):
                     a.span = b.span if a.span.offset == 0 and a.span.length == cut else a.span
                 # And after any of the numbers of a repeated field stored one by one: their vector may have fewer (yannt-zhem).
                 fewer_numbers(p, whole)
+            for a, b in zip(p.children, whole.children):
+                if a.kind == b.kind == "trailing" and not a.cut:  # it goes to the end of the file, wherever that is
+                    a.span, a.cut = b.span, not a.children
             e = is_prefix(p, whole, "root")
             self.assertIsNone(e, "%s: not a prefix of the whole tree: %s" % (ctx, e))
             if cut < used:
                 clean = (not p.cut) and p.span is not None and p.span.length <= cut and len(p.children) < len(whole.children)
-                random_access_cut = parser in (*TABLES, *RANDOM_ACCESS, *MESSAGES) and any_cut(p)
-                if parser in MESSAGES and p.children:  # a message can end after any of its fields
+                random_access_cut = parser in (*TABLES, *RANDOM_ACCESS, *MESSAGES, "cpio") and any_cut(p)  # cpio: in what is behind the archives
+                if parser in MESSAGES and p.children or parser == "cpio" and p.children and p.children[-1].kind == "trailing":
+                    # A message can end after any of its fields, and what is behind an archive has an end of its own.
                     clean = count(p) < count(whole)
                 self.assertTrue(p.cut or state != DONE or clean or random_access_cut, "%s: the root looks complete" % ctx)
             else:

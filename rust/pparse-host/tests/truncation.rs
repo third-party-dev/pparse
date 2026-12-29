@@ -5,7 +5,7 @@ use pparse_testing::{Suite, empty, every_prefix};
 
 static SUITE: Suite = Suite {
     plugins: &[
-        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "flatbuffers", "zip", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
+        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "cpio", "flatbuffers", "zip", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
     ],
     fixtures: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures"),
     bundles: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/bundles"),
@@ -27,6 +27,12 @@ static SUITE: Suite = Suite {
         ("tar", "gnu.tar", 600, 512),
         ("tar", "pax.tar", 600, 512),
         ("tar", "weights.tar", 600, 512),
+        ("cpio", "cpio/newc.cpio", 1600, 0),
+        ("cpio", "cpio/crc.cpio", 1600, 0),
+        ("cpio", "cpio/odc.cpio", 1600, 0),
+        ("cpio", "cpio/old-little.cpio", 1600, 0),
+        ("cpio", "cpio/old-big.cpio", 1600, 0),
+        ("cpio", "cpio/initramfs.img", 700, 512),
         ("pickle", "sample-p0.pkl", 2000, 0),
         ("pickle", "sample-p2.pkl", 2000, 0),
         ("pickle", "sample-p4.pkl", 2000, 0),

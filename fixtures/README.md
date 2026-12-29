@@ -42,6 +42,9 @@ scripts from synthetic data, and is under the repository's licence.
 | pax.tar | 10240 | core.py | tar: pax extended header with long `path`; repeated member |
 | weights.tar | 10240 | core.py | tar holding `model.safetensors` (inner layer of the chain) |
 | weights.tar.gz | 187 | core.py | the gzip → tar → safetensors chain end to end |
+| cpio/newc.cpio, crc.cpio, odc.cpio | 1536 | `generators/cpio.py` | cpio, three variants with numbers as text: every kind of file, three names of one file, a name that isn't UTF-8 |
+| cpio/old-little.cpio, old-big.cpio | 512 | `generators/cpio.py` | the same in the oldest variant, in both byte orders |
+| cpio/initramfs.img | 5258 | `generators/cpio.py` | two archives with zeros between them, and a third one with gzip behind them |
 | stored.zip | 121 | core.py | zip: stored member, local header and central directory |
 | deflated.zip | 123 | core.py | zip: deflated member (deflate codec inside zip) |
 | descriptor.zip | 142 | core.py | zip: data descriptor (flag bit 3; sizes after the data), as from an unseekable writer |

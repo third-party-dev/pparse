@@ -118,7 +118,7 @@ So the paths, a hunt and everything that reads archives work with file systems a
 
 - Extents that lie next to one another are one. The last one ends at `size`, not at the end of its block.
 - An extent outside of the file system, or a map that never ends, is an error on the entry. What comes before it is given.
-- **A hard link is a second name and not a second copy.** The first entry of an inode has the bytes. A later one has the same value, but `typeflag: "hardlink"`, no span, and `link: "hard"` with `target`, the first name. A path to it goes on to the first, by the rule for links in unipath.md,
+- **A hard link is a second name and not a second copy.** The first entry of an inode has the bytes, or in a cpio archive the one that comes with them. The others have the same value, but `typeflag: "hardlink"`, no bytes, `linkname` with the name of that entry, and `link: "hard"` with the same name as `target`. A path to it goes on to the first, by the rule for links in unipath.md,
   and a hunt looks at the bytes once.
 - **A symbolic link isn't followed**, as in tar: it says where it leads in `linkname`.
 

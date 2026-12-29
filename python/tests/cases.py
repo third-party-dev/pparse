@@ -7,7 +7,7 @@ import zipfile
 from tests import BUNDLES, fixture_path
 
 #: The plugins that ``registry()`` of test_truncation puts together.
-PLUGINS = ["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "flatbuffers", "zip", "pickle", "numpy", "protobuf", "hdf5"]
+PLUGINS = ["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "pickle", "numpy", "protobuf", "hdf5"]
 
 #: Names of parsers that are profiles, from the bundles in fixtures/bundles, of the protobuf plugin and of the flatbuffers plugin.
 MESSAGES = ("protobuf", "onnx")
@@ -43,6 +43,12 @@ CASES = [
     ("tar", "gnu.tar", 600, 512),
     ("tar", "pax.tar", 600, 512),
     ("tar", "weights.tar", 600, 512),
+    ("cpio", "cpio/newc.cpio", 1600, 0),
+    ("cpio", "cpio/crc.cpio", 1600, 0),
+    ("cpio", "cpio/odc.cpio", 1600, 0),
+    ("cpio", "cpio/old-little.cpio", 1600, 0),
+    ("cpio", "cpio/old-big.cpio", 1600, 0),
+    ("cpio", "cpio/initramfs.img", 700, 512),
     ("pickle", "sample-p0.pkl", 2000, 0),
     ("pickle", "sample-p2.pkl", 2000, 0),
     ("pickle", "sample-p4.pkl", 2000, 0),
@@ -173,6 +179,12 @@ PAIRS = [
     pair("tar", "gnu.tar", ["gzip", "deflate", "json"]),
     pair("tar", "pax.tar", ["gzip", "deflate", "json"]),
     pair("tar", "weights.tar", ["gzip", "deflate", "json"]),
+    pair("cpio", "cpio/newc.cpio", ["json"]),
+    pair("cpio", "cpio/crc.cpio", ["json"]),
+    pair("cpio", "cpio/odc.cpio", ["json"]),
+    pair("cpio", "cpio/old-little.cpio", ["json"]),
+    pair("cpio", "cpio/old-big.cpio", ["json"]),
+    pair("cpio", "cpio/initramfs.img", ["gzip", "deflate"]),
     pair("zip", "stored.zip", ["deflate", "gzip", "tar", "json"]),
     pair("zip", "deflated.zip", ["deflate", "gzip", "tar", "json"]),
     pair("zip", "descriptor.zip", ["deflate", "gzip", "tar", "json"]),
@@ -195,6 +207,7 @@ FIXTURE_PARSERS = {
     "dot/undirected.gv": "dot", "config.pbtxt": "protobuf", "plain.onnx": "onnx", "external.onnx": "onnx", "matrix.npy": "numpy",
     "records.npy": "numpy", "objects.npy": "numpy", "model.safetensors": None, "model.safetensors.index.json": "json", "earliest.h5": "hdf5",
     "flax/orbax/_METADATA": "json",
+    "cpio/newc.cpio": "cpio", "cpio/crc.cpio": "cpio", "cpio/odc.cpio": "cpio", "cpio/old-little.cpio": "cpio", "cpio/old-big.cpio": "cpio", "cpio/initramfs.img": "cpio",
 }
 
 #: test_tags: {(file, format): {tag: offsets}}, and the files that no tag finds although their format has some.
@@ -204,6 +217,7 @@ TAG_HITS = {
     # Two texts in the graph look like the beginning of a model, too.
     ("plain.onnx", "onnx"): {"producer": [0, 4697, 4723]}, ("external.onnx", "onnx"): {"producer": [0]},
     ("elf/gpu.so", "elf"): {"ident": [0, 144]}, ("pe/tiny.dll", "pe"): {"header": [128]}, ("macho/universal.dylib", "macho"): {"universal": [0], "little": [1024, 2048]},
+    ("cpio/old-big.cpio", "cpio"): {"old-big": [0, 30, 78, 126, 174, 222, 274, 306, 342, 376, 412, 454]},
     ("single.gz", "gzip"): {"member": [0]}, ("dot/grammar.dot", "dot"): {"strict": [69], "digraph": [76]},
     ("text.bz2", "stream"): {"bzip2": [0]}, ("text.lz4", "stream"): {"lz4": [0]}, ("text.sz", "stream"): {"snappy": [0]}, ("text.xz", "stream"): {"xz": [0]},
 }
