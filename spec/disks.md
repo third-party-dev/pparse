@@ -1,0 +1,203 @@
+# Disks: partitions, volumes, file systems and disk images
+
+What the parsers of these formats have in common: how their parts are called in a path, what the value of a file says, where its bytes are, and what is said about the rest of a disk. The
+rules are for parsers. The host needs one thing for them, parts with `dev+` ([unipath.md](unipath.md)); everything else is what archives use today.
+
+**Status: a draft (2026-12-29).** The points marked *(open)* are decided before the first of these parsers is built. "Open points" at the end lists them, with the alternatives.
+
+Words: a **table** divides a disk (MBR, GPT, LVM, UBI, Android's super partition), an **image** wraps one (QCOW2, VMDK), and a **file system** holds files. What is in a table is a **part**.
+
+## 1. Names in a path
+
+A chain goes from the file to the disk, to the part, to the file system, to the file:
+
+```
+disk.qcow2#dev+qcow2:/#dev+gpt:/?id.index=2#ns+ext4:/etc/hostname
+```
+
+| Part of a path | Gives | Bytes |
+|---|---|---|
+| `dev+TABLE:/?id.KEY=VALUE` | one part of the table | those of the part |
+| `dev+TABLE:/` | the table itself | the whole disk |
+| `dev+IMAGE:/` | the image itself | the disk in it, as a computer would see it |
+| `dev+IMAGE:/?id.KEY=VALUE` | one of several disks in it, such as a snapshot | those of that disk |
+| `ns+FILESYSTEM:/NAME` | a file, by its path in the file system without the first `/` | the file's |
+| `ns+FILESYSTEM:/` | the file system itself | all of it |
+
+Tables and images are `dev+` and file systems are `ns+`, as in unipath's registry, whose names and keys are used where there are any:
+
+| Format | Driver | Keys |
+|---|---|---|
+| GPT | `dev+gpt` | `id.guid` (of the part, not of its type), `id.index` |
+| MBR | `dev+mbr` | `id.index` |
+| LVM | `dev+lvm` | `id.uuid`, `id.name` (`group/volume`) |
+| LUKS, md | `dev+luks`, `dev+md` | `id.uuid`; no parser is planned |
+| ext2, ext3, ext4 | `ns+ext4` | |
+| FAT | `ns+vfat` | |
+| exFAT, ISO 9660, UDF, SquashFS, EROFS, F2FS | `ns+exfat`, `ns+iso9660`, `ns+udf`, `ns+squashfs`, `ns+erofs`, `ns+f2fs` | |
+
+These are new *(open)*. unipath's registry gets each of them together with its parser:
+
+| Format | Driver | Keys |
+|---|---|---|
+| QCOW2, VMDK | `dev+qcow2`, `dev+vmdk` | `id.index`, `id.name` for a snapshot |
+| Android sparse image, super partition | `dev+android-sparse`, `dev+android-super` | the latter: `id.name` |
+| raw CD image | `dev+rawcd` | `id.index` for a track |
+| UBI | `dev+ubi` | `id.index`, `id.name` for a volume |
+| UBIFS, JFFS2, YAFFS2, LogFS | `ns+ubifs`, `ns+jffs2`, `ns+yaffs2`, `ns+logfs` | |
+| cpio | `ns+cpio` | `id.occurrence`, as for tar |
+| U-Boot legacy image, FIT | `ns+uimage`, `ns+fit` | |
+
+- An index is decimal and is the one that Linux shows: 2 is `/dev/sda2`. Parts of an MBR's extended partition begin at 5.
+- A UUID or GUID is written in small letters with hyphens, as `blkid` prints it. GPT's fields are in mixed byte order, and the text follows that.
+- **ext2, ext3 and ext4 are one parser.** It is called `ext4`, as the driver in Linux that mounts all three, and that is what pparse writes. `ns+ext2` and `ns+ext3` open the same. The root's `variant` says which of them it is, so
+  `ns+ext4:/?is.variant=ext2` checks it.
+
+## 2. The value of a file
+
+The fields are those of tar, with the same names and the same words. A field that the format doesn't have is left out, never 0.
+
+| Field | Meaning |
+|---|---|
+| `name` | the full path without a first `/`, and without a last one for a directory |
+| `size` | the length of its bytes |
+| `mode` | the permissions, without the bits for the type |
+| `uid`, `gid` | numbers |
+| `mtime`, `atime`, `ctime`, `crtime` | written, read, changed, created: seconds since 1970 in UTC, negative before that. `mtime_ns` and so on have the rest in nanoseconds, if it isn't 0 |
+| `typeflag` | `regular`, `directory`, `symlink`, `hardlink`, `chardev`, `blockdev`, `fifo`, `socket`, `whiteout`, `other` |
+| `inode` | the number of the inode, or for FAT and exFAT the first cluster |
+| `linkname` | where a symbolic link leads, as it is stored |
+| `rdev` | `[major, minor]` of a device |
+| `xattrs` | extended attributes, a map of name to bytes. One of more than 4,096 bytes gives its length |
+
+- **A name keeps its bytes.** UTF-8 is text. Other bytes are encoded text, as an archive's names are. Names in UTF-16 become text, with U+FFFD for half of a surrogate pair. If two files have the same path, `id.occurrence` chooses.
+- **A name that would lead elsewhere stays as it is:** a `/` or a zero in one name, `.`, `..` or an empty name is damage, and an error (`malformed`) on the entry, which is still given.
+- **A time without a time zone is no number.** FAT stores the local time of a computer that nobody knows, so it is text, `2024-05-01 12:30:08`, without a zone. exFAT and ISO 9660 can say the zone, and then it is a number.
+
+The file `etc/hostname` in an ext4 file system:
+
+```
+{name: "etc/hostname", size: 7, mode: 420, uid: 0, gid: 0, mtime: 1714566608, atime: 1714566608, ctime: 1714566608,
+ crtime: 1714566608, mtime_ns: 120000000, typeflag: "regular", inode: 1311}
+```
+
+A part of a table, whose size is that of its span:
+
+```
+{index: 2, guid: "5e2a9a6c-1f08-4b7d-8c41-0d52aa77f19b", type: "0fc63daf-8483-4772-8e79-3d69d8477de4", type_name: "linux", label: "root"}
+```
+
+The label is in `label` and not in `name`: it is no path, several parts can have the same, and a hunt would take `x.zip` for the name of a file.
+
+## 3. Directories
+
+**The tree is flat** *(open)*: each file and each directory is a node of the kind `entry` below the root, with its full path, as in tar and zip. The order is that of the directories as they are stored, each one before what is in it.
+
+```
+entry  {name: "etc", typeflag: "directory", ...}
+entry  {name: "etc/hostname", typeflag: "regular", ...}
+```
+
+So the paths, a hunt and everything that reads archives work with file systems at once. It has a price: one path reads all directories first. Measured with a tar of 300,000 empty files (2026-12-29): 4.3 s and 160 MB in the Rust host, that is 14 µs and
+500 bytes for each file; 94 s and 320 MB in the Python host.
+
+- A parser reads one directory after another, in steps, and keeps only what is to be read. It never reads the bytes of files.
+- **A directory is read once.** One that is met again, by its inode or first cluster, is a loop or a second name: it is an entry with the error `malformed`, and isn't entered. Paths are at most 4,096 bytes and 256 levels.
+- A damaged directory is an error on its entry, and the walk goes on with the next one.
+
+## 4. The bytes of a file
+
+| Stored as | Given as |
+|---|---|
+| one extent | the entry's span |
+| several extents | a child `data` over a source made by `join` |
+| with holes, or a tail that was never written | the same, with `fill` of zeros for these |
+| in the inode or the directory (inline) | a span there |
+| compressed | a child `data` over the codec's source, for several blocks joined |
+| nothing (directories, devices, links) | no span |
+
+- Extents that lie next to one another are one. The last one ends at `size`, not at the end of its block.
+- An extent outside of the file system, or a map that never ends, is an error on the entry. What comes before it is given.
+- **A hard link is a second name and not a second copy.** The first entry of an inode has the bytes. A later one has the same value, but `typeflag: "hardlink"`, no span, and `link: "hard"` with `target`, the first name. A path to it goes on to the first, by the rule for links in unipath.md,
+  and a hunt looks at the bytes once.
+- **A symbolic link isn't followed**, as in tar: it says where it leads in `linkname`.
+
+A file of 10,000 bytes in blocks of 4,096, whose second block is a hole:
+
+```
+entry  {name: "var/log/x", size: 10000, ...}
+  data   join of [disk 8192+4096], [fill 00, 4096], [disk 20480+1808]
+```
+
+## 5. Several views of the same files
+
+ISO 9660 can name its files three times: in plain capitals, by Rock Ridge, and by Joliet. **There is one tree, with the names of one view** *(open)*: Rock Ridge if the disc has it, else Joliet, else the plain names. That is what Linux shows. The root says it:
+
+```
+{variant: "rock-ridge", views: ["plain", "rock-ridge", "joliet"], ...}
+```
+
+- The profiles `iso9660-joliet` and `iso9660-plain` open the same disc by another view: `disc.iso#ns+iso9660-joliet:/docs/Read me.txt`. Nothing is identified as them.
+- **What the chosen view doesn't have isn't lost:** files whose bytes only another view names are in a list `other_views` beside the entries, each with its `view`. A disc that shows different files to different systems is worth knowing about.
+- A short name (8.3) beside a long one is `short_name` in the same entry.
+- UDF and ISO 9660 on one disc are two file systems with the same bytes: `udf` names `iso9660` in `supersedes`, and `ns+iso9660:` opens the other one.
+
+## 6. What is not a file
+
+A node of the kind `area` below the root says what a range is for: `{area: WORD}`, with the range as its span, and what else is known of it.
+
+| Word | What it is |
+|---|---|
+| `boot` | boot code: of an MBR, a boot sector, El Torito |
+| `table` | the table itself, and its copy; the superblocks, bitmaps, inodes and file tables of a file system |
+| `journal` | the journal or the log |
+| `gap` | on a disk: between the parts, before the first and behind the last |
+| `slack` | in a part: behind the end of its file system |
+| `free` | in a file system: what no file uses |
+
+An MBR disk with one part, whose boot loader has more code in front of it:
+
+```
+area   {area: "boot"}     0+446
+area   {area: "table"}    446+66
+area   {area: "gap"}      512+1048064
+entry  {index: 1, type: 131, type_name: "linux"}   1048576+...
+```
+
+- **A hunt searches all of it without being told.** What no entry covers is a gap in the sense of [hunting.md](hunting.md), "Inside of findings". Areas are for people and for viewers, and nothing depends on them.
+- So they may be incomplete: at most 1,024 of the kind `free`, the first ones. The root counts them all, in `free_areas` and `free` (bytes). What is left behind the end of a file in its last block isn't listed, since that would be one area for each file.
+- **Deleted files** are in a list `deleted` beside the entries, a node of the kind `array` as in an archive with several lists. Their values are those of entries, as far as they are left. A path finds one only if no file has its name.
+- A `rest` behind the format is a node of the kind `trailing`, as everywhere.
+
+The root's value has what the superblock says, with these names where they apply: `variant`, `label`, `uuid`, `block_size`, `blocks`, `size` (bytes), and `state`, `clean` or `dirty`. A FAT serial number is written as `blkid` does, `1A2B-3C4D`.
+
+## 7. Identification far from the start
+
+These formats have their mark behind a boot sector, or behind 32 KiB that belong to nobody:
+
+| Format | Mark | At |
+|---|---|---|
+| MBR, FAT, exFAT | `55 aa`; exFAT has `EXFAT   ` at 3 | 510 |
+| GPT | `EFI PART` | 512, or 4096 |
+| LVM | `LABELONE` | 0, 512, 1024 or 1536 |
+| ext | `53 ef` | 1080 |
+| F2FS, EROFS | `10 20 f5 f2`, `e2 e1 f5 e0` | 1024 |
+| ISO 9660 | `CD001` | 32769 |
+| UDF | `NSR02` or `NSR03` | 34817, or 2048 more for each descriptor before it |
+
+- **A signature in `magic` ends at 65,536 at the latest.** Both hosts read that much of a file or of an entry, and no more: a mark behind it never matches. All of the above are inside.
+- A probe can read anywhere in the source ([identification.md](identification.md), "The probe step"), so it checks what is further on, such as the anchor of UDF at 524,288.
+- **A mark of two bytes needs a probe:** the entry has the rank `structure`, and the probe says `false` when the numbers beside the mark make no sense.
+- **The boot sectors look alike.** `55 aa` at 510 is there in an MBR, in FAT, exFAT and NTFS, and on discs that also start from a USB stick. So the probes exclude each other: `vfat` and `exfat` need their own numbers. `mbr` needs a partition table in which each entry is empty or starts with `00` or `80`, with
+  at least one that isn't empty, and says `false` for a boot sector of a file system. `gpt` names `mbr` in `supersedes`, since a GPT disk has an MBR for old programs, and `iso9660` does so, too.
+
+Inside of a table, each part is identified by its bytes and without a name (`identify` with an empty one), so a label doesn't count.
+
+## Open points
+
+| | Recommended | Alternative |
+|---|---|---|
+| The tree (3) | flat, with full paths, as in archives. Nothing new in the hosts, and a path into a file system of a million files takes about 15 s in Rust, and 5 minutes in Python | each directory is a node that is loaded when somebody looks into it. A path is found at once, and a viewer opens a large disk at once. Both hosts have to learn to walk such a tree, in paths and in hunts: in Python `unipath.py` and `contents.py` |
+| Views (5) | one tree, and a profile for each other view | a tree for each view. Every file is there two or three times, and a hunt has to know that they are the same |
+| New names (1) | those in the second table | others |
+| What a hunt prints for a part | `dev+gpt:/?id.index=2`. This needs a change of `hunt_report.py` in the Python host, and the same in Rust | nothing is changed, and the path is `ns+pparse:/3?id.parser=gpt&id.pversion=0.1.0`. It works, but nobody can read it |

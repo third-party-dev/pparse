@@ -321,6 +321,8 @@ impl<'d, P: Plugins, S: Sources> Resolver<'d, P, S> {
                 let root = self.open(at, entry, &p.text)?;
                 if p.kind == PartKind::Dat {
                     self.decoded(root, p, name)?
+                } else if p.kind == PartKind::Dev && p.ids().next().is_some() {
+                    self.part_of_disk(root, p, name)?
                 } else if p.name.is_empty() && ((entry.parts.is_none() && entry.tree.is_none()) || p.ids().next().is_none()) {
                     no_ids(p)?;
                     At::node(root, name)
@@ -624,6 +626,18 @@ impl<'d, P: Plugins, S: Sources> Resolver<'d, P, S> {
         match self.data_of(&At::node(stream, String::new()), &p.text)?.0 {
             Some(data) if self.is_data(data) => Ok(At::node(data, name)),
             _ => fail(&p.text, format!("the stream could not be decoded{}", self.problem(stream))),
+        }
+    }
+
+    /// The entry of a partition table, a volume group or a disk image that `id.*` chooses.
+    fn part_of_disk(&mut self, root: NodeRef, p: &Part, name: String) -> Res<At> {
+        self.settle(root, &p.text)?;
+        let ids: Vec<_> = p.ids().collect();
+        let fit: Vec<_> = self.children(root).into_iter().filter(|c| self.driver.store.kind_of(*c) == Ok("entry") && self.fits(*c, &ids, &[], &[])).collect();
+        match fit[..] {
+            [one] => Ok(At::node(one, name)),
+            [] => fail(&p.text, format!("nothing in it fits the id. keys{}", self.problem(root))),
+            _ => fail(&p.text, format!("{} parts fit the id. keys", fit.len())),
         }
     }
 

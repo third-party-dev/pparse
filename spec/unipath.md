@@ -25,15 +25,19 @@ implementations are `rust/pparse-core/src/unipath.rs` and `driver/resolve.rs`, a
 | `dat:/` | The object's bytes as they are; a place to put `is.*` keys. |
 | `ns+FORMAT:/NAME` | The object called NAME in the format. |
 | `ns+FORMAT:/` | The object itself, read as the format. |
+| `dev+FORMAT:/?id.KEY=VALUE` | A part of a disk: the child of the kind `entry` of the format's root whose value has KEY equal to VALUE, such as `dev+gpt:/?id.index=2`. More than one that fits is an error. |
+| `dev+FORMAT:/` | The format itself: a table of partitions, whose bytes are the whole disk, or a disk image, whose bytes are the disk in it. |
 | `ns+pparse:/I/J?id.parser=P&id.pversion=V` | A node by its child positions under a parser's root. `id.fixed` is the hex sha256 of the encoded fixed state, for a parser opened with one. |
 
-CODEC and FORMAT are what manifests list in `unipath-drivers` (`dat+gzip`, `ns+tar`), or for `ns` the name of a
+CODEC and FORMAT are what manifests list in `unipath-drivers` (`dat+gzip`, `ns+tar`, `dev+gpt`), or for `ns` the name of a
 profile (`ns+tflite`). In a URL, `%XX` is a byte. Query keys that begin with `id.`, `is.`, `hint.` or `cred.` are
 filters; others belong to the driver, and a `~` before one of those is dropped. An unknown key is an error.
 
 **Memory.** In what a source gives, an offset is an address, and there are gaps. The part behind such a first part is `dat+slice:/?offset=ADDRESS&length=N`, both decimal as everywhere, and the two are
 opened together: a parser sees only these bytes, and they begin at 0 for it. A slice that isn't all in readable memory is an error that says where the gap is. The part can be left out if there
 is only one readable region. A reference to another file is an error, since memory has no files beside it. A host that has no source for a scheme says so.
+
+`dat` and `dev` parts have no name: their path is `/`. [disks.md](disks.md) says what the formats of disks give.
 
 **The bytes of an object** are those of its `data` child if it has one (an archive's entry), else its span (a
 tensor's elements). A part that reads bytes works on these.

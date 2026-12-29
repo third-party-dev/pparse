@@ -31,6 +31,7 @@ pub(crate) type Result<T> = core::result::Result<T, UnipathError>;
 pub enum PartKind {
     File,
     Dat,
+    Dev,
     Ns,
 }
 
@@ -39,6 +40,7 @@ impl PartKind {
         match self {
             PartKind::File => "file",
             PartKind::Dat => "dat",
+            PartKind::Dev => "dev",
             PartKind::Ns => "ns",
         }
     }
@@ -125,15 +127,16 @@ pub fn parse_part(url: &str) -> Result<Part> {
     let (kind, driver) = match scheme.split_once('+') {
         None if scheme == "dat" => (PartKind::Dat, ""),
         Some(("dat", d)) if !d.is_empty() => (PartKind::Dat, d),
+        Some(("dev", d)) if !d.is_empty() => (PartKind::Dev, d),
         Some(("ns", d)) if !d.is_empty() => (PartKind::Ns, d),
-        _ => return fail(format!("pparse opens file:, dat+CODEC: and ns+FORMAT: parts, not {scheme}:")),
+        _ => return fail(format!("pparse opens file:, dat+CODEC:, dev+FORMAT: and ns+FORMAT: parts, not {scheme}:")),
     };
     if !path.is_empty() && !path.starts_with('/') {
         return fail("the path of a part begins with /".into());
     }
     let name = unquote(path.get(1..).unwrap_or(""), url)?;
-    if kind == PartKind::Dat && !name.is_empty() {
-        return fail("a dat part has no name: its path is /".into());
+    if kind != PartKind::Ns && !name.is_empty() {
+        return fail(format!("a {} part has no name: its path is /", kind.name()));
     }
     if let Some((k, _)) = native.first() {
         if driver.is_empty() {

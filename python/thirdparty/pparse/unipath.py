@@ -44,7 +44,7 @@ class UnipathError(Exception):
 
 @dataclass(frozen=True)
 class Part:
-    """One URL of a chain. ``type`` is "file", "dat" or "ns"; ``driver`` is empty for a file and a bare ``dat``."""
+    """One URL of a chain. ``type`` is "file", "dat", "dev" or "ns"; ``driver`` is empty for a file and a bare ``dat``."""
 
     type: str
     driver: str
@@ -117,13 +117,13 @@ def parse_part(text: str) -> Part:
         return Part("file", "", _unquote(path, text), (), tuple(filters), text)
     if scheme == "dat":
         kind, driver = "dat", ""
-    elif not plus or kind not in ("dat", "ns") or not driver:
-        raise UnipathError(text, "pparse opens file:, dat+CODEC: and ns+FORMAT: parts, not %s:" % scheme)
+    elif not plus or kind not in ("dat", "dev", "ns") or not driver:
+        raise UnipathError(text, "pparse opens file:, dat+CODEC:, dev+FORMAT: and ns+FORMAT: parts, not %s:" % scheme)
     if path and not path.startswith("/"):
         raise UnipathError(text, "the path of a part begins with /")
     name = _unquote(path[1:], text)
-    if kind == "dat" and name:
-        raise UnipathError(text, "a dat part has no name: its path is /")
+    if kind != "ns" and name:
+        raise UnipathError(text, "a %s part has no name: its path is /" % kind)
     if native and (kind, driver) != ("dat", "slice"):
         raise UnipathError(text, "%s+%s has no key %s" % (kind, driver, native[0][0]) if driver else "dat has no key %s" % native[0][0])
     return Part(kind, driver, name, tuple(native), tuple(filters), text)
@@ -323,6 +323,8 @@ class Resolver:
                 root = self._open(at, self._entry(p), p.text)
                 if p.type == "dat":
                     at = self._decoded(root, p, at)
+                elif p.type == "dev" and p.ids():
+                    at = self._part_of_disk(root, p, at)
                 elif p.name or (p.ids() and (self._entry(p).parts is not None or self._entry(p).tree is not None)):
                     at = self._select(root, p.name, p.ids(), p.text, at, parts[:i])
                 else:
@@ -587,6 +589,16 @@ class Resolver:
         if self.store.kind_of(data) != "data":
             raise UnipathError(p.text, "the stream could not be decoded" + self._problem(streams[0]))
         return At(data, None, at.name)
+
+    def _part_of_disk(self, root: NodeRef, p: Part, at: At) -> At:
+        """The entry of a partition table, a volume group or a disk image that ``id.*`` chooses."""
+        self._settle(root)
+        fit = [c for c in self.store.children(root) if self.store.kind_of(c) == "entry" and self._fits(c, p.ids(), [], ())]
+        if len(fit) != 1:
+            if fit:
+                raise UnipathError(p.text, "%d parts fit the id. keys" % len(fit))
+            raise UnipathError(p.text, "nothing in it fits the id. keys" + self._problem(root))
+        return At(fit[0], None, at.name)
 
     def _select(self, root: NodeRef, name: bytes, ids, part: str, at: At, before: list):
         """The object called ``name`` in a format, or the parts to follow if it is a reference. If the file is one of

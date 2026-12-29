@@ -20,10 +20,16 @@ fn a_plain_first_part_has_no_escapes() {
 }
 
 #[test]
+fn a_part_of_a_disk() {
+    let p = parse_part("dev+gpt:/?id.index=2&is.size=4").unwrap();
+    assert_eq!((p.kind, p.kind.name(), p.driver.as_str(), p.id("index")), (PartKind::Dev, "dev", "gpt", Some("2")));
+}
+
+#[test]
 fn malformed() {
     let bad = [
         "", "#ns+tar:/x", "ns+tar:/x", "a#b", "a#file:///b", "a#ns:/x", "a#ns+:/x", "a#http://b/", "a#ns+tar:x", "a#dat+gzip:/x", "a#ns+tar:/x?size=3",
-        "a#dat:/?x=1", "file://host/a", "file:a", "file:///a?x=1", "a#ns+tar:/%", "a#ns+tar:/%g0", "a#ns+tar:/x?id.a=%ff", "a#ns+tar:/%é",
+        "a#dat:/?x=1", "a#dev:/", "a#dev+gpt:/x", "a#dev+gpt:/?x=1", "file://host/a", "file:a", "file:///a?x=1", "a#ns+tar:/%", "a#ns+tar:/%g0", "a#ns+tar:/x?id.a=%ff", "a#ns+tar:/%é",
     ];
     for b in bad {
         assert!(parse_unipath(&[b]).is_err(), "{b}");

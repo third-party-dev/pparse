@@ -58,6 +58,30 @@ def fixture(name):
         return f.read()
 
 
+TABLE = """
+from thirdparty.pparse import msg, sdk
+from thirdparty.pparse.cbor import PairMap, Span
+
+class Table(sdk.Plugin):
+    def manifest(self):
+        i = msg.Identification(extensions=[".toytable"], magic=[(65528, b"TOYTABLE")], rank="magic", supersedes=[], load_policy=msg.Full(), claims=[], container=None)
+        return msg.Manifest(id="toytable", version="0.1.0", kind="rpc", abi_version=1, architecture=None, roles=["parser"], identification=i, profiles=[],
+                            unipath_drivers=["dev+toytable"], value_layout_cddl=None, runtime_requirements=[])
+
+    def step(self, input, fixed):
+        s = input.span
+        if not input.windows:
+            return msg.Output(None, [], [msg.BytesReq(1, [msg.Range(s.source, s.offset, 64)])], msg.Wait())
+        ops = []
+        for n, line in enumerate(input.windows[0].data.rstrip(b"\\0").decode().splitlines()):
+            at, length, name = line.split()
+            ops.append(msg.AddOp(n, msg.SelfNode(), "entry", Span(s.source, s.offset + 64 + int(at), int(length)), PairMap([("index", n + 1), ("name", name)])))
+        return msg.Output(None, ops, [], msg.Done(s.length))
+
+raise SystemExit(sdk.serve(Table()))
+"""
+
+
 class Grammar(unittest.TestCase):
     def test_parts(self):
         file, gz, st = parse("file:///a/b%23c.gz#dat+gzip:/?id.index=1#ns+safetensors:/x%2Fy%ff?is.size=4&hint.a=b%26c")
@@ -77,9 +101,13 @@ class Grammar(unittest.TestCase):
         for url in ("file:/a", "file:///a", "file://localhost/a"):
             self.assertEqual(parse_part(url).name, b"/a", url)
 
+    def test_a_part_of_a_disk(self):
+        p = parse_part("dev+gpt:/?id.index=2&is.size=4")
+        self.assertEqual((p.type, p.driver, p.name, p.ids()), ("dev", "gpt", b"", [("index", "2")]))
+
     def test_malformed(self):
         for bad in ("", "#ns+tar:/x", "ns+tar:/x", "a#b", "a#file:///b", "a#ns:/x", "a#ns+:/x", "a#http://b/", "a#ns+tar:x", "a#dat+gzip:/x",
-                    "a#ns+tar:/x?size=3", "a#dat:/?x=1", "file://host/a", "file:a", "file:///a?x=1", "a#ns+tar:/%", "a#ns+tar:/%g0", "a#ns+tar:/x?id.a=%ff"):
+                    "a#ns+tar:/x?size=3", "a#dat:/?x=1", "a#dev:/", "a#dev+gpt:/x", "a#dev+gpt:/?x=1", "file://host/a", "file:a", "file:///a?x=1", "a#ns+tar:/%", "a#ns+tar:/%g0", "a#ns+tar:/x?id.a=%ff"):
             with self.subTest(bad), self.assertRaises(UnipathError):
                 parse(bad)
 
@@ -286,6 +314,54 @@ class Paths(unittest.TestCase):
             self.assertEqual(look({}, "protocol-1"), ["is.variant"])
 
     # ---------- both hosts ----------
+
+    def disk(self):
+        """A toy table of partitions: its plugin is a program, so that both hosts run the same one."""
+        with open(self.at("table.py"), "w") as f:
+            f.write(TABLE)
+        with open(os.path.join(self.plugins, "toytable.pparse-rpc"), "w") as f:
+            f.write("exec %s\narg %s\nenv PYTHONPATH=%s\n" % (sys.executable, self.at("table.py"), PYPATH))
+        with open(self.at("disk.toytable"), "wb") as f:
+            f.write(b"4 5 root\n9 3 data\n9 3 data\n".ljust(64, b"\0") + b"....[1,2]{}\n")
+        disk = self.at("disk.toytable") + "#dev+toytable:/"
+        return [disk, disk + "?is.size=76", disk + "?id.index=1", disk + "?id.index=1#ns+json:/1", disk + "?id.index=1&id.name=root&is.size=5", disk + "?id.name=data",
+                disk + "?id.name=data&id.index=3#ns+json:/", disk + "?id.index=9", disk + "?id.index=1&is.size=6", self.at("disk.toytable") + "#dev+none:/", self.at("disk.toytable") + "#ns+toytable:/"]
+
+    def test_a_part_of_a_disk(self):
+        out = {}
+        rust = rust_binary()
+        for path in self.disk():
+            for host in [[sys.executable, "-m", "thirdparty.pparse"]] + ([[rust]] if rust else []):
+                r = subprocess.run(host + ["get", path, "--plugins", self.plugins, "--bytes"], capture_output=True, env=dict(os.environ, PYTHONPATH=PYPATH))
+                out.setdefault(path.partition("#")[2], []).append((r.returncode, r.stdout, r.stderr.decode()))
+        for path, r in out.items():
+            self.assertEqual(r[0], r[-1], path)
+        said = [(r[0][0], r[0][1]) if r[0][0] == 0 else r[0][2].strip().rpartition(": ")[2] for r in out.values()]
+        whole = b"4 5 root\n9 3 data\n9 3 data\n".ljust(64, b"\0") + b"....[1,2]{}\n"
+        self.assertEqual(said[:3] + said[4:], [
+            (0, whole), (0, whole), (0, b"[1,2]"), (0, b"[1,2]"), "2 parts fit the id. keys", (0, b"{}\n"), "nothing in it fits the id. keys",
+            "is.size is 6, but it has 5 bytes", "no plugin provides dev+none", "no plugin provides ns+toytable",
+        ])  # fmt: skip
+
+    def test_a_mark_far_from_the_start(self):
+        """65,536 bytes are looked at, in a file and in an entry (spec/disks.md, "Identification far from the start")."""
+        self.disk()
+        near = b"1 2 a".ljust(65528, b"\0") + b"TOYTABLE"
+        files = {"near": near, "far": b"\0" + near, "short": near[:-1], "in.tar": tar(("near", near), ("far", b"\0" + near))}
+        for name, data in files.items():
+            with open(self.at(name + ".img" if "." not in name else name), "wb") as f:
+                f.write(data)
+        rust, seen = rust_binary(), []
+        paths = [self.at("near.img"), self.at("far.img"), self.at("short.img"), self.at("in.tar") + "#ns+tar:/near#dev+toytable:/?id.index=1", self.at("in.tar")]
+        jobs = [host + [("get" if "#" in p else "parse"), p, "--plugins", self.plugins] for p in paths for host in [[sys.executable, "-m", "thirdparty.pparse"]] + ([[rust]] if rust else [])]
+        with ThreadPoolExecutor(4) as pool:
+            out = list(pool.map(lambda j: subprocess.run(j, capture_output=True, env=dict(os.environ, PYTHONPATH=PYPATH)), jobs))
+        step = len(jobs) // len(paths)
+        for i in range(0, len(jobs), step):
+            a, b = out[i], out[i + step - 1]
+            self.assertEqual((a.returncode, a.stdout, a.stderr), (b.returncode, b.stdout, b.stderr), jobs[i])
+            seen.append((a.returncode, a.stdout.count(b'["index", 1]')))
+        self.assertEqual(seen, [(0, 1), (2, 0), (2, 0), (0, 1), (0, 1)], [o.stderr for o in out])
 
     def cases(self):
         fx = lambda n: os.path.join(FIXTURES, n)  # noqa: E731
