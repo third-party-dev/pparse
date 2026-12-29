@@ -158,8 +158,10 @@ fn errors_are_clear() {
     let dir = dir.to_str().unwrap();
     let l = lrec();
     let err = |o: Output| String::from_utf8_lossy(&o.stderr).into_owned();
-    // No plugin directory.
-    let o = Command::new(env!("CARGO_BIN_EXE_pparse")).args(["parse", &l]).env_remove("PPARSE_PLUGINS").output().unwrap();
+    // No plugin directory, and none beside the program, as there are where cargo built it.
+    let alone = scratch("alone").join("pparse");
+    std::fs::copy(env!("CARGO_BIN_EXE_pparse"), &alone).unwrap();
+    let o = Command::new(&alone).args(["parse", &l]).env_remove("PPARSE_PLUGINS").output().unwrap();
     assert_eq!(o.status.code(), Some(2));
     assert!(err(o).contains("no plugin directory"));
     // The PPARSE_PLUGINS variable stands in for --plugins.
