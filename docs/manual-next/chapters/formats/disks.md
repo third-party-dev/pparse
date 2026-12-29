@@ -272,6 +272,42 @@ The snapshot still has the old text. It costs little, since both disks share all
 
 An image can also be built on another one, and store only what is different. It has the name of that file in `backing_file`. pparse shows the name and doesn't open the file: the name comes from whoever made the image, and could be that of any file on your computer. The bytes that are in the other file are an error, and not zeros. If you trust the name, give the file with `--volumes`. In a chain of several images, give all of them.
 
+### VMware's way
+
+VMware's format, **VMDK**, does the same with other words: a cluster is a **grain**. What is different is that the disk can be in several files, and that a text says which ones:
+
+```console
+$ grep -v '^$' split.vmdk | head -9
+# Disk DescriptorFile
+version=1
+encoding="UTF-8"
+CID=0123abcd
+parentCID=ffffffff
+createType="twoGbMaxExtentSparse"
+# Extent description
+RW 16 SPARSE "split-s001.vmdk"
+RW 79 SPARSE "split-s002.vmdk"
+$ pparse parse split.vmdk --depth 1 | cut -c1-150
+node @1:0+278 = 40003([["variant", "descriptor"], ["type", "twoGbMaxExtentSparse"], ["size", 48640], ["cid", "0123abcd"], ["extents", 2]])
+  entry = 40003([["index", 0], ["size", 48640]])
+    ! truncated: 48640 of 48640 bytes are in split-s001.vmdk, split-s002.vmdk, which are not here (--volumes gives them)
+    data @2:0+48640
+  area = 40003([["area", "extent"], ["index", 0], ["type", "SPARSE"], ["access", "RW"], ["size", 8192], ["file", "split-s001.vmdk"]])
+  area = 40003([["area", "extent"], ["index", 1], ["type", "SPARSE"], ["access", "RW"], ["size", 40448], ["file", "split-s002.vmdk"]])
+  data @2:0+48640
+```
+
+As with LVM and QCOW2, pparse doesn't open files because a file names them. It says what is missing, and you give it:
+
+```console
+$ pparse get 'split.vmdk#dev+vmdk:/#ns+vfat:/HELLO.TXT' --volumes split-s001.vmdk --volumes split-s002.vmdk --bytes
+hello
+```
+
+Here the order counts, and it is that of the text. If you don't have one of them, give an empty file in its place.
+
+Most VMDKs that you will meet are in an `.ova` file, which is how virtual machines are passed around. That is a tar archive with a packed VMDK in it, and all of it is one path: `vm.ova#ns+tar:/vm-disk1.vmdk#dev+vmdk:/`.
+
 ## What can't be known
 
 - **How large a sector is.** Some disks have sectors of 4,096 bytes. GPT shows it by the place of its header. An MBR says nothing, and pparse takes 512 unless only 4,096 make sense: `sector_size` in the root says what it took.
@@ -281,4 +317,4 @@ An image can also be built on another one, and store only what is different. It 
 ## Summary
 
 The image of a disk is its sectors, one after another. Sector 0 has the old table with four rows, whose last bytes are `55 aa`, and maybe a chain of more. Newer disks have GPT, with names, checksums and a copy at the end. pparse lists the partitions under the numbers that Linux uses, and with them the gaps between. So in `backup.img`, things
-begin where the table says, and `pparse hunt` looks there and everywhere else. The disk of a virtual machine is in pieces in a file of its own, and `dev+qcow2` puts it together. `dev+lvm` does the same for the volumes that LVM makes of several disks, mirrors and snapshots included, and `--volumes` names the other disks.
+begin where the table says, and `pparse hunt` looks there and everywhere else. The disk of a virtual machine is in pieces in a file of its own, and `dev+qcow2` or `dev+vmdk` puts it together. `dev+lvm` does the same for the volumes that LVM makes of several disks, mirrors and snapshots included, and `--volumes` names the other disks.

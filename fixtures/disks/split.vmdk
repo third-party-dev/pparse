@@ -1,0 +1,16 @@
+# Disk DescriptorFile
+version=1
+encoding="UTF-8"
+CID=0123abcd
+parentCID=ffffffff
+createType="twoGbMaxExtentSparse"
+
+# Extent description
+RW 16 SPARSE "split-s001.vmdk"
+RW 79 SPARSE "split-s002.vmdk"
+
+# The Disk Data Base
+#DDB
+
+ddb.adapterType = "ide"
+ddb.virtualHWVersion = "4"

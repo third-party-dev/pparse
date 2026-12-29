@@ -120,6 +120,8 @@ pub struct Layout {
     pub errors: Vec<(ErrorCode, &'static str)>,
     /// More of them, whose text is made of what was read.
     pub said: Vec<(ErrorCode, String)>,
+    /// Where it ends, if that is known and the file can go on with something else.
+    pub end: Option<u64>,
 }
 
 impl Layout {
@@ -430,7 +432,7 @@ fn step<T: Table>(cx: &mut Cx, st: &mut St<T>, volumes: &[Span], input: &Input) 
     }
     st.done = from + some.len();
     st.stage = 0;
-    if st.done < l.items.len() { Flow::Again } else { Flow::Done(end) }
+    if st.done < l.items.len() { Flow::Again } else { Flow::Done(l.end.unwrap_or(end).min(end)) }
 }
 
 impl<T: Table> Disk<T> {

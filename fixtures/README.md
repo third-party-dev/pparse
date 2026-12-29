@@ -55,6 +55,8 @@ scripts from synthetic data, and is under the repository's licence.
 | disks/cd.bin, disks/cd.cue | 138768, 235 | `generators/rawcd.py` | the disc of tiny.iso with whole sectors of 2,352 bytes, a second track with a tone, and the cue sheet |
 | disks/tiny.udf | 192000 | `generators/udf.py` | UDF 2.50 with a metadata partition: files in the entry and in several extents, one with a hole, a link, a second name, a device, a stream, a deleted file |
 | disks/tiny.qcow2 | 11776 | `generators/qcow2.py` | QCOW2, version 3: the volume of fat12.img in clusters of 512 bytes that are stored, packed, zero or not there, and a snapshot in which one file is different |
+| disks/tiny.vmdk | 10752 | `generators/vmdk.py` | VMDK as in an OVA file: the volume of fat12.img in packed grains of 4 KiB, with the tables at the end |
+| disks/split.vmdk, split-s001.vmdk, split-s002.vmdk | 278, 12288, 8192 | `generators/vmdk.py` | a VMDK in two parts, and the text that names them |
 | disks/lvm-a.img, lvm-b.img | 102400, 73728 | `generators/lvm.py` | two physical volumes of one LVM group: a volume on one of them, one in two pieces, one with stripes, and two older versions of the metadata |
 | disks/lvm-kinds.img | 225280 | `generators/lvm.py` | an LVM volume with a RAID 1, a RAID 5, a thin pool with a file system and its snapshot, and a snapshot of the old kind |
 | disks/exfat.img | 58880 | `generators/exfat.py` | exFAT with files in a row and in four pieces, one that was never written to its end, a deleted one, times with and without a zone |

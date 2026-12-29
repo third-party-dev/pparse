@@ -635,6 +635,7 @@ impl<V: Volume> State for St<V> {
             return Some(st);
         }
         let mut r = StateReader::new(v, "fs")?;
+        let messages: Vec<&'static str> = V::MESSAGES.iter().chain([&V::CUT]).copied().collect();
         st.reads = Reads::read(&mut r)?;
         let b = r.chunks()?;
         let mut from = Loader(&b);
@@ -644,9 +645,9 @@ impl<V: Volume> State for St<V> {
         st.end = match end {
             0 => End::No,
             1 => End::Done,
-            n => End::Fail(*CODES.get(n as usize - 2)?, V::MESSAGES.iter().chain([&V::CUT]).find(|m| m.as_bytes() == text).copied().unwrap_or("damaged")),
+            n => End::Fail(*CODES.get(n as usize - 2)?, messages.iter().chain(&OURS).find(|m| m.as_bytes() == text).copied().unwrap_or("damaged")),
         };
-        st.held = (0..from.count(8)?).map(|_| Held::load(&mut from, V::MESSAGES)).collect::<Option<_>>()?;
+        st.held = (0..from.count(8)?).map(|_| Held::load(&mut from, &messages)).collect::<Option<_>>()?;
         st.inner = V::load(&mut from)?;
         Some(st)
     }

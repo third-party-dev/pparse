@@ -561,6 +561,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-vmdk"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-xml"
 version = "0.1.0"
 dependencies = [

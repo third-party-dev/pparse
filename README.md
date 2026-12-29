@@ -226,7 +226,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | `.apk .aab .apks .xapk .apex .aar` | `apk` | `deflate` |
 | `.dex` | `dex` | |
 | images of disks (`.img .raw .dd`), and volumes of LVM | `gpt mbr lvm` | |
-| disks of virtual machines (`.qcow2 .qcow`) | `qcow2` | `deflate zstd` |
+| disks of virtual machines (`.qcow2 .qcow .vmdk`) | `qcow2 vmdk` | `deflate zstd` |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
 | file systems, in a partition or by themselves | `exfat ext4 iso9660 udf vfat` | |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
@@ -260,15 +260,15 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | dex | parser | 127 | 49 |
 | dot | parser | 114 | 42 |
 | elf | parser | 125 | 48 |
-| exfat | parser | 196 | 73 |
-| ext4 | parser | 283 | 101 |
+| exfat | parser | 198 | 73 |
+| ext4 | parser | 286 | 102 |
 | flatbuffers | parser | 168 | 65 |
 | flexbuffers | parser | 108 | 41 |
 | gpt | parser | 148 | 56 |
 | gzip | parser | 97 | 38 |
 | hdf5 | parser | 303 | 108 |
 | hunt | parser | 291 | 97 |
-| iso9660 | parser | 219 | 82 |
+| iso9660 | parser | 221 | 82 |
 | java | parser | 124 | 47 |
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
@@ -289,8 +289,9 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | stream | parser | 97 | 38 |
 | tar | parser | 114 | 43 |
 | ubjson | parser | 109 | 42 |
-| udf | parser | 242 | 89 |
-| vfat | parser | 193 | 71 |
+| udf | parser | 244 | 90 |
+| vfat | parser | 195 | 72 |
+| vmdk | parser | 167 | 63 |
 | xml | parser | 91 | 35 |
 | zarr | parser | 143 | 63 |
 | zip | parser | 118 | 46 |

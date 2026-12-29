@@ -36,7 +36,7 @@ members = [
     "plugins/vfat",
     "plugins/exfat",
     "plugins/iso9660",
-    "plugins/lvm", "plugins/qcow2", "plugins/udf", "plugins/rawcd",
+    "plugins/lvm", "plugins/qcow2", "plugins/vmdk", "plugins/udf", "plugins/rawcd",
     "plugins/cue",
     "plugins/ext4",
     "plugins/mbr",

@@ -98,8 +98,11 @@ A part that only holds other parts, as the extended partition of an MBR does, ha
 **A CD has no table**, so the first child of `rawcd` is an area `table` without a range. A track of data has a child `data` with the bytes of its sectors, 2,048 of each, and its place on the image is in `offset` and `size`; a track of music has its range. Both say in `first` and `sectors` where they
 are in sectors. A track in a cue sheet is a reference to a file beside it, with `offset` and `length` ([unipath.md](unipath.md), "References to other files").
 
-**An image of a disk** (`qcow2`) has the disk twice, over one mapped source: in the first child, an `entry` `{index: 0, size}` that a hunt goes into, and in the last one, a `data` of the root, which is what `dev+qcow2:/` stands for. Between them is an `entry` `{index, id, name, size, crtime, crtime_ns, state_size}` for each snapshot, each with a
+**An image of a disk** (`qcow2`, `vmdk`) has the disk twice, over one mapped source: in the first child, an `entry` `{index: 0, size}` that a hunt goes into, and in the last one, a `data` of the root, which is what `dev+qcow2:/` stands for. Between them is an `entry` `{index, id, name, size, crtime, crtime_ns, state_size}` for each snapshot, each with a
 child `data`. The root is `{variant, version, size, cluster_size, backing_file, backing_format, data_file, encryption, compression, state, features, snapshots}`, where `variant` is `qcow2` or `qcow`, and `state` is `clean` or `dirty`.
+
+`vmdk` is the same, without snapshots. Its root is `{variant, type, version, size, grain_size, compression, cid, parent_cid, backing_file, state, part, extents}`: `variant` is `sparse`, or `descriptor` for a text that only names other files, `type` is VMware's word for the kind, and `part: true` is one of several files of a disk, which doesn't say which others belong to it. If the disk is in other files, an area
+`{area: "extent", index, type, access, size, file, offset, length}` follows the entry for each piece, where `offset` and `length` are there only if the bytes lie in that file as they are.
 
 The other files that an image needs are never opened because of their names, not even those beside it. A parser that `takes` `volumes` gets them from the caller. Without them, the bytes that they have are `missing` with the error `truncated` and the name of the file, and are never zeros.
 
