@@ -127,11 +127,12 @@ class ContentsMixin:
         if not items and not taken:
             return items, 0
         if whole is not None:
+            own = self._own_formats(node, whole)
             for r in gaps(whole, taken):
                 if r.offset == whole.offset:
                     # The container begins there: it would be found in itself, and again in that.
                     r = Span(r.source, r.offset + 1, r.length - 1)
-                if self._more_than_own(node, r):
+                if self._more_than_own(own, r):
                     items.append(between("gap", r))
         # How many contents this one is in.
         level, at = 0, asker
@@ -219,14 +220,23 @@ class ContentsMixin:
         table = self._table()
         return [e.name for e in table.named(name)[:MAX_FORMATS]] if name is not None and table is not None else []
 
-    def _more_than_own(self, node, gap: Span) -> bool:
-        """If a gap has tags that are not only the marks of the container ``node`` itself."""
-        own, count, at = self._node_or_none(node).parser.id, 0, gap.offset
+    def _own_formats(self, node, whole: Span) -> set:
+        """The format of a container, and those that it is built on: its parser names them in ``supersedes``, and the container begins with their magic. A pickle in
+        a gap of a PyTorch file that is a ZIP is not one of these."""
+        id, table = self._node_or_none(node).parser.id, self._table()
+        entries = table.entries if table is not None else ()
+        names = {s for e in entries if e.plugin == id for s in e.supersedes}
+        begins = lambda e: any(o + len(b) <= whole.length and self.read_range(Span(whole.source, whole.offset + o, len(b))) == b for o, b in e.magic)
+        return {id} | {e.name for e in entries if e.name in names and begins(e)}
+
+    def _more_than_own(self, own: set, gap: Span) -> bool:
+        """If a gap has tags that are not only the marks of the container itself, whose formats are ``own``."""
+        count, at = 0, gap.offset
         while at is not None:
             found = self.sweep_range(gap, Span(gap.source, at, _end(gap) - at), None, 1, 64)
             for h in found.hits:
                 count += 1
-                if found.matcher.tag(h.tag)[0] != own or count > OWN:
+                if found.matcher.tag(h.tag)[0] not in own or count > OWN:
                     return True
             at = found.next
         return False

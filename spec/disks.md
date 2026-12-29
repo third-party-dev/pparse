@@ -3,7 +3,7 @@
 What the parsers of these formats have in common: how their parts are called in a path, what the value of a file says, where its bytes are, and what is said about the rest of a disk. The
 rules are for parsers. The host needs one thing for them, parts with `dev+` ([unipath.md](unipath.md)); everything else is what archives use today.
 
-**Status: a draft (2026-12-29).** The points marked *(open)* are decided before the first of these parsers is built. "Open points" at the end lists them, with the alternatives.
+**Status: decided (2026-12-29)**, before the first of these parsers was built. "What was decided" at the end has the alternatives that were not taken.
 
 Words: a **table** divides a disk (MBR, GPT, LVM, UBI, Android's super partition), an **image** wraps one (QCOW2, VMDK), and a **file system** holds files. What is in a table is a **part**.
 
@@ -36,7 +36,7 @@ Tables and images are `dev+` and file systems are `ns+`, as in unipath's registr
 | FAT | `ns+vfat` | |
 | exFAT, ISO 9660, UDF, SquashFS, EROFS, F2FS | `ns+exfat`, `ns+iso9660`, `ns+udf`, `ns+squashfs`, `ns+erofs`, `ns+f2fs` | |
 
-These are new *(open)*. unipath's registry gets each of them together with its parser:
+These are new. unipath's registry gets each of them together with its parser:
 
 | Format | Driver | Keys |
 |---|---|---|
@@ -91,7 +91,7 @@ The label is in `label` and not in `name`: it is no path, several parts can have
 
 ## 3. Directories
 
-**The tree is flat** *(open)*: each file and each directory is a node of the kind `entry` below the root, with its full path, as in tar and zip. The order is that of the directories as they are stored, each one before what is in it.
+**The tree is flat:** each file and each directory is a node of the kind `entry` below the root, with its full path, as in tar and zip. The order is that of the directories as they are stored, each one before what is in it.
 
 ```
 entry  {name: "etc", typeflag: "directory", ...}
@@ -131,7 +131,7 @@ entry  {name: "var/log/x", size: 10000, ...}
 
 ## 5. Several views of the same files
 
-ISO 9660 can name its files three times: in plain capitals, by Rock Ridge, and by Joliet. **There is one tree, with the names of one view** *(open)*: Rock Ridge if the disc has it, else Joliet, else the plain names. That is what Linux shows. The root says it:
+ISO 9660 can name its files three times: in plain capitals, by Rock Ridge, and by Joliet. **There is one tree, with the names of one view:** Rock Ridge if the disc has it, else Joliet, else the plain names. That is what Linux shows. The root says it:
 
 ```
 {variant: "rock-ridge", views: ["plain", "rock-ridge", "joliet"], ...}
@@ -193,11 +193,11 @@ These formats have their mark behind a boot sector, or behind 32 KiB that belong
 
 Inside of a table, each part is identified by its bytes and without a name (`identify` with an empty one), so a label doesn't count.
 
-## Open points
+## What was decided
 
-| | Recommended | Alternative |
+| | Decided | Not taken |
 |---|---|---|
 | The tree (3) | flat, with full paths, as in archives. Nothing new in the hosts, and a path into a file system of a million files takes about 15 s in Rust, and 5 minutes in Python | each directory is a node that is loaded when somebody looks into it. A path is found at once, and a viewer opens a large disk at once. Both hosts have to learn to walk such a tree, in paths and in hunts: in Python `unipath.py` and `contents.py` |
 | Views (5) | one tree, and a profile for each other view | a tree for each view. Every file is there two or three times, and a hunt has to know that they are the same |
 | New names (1) | those in the second table | others |
-| What a hunt prints for a part | `dev+gpt:/?id.index=2`. This needs a change of `hunt_report.py` in the Python host, and the same in Rust | nothing is changed, and the path is `ns+pparse:/3?id.parser=gpt&id.pversion=0.1.0`. It works, but nobody can read it |
+| What a hunt prints for a part | `dev+gpt:/?id.index=2`. The reports of both hosts write it (`hunt_report.py`, `report.rs`) | the path as it was, `ns+pparse:/3?id.parser=gpt&id.pversion=0.1.0`. It works, but nobody can read it |

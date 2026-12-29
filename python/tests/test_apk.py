@@ -166,6 +166,17 @@ class Apk(Archives):
         self.assertIn('"apk"', out)
         self.assertIn("ns+apk:/assets/model.json", out)
 
+    @unittest.skipUnless(os.path.exists(BURY.PPARSE), MISSING)
+    def test_a_gap_is_no_archive(self):
+        """The header of a library that is aligned is in a gap: its mark is that of a ZIP, which a package is built on."""
+        plugins = sum((["--plugins", p] for p in BURY.PLUGINS[0]), [])
+        path = os.path.join(FIXTURES, "android", "tiny.apk")
+        for least in ("likely", "weak"):
+            args = ["hunt", path, *plugins, "--least", least, "--as", "json"]
+            out = subprocess.run([BURY.PPARSE, *args], capture_output=True, text=True, check=True).stdout
+            self.assertIn('"apk"', out)
+            self.assertNotIn("(gap", out)
+
 
 del Archives
 

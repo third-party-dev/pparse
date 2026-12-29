@@ -131,12 +131,13 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             return (items, 0);
         }
         if let Some(whole) = whole {
+            let own = self.own_formats(node, whole);
             for mut range in gaps(whole, taken) {
                 if range.offset == whole.offset {
                     // The container begins there: it would be found in itself, and again in that.
                     (range.offset, range.length) = (range.offset + 1, range.length - 1);
                 }
-                if self.more_than_own(node, range) {
+                if self.more_than_own(&own, range) {
                     items.push(Item::between(ContentKind::Gap, range));
                 }
             }
@@ -230,15 +231,33 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         table.named(name).take(MAX_FORMATS).map(|e| e.name.clone()).collect()
     }
 
-    /// If a gap has tags that are not only the marks of the container `node` itself.
-    fn more_than_own(&mut self, node: NodeRef, gap: Extent) -> bool {
-        let Ok(own) = self.store.node(node).map(|n| String::from(n.parser.id)) else { return false };
+    /// The format of a container, and those that it is built on: its parser names them in `supersedes`, and the container begins with their magic. A pickle in a gap
+    /// of a PyTorch file that is a ZIP is not one of these.
+    fn own_formats(&mut self, node: NodeRef, whole: Extent) -> Vec<String> {
+        let Ok(id) = self.store.node(node).map(|n| String::from(n.parser.id)) else { return Vec::new() };
+        let Some(table) = self.table() else { return Vec::from([id]) };
+        let names: Vec<&String> = table.entries().iter().filter(|e| e.plugin == id).flat_map(|e| &e.supersedes).collect();
+        let mut own = Vec::from([id.clone()]);
+        for e in table.entries().iter().filter(|e| names.contains(&&e.name)) {
+            let begins = e.magic.iter().any(|(at, b)| {
+                let length = b.len() as u64;
+                at + length <= whole.length && self.read_range(Extent { offset: whole.offset + at, length, ..whole }) == *b
+            });
+            if begins {
+                own.push(e.name.clone());
+            }
+        }
+        own
+    }
+
+    /// If a gap has tags that are not only the marks of the container itself, whose formats are `own`.
+    fn more_than_own(&mut self, own: &[String], gap: Extent) -> bool {
         let (mut count, mut from) = (0, Some(gap.offset));
         while let Some(at) = from {
             let found = self.sweep_range(gap, Extent { offset: at, length: gap.offset + gap.length - at, ..gap }, None, 1, 64);
             for h in &found.hits {
                 count += 1;
-                if found.matcher.tag(h.tag).0 != own || count > OWN {
+                if !own.iter().any(|o| o == found.matcher.tag(h.tag).0) || count > OWN {
                     return true;
                 }
             }
