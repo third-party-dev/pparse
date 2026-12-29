@@ -125,6 +125,7 @@ name = "pparse-plugin-zip"
 version = "0.1.0"
 dependencies = [
  "pparse-sdk",
+ "pparse-zip",
 ]
 
 [[package]]
@@ -135,6 +136,13 @@ dependencies = [
  "pparse-codec",
  "pparse-digest",
  "pparse-msg",
+]
+
+[[package]]
+name = "pparse-zip"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
 ]
 
 [[package]]
