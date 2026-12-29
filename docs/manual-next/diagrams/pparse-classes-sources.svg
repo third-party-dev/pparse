@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 690" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>Where bytes come from</title>
+  <desc>SourceSet implements Sources and holds a Source for each file, which holds something that implements ReadAt: Mmap, Http, Window or Copied. Window and Copied come from Memory, and are read through a Session with a process.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="690.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <g data-rust="pparse-core/src/driver.rs:Sources" data-python="driver.py:Sources"><rect x="40.0" y="100.0" width="250.0" height="88.0" rx="8" fill="#fff0b0" stroke="#a67c00" stroke-width="2" stroke-dasharray="6 4"/></g>
+    <g data-rust="pparse-platform/src/lib.rs:SourceSet" data-python="sources.py:SourceSet" data-is="Sources"><rect x="355.0" y="100.0" width="250.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-platform/src/lib.rs:Source" data-python="sources.py:Blocks"><rect x="670.0" y="100.0" width="250.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-platform/src/lib.rs:ReadAt"><rect x="40.0" y="240.0" width="880.0" height="88.0" rx="8" fill="#fff0b0" stroke="#a67c00" stroke-width="2" stroke-dasharray="6 4"/></g>
+    <g data-rust="pparse-platform/src/mmap.rs:Mmap" data-python="sources.py:_File" data-is="ReadAt"><rect x="40.0" y="390.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-platform/src/http.rs:Http" data-python="sources.py:_Url" data-is="ReadAt"><rect x="265.0" y="390.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-platform/src/source.rs:Window" data-python="memory.py:Window" data-is="ReadAt"><rect x="490.0" y="390.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-platform/src/memory.rs:Copied" data-python="memory.py:Copied" data-is="ReadAt"><rect x="715.0" y="390.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-platform/src/memory.rs:Memory" data-python="memory.py:Memory"><rect x="715.0" y="540.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-platform/src/source.rs:Session" data-python="source.py:Session"><rect x="490.0" y="540.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-platform/src/source/process.rs:Process" data-python="source_process.py:Process"><rect x="225.0" y="540.0" width="240.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <rect x="500.0" y="652.0" width="30.0" height="20.0" rx="4" fill="#fff0b0" stroke="#a67c00" stroke-width="2" stroke-dasharray="6 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <path d="M 355.0 144.0 L 304.0 144.0" fill="none" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 290.0 144.0 L 304.0 137.0 L 304.0 151.0 Z" fill="#ffffff" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="605.0" y1="144.0" x2="666.0" y2="144.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="795.0" y1="188.0" x2="795.0" y2="236.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <path d="M 142.5 390.0 L 142.5 342.0" fill="none" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 142.5 328.0 L 149.5 342.0 L 135.5 342.0 Z" fill="#ffffff" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 367.5 390.0 L 367.5 342.0" fill="none" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 367.5 328.0 L 374.5 342.0 L 360.5 342.0 Z" fill="#ffffff" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 592.5 390.0 L 592.5 342.0" fill="none" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 592.5 328.0 L 599.5 342.0 L 585.5 342.0 Z" fill="#ffffff" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 817.5 390.0 L 817.5 342.0" fill="none" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 817.5 328.0 L 824.5 342.0 L 810.5 342.0 Z" fill="#ffffff" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="817.5" y1="540.0" x2="817.5" y2="482.0" stroke="#1c1c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-ink)"/>
+    <line x1="817.5" y1="540.0" x2="596.4" y2="479.1" stroke="#1c1c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-ink)"/>
+    <line x1="715.0" y1="584.0" x2="699.0" y2="584.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="592.5" y1="478.0" x2="592.5" y2="536.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="490.0" y1="584.0" x2="469.0" y2="584.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="40.0" y1="662.0" x2="84.0" y2="662.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="160.0" y1="662.0" x2="204.0" y2="662.0" stroke="#1c1c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-ink)"/>
+    <path d="M 340 662 L 370 662" fill="none" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 384 662 L 370 655 L 370 669 Z" fill="#ffffff" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="46.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">Where bytes come from</text>
+    <text x="40.0" y="74.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">From the driver’s question to a file, a server or a program.</text>
+    <g font-weight="bold"><text x="165.0" y="125.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Sources</text></g>
+    <text x="165.0" y="145.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">driver.rs · driver.py</text>
+    <text x="165.0" y="164.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">what the driver asks for bytes</text>
+    <g font-weight="bold"><text x="480.0" y="125.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">SourceSet</text></g>
+    <text x="480.0" y="145.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">lib.rs · sources.py</text>
+    <text x="480.0" y="164.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a reader for each source</text>
+    <g font-weight="bold"><text x="795.0" y="125.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Source</text></g>
+    <text x="795.0" y="145.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">lib.rs · sources.py</text>
+    <text x="795.0" y="164.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a few blocks that it keeps</text>
+    <text x="795.0" y="181.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">Python: Blocks</text>
+    <g font-weight="bold"><text x="480.0" y="265.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">ReadAt</text></g>
+    <text x="480.0" y="285.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">lib.rs</text>
+    <text x="480.0" y="304.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">read these bytes, and how many are there? In Python, whatever has read_at and size</text>
+    <text x="480.0" y="321.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">only Rust</text>
+    <g font-weight="bold"><text x="142.5" y="415.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Mmap</text></g>
+    <text x="142.5" y="435.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">mmap.rs · sources.py</text>
+    <text x="142.5" y="454.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a file, as memory</text>
+    <text x="142.5" y="471.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">Python: _File</text>
+    <g font-weight="bold"><text x="367.5" y="415.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Http</text></g>
+    <text x="367.5" y="435.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">http.rs · sources.py</text>
+    <text x="367.5" y="454.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a web server</text>
+    <text x="367.5" y="471.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">Python: _Url</text>
+    <g font-weight="bold"><text x="592.5" y="415.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Window</text></g>
+    <text x="592.5" y="435.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">source.rs · memory.py</text>
+    <text x="592.5" y="454.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a part of a memory</text>
+    <g font-weight="bold"><text x="817.5" y="415.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Copied</text></g>
+    <text x="817.5" y="435.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">memory.rs · memory.py</text>
+    <text x="817.5" y="454.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">small parts, copied</text>
+    <g font-weight="bold"><text x="817.5" y="565.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Memory</text></g>
+    <text x="817.5" y="585.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">memory.rs · memory.py</text>
+    <text x="817.5" y="604.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a memory, by regions</text>
+    <g font-weight="bold"><text x="592.5" y="565.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Session</text></g>
+    <text x="592.5" y="585.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">source.rs · source.py</text>
+    <text x="592.5" y="604.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">asks a source program</text>
+    <g font-weight="bold"><text x="345.0" y="565.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Process</text></g>
+    <text x="345.0" y="585.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">process.rs · source_process.py</text>
+    <text x="345.0" y="604.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">the program that runs</text>
+    <text x="40.0" y="576.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">What isn’t a file, such as</text>
+    <text x="40.0" y="594.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">dump: or s3:, is read by a</text>
+    <text x="40.0" y="612.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">program of its own.</text>
+    <text x="94.0" y="667.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">holds</text>
+    <text x="214.0" y="667.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">makes, or gives</text>
+    <text x="394.0" y="667.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">implements</text>
+    <text x="540.0" y="667.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">an interface: a trait in Rust, a base class in Python</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

@@ -50,11 +50,15 @@ rust/
     driver/deref.rs      looking things up in a finished tree
     driver/resolve.rs    following a unipath
     driver/identify.rs   letting plugins look inside a file
+    driver/hunt.rs       marks in unknown bytes, and what they are
+    driver/contents.rs   what is inside of a finding
+    driver/fields.rs     which bytes a value came from
     driver/stopped.rs    stopping when bytes are still to come, and going on
     store.rs           nodes, sources, overlays, errors
     values.rs          each different value, once
     scanner.rs         which plugin fits?
     dump.rs            saving and loading a store
+  pparse-hunt/       finding many marks at once, in bytes
   pparse-msg/        the messages, as types
   pparse-cbor/       the messages, as bytes
   pparse-xml/        a store as XML, and back
@@ -63,26 +67,27 @@ rust/
 How large is each of them? Line counts are a crude measure, but they show where the thinking is. In December 2026, in round numbers:
 
 ```text
-pparse-core       6,100 lines
-pparse-platform   2,000
-pparse-msg        1,900
+pparse-core       8,900 lines
+pparse-host       4,600
+pparse-platform   4,600
+pparse-msg        3,600
 pparse-xml        1,700
 pparse-cbor       1,000
-pparse-host         800
+pparse-hunt         300
 ```
 
 The core is the largest part of the host, and the largest file in it is the driver. That's as it should be. If the part that touches the computer were the largest, there would be thinking in the wrong place.
 
-**Where the dangerous code is.** Rust checks a great deal about memory by itself. Code that has to go around these checks must say so with the word `unsafe`. The core forbids the word altogether, in its first lines. In the host, there are just two files where it's unavoidable. In one, the operating system lends out memory. In the other, a
-foreign library is called:
+**Where the dangerous code is.** Rust checks a great deal about memory by itself. Code that has to go around these checks must say so with the word `unsafe`. The core forbids the word altogether, in its first lines. In the host, there are just three files where it's unavoidable. In `mmap.rs`, the operating system lends out memory. In `native.rs`, a foreign library is called. And `lib.rs` has one line that sets a number of the memory allocator:
 
 ```console
-$ cd "$PPNXT/rust" && grep -l 'unsafe {' $(find pparse-host pparse-platform pparse-core pparse-msg pparse-cbor -name '*.rs')
+$ cd "$PPNXT/rust" && grep -l 'unsafe {' $(find pparse-host pparse-platform pparse-core pparse-msg pparse-cbor -name '*.rs') | sort
+pparse-platform/src/lib.rs
 pparse-platform/src/mmap.rs
 pparse-platform/src/native.rs
 ```
 
-If pparse ever crashes in a way that Rust is supposed to make impossible, the search starts in those files, or in a native plugin.
+If pparse ever crashes in a way that Rust is supposed to make impossible, the search starts in the last two, or in a native plugin.
 
 ## The plugins
 
@@ -121,13 +126,71 @@ The folder `python/thirdparty/pparse/` has the same floor plan, with nearly the 
 
 If you want to *understand* the machinery, read the Python side first. It says the same in fewer words, and you can stop it with a debugger or put a `print` into it. If you want to *change* it, you have to change both, and then the specification, which really comes first.
 
+## Who holds whom
+
+Folders tell you where a class is, not what it's for. These six pictures show the classes that you meet first, each picture with one part of the program. A blue box is a class that both hosts have, and under its name are its files, first Rust and then Python. A white box is in one host only. An interface has a dashed edge: it says what somebody has to be able to do, and not how.
+
+<figure>
+
+![Discovery makes a Registry, which makes a Scanner and a PluginSet. The Driver holds a Store, a Config, the Scanner and three interfaces: Plugins, Sources and Policy](../../diagrams/pparse-classes-core.svg)
+
+<figcaption>The driver knows three interfaces and none of the classes behind them. That's why it can't touch the computer.</figcaption>
+</figure>
+
+Before a parse, `Discovery` goes through the folders and gives a `Registry`. From that come the two things that a parse needs: the `Scanner`, which says what a file is, and the `PluginSet`. Then somebody puts a `Driver` together, with an empty `Store`. In the Rust host that's the function `drive` and what calls it in `pparse-host/src/lib.rs`, in Python it's in `cli.py`.
+
+<figure>
+
+![Four kinds of plugin, a native library, a WebAssembly module, a command and a plugin in Python, each with a context of its own, and all contexts have the method step](../../diagrams/pparse-classes-plugins.svg)
+
+<figcaption>From the interface at the top to the one at the bottom there are four roads, and the driver doesn't know which one it's on.</figcaption>
+</figure>
+
+A **context** is one running copy of a plugin, with its own memory. The driver asks `Plugins` for one, and calls `step`. If a plugin crashes, its context is thrown away, and the next one is new. `RecordingPlugins` stands between the driver and another `Plugins`, and writes down what goes through it. That's all there is to `--record`.
+
+<figure>
+
+![SourceSet implements Sources and holds a Source for each file, which holds a reader: a file, a web server, a window into a memory, or copied parts of one](../../diagrams/pparse-classes-sources.svg)
+
+<figcaption>A new kind of place is a new reader in the third row, or a program that a <code>Session</code> talks to.</figcaption>
+</figure>
+
+Python goes one way less: a `_File` is in the `SourceSet` directly, without `Blocks`, since small reads from a disk cost little.
+
+<figure>
+
+![The Store holds values, thunks, overlays and source rows. A source row holds its derivation, verification, holes and checkpoints](../../diagrams/pparse-classes-store.svg)
+
+<figcaption>What's inside the store never gets out. Whoever reads a node gets a view.</figcaption>
+</figure>
+
+You won't find a class for a node in Rust. A parse can have millions of them, so their fields are in long lists, one list for each field, and `NodeView` puts together what belongs to one. Python has a small class `_Node` for it, which nobody outside of `store.py` sees either.
+
+<figure>
+
+![A Context holds a Plugin. In Rust, a plugin holds Live, Walker or Codec, which want a State, a Walk or a Make from its author](../../diagrams/pparse-classes-sdk.svg)
+
+<figcaption>What you write are the yellow boxes. The white ones are there already.</figcaption>
+</figure>
+
+This `Context` isn't the one from the second picture. It's the other end of the same line, inside the plugin. For most formats, `Walk` is the one to choose: you say how one record is read, as if the file were in memory, and the rest is done. [Parsers that stop anywhere](pparse-parsers.md) does that step by step.
+
+<figure>
+
+![The Driver gives a NodeHandle in Python and holds the Store, which gives a NodeView. A Resolver holds the Driver and gives an At for a unipath](../../diagrams/pparse-classes-handle.svg)
+
+<figcaption>Three ways to a value: by its place in the tree, by its number in the store, and by its address.</figcaption>
+</figure>
+
+If you use pparse from Python, the `NodeHandle` is what you'll have in your hands. It looks like a dictionary that reads the file when you ask it for something: a node that isn't parsed yet is parsed at that moment. After `peek()` it no longer does that, and gives you an `Unloaded` instead.
+
 ## Where to go with what
 
 | You want to | Open |
 | --- | --- |
 | fix a wrong value in a format | `rust/plugins/NAME/src/lib.rs`, and a sample in `fixtures/` that shows it |
 | add a format that has a schema | `tools/bundles/make_bundles.py` |
-| add any other format | a copy of `rust/plugins/example`, 49 lines |
+| add any other format | a copy of `rust/plugins/example`, 52 lines |
 | know why a file is recognized as the wrong thing | the manifests, then `scanner.rs` |
 | make reading faster | `pparse-platform/src/lib.rs` |
 | try another WebAssembly engine | the traits in `pparse-wasm/src/lib.rs` |

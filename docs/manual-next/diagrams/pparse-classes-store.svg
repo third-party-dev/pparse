@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" viewBox="0 0 960 728" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" fill="#1c1c1c">
+  <title>What the store holds</title>
+  <desc>The Store holds values, thunks, overlays and source rows. A source row holds a derivation, a verification, holes and checkpoints. NodeView and ThunkView are what the store gives to those who read it.</desc>
+  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:document-units="px"/>
+  <defs>
+    <pattern id="hatch-part" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#c9ebd2"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#2e7d45" stroke-width="3" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="hatch-derived" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#fde6c8"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#b85c00" stroke-width="3" stroke-opacity="0.5"/>
+    </pattern>
+    <pattern id="hatch-opaque" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e6e6e6"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#8a8a8a" stroke-width="2.2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="dots-index" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#e6ddf6"/>
+      <circle cx="5" cy="5" r="1.4" fill="#5b3e9e" fill-opacity="0.45"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c1c1c"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
+    </marker>
+  </defs>
+  <g id="layer-background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect x="0.0" y="0.0" width="960.0" height="728.0" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+  </g>
+  <g id="layer-bytes" inkscape:groupmode="layer" inkscape:label="bytes">
+    <g data-rust="pparse-core/src/store.rs:Store" data-python="store.py:Store"><rect x="355.0" y="100.0" width="250.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:NodeView" data-python="store.py:NodeView"><rect x="40.0" y="260.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:Thunk" data-python="store.py:_Thunk"><rect x="265.0" y="260.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:OverlayRow" data-python="store.py:OverlayRow"><rect x="490.0" y="260.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:SourceRow" data-python="store.py:SourceRow"><rect x="715.0" y="260.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:ParserIdentity" data-python="store.py:ParserIdentity"><rect x="40.0" y="420.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:ThunkView" data-python="store.py:ThunkView"><rect x="265.0" y="420.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:StoredError" data-python="store.py:StoredError"><rect x="490.0" y="420.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:Derivation" data-python="store.py:Derivation"><rect x="715.0" y="420.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/values.rs:Values"><rect x="40.0" y="560.0" width="205.0" height="88.0" rx="8" fill="#ffffff" stroke="#5a5a5a" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:Verification" data-python="store.py:Verification"><rect x="265.0" y="560.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:Hole" data-python="store.py:Hole"><rect x="490.0" y="560.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <g data-rust="pparse-core/src/store.rs:Checkpoint" data-python="store.py:Checkpoint"><rect x="715.0" y="560.0" width="205.0" height="88.0" rx="8" fill="#eceff3" stroke="#3d4856" stroke-width="2"/></g>
+    <rect x="500.0" y="690.0" width="30.0" height="20.0" rx="4" fill="#fff0b0" stroke="#a67c00" stroke-width="2" stroke-dasharray="6 4"/>
+  </g>
+  <g id="layer-arrows" inkscape:groupmode="layer" inkscape:label="arrows">
+    <line x1="480.0" y1="188.0" x2="146.4" y2="259.2" stroke="#1c1c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-ink)"/>
+    <line x1="382.5" y1="188.0" x2="382.5" y2="256.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="577.5" y1="188.0" x2="577.5" y2="256.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="480.0" y1="188.0" x2="813.6" y2="259.2" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="142.5" y1="348.0" x2="142.5" y2="416.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="367.5" y1="348.0" x2="367.5" y2="416.0" stroke="#1c1c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-ink)"/>
+    <line x1="817.5" y1="348.0" x2="817.5" y2="416.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="592.5" y1="560.0" x2="592.5" y2="512.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <path d="M 920 304 L 942 304 L 942 662 L 592 662 L 367 662" fill="none" stroke="#1c1c1c" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="942.0" y1="604.0" x2="924.0" y2="604.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="592.0" y1="662.0" x2="592.0" y2="652.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="367.0" y1="662.0" x2="367.0" y2="652.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <path d="M 355 144 L 18 144 L 18 604 L 32 604" fill="none" stroke="#1c1c1c" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+    <line x1="40.0" y1="700.0" x2="84.0" y2="700.0" stroke="#1c1c1c" stroke-width="2.2" marker-end="url(#arrow-ink)"/>
+    <line x1="160.0" y1="700.0" x2="204.0" y2="700.0" stroke="#1c1c1c" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-ink)"/>
+    <path d="M 340 700 L 370 700" fill="none" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 384 700 L 370 693 L 370 707 Z" fill="#ffffff" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <g id="layer-labels" inkscape:groupmode="layer" inkscape:label="labels">
+    <text x="40.0" y="46.0" font-size="24" font-weight="bold" fill="#1c1c1c" text-anchor="start">What the store holds</text>
+    <text x="40.0" y="74.0" font-size="16" font-weight="normal" fill="#5a5a5a" text-anchor="start">Rows inside, and views for those who look.</text>
+    <g font-weight="bold"><text x="480.0" y="125.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Store</text></g>
+    <text x="480.0" y="145.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="480.0" y="164.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">the whole result of a parse</text>
+    <g font-weight="bold"><text x="142.5" y="285.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">NodeView</text></g>
+    <text x="142.5" y="305.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="142.5" y="324.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a node, to look at</text>
+    <g font-weight="bold"><text x="367.5" y="285.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Thunk</text></g>
+    <text x="367.5" y="305.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="367.5" y="324.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">what a node still needs</text>
+    <text x="367.5" y="341.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">Python: _Thunk</text>
+    <g font-weight="bold"><text x="592.5" y="285.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">OverlayRow</text></g>
+    <text x="592.5" y="305.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="592.5" y="324.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a later remark on a node</text>
+    <g font-weight="bold"><text x="817.5" y="285.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">SourceRow</text></g>
+    <text x="817.5" y="305.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="817.5" y="324.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a file, or unpacked data</text>
+    <g font-weight="bold"><text x="142.5" y="445.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">ParserIdentity</text></g>
+    <text x="142.5" y="465.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="142.5" y="484.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">id, version, settings</text>
+    <g font-weight="bold"><text x="367.5" y="445.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">ThunkView</text></g>
+    <text x="367.5" y="465.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="367.5" y="484.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">the same, to look at</text>
+    <g font-weight="bold"><text x="592.5" y="445.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">StoredError</text></g>
+    <text x="592.5" y="465.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="592.5" y="484.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">a code and a message</text>
+    <g font-weight="bold"><text x="817.5" y="445.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Derivation</text></g>
+    <text x="817.5" y="465.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="817.5" y="484.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">codec, settings, input</text>
+    <g font-weight="bold"><text x="142.5" y="585.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Values</text></g>
+    <text x="142.5" y="605.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">values.rs</text>
+    <text x="142.5" y="624.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">each value once, as bytes</text>
+    <text x="142.5" y="641.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="middle" font-style="italic">only Rust</text>
+    <g font-weight="bold"><text x="367.5" y="585.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Verification</text></g>
+    <text x="367.5" y="605.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="367.5" y="624.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">samples, to see changes</text>
+    <g font-weight="bold"><text x="592.5" y="585.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Hole</text></g>
+    <text x="592.5" y="605.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="592.5" y="624.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">bytes that a codec lost</text>
+    <g font-weight="bold"><text x="817.5" y="585.0" font-size="16" font-family="'DejaVu Sans Mono', monospace" fill="#1c1c1c" text-anchor="middle">Checkpoint</text></g>
+    <text x="817.5" y="605.0" font-size="12" font-family="'DejaVu Sans Mono', monospace" fill="#5a5a5a" text-anchor="middle">store.rs · store.py</text>
+    <text x="817.5" y="624.0" font-size="14" font-weight="normal" fill="#1c1c1c" text-anchor="middle">where a codec can go on</text>
+    <text x="94.0" y="705.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">holds</text>
+    <text x="214.0" y="705.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">makes, or gives</text>
+    <text x="394.0" y="705.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">implements</text>
+    <text x="540.0" y="705.0" font-size="14" font-weight="normal" fill="#5a5a5a" text-anchor="start">an interface: a trait in Rust, a base class in Python</text>
+  </g>
+  <g id="layer-callouts" inkscape:groupmode="layer" inkscape:label="callouts">
+  </g>
+</svg>

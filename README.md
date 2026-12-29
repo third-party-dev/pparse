@@ -38,7 +38,7 @@ The first two are `tools/test.sh [--full]`. `./do` finds cargo and gets the crat
 --locked` in `rust`), the `wasm32v1-none` target (`rustup target add wasm32v1-none`), python3, `xmllint` (schema checks;
 skipped without it), and nightly cargo-fuzz for the fuzz targets. wasmtime-py is optional: without it the Python host skips WASM plugins (the
 Rust host runs them with wasmi). The tests take it from the wheel in the workspace's cache if it is not installed. Each skipped test is
-named with its reason at the end. Python tests load the *release* plugins, so rebuild them (`tools/build.sh`) after changing a plugin; stale
+named with its reason at the end. Python tests load the *release* plugins, so rebuild them (`./do build`) after changing a plugin; stale
 `.so` files give confusing failures. Do not run two test runs at once: they rebuild and overwrite the same libraries.
 
 Before a change of a host that should not change any answer, save what parse and scan print for all fixtures, and compare afterwards (half a

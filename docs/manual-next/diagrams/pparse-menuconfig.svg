@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 748 508" role="img" font-family="'JetBrains Mono NL','JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="14.5">
+<title>menuconfig of pparse, the menu of the parsers</title>
+<rect x="1" y="1" width="746" height="506" rx="6" fill="#ffffff" stroke="#5f5f5f" stroke-width="1.5"/>
+<rect x="14" y="14" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="29" textLength="333" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">(Top) → Plugins and bundles → Parsers</text>
+<rect x="14" y="34" width="720" height="20" fill="#dcc25a"/>
+<text x="284" y="49" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">pparse build options</text>
+<rect x="14" y="54" width="279" height="20" fill="#1f4fa3"/>
+<text x="14" y="69" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#f1f1f1" font-weight="bold" xml:space="preserve">&lt;M&gt; bson</text>
+<text x="221" y="69" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#f1f1f1" font-weight="bold" xml:space="preserve">BSON 1.1</text>
+<rect x="293" y="54" width="441" height="20" fill="#f1f1f1"/>
+<rect x="14" y="74" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="89" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; bytes</text>
+<text x="221" y="89" textLength="513" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">Bytes that say nothing by themselves, such as the weights</text>
+<rect x="14" y="94" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="109" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; cuda_fatbin</text>
+<text x="221" y="109" textLength="414" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">bundles of code for NVIDIA GPUs (fat binaries)</text>
+<rect x="14" y="114" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="129" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; dot</text>
+<text x="221" y="129" textLength="216" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">graphs of Graphviz (DOT)</text>
+<rect x="14" y="134" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="149" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">{M} elf</text>
+<text x="221" y="149" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">ELF</text>
+<rect x="14" y="154" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="169" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; flatbuffers</text>
+<rect x="14" y="174" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="189" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; flexbuffers</text>
+<text x="221" y="189" textLength="477" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">FlexBuffers, the encoding without a schema of the ...</text>
+<rect x="14" y="194" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="209" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; gzip</text>
+<rect x="14" y="214" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="229" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; hdf5</text>
+<text x="221" y="229" textLength="504" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">superblock versions 0 to 3, groups and attributes in the</text>
+<rect x="14" y="234" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="249" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; hunt</text>
+<text x="221" y="249" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">The hunt</text>
+<rect x="14" y="254" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="269" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; java</text>
+<text x="221" y="269" textLength="450" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">streams of Java's object serialization (version 5)</text>
+<rect x="14" y="274" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="289" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">{M} json</text>
+<rect x="14" y="294" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="309" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; latin1</text>
+<text x="221" y="309" textLength="279" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">Bytes that were written as text</text>
+<rect x="14" y="314" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="329" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; macho</text>
+<text x="221" y="329" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">Mach-O</text>
+<rect x="14" y="334" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="349" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; mlir</text>
+<text x="221" y="349" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">MLIR bytecode (.mlirbc)</text>
+<rect x="14" y="354" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="369" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; msgpack</text>
+<text x="221" y="369" textLength="486" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">MessagePack, and for the arrays that Flax puts into it</text>
+<rect x="14" y="374" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="389" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">&lt;M&gt; numpy</text>
+<text x="221" y="389" textLength="342" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" xml:space="preserve">.npy, format versions 1.0, 2.0 and 3.0</text>
+<rect x="14" y="394" width="720" height="20" fill="#dcc25a"/>
+<text x="50" y="409" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">↓↓↓↓↓↓↓↓↓↓↓↓↓↓</text>
+<rect x="14" y="414" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="429" textLength="234" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[Space/Enter] Toggle/enter</text>
+<text x="266" y="429" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[ESC] Leave menu</text>
+<text x="509" y="429" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[S] Save</text>
+<rect x="14" y="434" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="449" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[O] Load</text>
+<text x="266" y="449" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[?] Symbol info</text>
+<text x="509" y="449" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[/] Jump to symbol</text>
+<rect x="14" y="454" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="469" textLength="225" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[F] Toggle show-help mode</text>
+<text x="266" y="469" textLength="225" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[C] Toggle show-name mode</text>
+<text x="509" y="469" textLength="216" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[A] Toggle show-all mode</text>
+<rect x="14" y="474" width="720" height="20" fill="#f1f1f1"/>
+<text x="14" y="489" textLength="558" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b" font-weight="bold" xml:space="preserve">[Q] Quit (prompts for save) [D] Save minimal config (advanced)</text>
+</svg>
