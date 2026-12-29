@@ -20,7 +20,7 @@ process.env.PPARSE_VIEW_RUN = join(tmp, "run");
 process.env.PPARSE_VIEW_GRACE = "100";
 let sessions = 0;
 const program = process.env.PPARSE_VIEW ?? at("../../rust/target/release/pparse-view");
-const plugins = ["pparse", "pparse-models"].map((p) => at(`../../../${p}/rust/target/release`)).filter(existsSync);
+const plugins = ["", "../pparse-models/"].map((p) => at(`../../../${p}rust/target/release`)).filter(existsSync);
 const chrome = process.env.CHROME ?? ["/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(existsSync);
 const browser = await chromium.launch({
   executablePath: chrome,

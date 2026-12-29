@@ -24,7 +24,7 @@ cpSync(at("driver"), join(extensions, "yannt.pparse-view-test-driver-0.0.1"), { 
 writeFileSync(join(user, "User", "settings.json"), JSON.stringify({
   ...(!packed && {
     "pparseView.program": at("../../rust/target/release/pparse-view"),
-    "pparseView.plugins": ["pparse", "pparse-models"].map((p) => at(`../../../${p}/rust/target/release`)).filter(existsSync),
+    "pparseView.plugins": ["", "../pparse-models/"].map((p) => at(`../../../${p}rust/target/release`)).filter(existsSync),
   }),
   "workbench.startupEditor": "none", "update.mode": "none", "telemetry.telemetryLevel": "off", "extensions.autoUpdate": false, "security.workspace.trust.enabled": false,
 }));

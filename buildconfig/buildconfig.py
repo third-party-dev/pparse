@@ -346,7 +346,7 @@ def inventory():
 
 # ---------- the build ----------
 
-Plan = namedtuple("Plan", "features profile linked embedded separate_native separate_wasm bundles_in bundles_beside missing static bare name sources_in sources_beside catalogs_in catalogs_beside")
+Plan = namedtuple("Plan", "features profile linked embedded separate_native separate_wasm bundles_in bundles_beside missing static bare name sources_in sources_beside catalogs_in catalogs_beside view")
 
 
 def plan(kconf, plugins, bundles):
@@ -395,6 +395,7 @@ def plan(kconf, plugins, bundles):
         sources_beside,
         catalogs if inside else [],
         catalogs if beside and not inside else [],
+        [what for what in ("VIEW", "VIEW_VSIX", "VIEW_APP") if on(what)],
     )
 
 
@@ -418,6 +419,7 @@ def describe(p):
     line("catalogs beside", [os.path.basename(f) for f in p.catalogs_beside])
     line("sources inside", p.sources_in)
     line("sources beside", p.sources_beside)
+    line("pparse-view", [{"VIEW": "program", "VIEW_VSIX": "vsix", "VIEW_APP": "app"}[what] for what in p.view])
     for id, names in p.missing.items():
         print("  note: %s can hand data to %s, which this build does not have" % (id, ", ".join(names)))
 
@@ -543,10 +545,27 @@ def build(p, plugins, bundles):
     shutil.copy(os.path.join(built, "pparse" + suffix), os.path.join(out, exe + ".new"))
     os.replace(os.path.join(out, exe + ".new"), os.path.join(out, exe))
 
+    view = os.path.join(out, "pparse-view" + suffix)
+    if p.view:
+        folder = os.path.join(HERE, "..", "view")
+        run("pparse-view", [*CARGO, "build", "--locked", "--release"], cwd=os.path.join(folder, "rust"), CARGO_TARGET_DIR=os.path.join(WORK, "view"))
+        shutil.copy(os.path.join(WORK, "view", "release", "pparse-view" + suffix), view + ".new")
+        os.replace(view + ".new", view)
+        for what in ("vsix", "app"):
+            if "VIEW_" + what.upper() in p.view:
+                plain = {k: v for k, v in env.items() if k not in p.profile and k != "CARGO_TARGET_DIR"}
+                more = [a for d in PACKAGES[1:] for a in ("--with", d)]
+                if subprocess.run(["bash", os.path.join(folder, "build.sh"), what, "--out", out, *more], env=plain).returncode:
+                    raise Problem("failed: %s of pparse-view" % what)
+    elif os.path.exists(view):
+        os.remove(view)
+
     size = os.path.getsize(os.path.join(out, exe)) / 2**20
     print("\n%s  (%.1f MiB)" % (os.path.join(out, exe), size))
     if beside:
-        print("Its plugins are beside it: " + p.name + " parse FILE --plugins %s" % os.path.join(out, "plugins"))
+        # Without any inside, it looks beside itself.
+        alone = not (p.linked or p.embedded or p.bundles_in or p.catalogs_in)
+        print("It finds its plugins, which are beside it." if alone else "Its other plugins are beside it: %s parse FILE --plugins %s" % (p.name, os.path.join(out, "plugins")))
 
 
 def presets():
@@ -582,7 +601,8 @@ def main():
         return 0
     if args.command == "build" and not args.preset and not os.path.exists(CONFIG):
         print("No .config: a plain release build. `just menuconfig` chooses what is in it.", flush=True)
-        return next((r for p in PACKAGES if (r := subprocess.run([*CARGO, "build", "--release"], cwd=os.path.join(p, "rust")).returncode)), 0)
+        folders = [os.path.join(p, "rust") for p in PACKAGES] + [os.path.join(HERE, "..", "view", "rust")]
+        return next((r for f in folders if (r := subprocess.run([*CARGO, "build", "--release"], cwd=f).returncode)), 0)
 
     plugins, bundles = inventory()
     kconf = load_kconfig(plugins, bundles)

@@ -112,6 +112,31 @@ config NAME
 
 endmenu
 
+menu "pparse-view"
+
+config VIEW
+	bool "Build pparse-view"
+	default y
+	help
+	  The program that shows a file in a terminal, and that the VS Code extension and the native app work with (view/). It is a
+	  program of its own beside pparse, with the same plugins, and never a part of pparse: this changes nothing in pparse itself.
+
+config VIEW_VSIX
+	bool "The VS Code extension"
+	depends on VIEW
+	help
+	  Needs node and npm. It has the plugins of the plain build and not those chosen here. `./do build-vsix` makes it without
+	  any configuration.
+
+config VIEW_APP
+	bool "The native app"
+	depends on VIEW && LINUX_X86_64
+	help
+	  Needs node, npm, and docker or podman. It has the plugins of the plain build and not those chosen here. `./do build-app`
+	  makes it without any configuration.
+
+endmenu
+
 menu "Plugins and bundles"
 
 comment "<M>: a file beside pparse   <*>: inside the binary   < >: left out"

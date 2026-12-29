@@ -1,5 +1,5 @@
 //! The session on the sample of the design, and rules that hold for every file, on fixtures of pparse. Needs the release plugins of pparse
-//! (packages/pparse/tools/build.sh).
+//! (tools/build.sh of pparse).
 
 use pparse_view::engine::discover;
 use pparse_view::session::{Answer, Session};
@@ -14,9 +14,9 @@ fn at(p: &str) -> PathBuf {
 }
 
 fn plugins() -> Vec<PathBuf> {
-    let dir = at("../pparse/rust/target/release");
+    let dir = at("../rust/target/release");
     assert!(dir.join("libpparse_plugin_tar.so").exists() || std::fs::read_dir(&dir).is_ok_and(|mut d| d.any(|f| f.is_ok_and(|f| f.file_name().to_string_lossy().contains("tar.")))), "build the plugins of pparse first");
-    vec![dir, at("../pparse-models/rust/target/release")].into_iter().filter(|d| d.is_dir()).collect()
+    vec![dir, at("../../pparse-models/rust/target/release")].into_iter().filter(|d| d.is_dir()).collect()
 }
 
 struct S {
@@ -196,7 +196,7 @@ fn fixture(name: &str) -> Option<(PathBuf, Option<std::fs::File>)> {
     unsafe extern "C" {
         fn memfd_create(name: *const std::ffi::c_char, flags: std::ffi::c_uint) -> std::ffi::c_int;
     }
-    let path = at("../pparse/fixtures").join(name);
+    let path = at("../fixtures").join(name);
     if path.exists() {
         return Some((path, None));
     }
@@ -259,7 +259,7 @@ fn rules_that_hold_for_every_file() {
 #[test]
 fn cut_and_damaged_files_can_be_looked_at() {
     let whole = std::fs::read(at("fixtures/run.tar.gz")).unwrap();
-    let zip = std::fs::read(at("../pparse/fixtures/deflated.zip")).unwrap();
+    let zip = std::fs::read(at("../fixtures/deflated.zip")).unwrap();
     let dir = std::env::temp_dir().join(format!("pparse-view-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut threads = Vec::new();
@@ -698,12 +698,15 @@ fn walk_away(s: &mut S) {
 #[test]
 fn a_format_that_is_a_schema_opens_and_a_bundle_without_its_schema_is_said() {
     let mut dirs = plugins();
-    let bundles = at("../pparse-models/bundles");
+    let bundles = at("../../pparse-models/bundles");
+    if !bundles.is_dir() {
+        return eprintln!("SKIPPED: pparse-models is not beside pparse, and has the schema of ONNX");
+    }
     dirs.push(bundles.clone());
     let new = |r| Session::new(r, Default::default(), Rc::new(|_| {}));
     let mut s = session();
     s.s = new(discover(&dirs));
-    s.s.open_file(&at("../pparse/fixtures/plain.onnx"), None).unwrap();
+    s.s.open_file(&at("../fixtures/plain.onnx"), None).unwrap();
     let a = s.ask(json!({"ask": "attach"}));
     assert_eq!((&a["skipped"], &a["unidentified"]), (&json!([]), &Json::Null));
     assert_eq!(a["root"]["formats"], json!(["onnx"]));
@@ -724,7 +727,7 @@ fn a_format_that_is_a_schema_opens_and_a_bundle_without_its_schema_is_said() {
     std::fs::copy(bundles.join("onnx.pparse-bundle"), dir.0.join("onnx.pparse-bundle")).unwrap();
     *dirs.last_mut().unwrap() = dir.0.clone();
     s.s = new(discover(&dirs));
-    s.s.open_file(&at("../pparse/fixtures/plain.onnx"), None).unwrap();
+    s.s.open_file(&at("../fixtures/plain.onnx"), None).unwrap();
     let a = s.ask(json!({"ask": "attach"}));
     assert_eq!(a["skipped"], json!(["onnx.pparse-bundle"]));
     assert!(a["unidentified"].as_str().unwrap().contains("1 plugin or bundle could not be loaded, as onnx.pparse-bundle"), "{a}");
@@ -839,7 +842,7 @@ fn what_no_parser_knows_is_unexplained_and_rules_hold_for_all_files() {
     let o = s.ask(json!({"ask": "overview", "layer": 1}));
     assert_eq!((&o["gaps"], &o["unexplained"]), (&json!([[0, 5000]]), &json!({"count": 1, "bytes": 5000})));
     let mut n = 0;
-    for f in std::fs::read_dir(at("../pparse/fixtures")).unwrap().map(|f| f.unwrap().path()).filter(|p| p.is_file()) {
+    for f in std::fs::read_dir(at("../fixtures")).unwrap().map(|f| f.unwrap().path()).filter(|p| p.is_file()) {
         let mut s = session();
         if s.s.open_file(&f, None).is_err() || std::fs::metadata(&f).unwrap().len() == 0 {
             continue;
@@ -910,7 +913,7 @@ fn fields_lead_to_bytes_and_bytes_to_fields() {
 #[test]
 fn fields_hold_for_every_archive() {
     let mut seen = 0;
-    for f in std::fs::read_dir(at("../pparse/fixtures")).unwrap() {
+    for f in std::fs::read_dir(at("../fixtures")).unwrap() {
         let path = f.unwrap().path();
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         if ![".zip", ".npz", ".tar", ".gz", ".tgz"].iter().any(|e| name.ends_with(e)) {
@@ -932,12 +935,17 @@ fn fields_hold_for_every_archive() {
 /// Up the tree, and not to the rows of other branches that have the byte, too: in ONNX the list of tensors has the range of the whole file.
 #[test]
 fn clicks_on_one_byte_go_to_the_parents_only() {
+    // The schema of ONNX is in a bundle of pparse-models.
+    let bundles = at("../../pparse-models/bundles");
     for (file, layer) in [("plain.onnx", 1), ("sample-p4.pkl", 1), ("metadata.tflite", 1), ("run.tar.gz", 2)] {
+        if file == "plain.onnx" && !bundles.is_dir() {
+            eprintln!("SKIPPED: ONNX, as pparse-models is not beside pparse");
+            continue;
+        }
         let own = at("fixtures").join(file);
-        // The schema of ONNX is in a bundle.
         let mut s = session();
-        s.s = Session::new(discover(&[plugins(), vec![at("../pparse-models/bundles")]].concat()), s.stop.clone(), Rc::new(|_| {}));
-        s.s.open_file(&if own.exists() { own } else { at("../pparse/fixtures").join(file) }, None).unwrap();
+        s.s = Session::new(discover(&[plugins(), vec![bundles.clone()]].concat()), s.stop.clone(), Rc::new(|_| {}));
+        s.s.open_file(&if own.exists() { own } else { at("../fixtures").join(file) }, None).unwrap();
         walk(&mut s, 200);
         let end = s.ask(json!({"ask": "bytes", "layer": layer, "offset": 0, "length": 1}))["end"].as_u64().unwrap();
         let mut others = 0;

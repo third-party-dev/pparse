@@ -8,7 +8,7 @@ use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_pparse-view");
-const PLUGINS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../pparse/rust/target/release");
+const PLUGINS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rust/target/release");
 const SAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/run.tar.gz");
 
 struct T {

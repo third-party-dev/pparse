@@ -3,7 +3,7 @@
 default:
     @./do --list
 
-# The command and every plugin, native and as WebAssembly, into rust/target. If there is a .config (menuconfig, defconfig), what it says,
+# The command and every plugin, native and as WebAssembly, into rust/target, and pparse-view, into view/rust/target. If there is a .config (menuconfig, defconfig), what it says,
 # into outputs/configured/out. Needs only Rust and Python.
 build:
     @./tools/rust.sh sh -c 'if [ -f .config ]; then exec ./buildconfig/buildconfig.py build; else exec ./tools/build.sh; fi'
@@ -38,6 +38,18 @@ defconfig PRESET="":
 package:
     ./tools/package.sh
 
+# The VS Code extension with pparse-view and the plugins here, in dist/ (or DIST). Needs node; view/build.sh says more.
+build-vsix *args:
+    @./tools/rust.sh sh -c './tools/build.sh && exec ./view/build.sh vsix "$@"' sh {{args}}
+
+# The native app of pparse-view, in dist/ (or DIST). Needs node, and docker or podman.
+build-app *args:
+    @./tools/rust.sh sh -c './tools/build.sh && exec ./view/build.sh app "$@"' sh {{args}}
+
+# The tests of pparse-view's session and terminal views, after a build; ./view/build.sh test has all.
+test-view:
+    @./tools/rust.sh ./view/run-tests.sh
+
 fuzz TARGET SECONDS="60":
     @./tools/rust.sh rust/fuzz/run.sh {{TARGET}} {{SECONDS}}
 
@@ -50,3 +62,7 @@ wasm-profile:
 # The book of this package, in outputs/manual, with docpub: tools/docpub.sh says where that is looked for. TARGETS=pdf,web,epub,info,llms chooses formats.
 docs:
     tools/docpub.sh build --manifest docs/manual-next/pparse.yml --targets "${TARGETS:-pdf,web,epub}"
+
+# The version in every file that has it (tools/versions.txt): major, minor, patch or a version, with --dry-run to only look.
+bump-version *args:
+    @python3 tools/bump_version.py {{args}}

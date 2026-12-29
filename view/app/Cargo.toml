@@ -1,11 +1,11 @@
 [package]
 name = "pparse-view-app"
-version = "0.6.2"
+version = "0.1.0"
 edition = "2024"
 description = "The views of pparse in a window of their own"
 
 [dependencies]
-pparse-digest = { version = "0.1.0", path = "../../pparse/rust/pparse-digest" }
+pparse-digest = { version = "0.1.0", path = "../../rust/pparse-digest" }
 pparse-view = { path = "../rust" }
 serde_json = "1"
 tao = "=0.37.2"

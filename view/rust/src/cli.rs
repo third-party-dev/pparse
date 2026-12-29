@@ -65,9 +65,9 @@ fn default_plugins() -> Vec<PathBuf> {
     if here.join("plugins").is_dir() {
         return vec![here.join("plugins")];
     }
-    // In the repository: packages/pparse-view/{rust,app}/target/release.
-    let Some(packages) = here.ancestors().nth(4) else { return Vec::new() };
-    ["pparse", "pparse-models"].iter().flat_map(|p| [packages.join(p).join("rust/target/release"), packages.join(p).join("bundles")]).filter(|p| here.ends_with("target/release") && p.is_dir()).collect()
+    // In the repository of pparse: view/{rust,app}/target/release. More plugins may be in a repository beside it.
+    let Some(pparse) = here.ancestors().nth(4) else { return Vec::new() };
+    [pparse.to_path_buf(), pparse.join("../pparse-models")].iter().flat_map(|p| [p.join("rust/target/release"), p.join("bundles")]).filter(|p| here.ends_with("target/release") && p.is_dir()).collect()
 }
 
 pub fn run(list: Vec<OsString>) -> Result<(), String> {

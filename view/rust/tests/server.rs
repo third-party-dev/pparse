@@ -10,7 +10,7 @@ struct P(Child, Option<ChildStdin>, ChildStdout);
 fn start(file: Option<&str>) -> P {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
     let mut c = Command::new(env!("CARGO_BIN_EXE_pparse-view"));
-    c.arg("serve").args(["--plugins", &format!("{root}/../pparse/rust/target/release")]);
+    c.arg("serve").args(["--plugins", &format!("{root}/../rust/target/release")]);
     if let Some(f) = file {
         c.arg(format!("{root}/{f}"));
     }

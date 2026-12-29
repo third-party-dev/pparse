@@ -3,7 +3,7 @@
 Looks into a file as pparse sees it: the tree of its nodes, the bytes of every layer, and the way between them. One **session** (a program, `rust/`) holds one parse.
 The **views** (`web/`) are pages of their own that hang on it, and a shell shows them: the VS Code extension (`extension/`) or the native app (`app/`). The views for a terminal
 (`rust/src/tui/`) are programs of their own. All that show the same file share its session, so they move together.
-Design and plan: [docs/notes/gui-design](../../docs/notes/gui-design/README.md). Messages: [PROTOCOL.md](PROTOCOL.md).
+Messages: [PROTOCOL.md](PROTOCOL.md). It lives in the repository of pparse and has its version, but pparse needs nothing of it: a workspace of its own (`rust/`), which uses pparse's crates.
 
 `./build.sh` makes the VSIX, in `dist/` at the top of the workspace, with the program and the plugins in it (`--plugins` builds those first; `--help` tells the rest).
 With docker it is built to run on Ubuntu 22.04, Debian 12 and newer, on x86-64. It also works in code-server; files and notes are then those of the server.

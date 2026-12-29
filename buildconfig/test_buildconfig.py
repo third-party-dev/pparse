@@ -121,6 +121,14 @@ class Config(unittest.TestCase):
         for s in b.read_sources().values():
             self.assertIn('source-%s = ["sources", "dep:%s"]' % (s.id, s.crate), text)
 
+    def test_view(self):
+        """pparse-view is built beside pparse unless it is turned off, and what needs more tools only if it is asked for."""
+        self.assertEqual(self.lines("")["pparse-view"], ["1", "program"])
+        self.assertEqual(self.lines("CONFIG_VIEW_VSIX=y\n")["pparse-view"], ["2", "program", "vsix"])
+        self.assertNotIn("pparse-view", self.lines("# CONFIG_VIEW is not set\n"))
+        for name in ("full", "small"):
+            self.assertNotIn("pparse-view", self.preset(name))
+
     def test_small(self):
         got = self.preset("small")
         self.assertEqual(got["features"], ["static-plugins"])

@@ -1,0 +1,12 @@
+# The files that have the version of this repository, for tools/bump_version.py; for a Cargo.lock with the crate.
+python/pyproject.toml
+python/thirdparty/pparse/__init__.py
+rust/pparse-host/Cargo.toml
+rust/Cargo.lock pparse-host
+# pparse-view
+view/extension/package.json
+view/rust/Cargo.toml
+view/rust/Cargo.lock pparse-view
+view/app/Cargo.toml
+view/app/Cargo.lock pparse-view
+view/app/Cargo.lock pparse-view-app
