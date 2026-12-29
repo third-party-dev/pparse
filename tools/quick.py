@@ -50,6 +50,8 @@ MORE = {
     "exfat": ["test_probe"],
     "ext4": ["test_probe"],
     "iso9660": ["test_probe"],
+    "rawcd": ["test_probe"],
+    "cue": ["test_probe", "test_rawcd"],
     "apk": ["test_probe", "test_android"],
     "dex": ["test_probe", "test_hunt_frames"],
     "axml": ["test_probe", "test_android"],

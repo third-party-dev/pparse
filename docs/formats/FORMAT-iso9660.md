@@ -8,9 +8,7 @@ Producer(s): xorriso, genisoimage, mkisofs, every program that writes CDs       
 ## Sources
 | Source | Kind | Covers | Notes |
 | --- | --- | --- | --- |
-| ECMA-119, 4th edition (the same text as ISO 9660) | official | descriptors, directories, dates | facts only |
-| IEEE P1281 (SUSP) and P1282 (RRIP), drafts 1.12 | draft | Rock Ridge | the same |
-| "El Torito" Bootable CD-ROM Format Specification 1.0 | official | the boot catalog | the same |
+| ECMA-119, IEEE P1281 (SUSP) and P1282 (RRIP), El Torito 1.0 | official, and drafts | the meaning of the fields | from memory: the texts were not read for this. What counts as evidence is what the programs below write and read |
 | xorriso 1.5.6, genisoimage 1.1.11, `isoinfo` | seen | names, targets, sessions, zisofs, sizes of blocks | `python/tests/test_iso9660.py` |
 
 ## Samples

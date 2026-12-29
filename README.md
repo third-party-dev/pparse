@@ -226,7 +226,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | `.apk .aab .apks .xapk .apex .aar` | `apk` | `deflate` |
 | `.dex` | `dex` | |
 | images of disks (`.img .raw .dd`) | `gpt mbr` | |
-| images of discs (`.iso`) | `iso9660` | `deflate` |
+| images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
 | file systems, in a partition or by themselves | `exfat ext4 iso9660 vfat` | |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
 
@@ -255,6 +255,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | bytes | parser | 89 | 33 |
 | cpio | parser | 132 | 50 |
 | cuda_fatbin | parser | 99 | 37 |
+| cue | parser | 116 | 43 |
 | dex | parser | 127 | 49 |
 | dot | parser | 114 | 42 |
 | elf | parser | 125 | 48 |
@@ -266,7 +267,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | gzip | parser | 97 | 38 |
 | hdf5 | parser | 303 | 108 |
 | hunt | parser | 242 | 85 |
-| iso9660 | parser | 217 | 81 |
+| iso9660 | parser | 218 | 81 |
 | java | parser | 124 | 47 |
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
@@ -280,6 +281,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | pickle | parser | 161 | 67 |
 | protobuf | parser | 197 | 84 |
 | rar | parser | 126 | 49 |
+| rawcd | parser | 148 | 57 |
 | sevenzip | parser | 135 | 52 |
 | stream | parser | 97 | 38 |
 | tar | parser | 114 | 43 |

@@ -43,6 +43,7 @@ These are new. unipath's registry gets each of them together with its parser:
 | QCOW2, VMDK | `dev+qcow2`, `dev+vmdk` | `id.index`, `id.name` for a snapshot |
 | Android sparse image, super partition | `dev+android-sparse`, `dev+android-super` | the latter: `id.name` |
 | raw CD image | `dev+rawcd` | `id.index` for a track |
+| cue sheet | `ns+cue` | the name is the number of a track as it is written there, `01` |
 | UBI | `dev+ubi` | `id.index`, `id.name` for a volume |
 | UBIFS, JFFS2, YAFFS2, LogFS | `ns+ubifs`, `ns+jffs2`, `ns+yaffs2`, `ns+logfs` | |
 | cpio | `ns+cpio` | `id.occurrence`, as for tar |
@@ -94,6 +95,9 @@ The other areas come behind the parts, and are left out if the disk is cut: nobo
 
 A part that only holds other parts, as the extended partition of an MBR does, has no span, and its place is in `offset` and `size` (bytes). Otherwise everything in it would be there twice.
 
+**A CD has no table**, so the first child of `rawcd` is an area `table` without a range. A track of data has a child `data` with the bytes of its sectors, 2,048 of each, and its place on the image is in `offset` and `size`; a track of music has its range. Both say in `first` and `sectors` where they
+are in sectors. A track in a cue sheet is a reference to a file beside it, with `offset` and `length` ([unipath.md](unipath.md), "References to other files").
+
 The label is in `label` and not in `name`: it is no path, several parts can have the same, and a hunt would take `x.zip` for the name of a file.
 
 ## 3. Directories
@@ -120,6 +124,7 @@ So the paths, a hunt and everything that reads archives work with file systems a
 | several extents | a child `data` over a source made by `join` |
 | with holes, or a tail that was never written | a child `data` over a mapped source ([step-contract.md](step-contract.md), "Maps") that the parser itself makes: `{map: LENGTH, name: "sparse", pieces: [place, length, ...]}`, with -1 as the place of zeros. So a hunt steps over a hole and doesn't read it |
 | in blocks that are packed one by one | the same, with the name of the packing, such as `zisofs`. The place of a packed block is `[codec, offset, length on the disk, bytes to leave out]`, where `codec` is the number of one that the parser knows |
+| in rows with something between them, such as the sectors of a CD | the same. The place of rows is `[offset, from one to the next, bytes in each]` |
 | in the inode or the directory (inline) | a span there |
 | compressed | a child `data` over the codec's source, for several blocks joined |
 | nothing (directories, devices, links) | no span |

@@ -156,6 +156,34 @@ $ pparse parse tiny.iso --depth 1 | grep boot] | cut -c1-90
 
 Nearly every image of a Linux installer goes one step further. The first 32 KiB of a disc belong to nobody, so there's room for a partition table, and the same bytes are a disc in a drive and a disk on a USB stick. pparse takes such an image for a disc, and `hybrid` in its root says that there's more. `installer.iso#dev+gpt:/?id.index=2` opens the other side.
 
+### Sectors as they are on the disc
+
+A sector on a CD has 2,352 bytes. A program gets 2,048 of them, and the others are there to find the sector and to repair scratches. An `.iso` file has only the 2,048. A `.bin` file has everything, and it can also have tracks of music, which an `.iso` can't.
+
+```console
+$ xxd -l 32 cd.bin
+00000000: 00ff ffff ffff ffff ffff ff00 0002 0001  ................
+00000010: 0000 0000 0000 0000 0000 0000 0000 0000  ................
+$ pparse parse cd.bin --depth 1 | cut -c1-120
+node @1:0+138768 = 40003([["sector_size", 2352], ["sectors", 59], ["first", 0], ["tracks", 2]])
+  area = 40003([["area", "table"]])
+  entry = 40003([["index", 1], ["type", "data"], ["mode", "mode1"], ["first", 0], ["sectors", 47], ["offset", 0], ["size
+    data @2:0+96256
+      node @2:0+96256
+  entry @1:110544+28224 = 40003([["index", 2], ["type", "audio"], ["first", 47], ["sectors", 12], ["offset", 110544], ["
+```
+
+Each sector of data begins with a mark, and then says its own address, 00:02:00 for the first one, and its mode, `01`. pparse finds the tracks by these marks, takes 2,048 bytes out of each sector, and gives them to the next parser as if they lay in a row:
+
+```console
+$ pparse get 'cd.bin#dev+rawcd:/?id.index=1#ns+iso9660:/hello.txt' --bytes
+hello
+$ pparse get 'cd.cue#ns+cue:/02' --bytes | wc -c
+28224
+```
+
+The second command goes through a **cue sheet**, a text file that comes with many images and names their tracks.
+
 ## If something is wrong
 
 Chains are the weak spot: one wrong number, and a file goes on in the middle of another. pparse remembers every cluster that it has given to a file. If one comes up a second time, the file gets the error `one of its clusters belongs to something else, or is there twice`, and the bytes up to there. The same check ends a chain that runs in a circle, and it's there for the blocks of ext4, too.

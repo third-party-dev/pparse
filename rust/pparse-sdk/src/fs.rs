@@ -49,6 +49,29 @@ pub enum Piece {
     Disk(u64, u64),
     Zeros(u64),
     Packed(Packed),
+    Rows(Rows),
+}
+
+/// Some bytes out of every so many: the data of the sectors of a CD, or of the pages of a flash chip.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rows {
+    /// Where the first ones are on the disk, and how far it is from there to the next.
+    pub at: u64,
+    pub step: u64,
+    /// How many there are in each row, and in all of them. Neither is 0.
+    pub take: u64,
+    pub length: u64,
+}
+
+impl Rows {
+    fn count(&self) -> u64 {
+        self.length.div_ceil(self.take.max(1))
+    }
+    /// How many bytes are there if the disk ends at `end`: only whole rows count.
+    fn until(&self, end: u64) -> u64 {
+        let rows = end.checked_sub(self.at.saturating_add(self.take)).map_or(0, |n| n / self.step.max(1) + 1);
+        self.length.min(rows.saturating_mul(self.take))
+    }
 }
 
 /// What a codec makes of some bytes of the disk.
@@ -70,10 +93,11 @@ impl Piece {
         match self {
             Piece::Disk(_, n) | Piece::Zeros(n) => *n,
             Piece::Packed(p) => p.length,
+            Piece::Rows(r) => r.length,
         }
     }
     fn cut(&mut self, length: u64) {
-        let (Piece::Disk(_, n) | Piece::Zeros(n) | Piece::Packed(Packed { length: n, .. })) = self;
+        let (Piece::Disk(_, n) | Piece::Zeros(n) | Piece::Packed(Packed { length: n, .. }) | Piece::Rows(Rows { length: n, .. })) = self;
         *n = (*n).min(length);
     }
 }
@@ -159,6 +183,7 @@ pub trait Volume: Sized {
 /// Places in a state that are none.
 const ZEROS: u64 = u64::MAX;
 const PACKED: u64 = u64::MAX - 1;
+const ROWS: u64 = u64::MAX - 2;
 
 /// The bytes of a state.
 #[derive(Default)]
@@ -183,11 +208,14 @@ impl Saver {
                 Piece::Disk(o, n) => (*o, *n),
                 Piece::Zeros(n) => (ZEROS, *n),
                 Piece::Packed(p) => (PACKED, p.length),
+                Piece::Rows(r) => (ROWS, r.length),
             };
             self.int(at);
             self.int(n);
-            if let Piece::Packed(p) = p {
-                [p.codec, p.at, p.packed, p.skip].into_iter().for_each(|n| self.int(n));
+            match p {
+                Piece::Packed(p) => [p.codec, p.at, p.packed, p.skip].into_iter().for_each(|n| self.int(n)),
+                Piece::Rows(r) => [r.at, r.step, r.take].into_iter().for_each(|n| self.int(n)),
+                _ => {}
             }
         }
     }
@@ -221,6 +249,7 @@ impl Loader<'_> {
             Some(match at {
                 ZEROS => Piece::Zeros(length),
                 PACKED => Piece::Packed(Packed { codec: s.int()?, at: s.int()?, packed: s.int()?, skip: s.int()?, length }),
+                ROWS => Piece::Rows(Rows { at: s.int()?, step: s.int()?, take: s.int()?, length }),
                 _ => Piece::Disk(at, length),
             })
         };
@@ -492,17 +521,18 @@ impl Held {
             }
             Give::Error(code, message) => Held::Error((code, message)),
             Give::Node(mut n) => {
-                let split = n.data.as_ref().is_some_and(|d| d.len() > 1 || matches!(d[..], [Piece::Zeros(_) | Piece::Packed(_)]));
+                let split = n.data.as_ref().is_some_and(|d| d.len() > 1 || matches!(d[..], [Piece::Zeros(_) | Piece::Packed(_) | Piece::Rows(_)]));
                 if let Some(d) = &mut n.data {
                     if d.len() > MOST_PIECES {
                         d.truncate(MOST_PIECES);
                         n.error.get_or_insert((ErrorCode::Limit, TOO_MANY));
                     }
                     // From the first byte that is not there, nothing is given.
-                    if let Some(i) = d.iter().position(|p| matches!(p, Piece::Disk(o, n) | Piece::Packed(Packed { at: o, packed: n, .. }) if o.saturating_add(*n) > end)) {
+                    if let Some(i) = d.iter().position(|p| matches!(p, Piece::Disk(o, n) | Piece::Packed(Packed { at: o, packed: n, .. }) if o.saturating_add(*n) > end) || matches!(p, Piece::Rows(r) if r.until(end) < r.length)) {
                         d.truncate(i + 1);
                         match d.last_mut() {
                             Some(Piece::Disk(o, n)) if *o < end => *n = end - *o,
+                            Some(Piece::Rows(r)) if r.until(end) > 0 => r.length = r.until(end),
                             _ => {
                                 d.pop();
                             }
@@ -694,7 +724,7 @@ impl<V: Volume> St<V> {
                 .map(|(i, d, ..)| {
                     let id = R_JOIN + i;
                     if mapped(d) {
-                        let name = if d.iter().any(|p| matches!(p, Piece::Packed(_))) { V::PACKED } else { "sparse" };
+                        let name = if d.iter().any(|p| matches!(p, Piece::Packed(_) | Piece::Rows(_))) { V::PACKED } else { "sparse" };
                         return PReq::Derive { id, codec: V::ID, params: params(d, name), inputs: vec![span] };
                     }
                     let input = |p: &Piece| if let Piece::Disk(o, n) = p { Some(Span { source: span.source, offset: span.offset + o, length: *n }) } else { None };
@@ -836,7 +866,7 @@ impl<V> Default for Files<V> {
     }
 }
 
-/// The params of the source of a file with holes or packed blocks: `{map: LENGTH, name: "sparse", pieces: [place, length, ...]}`, with -1 as the place of zeros. That of a packed block is `[codec, offset, length on the disk, bytes to leave out]`.
+/// The params of the source of a file with holes or packed blocks: `{map: LENGTH, name: "sparse", pieces: [place, length, ...]}`, with -1 as the place of zeros. That of a packed block is `[codec, offset, length on the disk, bytes to leave out]`, and that of rows `[offset, from one to the next, bytes in each]`.
 fn params(pieces: &[Piece], name: &'static str) -> PV {
     let mut all = Vec::with_capacity(pieces.len() * 2);
     for p in pieces {
@@ -844,6 +874,7 @@ fn params(pieces: &[Piece], name: &'static str) -> PV {
             Piece::Disk(o, _) => PV::int(*o),
             Piece::Zeros(_) => PV::Int(-1),
             Piece::Packed(p) => PV::List([p.codec, p.at, p.packed, p.skip].map(PV::int).into()),
+            Piece::Rows(r) => PV::List([r.at, r.step, r.take].map(PV::int).into()),
         });
         all.push(PV::int(p.length()));
     }
@@ -856,8 +887,11 @@ fn pieces_of(params: &Value) -> Vec<Piece> {
     let number = |v: &Value| if let Value::Int(n) = v { u64::try_from(*n).ok() } else { None };
     let one = |place: &Value, length: u64| match place {
         Value::List(p) => {
-            let [codec, at, packed, skip] = p.iter().filter_map(number).collect::<Vec<_>>()[..] else { return None };
-            Some(Piece::Packed(Packed { codec, at, packed, skip, length }))
+            match p.iter().filter_map(number).collect::<Vec<_>>()[..] {
+                [codec, at, packed, skip] => Some(Piece::Packed(Packed { codec, at, packed, skip, length })),
+                [at, step, take] if take > 0 => Some(Piece::Rows(Rows { at, step, take, length })),
+                _ => None,
+            }
         }
         p => Some(number(p).map_or(Piece::Zeros(length), |o| Piece::Disk(o, length))),
     };
@@ -871,11 +905,22 @@ fn answer(pieces: &[Piece], codecs: &'static [(&'static str, &'static str)], off
         let n = p.length();
         let skip = offset.saturating_sub(at).min(n);
         at = at.saturating_add(n);
+        if let Piece::Rows(r) = p {
+            for i in skip / r.take..r.count() {
+                if out.len() >= map::MOST_PIECES {
+                    break;
+                }
+                let skip = skip.saturating_sub(i * r.take);
+                let length = r.take.min(n - i * r.take) - skip;
+                out.push(map::Piece { length, from: map::From::Span(Span { offset: disk.offset.saturating_add(r.at + i * r.step + skip), length, ..disk }) }.value());
+            }
+            continue;
+        }
         if skip < n && out.len() < map::MOST_PIECES {
             let length = n - skip;
             let from = match p {
                 Piece::Disk(o, _) => map::From::Span(Span { offset: disk.offset.saturating_add(o + skip), length, ..disk }),
-                Piece::Zeros(_) => map::From::Fill(0),
+                Piece::Zeros(_) | Piece::Rows(_) => map::From::Fill(0),
                 Piece::Packed(p) => {
                     let Some((codec, format)) = codecs.get(p.codec as usize) else { break };
                     let span = Span { offset: disk.offset.saturating_add(p.at), length: p.packed, ..disk };
@@ -977,6 +1022,21 @@ mod tests {
         let mut to = Saver::default();
         t.save(&mut to);
         assert_eq!(Taken::load(&mut Loader(&to.0)).unwrap().runs, t.runs);
+    }
+
+    #[test]
+    fn rows() {
+        let r = Rows { at: 16, step: 2352, take: 2048, length: 3 * 2048 };
+        assert_eq!([2063, 2064, 2352 + 2063, 2352 + 2064, 1 << 20].map(|e| r.until(e)), [0, 2048, 2048, 4096, 6144]);
+        let disk = Span { source: 1, offset: 100, length: 1 << 20 };
+        let got = answer(&[Piece::Zeros(10), Piece::Rows(r)], &[], 10 + 2048 + 5, disk).state;
+        let Value::List(got) = got else { panic!() };
+        let got = got.iter().map(|p| map::Piece::read(p).unwrap()).collect::<Vec<_>>();
+        let span = |offset, length| map::Piece { length, from: map::From::Span(Span { source: 1, offset, length }) };
+        assert_eq!(got, [span(100 + 16 + 2352 + 5, 2043), span(100 + 16 + 4704, 2048)]);
+        let mut to = Saver::default();
+        to.pieces(&[Piece::Rows(r)]);
+        assert_eq!(Loader(&to.0).pieces().unwrap(), [Piece::Rows(r)]);
     }
 
     #[test]

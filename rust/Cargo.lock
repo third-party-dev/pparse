@@ -232,6 +232,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-cue"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-deflate"
 version = "0.1.0"
 dependencies = [
@@ -467,6 +474,13 @@ version = "0.1.0"
 dependencies = [
  "pparse-codec",
  "pparse-digest",
+ "pparse-sdk",
+]
+
+[[package]]
+name = "pparse-plugin-rawcd"
+version = "0.1.0"
+dependencies = [
  "pparse-sdk",
 ]
 

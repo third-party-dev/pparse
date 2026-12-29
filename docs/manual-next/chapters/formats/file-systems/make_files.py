@@ -9,5 +9,5 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 for _ in range(5):
     ROOT = os.path.dirname(ROOT)
 
-for name in ("fat12.img", "exfat.img", "ext4.img", "tiny.iso"):
+for name in ("fat12.img", "exfat.img", "ext4.img", "tiny.iso", "cd.bin", "cd.cue"):
     shutil.copy(os.path.join(ROOT, "fixtures", "disks", name), sys.argv[1])

@@ -36,6 +36,8 @@ members = [
     "plugins/vfat",
     "plugins/exfat",
     "plugins/iso9660",
+    "plugins/rawcd",
+    "plugins/cue",
     "plugins/ext4",
     "plugins/mbr",
     "plugins/bzip2",
