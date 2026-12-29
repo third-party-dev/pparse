@@ -1,13 +1,6 @@
 # Tensors on disk
 
-You have a ticket for row 3, seat 2. The theater has rows of four seats, and tonight, for reasons nobody
-explains, the staff have carried all the seats out to the parking lot and stood them in one long line. Where is yours?
-
-If you know that they were taken out row by row, starting with the first, it's easy. Two full rows come before
-yours, which makes eight seats, and then one more in your own row. Skip nine, and sit down.
-
-That's the whole of this chapter. A file is the parking lot: one long line, with no rows in it. A tensor is the
-theater. Everything a format says about a tensor is there to let you walk to the right seat.
+A tensor has rows and columns, and a file is one long line of bytes. This chapter shows how the one is stored in the other, how much room it takes, and how you find a single number.
 
 > **The question.** A file is a line and a tensor has rows, columns and often more. What has to be written
 > down so that the tensor can be rebuilt, and what happens if it's read back the wrong way?
@@ -18,7 +11,11 @@ A **tensor** is a grid of numbers. With one row it's what mathematicians call a 
 columns a matrix, and beyond that people simply say tensor. A color photo is one, with
 three dimensions: height, width and color.
 
-Here is the parking lot from before, as a file. Each seat has a number that says where it belongs: 302 is row 3, seat 2.
+Imagine a theater with rows of four seats. The staff have carried all the seats out to the parking lot and stood them in one long line,
+row by row. Your ticket says row 3, seat 2. Two full rows come before yours, which makes eight seats, and then one more in your own row. Skip nine, and sit down.
+The file is the parking lot, the tensor is the theater, and everything a format says about a tensor is there to let you walk to the right seat.
+
+Here is the parking lot, as a file. Each seat has a number that says where it belongs: 302 is row 3, seat 2.
 
 ```console
 $ xxd -g2 -c8 -e seats.dat

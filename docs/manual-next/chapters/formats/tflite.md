@@ -1,14 +1,12 @@
 # TensorFlow Lite
 
-When you ask a phone for the time in a noisy kitchen, a small network is listening for its name. It's been listening all day. It has a few hundred kilobytes to live on, and it mustn't warm up your pocket.
-
-Models for jobs like that are usually TensorFlow Lite files. The format came out in 2017, and it's on more devices than any other in this book. In 2024 Google renamed the project LiteRT. The files are still called `.tflite`, and nothing in them has changed.
+TensorFlow Lite is the format for networks on phones and small chips. The project has been called LiteRT since 2024, but the files are still `.tflite`, and nothing in them has changed.
 
 > **The question.** What do you change about a model file when the program that reads it is on a phone, or on a chip that costs a dollar?
 
 ## The first bytes
 
-A `.tflite` is a FlatBuffers file. This is a small one for testing:
+The format came out in 2017, and it's on more devices than any other in this book. A `.tflite` is a FlatBuffers file. This is a small one for testing:
 
 ```console
 $ xxd -g1 -l 64 tiny.tflite
@@ -55,7 +53,7 @@ $ pparse get 'tiny.tflite#ns+tflite:/w' --bytes | xxd -g4 -e
 
 ## Why describe tensors that don't exist?
 
-Because a phone likes to know in advance. With all shapes and types on the table, the program can work out before it starts how much memory it needs at the worst moment. It takes that much once, and never asks for more. On a chip without an operating system, that's the only way it can work at all.
+Because a phone likes to know in advance. The small network that listens for the phone's name all day has a few hundred kilobytes to live on, and it mustn't warm up your pocket. With all shapes and types on the table, the program can work out before it starts how much memory it needs at the worst moment. It takes that much once, and never asks for more. On a chip without an operating system, that's the only way it can work at all.
 
 There's a second benefit. The weights lie in the file at addresses that suit the processor, so they can be used from there. The model isn't "loaded". It's opened.
 

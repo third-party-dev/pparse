@@ -2,17 +2,13 @@
 
 <!-- files from: pickle -->
 
-PyTorch had a problem that many wished they had: everyone was using it.
-
-It had grown out of a library called Torch, whose users wrote their programs in Lua. In 2016 a group of them began to move it to Python. To store a model they took what Python had at hand. That was `pickle`, and `torch.save(anything, "file.pt")` just worked. It was a sensible choice for researchers who saved their own work and loaded it again on Monday.
-
-Then people started to pass these files on. And the leaflet from the last chapter, meant for your own workshop, went out to strangers by the million.
+A PyTorch file, `.pt`, `.pth` or `.bin`, is a ZIP archive with a pickle in it and the weights beside that. This chapter shows how to find a tensor in it, and what PyTorch has done about the danger of pickles.
 
 > **The question.** What is in a `.pt` file, where are the weights, and what did PyTorch do about the danger?
 
 ## A bag with a leaflet
 
-So a PyTorch file has two kinds of things, and it keeps them apart. There's one pickle, the leaflet, that says how the objects are put together. And there are the weights, in separate bags with numbers on them. Everything is in one box: a ZIP archive.
+A PyTorch file has two kinds of things, and it keeps them apart. There's one pickle, the leaflet from the last chapter, that says how the objects are put together. And there are the weights, in separate bags with numbers on them. Everything is in one box: a ZIP archive.
 
 ```console
 $ python3 -m zipfile -l torch.pt | cut -c1-32,67-
@@ -140,6 +136,8 @@ These are the names of the building blocks of the network, and nothing in this l
 That's why people recommend state dicts. It's for safety, and also so that the file still opens in five years.
 
 ## The door gets a lock
+
+PyTorch grew out of a library called Torch, whose users wrote their programs in Lua. When a group of them began to move it to Python in 2016, they took what Python had at hand to store a model, and that was `pickle`. It was a sensible choice for researchers who saved their own work and loaded it again on Monday. Then people started to pass these files on, and the leaflet, meant for your own workshop, went out to strangers by the million.
 
 The danger was known from the beginning, and the documentation warned about it. Warnings didn't help much.
 

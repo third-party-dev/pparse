@@ -179,7 +179,7 @@ XML: `pparse parse FILE --dump xml [--fidelity index|values|resume]`, `pparse xm
 ## The manual
 
 `docs/manual-next` has the pparse book. `./do docs` builds it into `outputs/manual` as PDF, EPUB and web pages; `TARGETS=llms ./do docs` makes one Markdown file, for a language model.
-It needs Docker or Podman, and the program `docpub` in the `PATH` or in the variable `DOCPUB`. If that's missing, the command says how to get it. How to add a chapter is in `docs/README.md` of yannt-ws.
+It calls the program `docpub`, which has to be in the `PATH` or in the variable `DOCPUB`. If that's missing, the command says how to get it. How to add a chapter is in `docs/README.md` of yannt-ws.
 
 ## Plugin backends: throughput
 

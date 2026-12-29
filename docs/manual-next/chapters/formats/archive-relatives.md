@@ -1,8 +1,6 @@
 # More models in archives
 
-Suppose you've invented a model format that needs three things: a description, a list of labels, and the weights. You could design a header, a table of contents and a signature. Or you could put three files into a ZIP and go to lunch.
-
-Many people have gone to lunch. In this chapter there are ten formats, and eight of them are an archive or a folder at heart. It's the shortest way to a format that works, and often it's a good one too: anyone can open it, look inside, and see files with sensible names.
+Ten more formats that you'll meet around models, most of them an archive or a folder: Keras, Deeplearning4j, ML.NET, MediaPipe, Qualcomm's DLC, NNabla, NNEF, NNR, 7z and RAR. This chapter says how you tell them apart, and what's in each.
 
 > **The question.** If a file starts with `PK`, how do you find out what it really is?
 
@@ -162,7 +160,7 @@ These two aren't model formats, but models come in them.
 <figcaption>RAR: every block has a checksum, a size and a kind.</figcaption>
 </figure>
 
-Remember the two broken models at the beginning of the pickle chapter? They were PyTorch files, but packed as 7z and not as ZIP. PyTorch couldn't load them the normal way, and the scanner didn't look into them.
+Remember the two broken models from the pickle chapter? They were PyTorch files, but packed as 7z and not as ZIP. PyTorch couldn't load them the normal way, and the scanner didn't look into them.
 
 > **Rule.** An unusual wrapper around a usual thing deserves a second look. Somebody went to some trouble.
 

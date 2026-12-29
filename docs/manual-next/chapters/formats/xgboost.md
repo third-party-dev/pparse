@@ -1,10 +1,6 @@
 # XGBoost
 
-In 2014 the physicists at CERN did something unusual. They put the data from a search for the Higgs boson on the web, and invited everybody to do better than they could. More than 1,700 teams took part. Deep neural networks were all the rage that year, and one did win.
-
-But when the organizers looked at who had come close, they kept finding the same tool, by a student named Tianqi Chen. It didn't have a network in it, or a single matrix. It asked questions that you could answer with yes or no. Chen and a partner were given a prize of their own for it, and in the following years it won so many competitions that people got bored.
-
-It's called XGBoost. If a bank has turned down your loan, there's a fair chance that such a model had a say.
+XGBoost makes models out of decision trees. Its file has no layers and no matrices, only a list of trees, and this chapter reads one and plays it through.
 
 > **The question.** What does a model look like in a file if it isn't made of tensors, but of questions?
 
@@ -15,6 +11,8 @@ You know the game. *Is it an animal? Can it fly? Is it larger than a cat?* After
 One tree isn't very smart. XGBoost has hundreds, and they work like strokes in golf. The first gets you roughly near the hole. The second doesn't start from the beginning. It starts where the ball is, and only corrects what's missing. So does the third. In the end, you add up all the strokes.
 
 That's called **boosting**, and it's all the theory that you need to read the file.
+
+> **Story. The prize for not winning.** In 2014 the physicists at CERN put the data from a search for the Higgs boson on the web, and invited everybody to do better than they could. More than 1,700 teams took part, and a deep neural network won. But when the organizers looked at who had come close, they kept finding the same tool, by a student named Tianqi Chen. Chen and a partner were given a prize of their own for it.
 
 ## A whole model
 
@@ -61,7 +59,7 @@ alpha < 0.079 ?
 
 ## Playing it through
 
-Take a customer with alpha 0.5 and beta 0. The first tree asks: is alpha less than 0.079? No. Is beta less than -1.309? No. So we're at number 6, and the verdict is 0.483.
+Say that a bank uses this model to decide on loans. Take a customer with alpha 0.5 and beta 0. The first tree asks: is alpha less than 0.079? No. Is beta less than -1.309? No. So we're at number 6, and the verdict is 0.483.
 
 The second tree does the same, and gives 0.425. Together that's 0.908. Is that a probability? Not yet. The file says `binary:logistic` as its objective. That means one more step, a curve that squeezes any number into the range from 0 to 1.
 

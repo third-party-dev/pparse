@@ -1,14 +1,12 @@
 # OpenVINO
 
-According to a story that IKEA likes to tell, a young employee named Gillis Lundgren was trying to get a table into a car after a photo shoot in the 1950s. It didn't fit. So off came the legs. They were laid flat beside the top, and an industry was born.
+OpenVINO is Intel's format for running trained networks fast on its processors. A model is two files: `model.xml` describes the network, and `model.bin` has the numbers.
 
-Historians of furniture will tell you that flat packs are older than that. But everyone who has ever sat on the floor among wooden boards knows the result: a booklet with drawings, and a bag of parts. The booklet has no parts in it. The bag doesn't say what it's for. Neither is any use without the other.
-
-There's a whole family of model formats like that, and OpenVINO is a good one to start with. Intel released it in 2018, to make trained networks run fast on its processors. A model is two files, `model.xml` and `model.bin`. The first is a booklet, and the second is a bag of numbers.
-
-> **The question.** The weights are in a file with no names, no sizes and no structure at all. How do you find the ones you want, and what do you do when the booklet is lost?
+> **The question.** The weights are in a file with no names, no sizes and no structure at all. How do you find the ones you want, and what do you do when the other file is lost?
 
 ## The bag
+
+Everyone who has ever sat on the floor among wooden boards knows how this works: there's a booklet with drawings, and a bag of parts. The booklet has no parts in it. The bag doesn't say what it's for. Neither is any use without the other. `model.xml` is the booklet, and `model.bin` is the bag.
 
 Our toy network takes two numbers, multiplies them by `w` and adds `b`. This is its entire `.bin`:
 

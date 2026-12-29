@@ -1,12 +1,6 @@
 # Files that are too big or broken
 
-Every holiday cottage has a jigsaw puzzle, and there are always pieces missing. Nobody packs it away
-for that reason. You put together what's there. By the end you know it's a harbor with two boats, and exactly where the three holes
-are.
-
-Software is rarely so relaxed. Give most programs a file with a piece missing and they'll report an error and hand
-you nothing, not even the 90% that was fine. This isn't laziness. A program that wants to *use* a model
-has no use for most of one. But if you want to *know* something about the file, the harbor is still there.
+pparse can read a file that's larger than memory, and one that was cut off or damaged. This chapter shows both.
 
 > **The question.** How can a file be read that doesn't fit in memory, or that stops in the middle? And why do those
 > turn out to be the same problem?
@@ -76,7 +70,11 @@ Read it from the top. The compressed file ends too early. What could be decompre
 It has a first model, complete, with its tensor. It has a second one, of which 4,041 bytes out of 4,080 are there. Of the third there's no trace, and
 nothing claims otherwise.
 
-Each `!` is on the exact node that has the problem. Nothing above or beside it was thrown away. That's the jigsaw, with the holes marked.
+Each `!` is on the exact node that has the problem. Nothing above or beside it was thrown away.
+
+Think of the jigsaw puzzle in a holiday cottage. There are always pieces missing, and nobody packs it away for that reason. By the end you know that
+it's a harbor with two boats, and exactly where the three holes are. A program that wants to *use* a model can't do much with most of one, so it reports an error and hands you nothing.
+But if you want to *know* something about the file, the harbor is still there.
 
 The second model was nearly complete, so let's not give up on it either. Its tensor should have 4,000 bytes:
 

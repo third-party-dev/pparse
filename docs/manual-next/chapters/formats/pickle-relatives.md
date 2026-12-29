@@ -1,8 +1,6 @@
 # More objects on disk
 
-Every programming language gets there sooner or later. Somebody has an object in memory, wants it back tomorrow, and asks why the language can't take care of that. So Python got pickle, Java got `Serializable`, and Lua's Torch wrote its own. Each was convenient. And each found out, some years on, that convenience had left a window open.
-
-This chapter is about the models that were stored like this. Many of them aren't neural networks. They are decision trees, forests and regressions, the kind that decide in a bank or a hospital, and they tend to stay in service for a long time.
+Some models are stored as the objects of a program: those of scikit-learn, joblib and Lasagne in Python, of Torch7 in Lua, and of Java programs such as Weka. Many are decision trees and regressions, not neural networks, and stay in service for a long time.
 
 > **The question.** What does a model look like when it's stored as the objects of a program? And what do you need to know to read it?
 

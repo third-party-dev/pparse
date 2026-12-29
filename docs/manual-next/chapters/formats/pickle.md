@@ -1,10 +1,6 @@
 # Pickle
 
-In February 2025, researchers at the security firm ReversingLabs found two models on Hugging Face that weren't what they seemed. Whoever loaded one opened a connection to a stranger's computer, and the stranger could then type commands on theirs.
-
-The odd thing was that the files were broken. Loading them ended with an error message, and one might think that a file that doesn't load can't do any harm. But by the time the error appeared, the harm was done. The commands were at the front of the file, and the damage was behind them.
-
-To see how a file can do that, you have to know that this one isn't really data. It's a list of instructions.
+Pickle is Python's own way of storing objects, and many models are stored with it. A pickle isn't data but a list of instructions, so loading one from a stranger can hand them your computer. This chapter shows how that works, and how to look inside without loading it.
 
 > **The question.** Why would anyone store a model as a program? And how can you look at one without running it?
 
@@ -111,7 +107,7 @@ And `print` is only polite. The file could just as well fetch the function that 
 
 ## Being broken doesn't help
 
-Now you can explain the odd models from the beginning. In `broken.pkl` the last two bytes are nonsense:
+The two models from [Why not just load it?](../basics/loading.md) were broken on purpose, and still did their harm. One might think that a file that doesn't load can't. In `broken.pkl` the last two bytes are nonsense:
 
 ```console
 $ python3 -u -c "import pickle; pickle.load(open('broken.pkl', 'rb'))" 2>&1 | grep -v '^ '
@@ -122,7 +118,7 @@ _pickle.UnpicklingError: invalid load key, '\xff'.
 
 The greeting comes first, and the error later. The machine doesn't check the leaflet before it starts. It follows it line by line, and when it gets to the smudged one, the front door has been open for a while.
 
-The researchers called it "nullifAI", since it also nullified a scanner: the tool that was meant to find such files gave up at the damage.
+The researchers who found those two models called it "nullifAI", since it also nullified a scanner: the tool that was meant to find such files gave up at the damage.
 
 ## Reading a leaflet without building
 

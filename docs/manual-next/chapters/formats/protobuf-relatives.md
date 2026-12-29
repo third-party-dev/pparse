@@ -1,12 +1,12 @@
 # More messages with numbers
 
-Caffe, one of the first frameworks that everyone in computer vision used, was written by Yangqing Jia as a graduate student at Berkeley. The networks needed a file format, and there was more interesting work to do than inventing one. So Jia took Protocol Buffers, wrote down a schema, and went back to work.
-
-It was such a sensible decision that nearly everybody made it again afterwards. This chapter visits a dozen formats, and each is a protobuf message with its own instructions. You know how to read every one of them already. What's left are the differences, and there are only three questions.
+Twelve more formats are protobuf messages, each with a schema of its own: Caffe, Caffe2, TensorFlow, Core ML, MindIR, PaddlePaddle, CNTK, BigDL, UFF, Vitis AI, SnapML and SentencePiece. This chapter says for each what's different.
 
 > **The question.** For any format that's built on protobuf: where's the graph, where are the weights, and how do you know which format it is?
 
 ## Caffe and Caffe2: where it began
+
+Caffe, one of the first frameworks that everyone in computer vision used, was written by Yangqing Jia as a graduate student at Berkeley. The networks needed a file format, and there was more interesting work to do than inventing one, so Jia wrote down a schema for Protocol Buffers. Nearly everybody after that made the same decision.
 
 A Caffe model comes as a `.prototxt` and a `.caffemodel`. They're the same message twice, once as text and once in binary, and only the binary one has weights in it. Each layer carries its own.
 

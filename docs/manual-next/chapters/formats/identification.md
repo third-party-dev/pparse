@@ -1,10 +1,6 @@
 # Which format is this?
 
-The first Unix computers started a program by loading the file and jumping to its first byte. So that byte had to be an instruction. It said: jump over the header, eight words further on. As a number, that instruction was 0407.
-
-Later the header was treated differently, and the jump wasn't needed anymore. But by then, programs had begun to look at it. If a file started with 0407, it was a program. There were soon other numbers for other kinds. People called them **magic numbers**, and a tool called `file` made a list.
-
-That was in the 1970s, and we still do it like this. You look at the first few bytes, and they tell you who's there.
+This chapter is for a file whose format you don't know. It shows what the name, the first bytes and the structure can tell you, and has a table of all the signatures in this book.
 
 > **The question.** What do you do with a file whose name you can't trust, or that has none?
 
@@ -14,7 +10,7 @@ The person at the door of a wedding has three ways of finding out whether you're
 
 **The name** is the extension. It's quick, and proves next to nothing. At least ten of the formats in this book have used `.bin`, and nine have used `.model`.
 
-**The invitation** is the signature. It's much better. But anybody can carry an invitation, and some formats don't send any.
+**The invitation** is the signature. It's much better. But anybody can carry an invitation, and some formats don't send any. Such first bytes are called **magic numbers**, and it began with programs. The first Unix computers started one by loading the file and jumping to its first byte, so that had to be an instruction: jump over the header. As a number, it was 0407. Later the jump wasn't needed anymore, but by then other programs had begun to look at the number to see what a file was.
 
 **Knowing who's getting married** is the structure. Is the length plausible? Do the offsets stay inside the file? Does the list of parts end where the file does? A wrong format hardly ever passes this by accident.
 

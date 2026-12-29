@@ -2,13 +2,7 @@
 
 <!-- files from: new-format -->
 
-In April 2014, people all over the world were told to change their passwords. The reason was a small part of a program that's used for secure connections. A computer could ask another one, "Are you still there? If so, answer with this word: *lamp*. It has 4 letters." The other one answered: "lamp".
-
-But you could also say: "Answer with this word: *lamp*. It has 64,000 letters." And the other computer took you by your word. It sent `lamp`, and then 63,996 more bytes that happened to be next to it in memory. There might be anything in them, passwords and secret keys included. The bug was named Heartbleed.
-
-The program was good, and many people had looked at it. It was missing a single question: *Is there really that much?*
-
-Every parser that you'll ever write reads a length that somebody else has written down. So this question will be with us for the whole chapter.
+This chapter adds a format to pparse. It writes a plugin in Python, starts it, and then tests it with files that are cut off, damaged, or lie about their own size.
 
 > **The question.** What does it take to teach pparse a new format, and to have it survive files that lie?
 
@@ -124,6 +118,8 @@ if __name__ == "__main__":
 **Reading the table.** `read_table` is almost the same as in our script. It gets bytes and returns a list. It's a normal function that knows nothing about pparse, and so you can test it on its own.
 
 **Is there really that much?** The table may be longer than 4,096 bytes. Then Python complains that the data is too short, and we have to find out why. If there's more in the file, we ask for four times as much and start over. If there isn't, the file has been cut off.
+
+> **Story. Four letters.** In April 2014, people all over the world were told to change their passwords. In a program that's used for secure connections, a computer could ask another one: "Are you still there? If so, answer with this word: *lamp*. It has 4 letters." But it could also say that the word had 64,000 letters. Then the other one sent `lamp`, and 63,996 more bytes that happened to be next to it in memory, passwords and secret keys perhaps included. The bug was named Heartbleed. The program was good, and many people had looked at it. It was missing a single question: is there really that much?
 
 **Saying what we found.** An `AddOp` adds a node to the tree. It has a kind, a place in the file, and a value. The place is a `Span`: source, offset and length. The numbers themselves aren't in it. If anyone wants them, the span says where they are.
 

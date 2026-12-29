@@ -1,10 +1,6 @@
 # An unknown file, start to finish
 
-In August 1986 the computers of a laboratory in Berkeley were 75 cents off. Two programs kept track of who'd used how much computer time, and they didn't agree. Cliff Stoll, an astronomer who'd just been moved to the computer center, was asked to find out why.
-
-It would've been easy to round it off. Instead Stoll looked for the 75 cents, and found a user who shouldn't have been there. Many months later that led to a group in Germany that broke into military computers and sold what they found to the KGB.
-
-Most small discrepancies are just that. But nobody knows which kind it is until someone has followed it to the end. This chapter follows one file to the end.
+This chapter follows one unknown file from the first look to a written report: what's in it, how we know, and what's left over.
 
 > **The question.** Someone gives you a file and asks, "What's in it?" Where do you begin, when are you finished, and what do you write down?
 
@@ -151,9 +147,9 @@ The last one goes on the list of open questions.
 
 ```console
 $ yannt 'update.bin#dat+slice:/?offset=1024&length=1728' --want mlmodel:fingerprints --format table | grep "^("
-(values)        01e113b8666522c6fed84c6d1c22853b72cfc4cfc1d667664bebc443f274aba0
-(architecture)  d5bcc3a6a993831aea95e9d15c481aa0edd438f6efd43fd395b363d2eab106a8
-(shapes)        33b86a8f6ee50a5e69417ccad38d3e437900af3ebeb68b3b2d3c81f38ee7fa44
+(values)        -       01e113b8666522c6fed84c6d1c22853b72cfc4cfc1d667664bebc443f274aba0
+(architecture)  -       d5bcc3a6a993831aea95e9d15c481aa0edd438f6efd43fd395b363d2eab106a8
+(shapes)        -       33b86a8f6ee50a5e69417ccad38d3e437900af3ebeb68b3b2d3c81f38ee7fa44
 ```
 
 With these three numbers you can search a collection of known models. If `(values)` turns up in it, you know where the model is from. In this case it does: it's a test file that comes with pparse.
@@ -172,6 +168,10 @@ It's the settings: the names of the two classes, and an address. The model decid
 This is the most interesting line in the whole file, and it isn't in the model at all. If we'd stopped as soon as we'd found the model, we would have missed it.
 
 ## Where are the 75 cents?
+
+In August 1986 the computers of a laboratory in Berkeley were 75 cents off. Two programs kept track of who'd used how much computer time, and they didn't agree. It would've been easy to round it off. Instead Cliff Stoll, an astronomer who'd just been moved to the computer center, looked for the 75 cents, and found a user who shouldn't have been there. Months later that led to a group in Germany that broke into military computers and sold what they found to the KGB.
+
+Most small discrepancies are just that. But nobody knows which kind it is until someone has followed it to the end.
 
 We've looked at three pieces. Now we'll count. Every byte of the file has to belong to something.
 

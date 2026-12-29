@@ -1,12 +1,6 @@
 # The design of pparse
 
-In 1972, David Parnas published a paper about a program that hardly anyone needed. It took a list of titles and printed an index in which every title appeared once for each of its words. A good
-programmer, Parnas said, could build it in a week or two.
-
-The program wasn't the point. Parnas cut it into parts twice. The first way followed the work: one part to read the titles, one to shift the words around, one to sort, one to print. Most people would do it like that, then and now. The second
-way began with a list of things that were hard to decide or likely to change, such as how the titles are kept in memory, and gave each of them a part of its own to hide in.
-
-Both programs worked. Then Parnas asked what happens when somebody changes their mind about how the titles are kept. In the first one, every part had to be rewritten. In the second, one did.
+pparse has a host, a core, a platform and dozens of plugins. This chapter shows which problem each of these parts solves, starting from a parser of six lines that has none of them.
 
 > **The question.** pparse is cut into a host, a core, a platform and dozens of plugins. Why along these lines? What is hidden behind each of them, and what does it cost?
 
@@ -64,7 +58,10 @@ return. The part that calls them again and again is the **driver**.
 places: inside the program, in a sealed box, or in a process of its own.
 
 Look at what each of these parts hides. Nobody but the sources knows how bytes are fetched. Nobody but the driver knows in which order things happen. Nobody but the store knows how facts are kept. When one of these
-decisions changes, one part changes. Parnas would recognize it.
+decisions changes, one part changes.
+
+David Parnas published that idea in 1972, with a program that hardly anyone needed: it took a list of titles and printed an index of their words. Parnas cut it into parts twice. The first way followed the work: one part to read, one to shift the words around, one to sort, one to print. The second gave each decision that was
+likely to change a part of its own to hide in. Both programs worked. But when somebody changed their mind about how the titles are kept in memory, every part of the first had to be rewritten, and one part of the second.
 
 ## The parts together
 

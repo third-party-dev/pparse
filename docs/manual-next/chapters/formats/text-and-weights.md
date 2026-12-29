@@ -1,14 +1,14 @@
 # More text and weights
 
-Joseph Redmon, who wrote the object detector YOLO and the small framework under it, published the code with a license that begins: THIS SOFTWARE LICENSE IS PROVIDED "ALL CAPS" SO THAT YOU KNOW IT IS SUPER SERIOUS. It has three points. The code is public domain. Do whatever you want with it. "Stop emailing me about it!"
-
-You can feel the same impatience with ceremony in the framework's file format, and it's a pleasure to read for that reason. This chapter goes through eight formats that split a model into text and numbers, as OpenVINO does. Each of them has left something out of the text. What it left out is the thing you'll need to know.
+Eight more formats split a model into a text and a file of numbers, as OpenVINO does: Darknet, ncnn, TNN, Espresso, Acuity, MXNet, TVM and QNN. Each has left something out of the text, and you need to know what.
 
 > **The question.** If the text doesn't say where in the second file a weight is, how do you find it?
 
 ## Darknet: count it yourself
 
-Redmon's framework is called Darknet. A model is a `.cfg` and a `.weights`. This is a complete network with two layers:
+Joseph Redmon wrote the object detector YOLO, and Darknet, the small framework under it. The license of the code begins: THIS SOFTWARE LICENSE IS PROVIDED "ALL CAPS" SO THAT YOU KNOW IT IS SUPER SERIOUS. It has three points. The code is public domain. Do whatever you want with it. "Stop emailing me about it!"
+
+The file format has the same impatience with ceremony. A model is a `.cfg` and a `.weights`. This is a complete network with two layers:
 
 ```console
 $ cat toy.cfg

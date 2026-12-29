@@ -1,8 +1,6 @@
 # What does a program remember?
 
-In 2008, a group around Alex Halderman at Princeton pulled the memory out of running computers. People believed that such memory forgets everything the moment the power goes. It doesn't. Cooled with a can of compressed air held upside down, it kept nearly every bit for minutes, long enough to put it into another machine and read the keys of encrypted disks from it.
-
-A model on a disk can be encrypted, too, or packed in a way that nobody knows. But to use it, the program has to put it into its memory, and there it usually lies in the open.
+This chapter finds models in the memory of a program, in a dump or while it runs. It's worth a look when the file on the disk is encrypted or packed: to use a model, a program has to unpack it, and there it usually lies in the open. At the end, the same hunt goes through an S3 bucket.
 
 > **The question.** Which models does a program have in its memory, at which addresses, and what is lost on the way from the file to there?
 
@@ -26,6 +24,8 @@ $ cat cats.dump.regions
 In the last line is a `-` where the others have an offset. That region was there, but the dump doesn't have its bytes.
 
 > **A warning.** A dump has everything that the program had in memory at that moment: passwords, keys, and what its users wrote. Treat it like the most secret thing in it. Don't mail it, don't put it into a bug report, and delete it when you're done.
+
+> **Story. Cooled memory.** In 2008, a group around Alex Halderman at Princeton pulled the memory out of running computers. People believed that such memory forgets everything the moment the power goes. Cooled with a can of compressed air held upside down, it kept nearly every bit for minutes, long enough to put it into another machine and read the keys of encrypted disks from it.
 
 ## Hunting there
 

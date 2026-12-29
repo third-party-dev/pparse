@@ -1,10 +1,6 @@
 # JSON
 
-In April 2001, two people at a small company wanted to send some data from a web server to a browser, without loading the page again. Douglas Crockford and Chip Morningstar had an idea. A browser can already read JavaScript. So why not send the data as a piece of JavaScript?
-
-The first message didn't work. One of the names in it was `do`, and in JavaScript `do` is a reserved word. They could have made a list of names that nobody may use. Instead they decided that *all* names go in quotes, and the matter was settled for good.
-
-That's how many of the rules of JSON came about. Crockford never claimed to have invented it. It was a discovery, Crockford says, since it had been there all along.
+JSON is the usual text format for what goes around the weights: settings, vocabularies, and lists of tensors. It looks simple, and this chapter shows where programs disagree about it.
 
 > **The question.** JSON is meant for people to read. What do you need to know when a *program* reads it, and it decides where the weights are?
 
@@ -17,7 +13,9 @@ $ cat toy.json
 {"name": "toy", "w": [1.0, 2.5e-3], "w": [7]}
 ```
 
-Curly brackets hold pairs of names and values, and square ones hold lists. There are texts, numbers, `true`, `false` and `null`, and nothing else. The whole grammar fits on a business card, and Crockford did have such a card.
+Curly brackets hold pairs of names and values, and square ones hold lists. There are texts, numbers, `true`, `false` and `null`, and nothing else. The whole grammar fits on a business card, and Douglas Crockford, who wrote it down, did have such a card.
+
+> **Story. The word that broke it.** In April 2001, Crockford and Chip Morningstar wanted to send data from a web server to a browser, and had the idea of sending it as a piece of JavaScript, which a browser can read anyway. The first message didn't work. One of the names in it was `do`, and that's a reserved word in JavaScript. They could have made a list of names that nobody may use. Instead they decided that *all* names go in quotes.
 
 You've met JSON in every other chapter: as the header of Safetensors, in the attributes of HDF5, as `config.json`, in Zarr. It's the usual language for whatever goes *around* the weights.
 

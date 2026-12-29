@@ -1,17 +1,15 @@
 # Files inside files
 
-The largest set of Russian nesting dolls on record has 51 of them. The outermost is 54 cm tall. The last is about 3 mm, which is
-roughly a sesame seed with a face.
-
-The files that models travel in don't go quite so deep, but the principle is familiar. A `.tar.gz` is a tar inside a gzip. A PyTorch model is a ZIP with a pickle inside. A Keras model is a
-ZIP with an HDF5 file in it, and that is practically a file system of its own. The doll you're looking for is always the smallest.
+Models are often inside other files, several layers deep. This chapter shows how pparse opens all of the layers, and how it keeps track of where bytes came from.
 
 > **The question.** How do you get to a tensor that's four layers down? And how does a program keep track of where bytes came
 > from, when half of them exist in no file at all?
 
 ## Open all of them
 
-`delivery.tar.gz` was made for this chapter: a tiny model, zipped, put in a tar, and compressed. One command opens the whole set:
+A `.tar.gz` is a tar inside a gzip. A PyTorch model is a ZIP with a pickle inside. A Keras model is a ZIP with an HDF5 file in it, and that is practically a file system of its own.
+
+`delivery.tar.gz` was made for this chapter: a tiny model, zipped, put in a tar, and compressed. One command opens all of it:
 
 ```console
 $ pparse parse delivery.tar.gz | grep -E '^ *(stream|entry|data|tensor)' | cut -c1-79
@@ -85,7 +83,7 @@ nearest one instead of starting over.
 There's a trap in "open everything". A file called `42.zip` has been going around the internet for decades, and nobody knows who made it. It's 42 KB. Inside are 16 ZIP files, each of which holds 16 more, five levels
 down. Unpacked completely, it comes to about 4.5 petabytes. A program that dutifully opens everything won't come back from it soon.
 
-Worse, some compressed files decompress to *themselves*. The programmer Russ Cox published a few in 2010. Those have no innermost doll at all.
+Worse, some compressed files decompress to *themselves*. The programmer Russ Cox published a few in 2010. The largest set of Russian nesting dolls on record has 51 of them, down to one of the size of a sesame seed. These files have no innermost doll at all.
 
 So the host counts. At most 16 sources may be made from one another. No honest file comes close to that, and anything deeper is noted and left shut. This one has the word "hello" in it, compressed 20 times over:
 

@@ -1,8 +1,6 @@
 # More things made for one machine
 
-In the last chapter we opened model files and found programs in them. It also happens the other way round. A model goes missing, and it turns up in the middle of a program: an app on a phone, a driver, the firmware of a camera.
-
-So we need two kinds of formats here. First come the ones that programs are stored in. Then come the remaining chips, each with a format of its own.
+First come the formats that programs are stored in, ELF, PE, Mach-O and CUDA's fatbins, since models are often hidden in the middle of one. Then come MLIR and the formats of more chips.
 
 > **The question.** How do you recognize machine code, and where in it would you look for a model?
 

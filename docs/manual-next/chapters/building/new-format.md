@@ -1,16 +1,14 @@
 # Working out a new format
 
-Andrew Tridgell wanted Linux computers to share files with Windows computers, and nobody would say how Windows did it. In 2003 Tridgell explained how it was worked out anyway, with a story about a French café.
-
-You sit in a café in France, and you don't speak French. You're hungry. So you listen to the next table. Someone says a word to the waiter, and gets a coffee. You write it down. After a few days you have a list of words, and of what came after them. But some things nobody ever orders while you're there. So you go on to say words yourself, any words, and see what the waiter does. If you get it wrong, the waiter swears, and even that's useful, because a waiter swears differently at a word that doesn't exist than at a dish that's sold out.
-
-In the end you've got a list, and you give it to a friend. If the friend gets coffee too, the list is right.
-
-This is how you work out a file format. You need no secret documents, and you don't have to take the program apart. You need patience, and a waiter.
+This chapter works out a file format that nobody has described. You need a program that writes such files, or enough of them to compare, and no secret documents.
 
 > **The question.** How do you get from a file that nobody has described to a description that somebody else could use?
 
 ## Our waiter
+
+Andrew Tridgell worked out how Windows computers share files, which nobody would tell, and explained the method in 2003 with a story about a French café.
+
+You sit in the café, you're hungry, and you don't speak French. So you listen to the next table. Someone says a word to the waiter, and gets a coffee. You write it down. But some things nobody ever orders while you're there. So you go on to say words yourself, any words, and see what the waiter does. If you get it wrong, the waiter swears, and even that's useful, because a waiter swears differently at a word that doesn't exist than at a dish that's sold out. In the end you give your list to a friend. If the friend gets coffee too, the list is right.
 
 A program called `espresso.py` comes with this chapter. It writes files that end in `.mug`. We'll act as if we couldn't look inside of it. All we can do is order something:
 

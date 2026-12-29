@@ -1,10 +1,6 @@
 # FlatBuffers
 
-A game has about sixteen thousandths of a second to draw a picture. If it takes longer, the picture stutters, and the player notices. In that time a game would rather not unpack anything.
-
-Wouter van Oortmerssen, a game developer who was then at Google, knew all about that. Games load levels, and levels come in files. With Protocol Buffers, the file is read from start to end, and every value in it is turned into an object in memory. For a large level that's a million small objects, all of them made and thrown away again. In June 2014 came another way: arrange the bytes in the file so that the program can use them *as they are*.
-
-It was made for games. Then phones began to run neural networks, and it turned out that a phone in the middle of a video call is in just as much of a hurry.
+FlatBuffers is a way to arrange a file so that a program can use it as it is, without unpacking it first. TensorFlow Lite and many other formats for phones and small chips are built on it.
 
 > **The question.** How do you arrange a file so that a program can jump to any part of it without reading what's in front, and can still cope when next year's files have parts it doesn't know?
 
@@ -111,6 +107,8 @@ It's also what makes old and new files work together. When a format gets a fifth
 | Upper limit | 2 GB | 2 GB, as offsets are 32 bits |
 
 Neither is better. One was made to be sent, and the other to be used.
+
+FlatBuffers comes from games. A game has about sixteen thousandths of a second to draw a picture, and in that time it would rather not unpack anything. With Protocol Buffers, every value of a level is turned into an object in memory, a million small ones for a large level. Wouter van Oortmerssen, a game developer who was then at Google, published the other way in June 2014. Then phones began to run neural networks, and a phone in the middle of a video call is in just as much of a hurry.
 
 ## Summary
 

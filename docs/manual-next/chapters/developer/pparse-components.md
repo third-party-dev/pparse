@@ -2,16 +2,13 @@
 
 <!-- files from: ../pparse/nesting -->
 
-On October 7, 1897, a canister shot through an iron pipe under the streets of New York and came out at another post office. It held a Bible, wrapped in an American flag. The answer was back within three minutes, after a round trip of 7,500 feet. On that first day of the city's pneumatic mail, the
-officials sent more or less anything that would fit, including, by several accounts, a live cat. It survived.
-
-When the fun was over, the system carried up to 95,000 letters a day, and it ran until 1953. A letter dropped in at one post office was sorted, packed, launched, caught, relaunched and sorted again before anyone read it. The people at each station knew their own part, and the pipe.
-
-We'll send something through pparse now, and get off at every station.
+This chapter follows a single request through pparse, from the command to the answer. At each stop it says which part of the program is at work, in which file it is, and what it promises to the others.
 
 > **The question.** You ask for one tensor in a file in a file in a file, and get one line back. Which parts of pparse had their hands on that request, and what did each of them do?
 
 ## The canister
+
+New York once had a pneumatic mail. A letter dropped in at one post office was sorted, packed into a canister, shot through a pipe under the streets, caught, relaunched and sorted again before anyone read it. The people at each station knew their own part, and the pipe. A request goes through pparse in the same way, and we'll get off at every station.
 
 Here is the request, and the answer:
 

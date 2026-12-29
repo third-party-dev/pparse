@@ -1,17 +1,16 @@
 # GGUF
 
-On a Friday evening in March 2023, the programmer Georgi Gerganov put some code online. It ran a large language model on a MacBook, with no graphics card and nothing to install. "This was hacked in an evening," said the page. "I have no idea if it works correctly."
-
-It worked. Within days people were running it on phones and on a Raspberry Pi, very slowly and with great joy. The project was called llama.cpp, and it grew faster than anyone could plan for.
-
-Its file format hadn't been planned for that either. The first one began with a fixed list of settings: seven numbers in a row, without names. Whenever a new kind of model needed an eighth, every existing file became unreadable, and everyone converted everything again.
-After several rounds of that, in August 2023, the format was replaced by one that was meant to last. That's GGUF.
+GGUF is the format of llama.cpp, a program that runs language models on ordinary computers. One file holds the weights, the vocabulary and all the settings.
 
 > **The question.** A single file has to hold a model, its vocabulary and all its settings, and still be readable when next year's models need settings nobody has thought of. How do you lay that out?
 
 ## Labels on the boxes
 
-The mistake in the old format is one that anyone can make. Think of a kitchen drawer with seven jars and no labels, where you know that the third one is salt. That works until somebody adds a jar at the front.
+llama.cpp began on a Friday evening in March 2023, when Georgi Gerganov put some code online that ran a large language model on a MacBook. "This was hacked in an evening," said the page. "I have no idea if it works correctly." It worked, and within days people were running it on phones.
+
+Its first file format began with a fixed list of settings: seven numbers in a row, without names. Whenever a new kind of model needed an eighth, every existing file became unreadable, and everyone converted everything again. After several rounds of that, GGUF replaced it in August 2023.
+
+The mistake is one that anyone can make. Think of a kitchen drawer with seven jars and no labels, where you know that the third one is salt. That works until somebody adds a jar at the front.
 
 GGUF puts a label on every jar. It says what's in it, and also what *kind* of thing that is, so you can move past a jar even if you've never heard of its contents.
 

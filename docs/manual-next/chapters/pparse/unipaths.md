@@ -2,17 +2,17 @@
 
 <!-- files from: nesting -->
 
-In Costa Rica, an address might be "200 meters north of the church, blue house." Many streets there have gone without signs, so people give directions from something everyone
-can find. It works, as long as you start at the right church and take the steps in order.
-
-It also works for a tensor. You can't give its address as a number, as the last chapter showed, since its bytes may not even exist until something is decompressed. But you can start at the file, which everyone can find, and give directions from there.
+A unipath is a line of text that says where something is, even if it's inside a file inside another file. This chapter shows how to read one and how to write one.
 
 > **The question.** How do you write down where something is, when it's inside something, inside something else, so that
 > another person or program arrives at exactly the same bytes?
 
 ## Directions
 
-Here's the way to the tensor in the nested archive of the last chapter. It's meant to be read from left to right:
+You can't give the address of a tensor in an archive as a number, since its bytes may not even exist until something is decompressed. But you can start at the file, which everyone can find, and give directions from there.
+In Costa Rica, where many streets have gone without signs, an address might be "200 meters north of the church, blue house." It works, as long as you start at the right church and take the steps in order.
+
+Here's the way to the tensor in the nested archive of the last chapter. Read it from left to right:
 
 ```console
 $ pparse get 'delivery.tar.gz#dat+gzip:/#ns+tar:/release.zip#ns+zip:/model.safetensors#ns+safetensors:/bias'

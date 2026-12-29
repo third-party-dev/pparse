@@ -1,12 +1,6 @@
 # Hosts and plugins
 
-In a busy restaurant kitchen, the cooks don't leave their stations. If one needs onions, they call for onions, and
-somebody brings them. The cook chops, cooks, puts the plate on the pass and calls for the next thing. They never see the storeroom, the bills or the guests.
-
-It looks like a waste of a pair of legs. But a cook who never leaves can't get lost in the cellar, and can be replaced
-between two orders. And when the storeroom moves across the street, no one at the stove has to know.
-
-pparse is organized like that kitchen, and for much the same reasons.
+pparse is made of a host, which opens files and reads bytes, and of plugins, which know the formats. This chapter shows how they work together, and why they're kept apart.
 
 > **The question.** A parser for a file format never gets to open a file. Who does it, then? And what is gained by such a
 > strict separation?
@@ -18,6 +12,9 @@ results. It knows nothing about any format. If you removed all the plugins, it c
 
 A **plugin** knows one format and nothing else. It's handed bytes and says what they mean. It can't open a file, reach the network or
 read the clock. It can't look at the tree of results either. All it can do is answer and ask.
+
+It's like a busy restaurant kitchen, where the cooks don't leave their stations. If one needs onions, they call for onions, and somebody brings them. They never see the storeroom, the bills or the guests.
+It looks like a waste of a pair of legs. But a cook who never leaves can be replaced between two orders. And when the storeroom moves across the street, no one at the stove has to know.
 
 <figure>
 
@@ -100,7 +97,7 @@ The messages are the same for all three, so the host hardly cares which one it's
 
 ## Where the comparison ends
 
-A cook in a kitchen like this still has opinions about the menu. A plugin does too, a little: it can recommend that some part be left unread until it's wanted, such as a table of a million numbers. But it's a
+A cook still has opinions about the menu. A plugin does too, a little: it can recommend that some part be left unread until it's wanted, such as a table of a million numbers. But it's a
 recommendation. The host decides, because only the host knows whether you asked for one tensor or for everything.
 
 ## Summary

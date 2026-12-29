@@ -1,10 +1,6 @@
 # Compressed files
 
-In 1951, Robert Fano offered the students of a class at MIT a choice. They could sit the final exam, or they could write a term paper. The topic was to find the best way of giving short codes to common symbols and long ones to rare ones.
-
-David Huffman took the paper, and worked on it for months. In the end it seemed hopeless. The notes were on their way to the trash, and the exam was waiting after all, when suddenly Huffman saw how to do it. Fano hadn't told the class that nobody knew the answer, not even Fano.
-
-You've used Huffman's idea today. It's in every ZIP, every PNG, and every web page that your browser loaded.
+This chapter explains how gzip, Zstandard and the like make a file smaller, and why they do so little for the weights of a model.
 
 > **The question.** How does compression work, well enough to know what to expect of it? And why does it do so little for a model's weights?
 
@@ -21,6 +17,8 @@ If you had to write it down on a small piece of paper, you'd soon find the first
 The second idea is Huffman's. Of what is left, some letters come up much more often than others. Normally each takes eight bits. If `t` and `a` take three, and `m` takes six, you've saved something. Morse had the same thought: E is a single dot.
 
 Both together are called **deflate**. It's what Phil Katz put into ZIP, and what most of the world still uses.
+
+> **Story. The term paper.** In 1951, Robert Fano offered the students of a class at MIT a choice: sit the final exam, or write a term paper on the best way of giving short codes to common symbols. David Huffman took the paper, worked on it for months, and was about to give up when suddenly the answer was there. Fano hadn't told the class that nobody knew it, not even Fano.
 
 ## gzip
 

@@ -1,10 +1,6 @@
 # Zarr
 
-Malaria is carried by mosquitoes, and some mosquitoes have learned to survive the poison we use against them. To find out how, a group of scientists read the genomes of hundreds of them, letter by letter. That gives a very large table: places in the genome one way, mosquitoes the other.
-
-In 2015, Alistair Miles had such a table and a computer with many cores, and most of the cores were bored. HDF5 kept the data in one file, and only one of them could work with it at a time. So Miles took the array and cut it into pieces, and stored each piece as a file. All the cores could then read and write their own pieces, and nobody had to wait for anybody.
-
-It's a format that you could have invented. It might be the simplest in this book.
+Zarr stores a large array as a folder: a bit of JSON that describes it, and many small files with a piece of the array in each. You'll meet it in checkpoints from JAX.
 
 > **The question.** How far do you get with nothing but folders, small files and a bit of JSON?
 
@@ -12,7 +8,7 @@ It's a format that you could have invented. It might be the simplest in this boo
 
 You've used the principle today if you looked at a map online. The map of the world isn't one picture. It's millions of square tiles, each a small file whose name says where it belongs. Your phone only loads the ones that you're looking at.
 
-Zarr does that with arrays. The tiles are called **chunks**, and here's an array with its complete contents:
+Zarr does that with arrays. In 2015, Alistair Miles had a very large table, with the genomes of hundreds of malaria mosquitoes, and a computer with many cores. HDF5 kept the table in one file, and only one core could work with it at a time. Cut into pieces, with a file for each, all of them could read and write at once. The tiles are called **chunks**, and here's an array with its complete contents:
 
 ```console
 $ find zarr/ -type f

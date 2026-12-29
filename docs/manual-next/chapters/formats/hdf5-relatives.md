@@ -1,12 +1,10 @@
 # Models in HDF5
 
-HDF5 will store anything, and that's a problem. It's like getting an empty filing cabinet. Ten people will sort their papers in eleven ways, and each will be right.
-
-So everyone who stores models in HDF5 has had to say where things go. In this chapter there are two such agreements. One is the old format of Keras, which was *the* way to save a network for some years. The other can store any Python object, and brings back an old acquaintance.
+HDF5 doesn't say how to store a model in it, so each program has its own way. This chapter has two: the older `.h5` format of Keras, and Hickle, which stores any Python object.
 
 > **The question.** You open an HDF5 file and find groups and datasets. How do you tell what program it belongs to, and which numbers are weights?
 
-You read the notes on the cabinet door: the attributes of the root group.
+HDF5 is like an empty filing cabinet. Ten people will sort their papers in eleven ways, and each will be right. So you read the notes on the cabinet door first: the attributes of the root group.
 
 ## Keras, the older format
 

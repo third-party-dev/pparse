@@ -1,9 +1,6 @@
 # A map of pparse's code
 
-In San Jose, California, there's a house with about 160 rooms, where one staircase climbs up to a ceiling and stops. A door on an upper floor opens onto a drop to the garden. Sarah Winchester, heir to a rifle fortune, had the house built and rebuilt from the 1880s until she died in 1922. Tour guides
-will tell you it was to confuse ghosts. There's no proof of that. An earthquake explains at least some of it: in 1906 it brought down the tower and the upper floors, and they weren't rebuilt.
-
-Every large program has a staircase like that somewhere. The people who built it know why it's there. A visitor needs a floor plan.
+This chapter is a map of pparse's source code: which folder has what, which classes there are and who holds whom, and where to begin with a change.
 
 > **The question.** Somebody reports that pparse gets one number wrong. Or you'd like to read files from a new kind of place. Which of the hundreds of files do you open first?
 
@@ -204,7 +201,9 @@ The last one is a habit worth having. Error messages in pparse are short and fix
 
 ## Staircases to the ceiling
 
-No plan is complete without the odd corners. A few that a visitor would trip over:
+In San Jose, California, there's a house where one staircase climbs up to a ceiling and stops, and a door on an upper floor opens onto a drop to the garden. Sarah Winchester, heir to a rifle fortune, had it built and rebuilt from the 1880s until 1922. Tour guides will tell you it was to confuse ghosts. An earthquake explains at least some of it: in 1906 it brought down the upper floors, and they weren't rebuilt.
+
+Every large program has a staircase like that somewhere, and the people who built it know why. These are the ones in pparse that a visitor would trip over:
 
 - The formats of models aren't here. They're in `packages/pparse-models`, which has the same folders for its own plugins, bundles and tests. Nothing in `packages/pparse` may need them, and a test sees to that.
 - There's an older generation of pparse in `legacy/`, with the same name in Python. Never install both in one environment.

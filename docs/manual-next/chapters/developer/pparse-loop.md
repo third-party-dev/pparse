@@ -1,11 +1,6 @@
 # The pparse loop
 
-On July 20, 1969, a few minutes before the first landing on the Moon, the computer of the lunar module reported a program alarm. "1202", said the display. Nobody on board knew the number. It came again, and then there was a 1201.
-
-The computer had more to do than it had time for. A radar that wasn't needed for landing was stealing a part of every second. A lesser program would have fallen further and further behind and then done something unpredictable. This one threw out all its jobs, started over, and picked up only the important
-ones, close to where each had been. It did so several times in four minutes. The engine kept burning, the numbers for the descent kept coming, and the crew landed.
-
-It could do that because the jobs had been written for it. Each of them left a note at certain points that said: if you have to start me again, start here.
+The driver is the loop at the center of pparse. It gives each plugin its steps, checks what comes back, and writes it into the store. This chapter shows how it goes on when a plugin stops, waits, crashes or lies.
 
 > **The question.** Inside pparse there's one loop that everything passes through, millions of times for a large file. How does it go on when one of the jobs in it stops, waits, crashes or lies?
 
@@ -116,7 +111,9 @@ So a plugin may keep its notes for the time being. This is called **live state**
 
 The host can also have no use for the notes any more, for example because nobody will read the rest of a packed file. Then it says "save" with a budget of 0 bytes, which means: let go, and don't write anything down. For a codec that would've been a window of up to 128 MiB.
 
-Now there's something that can be lost. If the plugin crashes, its notes are gone, and the host has none that are current. This is where the lunar module comes back in. The host throws away everything that this node has produced so far, including its children, and starts it again from the beginning. The rest of the tree isn't touched.
+Now there's something that can be lost. If the plugin crashes, its notes are gone, and the host has none that are current. So the host throws away everything that this node has produced so far, including its children, and starts it again from the beginning. The rest of the tree isn't touched.
+
+> **Story. Program alarm 1202.** On July 20, 1969, a few minutes before the first landing on the Moon, the computer of the lunar module had more to do than it had time for: a radar that wasn't needed was stealing a part of every second. It threw out all its jobs, started over, and picked up only the important ones, close to where each had been. It did so several times in four minutes, and the engine kept burning. It could do that because each job left a note at certain points that said: if you have to start me again, start here.
 
 It does that **once**. A crash that comes from a passing problem won't come again. A crash that comes from the file will, and trying forever would be the worst of all answers. The second time, the node fails, with the message `plugin trapped twice`.
 

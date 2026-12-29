@@ -1,15 +1,14 @@
 # A first session with pparse
 
-Somebody hands you a file called `mystery`. No extension, no note, 1.2 MB. It came off an old laptop, and the only
-thing known about its former owner is that they liked language models.
-
-You've read Part 1, so you know better than to load it. You could open a hex dump and start guessing. But this
-guesswork has been done before, for a few dozen formats, and written down as a program. This chapter spends ten minutes with that program.
+This chapter finds out what an unknown file is, with three commands: `pparse parse`, `pparse get` and `pparse plugins`.
 
 > **The question.** What can you find out about an unknown model file with three commands, and how much of the
 > file has to be read for it?
 
 ## What is it?
+
+Somebody hands you a file called `mystery`: no extension, no note, 1.2 MB, from an old laptop. You could open a hex dump and start guessing. But this
+guesswork has been done before, for a few dozen formats, and written down as a program.
 
 The command that does most of the work is `pparse parse`. The rest of the line only trims what comes back:
 

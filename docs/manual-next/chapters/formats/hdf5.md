@@ -1,10 +1,6 @@
 # HDF5
 
-In the early 1990s, NASA was planning a fleet of satellites to watch the Earth. They would send down more data than anyone had ever had to keep, year after year, from instruments of every kind. And somebody would have to be able to read it in thirty years.
-
-So a group looked at the file formats that were available. They went through fifteen, and settled on one from the supercomputing center in Illinois. Its makers had begun it in 1987, under the name of AEHOO, for "All Encompassing Hierarchical Object Oriented format". By then it had a name that people could say: HDF.
-
-Its fifth version, from 1998, is a different format altogether, and it's the one everybody uses. Weather data is stored in it, and the signals of colliding black holes. And since a library named Keras chose it in 2015, so are a great many neural networks.
+HDF5 is a format for large arrays, from weather data to the older models of Keras. One file holds folders, arrays, and notes on each, like a disk of its own.
 
 > **The question.** What if one file could hold what a whole hard disk holds: folders, files, notes on each, and arrays too large for memory?
 
@@ -136,7 +132,9 @@ $ python3 -c "d = open('compact.h5', 'rb').read(); print(d.count(0), 'of', len(d
 
 ## Two formats under one name
 
-HDF5 has grown for more than twenty-five years. The version you've just walked through is the oldest, with `TREE` and `SNOD`. Newer files have other indexes, called `BTHD`, `FRHP` and `OHDR`, and checksums. Both are still being written, since the library writes the oldest form it can unless you tell it otherwise. That's good for old readers, and it doubles the work for everyone who writes a new one.
+HDF was begun in 1987 at a supercomputing center in Illinois, under the name of AEHOO, for "All Encompassing Hierarchical Object Oriented format". In the early 1990s NASA went through fifteen formats for the data of a fleet of satellites, which somebody would have to be able to read in thirty years, and chose this one. The fifth version, from 1998, is a different format altogether, and it's the one everybody uses.
+
+It has grown for more than twenty-five years, too. The version you've just walked through is the oldest, with `TREE` and `SNOD`. Newer files have other indexes, called `BTHD`, `FRHP` and `OHDR`, and checksums. Both are still being written, since the library writes the oldest form it can unless you tell it otherwise. That's good for old readers, and it doubles the work for everyone who writes a new one.
 
 ## Summary
 

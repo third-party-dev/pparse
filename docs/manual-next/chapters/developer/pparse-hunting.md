@@ -1,12 +1,10 @@
 # Where does it begin?
 
-In 2006, a conference on digital forensics, DFRWS, set its guests a puzzle: a file of raw bytes, as if from a disk whose table of contents was gone. There were pictures, documents and archives in it, and nothing that said where. Finding files in such a heap is called **carving**, and it's easy to do badly. Every picture of a certain kind begins with the same few bytes, so you search for those, and you find all of them. You also find every place where these bytes stand by chance. The puzzle was as much about false alarms as about files.
-
-Everything else in this book begins with a file and the question what it is. Here the question comes earlier.
+`pparse hunt` finds models and other files in bytes that have no names, such as the image of a disk. This chapter shows how that works inside, and how to make it find a format of yours.
 
 > **The question.** How does pparse find formats in bytes that nobody has named, and why should you believe what it says?
 
-The command for it is `pparse hunt`. It's in every usual build, and [the chapter on building](pparse-building.md) says how to leave it out.
+The hunt is in every usual build, and [the chapter on building](pparse-building.md) says how to leave it out.
 
 ## A disk without a table
 
@@ -32,6 +30,8 @@ There are three steps between the bytes and this list, and a different part of p
 A format declares **tags** in its manifest: a few bytes, where they are in the format, and simple checks of the numbers around them. Looking for all tags at every byte is a job for one tight loop, and it needs no knowledge of any format. So the host does it. The plugin `hunt` sends a request, `sweep`, and gets back the places.
 
 This works like a metal detector. It covers a lot of ground, and it beeps at bottle caps. In 2 GB of ordinary files, with the formats of pparse-models, there were 93,000 beeps. About 9,000 of them led to something: mostly programs, compressed streams, rows of gzip files, and code for GPUs.
+
+> **Story. A heap for a contest.** In 2006, DFRWS, a conference on digital forensics, set its guests a puzzle: a file of raw bytes, as if from a disk whose table of contents was gone. Finding files in such a heap is called **carving**, and it's easy to do badly. Every picture of a certain kind begins with the same few bytes, so you search for those, and you find all of them, and also every place where these bytes stand by chance. The puzzle was as much about false alarms as about files.
 
 ## Judge: the format digs
 

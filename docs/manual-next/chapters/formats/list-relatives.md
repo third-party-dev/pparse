@@ -1,8 +1,6 @@
 # More lists, then numbers
 
-Zoologists put the elephant and the hyrax side by side. The hyrax is a furry thing of the size of a rabbit, and nobody would guess. But look at the teeth and the feet, and there it is.
-
-File formats have relatives like that. They don't share a name, a maker or an extension. They share a plan. Once you know what to look for, you'll recognize a list with numbers behind it in almost any costume. Here are two that wear quite different ones: a file from a game engine, and a whole folder.
+Two more formats have a list first and then the numbers: Barracuda, from the game engine Unity, and the model folders of Hugging Face.
 
 > **The question.** What stays the same when somebody else has the same idea, and what do you have to find out anew?
 
@@ -72,6 +70,8 @@ Like any list, it can be wrong. It may name a shard that isn't there, or a tenso
 > **Rule.** An index is a second opinion about where things are. If it disagrees with the files, believe the files.
 
 ## How to spot the next one
+
+Zoologists put the elephant and the hyrax side by side. The hyrax is a furry thing of the size of a rabbit, and nobody would guess. But look at the teeth and the feet, and there it is. File formats have relatives like that, which share no name, no maker and no extension, only a plan.
 
 If you meet an unknown file and suspect this plan, ask three things. Where does the list end? Do the offsets count from the start of the file, or from the end of the list? Do they count bytes or elements? Those three account for nearly all the differences within the family.
 

@@ -1,10 +1,6 @@
 # NumPy
 
-Five days before Christmas in 2007, Robert Kern sent out a proposal for storing a NumPy array in a file. Proposals of this kind usually describe their users with a phrase like "stakeholders". Kern's introduced four people: Neville Newbie, who has just started with Python; Annie Analyst, who wants to win over her doubtful colleague David; Simon Seismologist; and Polly Parallel.
-
-And then comes a requirement one rarely sees written down. The format, it says, must be able to "be reverse engineered. Datasets often live longer than the programs that created them."
-
-Nearly two decades later it's still the same format, and that sentence holds up. If this chapter were lost, you could work the format out from a dump.
+A `.npy` file holds one array from NumPy: a short label in plain text, then the numbers. A `.npz` holds several.
 
 > **The question.** What's the least a file must say about an array so that somebody can still read it when the program that wrote it is gone?
 
@@ -61,6 +57,8 @@ Those are the four facts from the chapter on tensors, in words. The fourth is th
 Then there are a lot of spaces and a line end. They fill the label up so that the values begin at 128. The first version of the rules asked for a multiple of 16. NumPy uses 64 these days, for the same reason that GGUF leaves gaps.
 
 ## Read by hand
+
+The format was meant to be read by someone who has nothing but the file. When Robert Kern proposed it in December 2007, one of the requirements was that it can "be reverse engineered. Datasets often live longer than the programs that created them." Nearly two decades later it's still the same format. Without NumPy, it takes a few lines:
 
 ```python
 # read_npy.py

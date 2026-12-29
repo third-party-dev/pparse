@@ -1,10 +1,6 @@
 # ONNX
 
-Pack for a trip through three countries and you'll soon own a collection of plug adapters. Every country has a perfectly good socket. The trouble is only that they were perfected separately.
-
-Around 2017 the frameworks for neural networks had got into that state. Researchers liked one, and the people who ran models in products used another. For every pair, somebody had to write a converter. Four frameworks and four places to run them make sixteen converters, none of which was anyone's favorite job.
-
-So in September 2017 Facebook and Microsoft announced a common plug. Every framework would learn to write one format, and every runtime to read it. Sixteen becomes eight. They called it ONNX, the Open Neural Network Exchange.
+ONNX is a common format for neural networks: many frameworks write it, and many programs run it. A file holds the whole model, the steps as well as the weights.
 
 > **The question.** What has to be in a file so that a program that has never heard of your framework can run your model?
 
@@ -113,7 +109,9 @@ Some programs write the numbers in another place, a list called `float_data`, or
 
 ## What does "Mul" mean?
 
-Here's the hard part, and it isn't about bytes. For two programs to agree on a model, they have to agree on what each operation *does*, to the last detail. What happens if the shapes don't match? Is the last row of a picture included when the step doesn't come out even?
+Here's the hard part, and it isn't about bytes. ONNX was made to end a muddle of plugs and sockets. Around 2017 every framework had its own format, and for every pair of a framework and a program that runs models, somebody had to write a converter. Four of each make sixteen converters. So in September 2017 Facebook and Microsoft announced a common plug, the Open Neural Network Exchange: every framework writes one format, every runtime reads it, and sixteen becomes eight.
+
+A plug is easy to agree on, and an operation isn't. For two programs to agree on a model, they have to agree on what each operation *does*, to the last detail. What happens if the shapes don't match? Is the last row of a picture included when the step doesn't come out even?
 
 ONNX has a catalog for this. Each operation has a page that says precisely what it does. The catalog has versions, as things do get improved, and that's the number at the end. `opset_import` 17 says: *by "Mul" and all other names, this file means what version 17 of the catalog says*. The same name with a different number may do something slightly different.
 

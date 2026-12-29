@@ -1,12 +1,8 @@
 # More tables and offsets
 
-If you want to know which formats are built on FlatBuffers, look at bytes 4 to 7. That's where a format may sign its name, and most have. The result reads like the guest book of a small hotel: `TFL3`, `CIR0`, `ARMN`, `KaNN`, `TOSA`, `ET12`.
-
-A few guests haven't signed. This chapter goes through the book, and then through those who left it empty.
+Eleven more formats are built on FlatBuffers, from Circle to the exports of JAX. This chapter says for each where it signs its name, where the weights are, and what it does that the others don't.
 
 > **The question.** Once you can read one FlatBuffers format, what do you need to know about the next?
-
-Of each format, really just three things: where it signs, where the weights are, and what it does that the others don't.
 
 ## Close to TensorFlow Lite
 
@@ -114,6 +110,8 @@ Of each format, really just three things: where it signs, where the weights are,
 </figure>
 
 ## The guest book
+
+Bytes 4 to 7 are where a format may sign its name, and most have. Read one after the other, they look like the guest book of a small hotel, with a few guests who haven't signed:
 
 | Format | Bytes 4 to 7 | Extension | Weights |
 | --- | --- | --- | --- |

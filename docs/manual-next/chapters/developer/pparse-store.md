@@ -1,9 +1,6 @@
 # A store that never forgets
 
-In 1494, a Franciscan friar named Luca Pacioli printed a large book on mathematics in Venice. One part of it explained how merchants kept their accounts. It's still, more or less, how everybody does.
-
-One of its short chapters is about mistakes. Suppose you've written an entry in the wrong place. You don't scratch it out. You write the same amount on the other side to cancel it, mark both entries, and then make the right one. Anyone who reads the book later sees the mistake, the correction and the
-result. Pacioli was easy on the clerk: whoever does nothing makes no mistakes, he wrote, and whoever makes no mistakes learns nothing.
+The store keeps everything that a parse finds: millions of small facts for a large model. This chapter shows how they fit into memory, how they're found again, and what happens when a file contradicts itself.
 
 > **The question.** A large model gives millions of small facts. They have to fit in memory, they have to be found again quickly, and some of them will turn out to be contradicted by the file itself. How do you keep a book like that?
 
@@ -91,7 +88,7 @@ bytes are kept outside and replaced in place. It's an exception, and exceptions 
 
 ## Contradictions
 
-Now to Pacioli's problem. Here's a JSON file with the same key twice:
+Here's a JSON file with the same key twice:
 
 ```console
 $ cat duplicates.json; echo
@@ -107,7 +104,9 @@ node @1:0+13
 
 Is `x` 1 or 2? JSON's standard doesn't really say. Most libraries keep the last one and don't mention the other. If somebody hid something in the first, you'd never know.
 
-pparse keeps both. That a later entry replaces an earlier one is a fact too, and it's written down as one. In a saved parse you can see it:
+A merchant would know what to do. In 1494, the friar Luca Pacioli explained in a book on mathematics how accounts are kept in Venice. If you've written an entry in the wrong place, you don't scratch it out. You cancel it with another entry, mark both, and then make the right one, so that anyone who reads the book later sees the mistake, the correction and the result.
+
+So pparse keeps both. That a later entry replaces an earlier one is a fact too, and it's written down as one. In a saved parse you can see it:
 
 ```console
 $ pparse parse duplicates.json --dump json | python3 -c 'import json, sys; [print(r) for r in json.load(sys.stdin) if r[0] == "overlay"]'

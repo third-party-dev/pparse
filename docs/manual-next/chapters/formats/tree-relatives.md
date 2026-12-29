@@ -1,8 +1,6 @@
 # More trees
 
-After XGBoost had won everything there was to win, the large companies took an interest. Microsoft brought out LightGBM in 2016, and Yandex in Russia published CatBoost in 2017, after using something like it for years to sort its search results.
-
-All three grow trees that correct one another. But each has its own opinion on what a tree should look like, and you can see it in the file.
+LightGBM, from Microsoft, and CatBoost, from Yandex, make models out of trees like XGBoost. Their trees grow differently, and so their files look different, too.
 
 > **The question.** What changes in a file when the trees grow differently?
 

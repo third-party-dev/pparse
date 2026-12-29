@@ -1,19 +1,12 @@
 # Saving, resuming, exporting
 
-Some people fold down the corner of the page. Others use a train ticket, a receipt, or the flap of the cover, and swear by it. Everyone who reads
-books longer than one evening has a way to put them down and find the place again.
-
-What makes a bookmark work is how little it has to hold. It doesn't contain the story so far. That's in your head, and the rest is in the book. All that has to be remembered is a place.
-
-A parse is a bit like reading a very long book, and it can be interrupted for the same reasons. The file is still downloading. It's the end of
-the day. Somebody else should go on with it, on another machine. This chapter is about what has to be kept so that nothing is
-read twice.
+A parse can stop and go on later, and its results can be saved for another program. This chapter shows both.
 
 > **The question.** What must be written down so that a parse can go on later? And how do the results get into another program?
 
 ## A file that's still arriving
 
-Start with the interruption itself. The file in this script arrives in three portions, as a slow download would. It's the JSON
+A parse can be interrupted for many reasons: the file is still downloading, it's the end of the day, or somebody else should go on with it on another machine. The file in this script arrives in three portions, as a slow download would. It's the JSON
 from the chapter on broken files, except that this time the rest does come:
 
 ```python
@@ -70,6 +63,8 @@ appeared, and after the last portion everything was there and the parse was `don
 Nobody started over. The word "layers" was even cut in half by the end of the first portion, and it made no difference.
 
 ## What a bookmark holds
+
+What makes a bookmark work is how little it has to hold. It doesn't contain the story so far. That's in your head, and the rest is in the book. All that has to be remembered is a place.
 
 *What was kept while it waited?* Very little, for the reasons in the last chapter. A plugin's notes travel with each step, so the host has them anyway. It adds them to the tree. Together
 these are everything there is:

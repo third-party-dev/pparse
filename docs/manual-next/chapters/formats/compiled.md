@@ -1,16 +1,14 @@
 # TensorRT, OM and RKNN
 
-You can buy a suit off the rack. It fits many people more or less, and you can pass it on to your brother. Or you can go to a tailor. The tailor measures you, cuts the cloth, and makes something that fits you better than anything you've ever worn. It won't fit your brother at all.
+TensorRT, Huawei's OM and Rockchip's RKNN are models that were prepared for one kind of chip. Such a file runs fast there and nowhere else, and much of the model can't be read from it anymore. This chapter shows what still can.
 
-All the formats so far were off the rack. A Safetensors file runs on any computer. That has a price: before the model can run, some program has to work out how to do it well on *this* machine. Which operations can be merged? What goes into memory first?
-
-A chip maker's tool does that work once, in advance, and stores the result. The result is fast. It only runs on that one kind of chip, though, and sometimes only with that one version of the driver.
-
-> **The question.** What's left of a model once it's been tailored for a chip? And what can you still learn from the file?
+> **The question.** What's left of a model once it's been compiled for a chip? And what can you still learn from the file?
 
 ## What gets lost
 
-When a model is compiled, three things happen to what we know:
+All the formats so far were like suits off the rack: they fit any computer more or less. Before the model can run, some program has to work out how to do it well on *this* machine. Which operations can be merged? What goes into memory first? A chip maker's tool does that once, in advance, like a tailor who measures you and cuts the cloth. The result fits that one chip better than anything else, and sometimes only one version of its driver.
+
+When a model is compiled like that, three things happen to what we know:
 
 **The layers disappear.** A convolution, its bias and its activation become one step. The step has no name that you'd recognize, or one that's been glued together.
 

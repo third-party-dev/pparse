@@ -2,15 +2,15 @@
 
 <!-- files from: ../pparse/big-or-broken -->
 
-Grace Hopper used to hand out pieces of wire at lectures. Each was a little under a foot long, 11.8 inches, about as far as electricity can get in a billionth of a second. When people asked why a message by satellite took so long, there was the answer, in their hand: that many wires, laid end to end.
-
-She did it because she knew something about programmers. We write "read eight bytes" in one place and "add two numbers" in the next, and they look alike on the screen. In length of wire, they are a room and a continent.
+This chapter is about how bytes get to a parser: how small reads are joined and kept, and how packed data is decoded only as far as it's needed.
 
 > **The question.** A parser asks for tiny pieces of a file, often thousands of them, and sometimes of a file that's packed. How can that be quick, and how can it stay within a fixed amount of memory?
 
 ## Small questions, large answers
 
 A parser asks for what it needs to know: eight bytes here, forty there. If each of these went to the disk, most of the time would go into asking. The operating system has to be called every time, and what it does to deliver eight bytes is nearly the same as for sixty-five thousand.
+
+Grace Hopper used to hand out pieces of wire at lectures, each 11.8 inches long, about as far as electricity can get in a billionth of a second. We write "read eight bytes" in one place and "add two numbers" in the next, and they look alike on the screen. In length of wire, they are a continent and a room.
 
 The remedy is as old as disks. Read more than you were asked for, and keep it, because the next question is probably about something close by. pparse tries three places, one after the other:
 

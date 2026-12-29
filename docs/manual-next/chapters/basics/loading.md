@@ -1,12 +1,6 @@
 # Why not just load it?
 
-At the back of the shelf in a shared kitchen stands a jar without a label. It might be honey. There is one quick way to find out, and
-most of us know better than to use it.
-
-Early in 2025 the security firm ReversingLabs described two such jars. They were models on Hugging Face, the site where
-most of the world's open models are shared, and the automatic scanner there hadn't marked them as unsafe. Inside
-each was a small program that opened a connection to somebody else's computer and handed over control. You didn't have to run
-the model for that to happen. You only had to load it.
+Loading a model with its own library can run a program that somebody hid in the file. This chapter shows how that happens, and what you can learn by reading the file instead.
 
 > **The question.** Every format has a library that opens it in one line. When is that line fine, when is it dangerous, and
 > what can you learn from a file without it?
@@ -30,7 +24,11 @@ That first line of output didn't come from the command. It came out of the file.
 can find, including the ones that delete folders or start programs. The Python manual doesn't mince words
 about it. The page on pickle opens with a red box that says never to unpickle data from someone you don't trust.
 
-The two models from the beginning had a further twist. Their pickles were broken on purpose, partway through. Loading them ended in an error, and
+It happens. Early in 2025 the security firm ReversingLabs described two models on Hugging Face, the site where
+most of the world's open models are shared. Inside each was a small program that opened a connection to somebody else's computer and handed over
+control. You didn't have to run the model for that. You only had to load it.
+
+They had a further twist. Their pickles were broken on purpose, partway through. Loading them ended in an error, and
 that was part of how they got past the scanner. But pickle follows its instructions as it reads them. By the time it reached the
 broken part, the harmful instruction had long been carried out.
 

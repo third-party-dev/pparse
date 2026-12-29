@@ -1,10 +1,6 @@
 # Protocol Buffers
 
-In the early 2000s, engineers at Google had a problem with their search engine, and it wasn't searching. The program that took a question had to send it to the programs that kept the index, and the message had a fixed layout. Every time somebody wanted to add a detail to the message, thousands of machines had to be updated at the same moment. As that's impossible, the code filled up with lines that said: *if the version is 3, do this, and if it's 5, do that*.
-
-Their way out was to number the parts of a message. Old programs skip numbers they don't know. New programs cope when a number is missing. Nobody has to be updated at the same moment as anybody else.
-
-It worked so well that it spread through the whole company, and in 2008 Google gave it away. Today a large share of the world's model files, ONNX and TensorFlow among them, are messages of this kind. The machinery is always the same. That's what this chapter is about, and the next two then come almost for free.
+Protocol Buffers are Google's way of storing messages. ONNX, TensorFlow and many other model formats are messages of this kind, so what you learn here holds for all of them.
 
 > **The question.** How can you read a file when you don't know what its parts mean, and still never lose your place in it?
 
@@ -88,6 +84,8 @@ message Point { int32 x = 1;  int32 y = 2; }
 The numbers behind the equals signs are what's in the file. The names aren't, anywhere. Rename `weights` to `bananas` and not one byte changes.
 
 This is the key to how it ages so well. A new field gets a new number, and old programs step over it. A field that's no longer wanted is left out, and its number is never used again. The only sin is to give an old number a new meaning.
+
+That's what it was invented for. In the early 2000s, the programs of Google's search engine sent one another messages with a fixed layout. Every time somebody wanted to add a detail, thousands of machines had to be updated at the same moment. As that's impossible, the code filled up with lines that said: *if the version is 3, do this, and if it's 5, do that*. With numbered parts, nobody has to be updated at the same moment as anybody else. In 2008 Google gave the format away.
 
 ## The map
 

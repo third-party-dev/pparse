@@ -1,14 +1,15 @@
 # Two of everything
 
-In the 1760s, a sailor who wanted to know how far east or west he was could work it out from the position of the Moon. It took hours of arithmetic. Nevil Maskelyne, the Astronomer Royal, had most of it done in advance and printed in a book, the *Nautical Almanac*. One wrong digit in there could put a ship on the rocks.
-
-The digits came from people who worked at home, all over England, with pen and paper. For each month, two of them computed the same tables, without knowing each other's results. A third, the comparer, got both by mail and laid them side by side. Where the two differed, somebody had made a mistake, and it was looked for. The comparer didn't have to know the right number. They only had to see that there were two.
+This chapter shows how pparse is tested, mostly by reaching the same result in different ways and comparing: other step sizes, two hosts, cut files, other libraries, and damage on purpose.
 
 > **The question.** pparse reads formats that nobody has fully documented, from files that may be damaged. Often there's no answer book to check against. How do you test a program if you don't know what's right?
 
 ## Same file, different road
 
-You don't always need to know the right answer. It's often enough to know that two answers have to be equal. A result in pparse mustn't depend on how it was reached. So get there by several roads, and compare:
+You don't always need to know the right answer. It's often enough to know that two answers have to be equal.
+
+The *Nautical Almanac* was made like that in the 1760s. Sailors worked out their position with its tables of the Moon, and one wrong digit could put a ship on the rocks. For each month, two people at home, with pen and paper, computed the same tables without knowing each other's results. A third, the comparer, got both by mail and laid them side by side. The comparer didn't have to know the right number, only to see that there were two.
+ A result in pparse mustn't depend on how it was reached. So get there by several roads, and compare:
 
 <figure>
 

@@ -1,10 +1,6 @@
 # ZIP and tar
 
-In the 1980s, if you wanted to send files to a friend, you called their computer with yours. The modem whistled, and the telephone company counted the minutes. So everyone packed their files with a program called ARC, which made one small file of many.
-
-Phil Katz, a programmer in Milwaukee, wrote one that did the same and was much faster. The company behind ARC went to court over it. The case was settled in 1988, and Katz needed a format of his own. He published it in 1989, wrote down how it worked in a plain text file, and declared that anybody could use it for free.
-
-Katz's initials went at the front. They're still there. Every ZIP begins with `PK`, and so does every Word document, every Android app, and every PyTorch model.
+ZIP and tar put many files into one, and a good part of all model formats are archives underneath, PyTorch's among them. This chapter shows how both are built, and why two programs can see different things in the same ZIP.
 
 > **The question.** How do you put many files into one, so that you can get a single one back out without reading all the others?
 
@@ -53,6 +49,10 @@ $ xxd -g1 toy.zip
 000000b0: 00 62 2e 74 78 74 50 4b 05 06 00 00 00 00 02 00  .b.txtPK........
 000000c0: 02 00 66 00 00 00 50 00 00 00 00 00              ..f...P.....
 ```
+
+Every part begins with `PK`, and so does every ZIP. These are the initials of Phil Katz, a programmer in Milwaukee.
+
+> **Story. The initials.** In the 1980s, everyone packed their files with a program called ARC before sending them by modem, as the telephone company counted the minutes. Katz wrote one that did the same and was much faster. The company behind ARC went to court over it. The case was settled in 1988, and Katz needed a format of his own. It was published in 1989, with a plain text file that explains how it works, and anybody could use it for free. Every Word document and every Android app is one of these today.
 
 ### Start at the end
 

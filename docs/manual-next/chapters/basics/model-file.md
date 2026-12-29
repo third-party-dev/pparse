@@ -1,15 +1,6 @@
 # What a model file holds
 
-In 2023 two researchers at Microsoft, Ronen Eldan and Yuanzhi Li, asked how small a language model could be and
-still tell a sensible story. They had a large model write millions of very short tales, using only words that a
-three- or four-year-old would understand, and trained small models on nothing else. The small models turned
-out to be charming. They wrote about lost balls and helpful birds, and the endings mostly followed from the
-beginnings.
-
-One of the smallest models trained on those stories is a file called `stories260K.gguf`. It takes up less room
-than a single photo from a phone. Yet somewhere in there is a feeling for what usually happens to a girl who
-finds a box in the garden. That makes it a good first patient, because everything a large model needs is
-present, in a size you can look through in an afternoon.
+A model file has up to three parts: weights, a graph, and metadata. This chapter opens files of different formats, to see which of them has which.
 
 > **The question.** What has to be in a file for it to be a model? And if two files hold the same model, why
 > can one of them be missing half of what the other has?
@@ -35,7 +26,12 @@ what it does.
 ## Three cards, three files
 
 So let's see which parts are actually there. The commands in this section come from yannt, and they
-each ask a file for one thing. Here are the weights in the little storyteller:
+each ask a file for one thing. The first file is
+`stories260K.gguf`, one of the smallest language models that tell a sensible story. In 2023 two researchers at Microsoft, Ronen Eldan and
+Yuanzhi Li, had a large model write millions of tales with only the words that a three- or four-year-old understands, and trained small models on
+nothing else. This one was trained on those tales. It takes up less room than a photo from a phone, and has everything that a large model needs.
+
+Here are its weights:
 
 ```console
 $ yannt stories260K.gguf --want mlmodel:tensors --format table | head -7

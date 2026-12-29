@@ -1,12 +1,10 @@
 # Bytes from anywhere
 
-On April 26, 1956, the *Ideal X* left Newark for Houston with 58 metal boxes on its deck. Ships had always carried cargo, but every barrel and every sack had been handled by itself. Malcom McLean's boxes all had the same corners. The crane didn't have to know what was in them, and the box didn't have to know the crane.
-
-pparse reads files. But bytes are also in the memory of a program, in a store on the network, or behind a cable at a device. The host shouldn't have to know all of these, and a parser shouldn't know any.
+A source brings bytes to pparse that are in no file: from the memory of a program, a store on the network, or a device. This chapter explains what a source has to answer, and writes one.
 
 > **The question.** How do bytes that are in no file get into pparse, and how do you write something that brings them?
 
-What brings them is a **source**: a program that answers a few questions about bytes. The rules are in `spec/source.md`, and this chapter shows the smallest source that works.
+A **source** is a program that answers a few questions about bytes. The rules are in `spec/source.md`.
 
 ## Seven questions
 
@@ -89,7 +87,7 @@ $ PPARSE_PLUGINS=$PPARSE_PLUGINS:sources pparse get 'xored:flash.bin#dat+slice:/
 ["cat", "dog"]
 ```
 
-The ZIP parser knows nothing of this. It asked for bytes and got them.
+The ZIP parser knows nothing of this. It asked for bytes and got them. That's the idea of the container ship. When the *Ideal X* left Newark for Houston in April 1956, it had 58 metal boxes on its deck, all with the same corners. The crane didn't have to know what was in them, and the box didn't have to know the crane.
 
 A source is a program that pparse starts, so it's treated as one. If you demand signatures, it needs one like a plugin. From a remote store that you don't trust, no source is used at all.
 

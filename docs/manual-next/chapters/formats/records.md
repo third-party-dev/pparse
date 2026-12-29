@@ -1,8 +1,6 @@
 # Stores and records
 
-This chapter has two formats that you won't find by looking for a model. One is *underneath* it: a small database that keeps the pieces of a checkpoint. The other is what went *into* it: the training data, one example after the other.
-
-They're very different. One is made so that you can find anything at any time, even what you had last week. The other is made to be read once, from front to back, as fast as the disk can go.
+This chapter has two formats from the surroundings of a model. OCDBT is a small database that keeps the pieces of a JAX checkpoint. TFRecord holds training data, one example after the other.
 
 > **The question.** What does a format look like when it's been built for one single way of using it?
 

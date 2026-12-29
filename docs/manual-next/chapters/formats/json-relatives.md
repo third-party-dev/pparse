@@ -1,8 +1,6 @@
 # More ways to write it down
 
-There's a drawing by Randall Munroe about standards. There are fourteen of them, all competing. Somebody says that this is ridiculous, and that we need a single one for everything. In the next picture there are fifteen.
-
-Nothing illustrates that better than binary JSON. This chapter has four of them, and then three formats that went the other way, and stayed with plain text.
+Seven more formats for names and values. BSON, Flux, UBJSON and FlexBuffers are binary, and protobuf's text form, DOT and oneDNN's description of a graph are plain text.
 
 > **The question.** If they all store the same names and values, what's the point of having more than one?
 
@@ -62,7 +60,7 @@ Take the same small thing, `{"a": 1}`, and look at how each does it:
 
 You won't find it as a file. It's inside of TensorFlow Lite models, as the settings of operations that Google hasn't thought of.
 
-So here's the answer to the question. Each is good at something else: MessagePack at being short, BSON at being changed, UBJSON at long rows of numbers, FlexBuffers at getting to one value fast.
+There's a drawing by Randall Munroe about standards. There are fourteen of them, all competing. Somebody says that this is ridiculous, and that we need a single one for everything. In the next picture there are fifteen. But that isn't all there is to it here. Each is good at something else: MessagePack at being short, BSON at being changed, UBJSON at long rows of numbers, FlexBuffers at getting to one value fast.
 
 ## The ones that stayed text
 

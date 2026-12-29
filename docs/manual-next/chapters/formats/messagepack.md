@@ -1,8 +1,6 @@
 # MessagePack
 
-When you send a telegram, you pay by the word. People who sent many had books of codes, in which a single word stood for "arrived safely, letter follows". Nothing was lost, provided that both sides had the same book.
-
-MessagePack is JSON by telegram. Sadayuki Furuhashi began it in 2008, and it does something very simple: it takes the same values, with the same meaning, and writes them so that each takes as little room as possible.
+MessagePack says the same things as JSON, in fewer bytes. Flax, a library for neural networks, has stored its weights in it.
 
 > **The question.** How small can you make a value, and still be able to say what it is?
 
@@ -37,7 +35,7 @@ That's the whole art of it. The first byte of every value is divided like a town
 | `c0` to `df` | everything else: a marker, then a length or a value |
 | `e0` to `ff` | the number itself, -32 to -1 |
 
-The small and common things get by without any extra byte. Only the rare and large ones need a longer form. If that sounds familiar, it's Huffman's idea, done by hand.
+The small and common things get by without any extra byte. Only the rare and large ones need a longer form. If that sounds familiar, it's Huffman's idea, done by hand. People who sent many telegrams did it, too: they paid by the word, and had books of codes in which a single word stood for "arrived safely, letter follows".
 
 `ca` is a float, and the four bytes after it are the number. Look closely: `3f 80 00 00`. That's 1.0 with the *large end first*. MessagePack does it like the network, and unlike every model format so far.
 

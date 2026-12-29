@@ -1,9 +1,6 @@
 # Parsers that stop anywhere
 
-In 1922, José Raúl Capablanca, the world champion of chess, played 103 people in Cleveland at the same time. The boards stood in long rows. Capablanca walked along them, looked at a board, made a move and went on to the next. For the person sitting there, it was one game. For the one walking, it was 103 games, and in each of them a single
-moment.
-
-*How do you keep 103 games in your head?* You don't. Each board keeps its own game. Everything that matters for the next move is in the position of the pieces. How long ago the last move was, and what happened at the other boards in the meantime, makes no difference.
+A parser in pparse can be interrupted after any byte and go on later, even in another process. This chapter shows three ways to write one, with an example of each.
 
 > **The question.** A parser in pparse may be interrupted after any byte, and may be asked to go on in another process a week later. How do you write a program like that without going mad?
 
@@ -22,6 +19,8 @@ def read_list(f):
 
 Where in the file is it? You could ask `f`. What has it found so far? That's in `items`. What is it inside of? That isn't written down anywhere. It's in the fact that this function was called by another one, which was called by another one. If you stop this program in the middle of `read_value`, everything that it knows is spread over the call
 stack. You can't save that, and you can't send it to anybody.
+
+In 1922, José Raúl Capablanca, the world champion of chess, played 103 people in Cleveland at the same time, walking along the rows from board to board. *How do you keep 103 games in your head?* You don't. Each board keeps its own game. Everything that matters for the next move is in the position of the pieces.
 
 So the rule for a parser in pparse is this: whatever you know has to be on the board. A step begins with the notes and some bytes. It ends with new notes and some findings. In between, the parser may use as many variables and functions as it likes. When the step is over, they're gone.
 

@@ -1,12 +1,12 @@
 # TensorFlow checkpoints
 
-Training a large model takes weeks, on hundreds of machines. One of them will fail. It's not a question of whether, only of when. So every hour or so, the whole thing writes down where it is: a **checkpoint**. If something breaks, you go back to the last one, like in a game before the final boss.
-
-Writing a checkpoint has to be quick, since a thousand processors are waiting. So all machines write at the same time, and each writes a file of its own. Afterwards there has to be somebody who knows what's where.
+A checkpoint is a copy of a model that's written while it's still in training. TensorFlow's consists of an index and of files with nothing but numbers, and this chapter shows how to find a tensor in them.
 
 > **The question.** How do you find a tensor that's spread over the files of a hundred machines?
 
 ## One index, many shards
+
+Training a large model takes weeks, on hundreds of machines, and one of them will fail. So every hour or so, the whole thing writes down where it is. That has to be quick, since a thousand processors are waiting. All machines write at the same time, each into a file of its own, and afterwards there has to be something that knows what's where.
 
 After saving, you find something like this:
 
