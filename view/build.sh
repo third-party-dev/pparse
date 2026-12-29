@@ -25,7 +25,10 @@ what="" out="" name=pparse-view packages=("$(realpath ..)")
 while [ $# -gt 0 ]; do
     case "$1" in
         -h | --help) usage; exit 0 ;;
-        --with) [ -d "${2:-}/rust" ] || die "--with needs the folder of a package"; packages+=("$(cd "$CALLER" && realpath "$2")"); shift ;;
+        --with)
+            with=$(cd "$CALLER" && realpath "${2:-.}")
+            [ -d "$with/rust" ] || die "--with needs the folder of a package"
+            packages+=("$with"); shift ;;
         --name) [ -n "${2:-}" ] || die "--name needs a name"; name=$2; shift ;;
         --out) [ -n "${2:-}" ] || die "--out needs a directory"; out=$2; shift ;;
         vsix | app | dev | test | clean) [ -z "$what" ] || die "one thing at a time"; what=$1 ;;
@@ -113,6 +116,10 @@ fill() {
         # A bundle is more than one file: the schemas lie beside it, and without them it is left out.
         [ ! -d "$p/bundles" ] || cp -L "$p/bundles/"* "$1/plugins/"
     done
+    # The licenses of others: of the crates here, and of what comes with the plugins.
+    local of=(--rust rust); [ "$what" != app ] || of+=(--rust app)
+    for p in "${packages[@]}"; do of+=(--package "$p"); done
+    python3 ../tools/licenses.py "$1/LICENSES-THIRD-PARTY.txt" "${of[@]}"
     # What goes into the package has to run: with nothing but its own plugins it opens a zip in a tar in a gzip.
     printf '%s\n' '{"ask":"go","positions":[0,2,0,0]}' |
         env -u PPARSE_PLUGINS "$1/pparse-view" ask fixtures/run.tar.gz |
