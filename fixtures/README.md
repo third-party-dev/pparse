@@ -42,6 +42,7 @@ scripts from synthetic data, and is under the repository's licence.
 | pax.tar | 10240 | core.py | tar: pax extended header with long `path`; repeated member |
 | weights.tar | 10240 | core.py | tar holding `model.safetensors` (inner layer of the chain) |
 | weights.tar.gz | 187 | core.py | the gzip → tar → safetensors chain end to end |
+| dex/tiny.dex (`.98031097.xor`) | 2044 | `generators/dex.py`, with `smali` | Android bytecode that does nothing: static values of each type, an array in the code that holds JSON, a text with a zero and an emoji. Encoded by `tools/xor_fixtures.py` |
 | android/tiny.apk | 7349 | `generators/android.py` | Android package: binary XML, a table of resources, libraries (one aligned), signatures of versions 1, 2 and 3 that nobody has a key for |
 | android/odd.apk | 1508 | `generators/android.py` | the same with a method that doesn't exist, a false flag for encryption and a name that comes twice |
 | android/manifest.axml, resources.arsc | 1288, 1540 | `generators/android.py` | binary XML and a table of resources by themselves |

@@ -18,6 +18,7 @@ audio-file-with-id3 = "mp3"
 java-applet = "java-class"
 device-tree-blob-version = "fdt"
 android-sparse-image = "android_sparse"
+android-vdex-file = "vdex"
 erofs-filesystem = "erofs"
 f2fs-filesystem = "f2fs"
 u-boot-legacy-uimage = "uimage"
@@ -185,6 +186,31 @@ name = "dex"
 title = "Android bytecode"
 extensions = ["dex"]
 tags = [{ bytes = "'dex' 0a '0' ?? ?? 00", checks = [["required", 36, "u32le", "range", 112, 112]] }]
+
+# What Android's runtime makes of the bytecode on a device. art/runtime/vdex_file.h and oat.h, dalvik/libdex/DexFile.h.
+[[format]]
+name = "vdex"
+title = "Android verified bytecode"
+extensions = ["vdex"]
+tags = [{ bytes = "'vdex0' ?? ?? 00", sweep = true }]
+
+[[format]]
+name = "odex"
+title = "Android bytecode optimized for one device (before Android 5)"
+# The header has 40 bytes, and the bytecode follows it.
+tags = [{ bytes = "'dey' 0a '03' ?? 00", sweep = true, checks = [["required", 8, "u32le", "range", 40, 40]] }]
+
+[[format]]
+name = "cdex"
+title = "Android compact bytecode"
+tags = [{ bytes = "'cdex0' ?? ?? 00", sweep = true, checks = [["required", 36, "u32le", "range", 112, 256]] }]
+
+[[format]]
+name = "oat"
+title = "Android machine code from bytecode"
+# It is in the section .rodata of an ELF file.
+extensions = ["oat"]
+tags = [{ bytes = "'oat' 0a ?? ?? ?? 00", at = 0 }]
 
 # ----- sound and pictures in RIFF -----
 

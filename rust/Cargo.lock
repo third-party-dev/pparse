@@ -243,6 +243,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-dex"
+version = "0.1.0"
+dependencies = [
+ "pparse-android",
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-dot"
 version = "0.1.0"
 dependencies = [

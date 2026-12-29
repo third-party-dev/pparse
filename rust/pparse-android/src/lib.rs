@@ -115,7 +115,7 @@ impl Strings {
 }
 
 /// Android writes a character above U+FFFF into a pool of UTF-8 as the two halves that it has in UTF-16, of three bytes each.
-fn joined(b: &[u8]) -> Vec<u8> {
+pub fn joined(b: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while let Some(c) = b.get(i) {

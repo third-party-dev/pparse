@@ -45,6 +45,7 @@ MORE = {
     "dot": ["test_probe", "test_dot"],
     "cpio": ["test_probe"],
     "apk": ["test_probe", "test_android"],
+    "dex": ["test_probe", "test_hunt_frames"],
     "axml": ["test_probe", "test_android"],
     "arsc": ["test_probe", "test_android"],
     "cuda_fatbin": ["test_probe", "test_binaries"],
@@ -72,7 +73,7 @@ PARSERS = {"flatbuffers": ["tflite"], "protobuf": ["onnx"], "zip": ["npz"]}
 #: A plugin whose codec library has another name.
 LIBRARY = {"unrar": "rar"}
 #: Folders of rust/ that a plugin is made from, too.
-SHARED_CODE = {"zip": ["pparse-zip"], "apk": ["pparse-zip", "pparse-android"], "axml": ["pparse-android"], "arsc": ["pparse-android"]}
+SHARED_CODE = {"zip": ["pparse-zip"], "apk": ["pparse-zip", "pparse-android"], "axml": ["pparse-android"], "arsc": ["pparse-android"], "dex": ["pparse-android"]}
 HOST = ["test_cbor", "test_msg", "test_store", "test_driver", "test_derive", "test_requests", "test_deref", "test_unipath", "test_scanner", "test_identify", "test_probe",
         "test_fixed", "test_conformance", "test_loaders", "test_live_rpc", "test_sources", "test_xml", "test_cli", "test_depth", "test_bundles", "test_xsd", "test_sdk", "test_index_replay"]
 HOST_CRATES = ["pparse-cbor", "pparse-msg", "pparse-core", "pparse-platform", "pparse-host", "pparse-xml"]

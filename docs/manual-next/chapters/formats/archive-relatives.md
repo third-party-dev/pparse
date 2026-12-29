@@ -170,15 +170,16 @@ Remember the two broken models from the pickle chapter? They were PyTorch files,
 An Android package is a ZIP with its own rules. A model is usually in `assets/`, and stored rather than deflated, so that the app can map it into memory. pparse knows such a package by the `AndroidManifest.xml` in its list:
 
 ```console
-$ pparse parse android/tiny.apk | grep -E '^  *(node|entry|signing|signature|certificate)' | cut -c1-90
+$ pparse parse android/tiny.apk | grep -E '^  *(entry|signing|signature|certificate)' | cut -c1-90
   entry = 40003([["name", "AndroidManifest.xml"], ["method", 8], ["flags", 0], ["crc32", 9
-  entry = 40003([["name", "resources.arsc"], ["method", 0], ["flags", 0], ["crc32", 425241
+  entry = 40003([["name", "resources.arsc"], ["method", 0], ["flags", 0], ["crc32", 867421
   entry = 40003([["name", "assets/model.json"], ["method", 0], ["flags", 0], ["crc32", 240
-      node @1:2020+22
   entry = 40003([["name", "lib/arm64-v8a/libtiny.so"], ["method", 0], ["flags", 0], ["crc3
   entry = 40003([["name", "lib/x86_64/libtiny.so"], ["method", 8], ["flags", 0], ["crc32",
   entry = 40003([["name", "META-INF/CERT.SF"], ["method", 8], ["flags", 0], ["crc32", 8036
   entry = 40003([["name", "META-INF/CERT.RSA"], ["method", 8], ["flags", 0], ["crc32", 717
+  signature @5:0+785 = 40003([["name", "v1"], ["file", "META-INF/CERT.RSA"]])
+      certificate @5:45+738 = 40003([["subject", "CN=Nobody, O=Beispiel, C=DE"], ["issuer"
   signing_block @1:4491+2386 = 40003([["size", 2378]])
     signature @1:4511+1089 = 40003([["id", 1896449818], ["name", "v2"]])
         certificate @1:4579+738 = 40003([["subject", "CN=Nobody, O=Beispiel, C=DE"], ["iss
@@ -186,8 +187,6 @@ $ pparse parse android/tiny.apk | grep -E '^  *(node|entry|signing|signature|cer
         certificate @1:5680+738 = 40003([["subject", "CN=Nobody, O=Beispiel, C=DE"], ["iss
     signature @1:6729+12 = 40003([["id", 305419896]])
     signature @1:6753+100 = 40003([["id", 1114793335], ["name", "padding"]])
-  signature @5:0+785 = 40003([["name", "v1"], ["file", "META-INF/CERT.RSA"]])
-      certificate @5:45+738 = 40003([["subject", "CN=Nobody, O=Beispiel, C=DE"], ["issuer"
 ```
 
 The manifest and `resources.arsc`, the table of texts and other resources, are binary. pparse reads both, so the first line tells you what the app is:
@@ -208,6 +207,21 @@ node @1:0+1288
     element @1:1040+100 = 40003([["name", "uses-feature"], ["attributes", 40003([["android:name", "android.hardware.camera"], ["android:required", false]])]])
     element @1:1140+100 = 40003([["name", "application"], ["attributes", 40003([["android:label", 40003([["reference", 2130771968]])], ["android:hasCode", false]])]])
 ```
+
+The code of an app is in `classes.dex`. pparse lists its classes, methods and strings, but not its instructions. The strings often tell you which model and which library an app uses. This one is small and was made for this book:
+
+```console
+$ pparse parse classes.dex | grep -E 'tflite|tensorflow|^  (class|block)' | cut -c1-120
+    string @1:922+35 = "Lorg/tensorflow/lite/Interpreter;"
+    string @1:1085+21 = "assets/model.tflite"
+  class = 40003([["name", "Lorg/example/tiny/Model;"], ["access", ["public", "final"]], ["super", "Ljava/lang/Object;"],
+    field = 40003([["name", "NAME"], ["type", "Ljava/lang/String;"], ["access", ["public", "static", "final"]], ["value"
+    field = 40003([["name", "TYPE"], ["type", "Ljava/lang/Class;"], ["access", ["static", "final"]], ["value", 40003([["
+  block @1:1364+403 = 40003([["name", "weights()[B"], ["width", 1], ["count", 403]])
+  class = 40003([["name", "Lorg/example/tiny/Texts;"], ["access", ["interface", "abstract", "annotation"]], ["super", "L
+```
+
+A `block` is an array that is written in the code itself. A small model can hide in one, so `pparse hunt` looks into each of them.
 
 Between the last file and the list is a block that no ZIP program sees. It has the signatures. pparse shows whose they are, but doesn't check them: `verified` is always `false`.
 
