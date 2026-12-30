@@ -220,6 +220,8 @@ An environment has no mark at all. pparse can find it because it begins with a C
 
 `kernel` is a **legacy image**, U-Boot's format before FIT: 64 bytes in front of the data, which begin with `27 05 19 56`. They have a name, the processor, the compression, and two checksums, one for the header and one for the data. Few formats are so easy to find: the header says how long the image is, and proves it.
 
+The images of phones have a chapter of their own, "Android images".
+
 ## What to remember
 
 A device tree is a list of the hardware, and `ns+fdt` reads one property of it. A FIT image is the same format with files in it, and `ns+fit` gives one of them. The tree says where each part is, and the hashes say whether it's complete.

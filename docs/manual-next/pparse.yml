@@ -24,6 +24,7 @@ parts:
   - {id: hosts-and-plugins, type: md, src: chapters/pparse/hosts-and-plugins.md}
   - {id: saving, type: md, src: chapters/pparse/saving.md}
   - {id: hunting, type: md, src: chapters/pparse/hunting.md}
+  - {id: disk-images, type: md, src: chapters/pparse/disk-images.md}
   - {id: memory, type: md, src: chapters/pparse/memory.md}
   - {id: part-formats, type: md, src: chapters/front/part-formats.md}
   - {id: safetensors, type: md, src: chapters/formats/safetensors.md}
@@ -47,6 +48,7 @@ parts:
   - {id: disks, type: md, src: chapters/formats/disks.md}
   - {id: firmware, type: md, src: chapters/formats/firmware.md}
   - {id: file-systems, type: md, src: chapters/formats/file-systems.md}
+  - {id: android, type: md, src: chapters/formats/android.md}
   - {id: hdf5, type: md, src: chapters/formats/hdf5.md}
   - {id: hdf5-relatives, type: md, src: chapters/formats/hdf5-relatives.md}
   - {id: tensorflow-checkpoints, type: md, src: chapters/formats/tensorflow-checkpoints.md}

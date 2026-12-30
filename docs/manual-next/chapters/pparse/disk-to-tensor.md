@@ -107,7 +107,7 @@ ns+safetensors:/bias
 
 Ten steps, from an SSD with a serial number to two numbers in a neural network. In the middle is the `dat:/` step with the size and checksum of the archive. It's the most useful step of all for whoever gets this address, because it answers the question "do I have the right file?" before they look any further.
 
-*Can pparse follow all of it?* No. It doesn't read disks, and it says so:
+*Can pparse follow all of it?* No. It reads the image of a disk (see "From a disk image to a file in it"), but it doesn't ask a computer for its devices, and it says so:
 
 ```console
 $ pparse get 'dev+nvme:/#ns+ext4:/letter.txt'
