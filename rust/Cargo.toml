@@ -49,6 +49,7 @@ members = [
     "plugins/logfs",
     "plugins/android_sparse",
     "plugins/android_boot",
+    "plugins/android_ota",
     "plugins/android_super",
     "plugins/avb",
     "plugins/nand",

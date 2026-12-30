@@ -60,6 +60,7 @@ MORE = {
     "android_sparse": ["test_probe"],
     "android_super": ["test_probe"],
     "android_boot": ["test_probe"],
+    "android_ota": ["test_probe"],
     "avb": ["test_android_boot", "test_probe"],
     "nand": ["test_yaffs2", "test_probe"],
     "rtime": ["test_jffs2", "test_codecs"],

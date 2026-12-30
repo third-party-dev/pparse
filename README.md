@@ -225,6 +225,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | `.zip .tar .cpio .7z .rar` | `zip tar cpio sevenzip rar` | the same, and `ppmd unrar` |
 | `.apk .aab .apks .xapk .apex .aar` | `apk` | `deflate` |
 | `.dex` | `dex` | |
+| updates of Android (`payload.bin`) | `android_ota` | `bzip2 lzma zstd` |
 | images of disks (`.img .raw .dd`), and volumes of LVM | `gpt mbr android_super lvm` | |
 | what starts Android (`boot.img`, `vendor_boot.img`, `dtbo.img`), and its verified boot (`vbmeta.img`) | `android_boot avb` | |
 | disks of virtual machines (`.qcow2 .qcow .vmdk`), and images for fastboot | `android_sparse qcow2 vmdk` | `deflate zstd` |
@@ -254,6 +255,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | unrar | codec | 122 | 49 |
 | zstd | codec | 103 | 41 |
 | android_boot | parser | 183 | 69 |
+| android_ota | parser | 163 | 61 |
 | android_sparse | parser | 156 | 58 |
 | android_super | parser | 179 | 65 |
 | apk | parser | 247 | 94 |

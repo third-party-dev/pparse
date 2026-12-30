@@ -50,6 +50,7 @@ These are new. unipath's registry gets each of them together with its parser:
 | U-Boot legacy image, FIT | `ns+uimage`, `ns+fit` | |
 | device tree | `ns+fdt`; `ns+fit` is the same parser | |
 | U-Boot environment | `ns+uboot-env` | |
+| Android update (`payload.bin`) | `dev+android-ota` | |
 | Android boot images, `dtbo.img` | `ns+android-boot`, `ns+android-dtbo` | |
 | Android verified boot | `ns+avb` | |
 | flash chip | `dev+mtd` | `id.index`, `id.name` |
@@ -135,6 +136,10 @@ The other files that an image needs are never opened because of their names, not
 **Of LogFS** (`logfs`) there is only the superblock: `{block_size, segment_size, size}`, with the error `unsupported`.
 
 **The super partition of Android** (`android_super`) has the root `{variant, version, block_size, metadata_size, slots, size, virtual_ab, devices, groups}`: `variant` is `super`, or `empty` for the image without contents that `fastboot wipe-super` gets, `slots` the numbers of the slots whose table could be read, `devices` a list of `{name, size, missing}`, and `groups` one of `{name, maximum_size}`, where 0 is no limit. The first child is the area `table`. Then comes an `entry` `{index, name, size, group, slots, attributes}` for each partition: `slots` are those whose table has it like this, so that a partition that is the same for both slots is there once. If two differ, the one of the first slot comes first. `attributes` are `readonly`, `updated` and `disabled`. A partition in a single piece has its range, and any other a child `data` over a mapped source. Behind them are the areas `gap`. If the partitions lie on several devices, the others are given as `volumes`: which one is which is known from its size, and otherwise from the order. The snapshots of an update (`-cow`) have the error `unsupported`, and nothing is made of them.
+
+**An update of Android** (`android_ota`) has the root `{variant, version, minor_version, block_size, max_timestamp, partial, groups}`: `variant` is `full` or `incremental`, `partial: true` says that the device has more partitions than these, and `groups` is a list of `{name, maximum_size, partitions}`. The first child is the area `table`, the header with the manifest.
+Then comes an `entry` `{index, name, size, operations, sha256, old_size, old_sha256, version}` for each partition. `operations` is a list of `{type, count, packed_size, size}`, one for each kind of operation, with the names of the manifest in small letters. A partition that a single operation puts there as it is has its range, and any other a child `data` over a mapped source. What the update discards is read as zeros. If one operation needs the partition from the version before, the entry has no bytes, and the error `truncated`. Behind the partitions are the areas `signature`.
+Neither the hashes nor the signatures are compared: `sha256` is what `pparse get ... --bytes | sha256sum` has to give.
 
 **A physical volume of LVM** (`lvm`) has the root `{uuid, size, group, group_uuid, seqno, extent_size, volumes, missing, history}`: `volumes` has the UUIDs of all physical volumes of the group, `missing` those that aren't here, and `history` a list of `{seqno, time, description, offset}` for older versions of the metadata. The first child is the
 label and the header of the metadata (`area`, "table"). Then comes an `entry` `{index, name, uuid, size, type, complete, visible, pool, origin, stale, crtime, tags}` for each logical volume of the group. One in a single piece on this disk has its range, and any other a child `data` over a mapped source. A pool has no bytes, only its volumes do. `type` is LVM's word, or `linear` for one stripe,

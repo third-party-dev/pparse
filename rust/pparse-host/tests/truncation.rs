@@ -5,7 +5,7 @@ use pparse_testing::{Suite, empty, every_prefix};
 
 static SUITE: Suite = Suite {
     plugins: &[
-        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "cpio", "mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "lz4", "squashfs", "ubi", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "android_boot", "avb", "uboot_env", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
+        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "cpio", "mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "lz4", "squashfs", "ubi", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "android_boot", "android_ota", "avb", "uboot_env", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
     ],
     fixtures: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures"),
     bundles: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/bundles"),
@@ -53,6 +53,7 @@ static SUITE: Suite = Suite {
         ("android_boot", "boot/vendor_boot.img", 0, 512),
         ("android_boot", "boot/dtbo.img", 600, 0),
         ("avb", "boot/vbmeta.img", 2400, 0),
+        ("android_ota", "boot/payload.bin", 1024, 1024),
         ("uboot_env", "flash/env.bin", 0, 32),
         ("fdt", "fdt/image.itb", 512, 64),
         ("vmdk", "disks/split-s001.vmdk", 0, 256),

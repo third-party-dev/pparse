@@ -63,6 +63,7 @@ scripts from synthetic data, and is under the repository's licence.
 | boot/boot.img, recovery.img | 10240, 20480 | `generators/android_boot.py` | an Android boot image of version 2, and one of version 1 with overlays, in a partition with verified boot. The kernel is a text |
 | boot/vendor_boot.img | 12288 | `generators/android_boot.py` | a vendor's image of version 4 with two ramdisks and a bootconfig |
 | boot/dtbo.img, vbmeta.img | 520, 2368 | `generators/android_boot.py` | a table of three device tree overlays, two of which are the same, and a description for verified boot with each kind of descriptor. The key and the signature are made up |
+| boot/payload.bin | 44844 | `generators/android_ota.py` | a full update of an Android device with four partitions: `boot.img`, `erofs.img` and `vbmeta.img` from here and one of zeros, packed with bzip2, xz and zstd, or not at all |
 | disks/split.vmdk, split-s001.vmdk, split-s002.vmdk | 278, 12288, 8192 | `generators/vmdk.py` | a VMDK in two parts, and the text that names them |
 | fdt/board.dtb | 636 | `generators/fdt.py` | a device tree, version 17: values of each kind, and reserved memory |
 | fdt/image.itb | 2132 | `generators/fdt.py` | a FIT image of U-Boot with its data behind the tree: a gzip file, JSON and board.dtb, with their hashes |

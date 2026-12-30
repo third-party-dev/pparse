@@ -20,6 +20,7 @@ import re
 import shutil
 import sys
 import tempfile
+import threading
 
 NAME = re.compile(r"(.+)\.((?:[0-9a-f]{2})+)\.xor")
 #: Not in every Python: a file in memory that is closed on exec, and that can never be run.
@@ -108,6 +109,8 @@ def forget(path):
 
 
 _links = {}
+# Tests ask for paths from several threads.
+_one = threading.Lock()
 
 
 def path(folder, name):
@@ -115,14 +118,15 @@ def path(folder, name):
     real = os.path.join(folder, name)
     if os.path.exists(real):
         return real
-    if not _links:
-        top, owner = tempfile.mkdtemp(prefix="fixtures-"), os.getpid()
-        atexit.register(lambda: os.getpid() == owner and shutil.rmtree(top, ignore_errors=True))
-        _links[None] = top
-    if real not in _links:
-        d = os.path.join(_links[None], str(len(_links)), os.path.dirname(name))
-        os.makedirs(d)
-        _links[real] = link(read(folder, name), os.path.join(d, os.path.basename(name)))
+    with _one:
+        if not _links:
+            top, owner = tempfile.mkdtemp(prefix="fixtures-"), os.getpid()
+            atexit.register(lambda: os.getpid() == owner and shutil.rmtree(top, ignore_errors=True))
+            _links[None] = top
+        if real not in _links:
+            d = os.path.join(_links[None], str(len(_links)), os.path.dirname(name))
+            os.makedirs(d)
+            _links[real] = link(read(folder, name), os.path.join(d, os.path.basename(name)))
     return _links[real]
 
 

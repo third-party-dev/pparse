@@ -242,6 +242,18 @@ fn is_prefix(p: &N, f: &N, path: &str, nested: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Which source of the whole file is which one of the prefix: the numbers differ if the cut file lacks one of the first, so the nodes that are in them tell.
+fn same_sources(p: &N, f: &N, out: &mut Vec<(u64, u64)>) {
+    if let (Some(a), Some(b)) = (p.span, f.span) {
+        if !out.iter().any(|(id, _)| *id == a.source) {
+            out.push((a.source, b.source));
+        }
+    }
+    for (a, b) in p.children.iter().zip(&f.children) {
+        same_sources(a, b, out);
+    }
+}
+
 fn max_end(n: &N, source: u64) -> u64 {
     let own = n.span.filter(|s| s.source == source).map(|s| s.offset + s.length).unwrap_or(0);
     n.children.iter().map(|c| max_end(c, source)).fold(own, u64::max)
@@ -346,8 +358,11 @@ fn check(suite: &'static Suite, parser: &str, fixture: &str, data: &[u8], whole:
         }
         is_prefix(&p.root, &whole.root, "root", false).unwrap_or_else(|e| panic!("{ctx}: not a prefix of the whole tree: {e}"));
         // A source of the chain is never longer than the whole file's version of it.
+        let mut same = vec![(1, 1)];
+        same_sources(&p.root, &whole.root, &mut same);
         for (id, len) in &p.sources {
-            if let Some((_, whole_len)) = whole.sources.iter().find(|(i, _)| i == id) {
+            let there = same.iter().find(|(a, _)| a == id).and_then(|(_, b)| whole.sources.iter().find(|(i, _)| i == b));
+            if let Some((_, whole_len)) = there {
                 assert!(len <= whole_len, "{ctx}: source {id} is longer than in the whole parse");
             }
         }
