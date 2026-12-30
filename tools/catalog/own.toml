@@ -18,6 +18,7 @@ audio-file-with-id3 = "mp3"
 java-applet = "java-class"
 device-tree-blob-version = "fdt"
 android-sparse-image = "android_sparse"
+android-bootimg = "android_boot"
 android-vdex-file = "vdex"
 erofs-filesystem = "erofs"
 f2fs-filesystem = "f2fs"
@@ -97,7 +98,7 @@ title = "Android boot image"
 tags = [{ bytes = "'ANDROID!'" }, { bytes = "'VNDRBOOT'" }]
 
 [[format]]
-name = "avb_footer"
+name = "avb"
 title = "Android verified boot"
 tags = [{ bytes = "'AVBf' 00 00 00 01" }, { bytes = "'AVB0' 00 00 00 01" }]
 

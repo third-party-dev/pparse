@@ -59,6 +59,8 @@ MORE = {
     "yaffs2": ["test_probe"],
     "android_sparse": ["test_probe"],
     "android_super": ["test_probe"],
+    "android_boot": ["test_probe"],
+    "avb": ["test_android_boot", "test_probe"],
     "nand": ["test_yaffs2", "test_probe"],
     "rtime": ["test_jffs2", "test_codecs"],
     "iso9660": ["test_probe", "test_udf"],

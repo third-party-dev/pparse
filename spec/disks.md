@@ -50,6 +50,8 @@ These are new. unipath's registry gets each of them together with its parser:
 | U-Boot legacy image, FIT | `ns+uimage`, `ns+fit` | |
 | device tree | `ns+fdt`; `ns+fit` is the same parser | |
 | U-Boot environment | `ns+uboot-env` | |
+| Android boot images, `dtbo.img` | `ns+android-boot`, `ns+android-dtbo` | |
+| Android verified boot | `ns+avb` | |
 | flash chip | `dev+mtd` | `id.index`, `id.name` |
 | dump of a NAND chip with the spare bytes of its pages | `dev+nand` | `id.index` is always 0 |
 
@@ -152,6 +154,18 @@ or of the entry if there is only one.
 
 **An environment** (`uboot_env`) has the root `{variant, size, copies, current}`, an area `copy` `{index, crc32, flag}` for each copy, and then a `property` `{name, text}` for each variable of the current copy. What is different in the other copy follows with `[old]/` in front of its name.
 
+**What starts Android** (`android_boot`) has the root `{variant, version, page_size, board, cmdline, os_version, os_patch_level, kernel_addr, ramdisk_addr, second_addr, tags_addr, dtb_addr, id}` with the `variant` `boot` (also for `recovery.img` and `init_boot.img`) or `vendor_boot`, as far as the version of the header has them. Each part is an `entry` `{name, size}` with the names that `unpack_bootimg` gives its files: `kernel`, `ramdisk`, `second`, `recovery_dtbo`, `dtb`, `boot_signature`, `vendor_ramdisk`, `vendor_ramdisk00` and so on, `bootconfig`.
+If there is a table of ramdisks, each of them also has `type`, `label` (its name there) and `board_id`, and there is no `vendor_ramdisk` for all of them. `wrapper: "mediatek"` says that 512 bytes of a header are in front of the part. A header of a version that isn't known has the error `unsupported`, and no `version`; in some old images, the size of the device trees is in its place, and they are the entry `dt`. Behind the parts are the areas `header` and `table`. If the partition has a footer of verified boot, an entry `vbmeta` and an area `footer` follow.
+The third `variant` is `dtbo`, a table of device trees. Its entries `{name, size, id, rev, compression, custom}` have their number from 0 on as the name. In `board_id` and `custom` are numbers whose meaning only the vendor knows, without the zeros at the end.
+
+**Android's verified boot** (`avb`) has three variants:
+
+- `vbmeta`, a description: `{variant, version, algorithm, rollback_index, rollback_index_location, release, flags, key_bits, key_sha1}`. The areas `header`, `signature`, `key` and `key_metadata` come first. Then follows a `property` `{name, text}` or `{name, bytes}` for each property, and a `node` `{name, type, ...}` for each other descriptor, named after its partition: `hash` and `hashtree` with `size`, `algorithm`, `salt` and `digest`, `chain` with `key_sha1`, and `cmdline` with `text`.
+- `partition`, one with a footer: `{variant, version, size, vbmeta_offset, vbmeta_size}`, with the entries `image` and `vbmeta` and the areas `hash_tree`, `fec` (what repairs it) and `footer`. A file system is in front, so such a file is identified as that, and this view has to be asked for: `system.img#ns+avb:/`.
+- `footer`, one that a hunt has found by itself, since it doesn't say where its partition begins.
+
+Nothing is verified, neither hashes nor signatures.
+
 **A flash chip** (`mtd`) has the root `{source, device, size, parts, loaders}`. `source` is what described the partitions: `esp32`, `qualcomm` or `redboot` for a table, `mtdparts` or `fixed-partitions` for a text. Child number N is partition N, from 0 on as in Linux, an `entry` `{index, name, read_only, encrypted, type}`. Behind them are the areas `gap`, and a `table` `{source, device, fits, used, parts}` for each description on the chip, also for those that don't
 fit. Its `parts` are lists of name, offset and size, or `rest` in place of the size.
 
@@ -223,6 +237,7 @@ A node of the kind `area` below the root says what a range is for: `{area: WORD}
 | `boot` | boot code: of an MBR, a boot sector, El Torito |
 | `table` | the table itself, and its copy; the superblocks, bitmaps, inodes and file tables of a file system |
 | `journal` | the journal or the log |
+| `header`, `footer`, `signature`, `key`, `key_metadata`, `hash_tree`, `fec` | in images that a boot loader reads: section 2 |
 | `unused` | in a table: a place without a part, which has no range |
 | `gap` | on a disk: between the parts, before the first and behind the last |
 | `slack` | in a part: behind the end of its file system |
