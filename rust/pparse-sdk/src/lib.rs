@@ -21,6 +21,8 @@ pub mod archive;
 pub mod bare;
 pub mod codec;
 mod context;
+pub use pparse_digest::sha256;
+
 pub mod disk;
 pub mod flash;
 pub mod dtype;
