@@ -117,20 +117,25 @@ class Format:
     def common(self):
         return [code([self.name]), cell(self.title), code("." + e for e in sorted(self.extensions)), code([self.mime]) if self.mime else "", self.evidence(), self.where()]
 
+    def size(self):
+        """The size of the recipe. Those of its cases are of one kind."""
+        size = self.frame["size"]
+        return size[1][0][2] if size[0] == "cases" else size
+
     def end(self):
-        kind, what = self.frame["size"][0], self.frame["size"][1]
+        kind, what = self.size()[:2]
         if kind == "chunks":
             return "chunks, to a last one" if "last" in what else "chunks, as many as a field says" if "count" in what else "chunks, as long as they are known ones"
         return {"number": "a size from the header", "table": "the furthest end in a table", "mark": "the closing bytes"}[kind]
 
     def sums(self):
-        size = self.frame["size"]
+        size = self.size()
         kinds = [size[1]["sum"][0] + " of each chunk"] if size[0] == "chunks" and "sum" in size[1] else []
         return ", ".join(kinds + [s["kind"] for s in self.frame.get("sums", ())])
 
     def best(self):
         """The most that it can be. All sums of today that begin in the first 64 bytes go on to the end."""
-        size = self.frame["size"]
+        size = self.size()
         if size[0] == "chunks" and "sum" in size[1] or any(isinstance(s["from"], int) and s["from"] <= 64 for s in self.frame.get("sums", ())):
             return "sure"
         return "weak" if size[0] == "mark" else "likely"
