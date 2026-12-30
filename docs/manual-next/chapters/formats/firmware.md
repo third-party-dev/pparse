@@ -149,6 +149,42 @@ $ pparse parse esp32.bin --parser mtd --depth 1 | grep entry
 
 The table is at `8000`. A model on such a chip is usually in a partition of its own, with a type that only its maker knows.
 
+### Blocks that move: UBI
+
+A block of NAND flash can be erased some thousand times, and then it's worn out. If a file system wrote its list of files to the same place each time, that place would die first. **UBI** (unsorted block images, in Linux since 2006) hides this. It gives out numbered blocks, and moves them around on the chip so that all of them age alike. So a dump of the chip has the pieces of each volume in no order at all.
+
+Every block on the chip begins with two headers. The first says how often the block was erased, and the second which block of which volume it is:
+
+```console
+$ xxd -s 8192 -l 32 chip.ubi
+00002000: 5542 4923 0100 0000 0000 0000 0000 0004  UBI#............
+00002010: 0000 0200 0000 0400 0000 1234 0000 0000  ...........4....
+$ xxd -s 8704 -l 48 chip.ubi
+00002200: 5542 4921 0101 0005 7fff efff 0000 0001  UBI!............
+00002210: 0000 0000 0000 0000 0000 0000 0000 0000  ................
+00002220: 0000 0000 0000 0000 0000 0000 0000 0002  ................
+```
+
+This block was erased 4 times. The second header is of the volume `7fffefff`, which has the names of the others. pparse reads the headers of all blocks, and then it knows where everything is:
+
+```console
+$ pparse parse chip.ubi --depth 1 | cut -c1-175
+node @1:0+81920 = 40003([["version", 1], ["image", 4660], ["block_size", 8192], ["data_size", 7168], ["blocks", 10], ["free", 1], ["old", 2], ["damaged", 0], ["erased", [3, 12
+  entry = 40003([["index", 0], ["name", "rootfs"], ["type", "dynamic"], ["size", 35840], ["blocks", 5], ["written", 3]])
+    data @2:0+35840
+  area = 40003([["area", "unused"], ["index", 1]])
+  entry = 40003([["index", 2], ["name", "model.json"], ["type", "static"], ["size", 13904], ["blocks", 2], ["written", 2]])
+    data @3:0+13904
+      node @3:0+13904
+$ pparse get 'chip.ubi#dev+ubi:/?id.name=rootfs' --bytes | head -n 2
+line 0
+line 1
+```
+
+The first volume has five blocks, but only three were ever written. The others read as `ff`, as they would on the device.
+
+*What if two blocks say that they are the same one?* Then UBI was interrupted while it replaced a block. Each block has a number that counts up, and the higher one is right, unless it's a copy whose checksum is wrong: then the power failed before it was finished, and the older one still counts. `chip.ubi` has one case of each, which are the two in `old`.
+
 ### The variables of U-Boot
 
 The text was in the **environment**, the settings of U-Boot. It's a list of names and values:

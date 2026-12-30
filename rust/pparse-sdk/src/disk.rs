@@ -221,6 +221,8 @@ pub enum Src {
     /// The number of a file, 0 for the image itself, and the offset in it.
     File(usize, u64),
     Zeros,
+    /// The byte `ff`: what a flash chip has where nothing was written.
+    Ones,
     /// What a codec with this `format` makes of a range of a file, without the first `skip` bytes.
     Packed { codec: &'static str, format: Option<&'static str>, file: usize, offset: u64, length: u64, skip: u64 },
     Missing(ErrorCode, String),
@@ -234,7 +236,7 @@ pub fn add_place(to: &mut Vec<Place>, p: Place) {
     if let Some(last) = to.last_mut() {
         let joins = match (&last.from, &p.from) {
             (Src::File(a, x), Src::File(b, y)) => a == b && x + last.length == *y,
-            (Src::Zeros, Src::Zeros) => true,
+            (Src::Zeros, Src::Zeros) | (Src::Ones, Src::Ones) => true,
             (Src::Missing(a, x), Src::Missing(b, y)) => a == b && x == y,
             _ => false,
         };
@@ -543,6 +545,7 @@ impl<T: Table> Disk<T> {
                     _ => cut.clone(),
                 },
                 Src::Zeros => map::From::Fill(0),
+                Src::Ones => map::From::Fill(0xff),
                 Src::Packed { codec, format, file, offset, length, skip } => {
                     // The last sector of a packed cluster needn't be there.
                     let have = spans.get(*file).map_or(0, |s| s.length.saturating_sub(*offset)).min(*length);

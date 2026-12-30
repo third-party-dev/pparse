@@ -40,6 +40,7 @@ members = [
     "plugins/cue",
     "plugins/ext4",
     "plugins/squashfs",
+    "plugins/ubi",
     "plugins/mbr",
     "plugins/bzip2",
     "plugins/lz4",

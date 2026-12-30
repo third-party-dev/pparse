@@ -63,6 +63,7 @@ scripts from synthetic data, and is under the repository's licence.
 | flash/env.bin | 1024 | `generators/uboot.py` | an environment of U-Boot |
 | flash/nor.bin | 40960 | `generators/uboot.py` | a flash chip that `mtdparts` in its environment divides: two copies of the environment, an image, a device tree, JSON |
 | flash/esp32.bin | 57344 | `generators/uboot.py` | the flash of an ESP32: boot loader, table, a program, and JSON in a part of its own type |
+| flash/chip.ubi | 81920 | `generators/ubi.py` | UBI on a chip in use: blocks out of order, an older one, a copy that wasn't finished, one that was never written, and a volume of each kind |
 | disks/lvm-a.img, lvm-b.img | 102400, 73728 | `generators/lvm.py` | two physical volumes of one LVM group: a volume on one of them, one in two pieces, one with stripes, and two older versions of the metadata |
 | disks/lvm-kinds.img | 225280 | `generators/lvm.py` | an LVM volume with a RAID 1, a RAID 5, a thin pool with a file system and its snapshot, and a snapshot of the old kind |
 | disks/exfat.img | 58880 | `generators/exfat.py` | exFAT with files in a row and in four pieces, one that was never written to its end, a deleted one, times with and without a zone |

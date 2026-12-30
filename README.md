@@ -228,7 +228,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | images of disks (`.img .raw .dd`), and volumes of LVM | `gpt mbr lvm` | |
 | disks of virtual machines (`.qcow2 .qcow .vmdk`) | `qcow2 vmdk` | `deflate zstd` |
 | device trees (`.dtb .dtbo`), and FIT images of U-Boot (`.itb`) | `fdt` | |
-| images and environments of U-Boot, and dumps of flash chips | `uimage uboot_env mtd` | |
+| images and environments of U-Boot, and dumps of flash chips (`.ubi`) | `uimage uboot_env mtd ubi` | |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
 | file systems, in a partition or by themselves | `exfat ext4 iso9660 squashfs udf vfat` | `deflate lz4 lzma lzo zstd` for SquashFS |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
@@ -293,6 +293,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | squashfs | parser | 201 | 75 |
 | stream | parser | 97 | 38 |
 | tar | parser | 114 | 43 |
+| ubi | parser | 160 | 60 |
 | ubjson | parser | 109 | 42 |
 | uboot_env | parser | 150 | 57 |
 | udf | parser | 259 | 95 |

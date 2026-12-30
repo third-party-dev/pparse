@@ -553,6 +553,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-ubi"
+version = "0.1.0"
+dependencies = [
+ "pparse-digest",
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-ubjson"
 version = "0.1.0"
 dependencies = [
