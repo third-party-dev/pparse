@@ -159,6 +159,7 @@ SAMPLES = {
     "dex": with_sum(at(120, (0, b"dex\n035\0"), (32, le(120) + le(112))), 8, 12, 120, "little", zlib.adler32),
     "squashfs": at(200, (0, b"hsqs"), (20, b"\1\0"), (28, b"\4\0\0\0"), (40, le(200, 8))),
     "cramfs": with_sum(at(100, (0, le(0x28CD3D45) + le(100) + le(3)), (16, b"Compressed ROMFS")), 32, 0, 100, "little"),
+    "logfs": at(4096, (6, b"\1"), (24, bytes.fromhex("7a3a8e5cb9d5bf67")), (36, b"\1\3\1\x11\x0c\0"), (48, struct.pack(">Q", 4096))),
     "romfs": at(80, (0, b"-rom1fs-" + struct.pack(">I", 80))),
     "ext": at(4096, (1024 + 4, le(4)), (1024 + 56, b"\x53\xef\1\0\1\0"), (1024 + 76, le(1))),
     "erofs": at(8192, (1024, b"\xe2\xe1\xf5\xe0"), (1024 + 12, b"\x0c"), (1024 + 36, le(2))),
@@ -239,7 +240,7 @@ MARKED = {
 
 
 #: The catalog says nothing where a plugin knows the format, and these samples have a frame but no contents.
-PARSED = {"arsc", "dex", "exfat", "ext", "fdt", "gpt", "iso9660", "squashfs", "uimage"}
+PARSED = {"arsc", "dex", "exfat", "ext", "fdt", "gpt", "iso9660", "logfs", "squashfs", "uimage"}
 
 
 class Recipes(unittest.TestCase):
@@ -310,7 +311,7 @@ class Framed(Both):
         return [r for r in self.records(*path) if r["record"] == "named"]
 
     def test_where_they_are(self):
-        buried = ("png", "jpeg", "webp", "iso-media", "ogg", "midi", "pdf", "sqlite3", "woff", "cab", "dex", "squashfs", "cramfs", "romfs", "ext", "erofs", "xfs", "ntfs", "iso9660", "gpt", "android_sparse", "uimage", "fdt", *sorted(MARKED))
+        buried = ("png", "jpeg", "webp", "iso-media", "ogg", "midi", "pdf", "sqlite3", "woff", "cab", "dex", "squashfs", "cramfs", "logfs", "romfs", "ext", "erofs", "xfs", "ntfs", "iso9660", "gpt", "android_sparse", "uimage", "fdt", *sorted(MARKED))
         data, want = bytearray(NOTHING[:700]), []
         for name in (n for n in buried if n not in PARSED):
             if name != "pdf":  # the last mark is all that it has

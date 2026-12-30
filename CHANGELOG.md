@@ -24,6 +24,7 @@ The first version.
 - UBI, the layer between a flash chip and its file systems: `dump.bin#dev+ubi:/?id.name=rootfs` is a volume, put together from blocks that lie anywhere on the chip.
 - UBIFS, the file system in most volumes of UBI: `dump.bin#dev+ubi:/?id.name=rootfs#ns+ubifs:/etc/passwd`, or an image by itself. What was written last is taken from the journal, and if the index is damaged, the files are collected from all nodes.
 - JFFS2, the file system of older small devices: `dump.bin#ns+jffs2:/etc/passwd`, in both byte orders, and with all of its compressions, also the LZMA of OpenWrt. The codec `rtime` has the two that nobody else uses.
+- LogFS is recognized by its superblock, and its files aren't read: nobody knows an image of it.
 - A hunt no longer runs without an end if a container has an entry that is all of it.
 - LVM: `disk.img#dev+lvm:/?id.name=laptop/root#ns+ext4:/etc/hostname` is a file on a logical volume: linear, striped, a mirror, RAID 0 to 10, thin, or a snapshot. A half of a mirror that is missing or out of date is left out. If a part of one is on another disk, its bytes are an error that names the disk, and what is here can be read. `--volumes b.img` gives the other disk, for an image over another one, too, and a hunt in a folder says which disks belong together.
 - A JSON file or a pickle of which a part can't be read ends there with an error at once, and not after 100,000 attempts.

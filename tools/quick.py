@@ -53,6 +53,7 @@ MORE = {
     "ubi": ["test_probe"],
     "ubifs": ["test_probe", "test_ubi"],
     "jffs2": ["test_probe"],
+    "logfs": ["test_probe"],
     "rtime": ["test_jffs2", "test_codecs"],
     "iso9660": ["test_probe", "test_udf"],
     "udf": ["test_probe"],

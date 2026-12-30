@@ -139,6 +139,12 @@ title = "UBIFS node"
 tags = [{ bytes = "31 18 10 06", checks = [["required", 20, "u8", "range", 0, 11], ["required", 21, "u8", "range", 0, 2], ["required", 22, "u16le", "range", 0, 0]] }]
 
 [[format]]
+name = "logfs"
+title = "LogFS file system"
+# In Linux from 2.6.34 to 4.9. In front of the mark is the head of a segment of the kind 1.
+tags = [{ bytes = "7a 3a 8e 5c b9 d5 bf 67", at = 24, sweep = true, checks = [["required", -18, "u8", "range", 1, 1], ["required", -20, "u16be", "range", 0, 0], ["required", 15, "u8", "range", 9, 32], ["required", 16, "u8", "range", 9, 16], ["required", 18, "u16be", "range", 0, 0]] }]
+
+[[format]]
 name = "jffs2"
 title = "JFFS2 file system"
 tags = [{ bytes = "85 19 03 20 0c 00 00 00", sweep = true }]
@@ -732,6 +738,9 @@ size = ["number", ["field", 40, "u64le"]] # without what fills it up to a multip
 [frames.cramfs]
 size = ["number", ["field", 4, "u32le"]]
 sums = [{ kind = "crc32", from = 0, length = ["field", 4, "u32le"], at = [32, "u32le"], zero = [32, 4] }]
+
+[frames.logfs]
+size = ["number", ["field", 48, "u64be"]]
 
 [frames.romfs]
 size = ["number", ["field", 8, "u32be"]]

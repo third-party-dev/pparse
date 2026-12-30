@@ -230,7 +230,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | device trees (`.dtb .dtbo`), and FIT images of U-Boot (`.itb`) | `fdt` | |
 | images and environments of U-Boot, and dumps of flash chips (`.ubi`) | `uimage uboot_env mtd ubi` | |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
-| file systems, in a partition or by themselves | `exfat ext4 iso9660 jffs2 squashfs ubifs udf vfat` | `deflate lz4 lzma lzo zstd` for SquashFS, `deflate lzo zstd` for UBIFS, `deflate lzma lzo rtime` for JFFS2 |
+| file systems, in a partition or by themselves | `exfat ext4 iso9660 jffs2 logfs squashfs ubifs udf vfat` | `deflate lz4 lzma lzo zstd` for SquashFS, `deflate lzo zstd` for UBIFS, `deflate lzma lzo rtime` for JFFS2 |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
@@ -277,6 +277,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | jffs2 | parser | 268 | 91 |
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
+| logfs | parser | 149 | 55 |
 | lvm | parser | 250 | 91 |
 | macho | parser | 120 | 45 |
 | mbr | parser | 150 | 56 |

@@ -7,7 +7,7 @@ import zipfile
 from tests import BUNDLES, fixture_path
 
 #: The plugins that ``registry()`` of test_truncation puts together.
-PLUGINS = ["json", "mbr", "gpt", "vfat", "exfat", "ext4", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "uboot_env", "mtd", "ubi", "ubifs", "jffs2", "rtime", "rawcd", "cue", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5"]
+PLUGINS = ["json", "mbr", "gpt", "vfat", "exfat", "ext4", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "uboot_env", "mtd", "ubi", "ubifs", "jffs2", "logfs", "rtime", "rawcd", "cue", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5"]
 
 #: Names of parsers that are profiles, from the bundles in fixtures/bundles, of the protobuf plugin and of the flatbuffers plugin.
 MESSAGES = ("protobuf", "onnx")

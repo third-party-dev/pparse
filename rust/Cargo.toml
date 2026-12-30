@@ -44,6 +44,7 @@ members = [
     "plugins/ubi",
     "plugins/ubifs",
     "plugins/jffs2",
+    "plugins/logfs",
     "plugins/rtime",
     "plugins/mbr",
     "plugins/bzip2",
