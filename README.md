@@ -228,9 +228,9 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | images of disks (`.img .raw .dd`), and volumes of LVM | `gpt mbr lvm` | |
 | disks of virtual machines (`.qcow2 .qcow .vmdk`) | `qcow2 vmdk` | `deflate zstd` |
 | device trees (`.dtb .dtbo`), and FIT images of U-Boot (`.itb`) | `fdt` | |
-| images and environments of U-Boot, and dumps of flash chips (`.ubi`) | `uimage uboot_env mtd ubi` | |
+| images and environments of U-Boot, and dumps of flash chips (`.ubi`, `.nand`) | `uimage uboot_env mtd nand ubi` | |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
-| file systems, in a partition or by themselves | `exfat ext4 iso9660 jffs2 logfs squashfs ubifs udf vfat` | `deflate lz4 lzma lzo zstd` for SquashFS, `deflate lzo zstd` for UBIFS, `deflate lzma lzo rtime` for JFFS2 |
+| file systems, in a partition or by themselves | `exfat ext4 iso9660 jffs2 logfs squashfs ubifs udf vfat yaffs2` | `deflate lz4 lzma lzo zstd` for SquashFS, `deflate lzo zstd` for UBIFS, `deflate lzma lzo rtime` for JFFS2 |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
@@ -284,6 +284,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | mlir | parser | 190 | 70 |
 | msgpack | parser | 117 | 44 |
 | mtd | parser | 168 | 64 |
+| nand | parser | 154 | 57 |
 | numpy | parser | 102 | 40 |
 | ocdbt | parser | 118 | 43 |
 | pe | parser | 115 | 43 |
@@ -305,6 +306,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | vfat | parser | 210 | 77 |
 | vmdk | parser | 167 | 63 |
 | xml | parser | 91 | 35 |
+| yaffs2 | parser | 231 | 82 |
 | zarr | parser | 143 | 63 |
 | zip | parser | 118 | 46 |
 <!-- end -->

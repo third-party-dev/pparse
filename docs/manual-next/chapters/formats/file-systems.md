@@ -283,10 +283,37 @@ Each node of a file has a version. `docs/changed.txt` has four of them: two with
 
 *Is `19 85` a year or a number?* It's a number of 16 bits in the byte order of the device. A chip from a little-endian one begins with `85 19`.
 
+### YAFFS2: who owns this page?
+
+The first Android phones used **YAFFS2**. It has no list of blocks either, and not even a mark at its beginning. NAND flash has a few extra bytes behind each page, the **spare bytes**, which are meant for checksums. YAFFS2 uses them to say to which file the page belongs. It writes four numbers: one that counts up with each erased block, the number of the file, which piece of it this is, and how many bytes are used.
+
+Here are those of a page of `used.yaffs2`. The page has 2,048 bytes and 64 spare ones, and this is the third page, so its spare bytes begin at 2 × 2,112 + 2,048 = 6,272:
+
+```console
+$ xxd -s 6272 -l 20 used.yaffs2
+00001880: ffff 0010 0000 0401 0000 0100 0000 0008  ................
+00001890: 0000 ffff                                ....
+```
+
+After two bytes `ff`, which say that the block isn't a bad one, there are four numbers: `1000`, `104`, `2`, `800`. In decimal, this is piece 2 of file 260, with 2,048 bytes. Piece 0 of a file is its **header**, with its name, its owner and its size. Whoever has read the spare bytes of all pages knows all files:
+
+```console
+$ pparse parse used.yaffs2 --depth 0 | head -1
+node @1:0+101376 = 40003([["variant", "yaffs2"], ["byte_order", "little"], ["page_size", 2048], ["spare_size", 64], ["tags", 2], ["pages", 34], ["damaged", 0]])
+$ pparse get 'used.yaffs2#ns+yaffs2:/hello.txt' --bytes
+hello
+$ pparse get 'used.yaffs2#ns+yaffs2:/docs/deleted.txt' --bytes
+gone
+```
+
+The last one was deleted. Its pages are there until their block is erased, so pparse lists it under `deleted`.
+
+*And if the dump has no spare bytes?* Many programs leave them out. Then the names and sizes are still there, but nobody can say which page belongs to which file. pparse shows the names, and an error that says why there's nothing in them.
+
 ## If something is wrong
 
 Chains are the weak spot: one wrong number, and a file goes on in the middle of another. pparse remembers every cluster that it has given to a file. If one comes up a second time, the file gets the error `one of its clusters belongs to something else, or is there twice`, and the bytes up to there. The same check ends a chain that runs in a circle, and it's there for the blocks of ext4, too.
 
 ## Summary
 
-A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. A disc has every file in one piece, but up to three names for it. SquashFS packs each block, and its tables, too. UBIFS and JFFS2 never change a block, so the newest one counts. What was deleted keeps its name for a while, and what's damaged is given up to the damage.
+A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. A disc has every file in one piece, but up to three names for it. SquashFS packs each block, and its tables, too. UBIFS, JFFS2 and YAFFS2 never change a block, so the newest one counts. What was deleted keeps its name for a while, and what's damaged is given up to the damage.

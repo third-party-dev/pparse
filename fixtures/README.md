@@ -66,6 +66,8 @@ scripts from synthetic data, and is under the repository's licence.
 | flash/chip.ubi | 81920 | `generators/ubi.py` | UBI on a chip in use: blocks out of order, an older one, a copy that wasn't finished, one that was never written, and a volume of each kind |
 | flash/journal.ubifs | 131072 | `generators/ubifs.py` | UBIFS as after a power failure: what the index leads to, and files that only the journal has |
 | flash/used.jffs2 | 32768 | `generators/jffs2.py` | JFFS2, big-endian, with changed, renamed and deleted files, and all of its compressions |
+| flash/used.yaffs2 | 101376 | `generators/yaffs2.py` | YAFFS2, 2,048 + 64 bytes a page, with changed, cut, replaced and deleted files |
+| flash/chip.nand | 84480 | `generators/yaffs2.py` | the chip of `chip.ubi` in a dump with the spare bytes of its pages |
 | disks/lvm-a.img, lvm-b.img | 102400, 73728 | `generators/lvm.py` | two physical volumes of one LVM group: a volume on one of them, one in two pieces, one with stripes, and two older versions of the metadata |
 | disks/lvm-kinds.img | 225280 | `generators/lvm.py` | an LVM volume with a RAID 1, a RAID 5, a thin pool with a file system and its snapshot, and a snapshot of the old kind |
 | disks/exfat.img | 58880 | `generators/exfat.py` | exFAT with files in a row and in four pieces, one that was never written to its end, a deleted one, times with and without a zone |

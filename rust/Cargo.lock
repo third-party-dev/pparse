@@ -461,6 +461,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-nand"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-numpy"
 version = "0.1.0"
 dependencies = [
@@ -647,6 +654,13 @@ dependencies = [
 
 [[package]]
 name = "pparse-plugin-xml"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
+name = "pparse-plugin-yaffs2"
 version = "0.1.0"
 dependencies = [
  "pparse-sdk",

@@ -22,6 +22,7 @@ pub mod bare;
 pub mod codec;
 mod context;
 pub mod disk;
+pub mod flash;
 pub mod dtype;
 pub mod fields;
 pub mod fs;

@@ -73,7 +73,7 @@ image.itb                                       fdt, sure
   images/kernel-1                               gzip, sure
   images/settings                               json, sure
   images/fdt-1                                  fdt, sure
-# 4 sure, 0 likely, 0 weak; 2 places looked at, 2132 bytes skipped
+# 4 sure, 0 likely, 0 weak; 3 places looked at, 2132 bytes skipped
 ```
 
 An image is an `entry` with what the tree says about it:
@@ -184,6 +184,20 @@ line 1
 The first volume has five blocks, but only three were ever written. The others read as `ff`, as they would on the device.
 
 *What if two blocks say that they are the same one?* Then UBI was interrupted while it replaced a block. Each block has a number that counts up, and the higher one is right, unless it's a copy whose checksum is wrong: then the power failed before it was finished, and the older one still counts. `chip.ubi` has one case of each, which are the two in `old`.
+
+Some dumps of NAND chips have a few **spare bytes** behind each page, mostly checksums. Then no header is where UBI expects it. pparse finds out how long a page is, and takes them away first. `chip.nand` is the same chip as `chip.ubi`:
+
+```console
+$ pparse parse chip.nand --depth 0
+node @1:0+84480 = 40003([["page_size", 2048], ["spare_size", 64], ["pages", 40]])
+  entry = 40003([["index", 0], ["size", 81920]])
+    data @2:0+81920
+      node @2:0+81920
+$ pparse get 'chip.nand#dev+nand:/?id.index=0#dev+ubi:/?id.name=rootfs' --bytes | head -n 1
+line 0
+```
+
+*How does it know the length?* A maker marks a bad block in the first two spare bytes, so in all good ones they're `ff`. Only one size puts `ff ff` at the right place in every page. If none does, you can say it yourself: `--parser nand-2048-64`.
 
 ### The variables of U-Boot
 

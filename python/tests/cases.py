@@ -7,7 +7,7 @@ import zipfile
 from tests import BUNDLES, fixture_path
 
 #: The plugins that ``registry()`` of test_truncation puts together.
-PLUGINS = ["json", "mbr", "gpt", "vfat", "exfat", "ext4", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "uboot_env", "mtd", "ubi", "ubifs", "jffs2", "logfs", "rtime", "rawcd", "cue", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5"]
+PLUGINS = ["json", "mbr", "gpt", "vfat", "exfat", "ext4", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "uboot_env", "mtd", "ubi", "ubifs", "jffs2", "logfs", "yaffs2", "nand", "rtime", "rawcd", "cue", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5"]
 
 #: Names of parsers that are profiles, from the bundles in fixtures/bundles, of the protobuf plugin and of the flatbuffers plugin.
 MESSAGES = ("protobuf", "onnx")
@@ -221,6 +221,8 @@ PAIRS = [
     pair("ubi", "flash/chip.ubi", ["json"]),
     pair("ubifs", "flash/journal.ubifs", ["json", "deflate"]),
     pair("jffs2", "flash/used.jffs2", ["json", "deflate", "lzma", "lzo", "rtime"]),
+    pair("yaffs2", "flash/used.yaffs2", ["json"]),
+    pair("nand", "flash/chip.nand", ["json", "ubi"]),
     pair("iso9660", "disks/tiny.iso", ["deflate", "json"]),
     pair("udf", "disks/tiny.udf", ["json"]),
     pair("lvm", "disks/lvm-a.img", ["vfat", "json"]),
@@ -263,7 +265,7 @@ FIXTURE_PARSERS = {
     "dot/undirected.gv": "dot", "config.pbtxt": "protobuf", "plain.onnx": "onnx", "external.onnx": "onnx", "matrix.npy": "numpy",
     "records.npy": "numpy", "objects.npy": "numpy", "model.safetensors": None, "model.safetensors.index.json": "json", "earliest.h5": "hdf5",
     "flax/orbax/_METADATA": "json",
-    "disks/mbr.img": "mbr", "disks/gpt.img": "gpt", "disks/fat12.img": "vfat", "disks/fat32.img": "vfat", "disks/exfat.img": "exfat", "disks/ext4.img": "ext4", "disks/ext2.img": "ext4", "disks/squashfs.img": "squashfs", "flash/chip.ubi": "ubi", "flash/journal.ubifs": "ubifs", "flash/used.jffs2": "jffs2", "disks/squashfs-xz.img": "squashfs", "disks/tiny.iso": "iso9660", "disks/tiny.udf": "udf", "disks/tiny.qcow2": "qcow2", "disks/tiny.vmdk": "vmdk", "fdt/board.dtb": "fdt", "flash/multi.uimage": "uimage", "flash/env.bin": "uboot_env", "fdt/image.itb": "fdt", "disks/split.vmdk": "vmdk", "disks/split-s001.vmdk": "vmdk", "disks/split-s002.vmdk": "vmdk", "disks/lvm-a.img": "lvm", "disks/lvm-b.img": "lvm", "disks/lvm-kinds.img": "lvm", "disks/cd.bin": "rawcd", "disks/cd.cue": "cue", "dex/tiny.dex": "dex", "android/tiny.apk": "apk", "android/odd.apk": "apk", "android/manifest.axml": "axml", "android/resources.arsc": "arsc",
+    "disks/mbr.img": "mbr", "disks/gpt.img": "gpt", "disks/fat12.img": "vfat", "disks/fat32.img": "vfat", "disks/exfat.img": "exfat", "disks/ext4.img": "ext4", "disks/ext2.img": "ext4", "disks/squashfs.img": "squashfs", "flash/chip.ubi": "ubi", "flash/journal.ubifs": "ubifs", "flash/used.jffs2": "jffs2", "flash/used.yaffs2": "yaffs2", "flash/chip.nand": "nand", "disks/squashfs-xz.img": "squashfs", "disks/tiny.iso": "iso9660", "disks/tiny.udf": "udf", "disks/tiny.qcow2": "qcow2", "disks/tiny.vmdk": "vmdk", "fdt/board.dtb": "fdt", "flash/multi.uimage": "uimage", "flash/env.bin": "uboot_env", "fdt/image.itb": "fdt", "disks/split.vmdk": "vmdk", "disks/split-s001.vmdk": "vmdk", "disks/split-s002.vmdk": "vmdk", "disks/lvm-a.img": "lvm", "disks/lvm-b.img": "lvm", "disks/lvm-kinds.img": "lvm", "disks/cd.bin": "rawcd", "disks/cd.cue": "cue", "dex/tiny.dex": "dex", "android/tiny.apk": "apk", "android/odd.apk": "apk", "android/manifest.axml": "axml", "android/resources.arsc": "arsc",
     "cpio/newc.cpio": "cpio", "cpio/crc.cpio": "cpio", "cpio/odc.cpio": "cpio", "cpio/old-little.cpio": "cpio", "cpio/old-big.cpio": "cpio", "cpio/initramfs.img": "cpio",
 }
 

@@ -15,6 +15,7 @@ use head::{EC, Ec, LENGTH};
 use image::{Ubi, block_size, count};
 use pparse_sdk::cbor::Value;
 use pparse_sdk::disk::Disk;
+use pparse_sdk::flash::spare;
 use pparse_sdk::msg::hunt::{Candidate, End, Number, Tag, Test, Verdict};
 use pparse_sdk::msg::*;
 use pparse_sdk::walk::{judge_file, probe_head};
@@ -68,6 +69,10 @@ impl Plugin for Plug {
             let Some(first) = Ec::parse(f.up_to(0, LENGTH)?) else { return Ok(Verdict::No) };
             let mut evidence = vec!["header", "checksum"];
             let size = block_size(&f, &first)?;
+            // With the spare bytes of the pages between them, no block is where it should be: that is for the parser of such a dump.
+            if size.is_none() && spare(&f)?.is_some() {
+                return Ok(Verdict::No);
+            }
             evidence.push(if size.is_some() { "blocks" } else { "cut" });
             // Of a large chip, only the parser knows the end.
             let count = if let Some(s) = size { count(&f, &first, s, BLOCKS)? } else { None };

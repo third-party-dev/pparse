@@ -321,24 +321,33 @@ pub fn probe_head(input: &Input, length: u64, is: impl FnOnce(&[u8]) -> Probe) -
     }
 }
 
-/// A judge that reads the space as a [`File`]. What it says is only made of the bytes: it is asked again when more was read, and no is the answer when a part of it is not there.
-pub fn judge_file(input: &Input, is: impl FnOnce(&File) -> Result<hunt::Verdict<'static>, Miss>) -> Judged {
+/// An answer about the bytes of a source, or what has to be read for it.
+fn ask_file<T>(input: &Input, is: impl FnOnce(&File) -> Result<T, Miss>) -> Result<Option<T>, Vec<(u64, Range)>> {
     let span = input.span;
     let mut reads = Reads::default();
     reads.take(input, R_BYTES, span.offset + span.length);
-    let verdict = is(&File::new(&reads, span.offset, span.length));
-    Judged::Is(match verdict {
-        Ok(v) => v,
-        Err(Miss::Cut) => hunt::Verdict::No,
+    match is(&File::new(&reads, span.offset, span.length)) {
+        Ok(v) => Ok(Some(v)),
+        Err(Miss::Cut) => Ok(None),
         Err(Miss::Need) => {
             // What is there is let go with this step.
-            let mut ranges: alloc::vec::Vec<_> = input.windows.iter().map(|w| w.range).collect();
+            let mut ranges: Vec<_> = input.windows.iter().map(|w| w.range).collect();
             if let PReq::Bytes { ranges: more, .. } = reads.request(input, R_BYTES) {
                 ranges.extend(more);
             }
-            return Judged::Read(ranges.into_iter().map(|r| (R_BYTES, r)).collect());
+            Err(ranges.into_iter().map(|r| (R_BYTES, r)).collect())
         }
-    })
+    }
+}
+
+/// A judge that reads the space as a [`File`]. What it says is only made of the bytes: it is asked again when more was read, and no is the answer when a part of it is not there.
+pub fn judge_file(input: &Input, is: impl FnOnce(&File) -> Result<hunt::Verdict<'static>, Miss>) -> Judged {
+    ask_file(input, is).map_or_else(Judged::Read, |v| Judged::Is(v.unwrap_or(hunt::Verdict::No)))
+}
+
+/// A probe that does the same.
+pub fn probe_file(input: &Input, is: impl FnOnce(&File) -> Result<bool, Miss>) -> Probe {
+    ask_file(input, is).map_or_else(Probe::Read, |v| Probe::Is(v.unwrap_or(false)))
 }
 
 /// A number as decimal text, for the names of what has none.

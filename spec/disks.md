@@ -51,6 +51,7 @@ These are new. unipath's registry gets each of them together with its parser:
 | device tree | `ns+fdt`; `ns+fit` is the same parser | |
 | U-Boot environment | `ns+uboot-env` | |
 | flash chip | `dev+mtd` | `id.index`, `id.name` |
+| dump of a NAND chip with the spare bytes of its pages | `dev+nand` | `id.index` is always 0 |
 
 - An index is decimal and is the one that Linux shows: 2 is `/dev/sda2`. Parts of an MBR's extended partition begin at 5.
 - A UUID or GUID is written in small letters with hyphens, as `blkid` prints it. GPT's fields are in mixed byte order, and the text follows that.
@@ -117,6 +118,10 @@ The other files that an image needs are never opened because of their names, not
 **A file system of UBIFS** (`ubifs`) has the root `{version, uuid, compression, block_size, erase_size, size, features, state, journal}`: `state` is `dirty` if it was in use, and `journal` is `replayed` if files were written after the last commit. They are read as Linux would after a power failure, and nothing is written. Without a usable index there is no `journal`, and an error of the root says that the files were collected from all nodes. A file that is encrypted has `encrypted: true` and no bytes, and its name is the encrypted one.
 
 **A file system of JFFS2** (`jffs2`) has the root `{byte_order, erase_size, records, damaged}`: `erase_size` is there if something says so, `records` is the number of nodes, and `damaged` counts the places with nodes that have a wrong checksum. With one, the root has an error, since something older can show then. The files of a directory are in the order of the bytes of their names.
+
+**A file system of YAFFS2 or YAFFS** (`yaffs2`) has the root `{variant, byte_order, page_size, spare_size, tags, pages, damaged}`: `variant` is `yaffs2` or `yaffs1`, `tags` the place in the spare bytes where a page says to whom it belongs, `pages` how many belong to a file, and `damaged` how many have tags that can't be. In the list `deleted` are files that were deleted or replaced, with their bytes if none of their pages is missing. If the dump has no spare bytes, `spare_size` is 0, the root has the error `unsupported`, and there is an entry without bytes for each header, also for older ones: its name is without a path, and `parent` is the number (`inode`) of its directory.
+
+**A dump of a NAND chip with spare bytes** (`nand`) has the root `{page_size, spare_size, pages}`. Its only entry `{index: 0, size}` has a child `data` with the pages without the spare bytes, over a mapped source, into which other parsers go. No checksum is used to correct anything, since each controller has its own. If the sizes can't be found, the caller chooses a profile that says them: `nand-2048-64`.
 
 **Of LogFS** (`logfs`) there is only the superblock: `{block_size, segment_size, size}`, with the error `unsupported`.
 
