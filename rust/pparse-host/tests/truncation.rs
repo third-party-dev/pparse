@@ -5,14 +5,14 @@ use pparse_testing::{Suite, empty, every_prefix};
 
 static SUITE: Suite = Suite {
     plugins: &[
-        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "cpio", "mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "lz4", "squashfs", "ubi", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "android_boot", "android_ota", "avb", "uboot_env", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
+        (concat!(env!("CARGO_MANIFEST_DIR"), "/.."), &["json", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "deflate", "gzip", "tar", "cpio", "gif", "flac", "tiff", "mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "lz4", "squashfs", "ubi", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "android_boot", "android_ota", "avb", "uboot_env", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5", "mlir", "ocdbt", "zarr", "zstd", "bzip2", "snappy", "latin1", "msgpack", "sevenzip", "lzma", "ppmd", "rar", "unrar", "xml"]),
     ],
     fixtures: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures"),
     bundles: concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/bundles"),
     tmp: env!("CARGO_TARGET_TMPDIR"),
     tables: &["tflite"],
     messages: &["protobuf", "onnx"],
-    random_access: &["mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm"],
+    random_access: &["mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm", "tiff"],
     padded: &[],
     may_be_empty: &[],
     ends_in_json: |parser, _| parser == "json",
@@ -27,6 +27,11 @@ static SUITE: Suite = Suite {
         ("tar", "gnu.tar", 600, 512),
         ("tar", "pax.tar", 600, 512),
         ("tar", "weights.tar", 600, 512),
+        ("gif", "media/tiny.gif", 1000, 0),
+        ("flac", "media/tiny.flac", 1000, 0),
+        ("tiff", "media/pages.tif", 1000, 0),
+        ("tiff", "media/big-endian.tif", 1000, 0),
+        ("tiff", "media/bigtiff.tif", 1000, 0),
         ("cpio", "cpio/newc.cpio", 1600, 0),
         ("cpio", "cpio/crc.cpio", 1600, 0),
         ("cpio", "cpio/odc.cpio", 1600, 0),

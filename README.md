@@ -223,6 +223,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | --- | --- | --- |
 | `.gz .tgz`, `.sz .zst .bz2 .lz4 .xz .zlib .lzma` | `gzip`, `stream` | `deflate snappy zstd bzip2 lz4 lzma` |
 | `.zip .tar .cpio .7z .rar` | `zip tar cpio sevenzip rar` | the same, and `ppmd unrar` |
+| pictures and sounds (`.gif .tif .tiff .flac`), so that a hunt knows where they end | `flac gif tiff` | |
 | `.apk .aab .apks .xapk .apex .aar` | `apk` | `deflate` |
 | `.dex` | `dex` | |
 | updates of Android (`payload.bin`) | `android_ota` | `bzip2 lzma zstd` |
@@ -275,8 +276,10 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | ext4 | parser | 317 | 112 |
 | f2fs | parser | 315 | 113 |
 | fdt | parser | 183 | 69 |
+| flac | parser | 111 | 42 |
 | flatbuffers | parser | 172 | 66 |
 | flexbuffers | parser | 113 | 43 |
+| gif | parser | 107 | 40 |
 | gpt | parser | 156 | 59 |
 | gzip | parser | 100 | 39 |
 | hdf5 | parser | 307 | 109 |
@@ -306,6 +309,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | squashfs | parser | 217 | 81 |
 | stream | parser | 101 | 40 |
 | tar | parser | 118 | 45 |
+| tiff | parser | 120 | 45 |
 | ubi | parser | 165 | 62 |
 | ubifs | parser | 274 | 98 |
 | ubjson | parser | 113 | 43 |

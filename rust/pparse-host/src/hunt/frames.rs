@@ -171,6 +171,7 @@ impl<G: FnMut(u64, u64) -> Vec<u8>> Look<'_, G> {
     fn walk(&mut self, c: &Chunks, tested: &mut Vec<Option<bool>>) -> Result<(u64, &'static str), Stop> {
         let (mut at, mut n) = (c.at, 0);
         let count = c.count.as_ref().map(|n| self.must(n)).transpose()?;
+        let within = c.within.as_ref().map(|(least, most)| Ok::<_, Stop>(*least..=self.must(most)?)).transpose()?;
         let ends = c.last.is_some() || count.is_some();
         loop {
             if count == Some(n) {
@@ -191,6 +192,9 @@ impl<G: FnMut(u64, u64) -> Vec<u8>> Look<'_, G> {
                 }
             }
             let length = self.said(at, c).ok_or(Stop::Cut)?;
+            if within.as_ref().is_some_and(|w| !w.contains(&length)) {
+                return if ends || n == 0 { Err(Stop::No) } else { Ok((at, "claimed")) };
+            }
             let size = up(u128::from(c.add) + u128::from(length), c.align);
             if size == 0 {
                 return Err(Stop::No);
@@ -234,13 +238,21 @@ impl<G: FnMut(u64, u64) -> Vec<u8>> Look<'_, G> {
             let from = at + n * t.each;
             let (offset, length) = (self.field(from, t.offset), self.field(from, t.length));
             let (Some(offset), Some(length)) = (offset, length) else { return Err(Stop::Cut) };
-            end = end.max(u128::from(offset) + u128::from(length));
+            end = end.max(u128::from(offset) + u128::from(length) + u128::from(t.add));
         }
         Ok(up(end, t.align))
     }
 
-    fn end(&mut self, f: &Frame, tested: &mut Vec<Option<bool>>) -> Result<(u64, &'static str), Stop> {
-        let end = match &f.size {
+    /// The size that a frame has for these bytes.
+    fn size<'f>(&mut self, f: &'f Frame) -> Option<&'f Size> {
+        match &f.size {
+            Size::Cases(all) => all.iter().find(|(at, want, _)| self.has(0, *at, want) == Some(true)).map(|c| &c.2),
+            one => Some(one),
+        }
+    }
+
+    fn end(&mut self, size: &Size, tested: &mut Vec<Option<bool>>) -> Result<(u64, &'static str), Stop> {
+        let end = match size {
             Size::Number(n) => self.must(n)?.into(),
             Size::Chunks(c) => {
                 let (end, ends) = self.walk(c, tested)?;
@@ -248,6 +260,7 @@ impl<G: FnMut(u64, u64) -> Vec<u8>> Look<'_, G> {
             }
             Size::Table(t) => self.table(t)?,
             Size::Mark(mark, extra, which) => u128::from(self.find(mark, 0, *which == Which::Last)?) + mark.len() as u128 + u128::from(*extra),
+            Size::Cases(_) => return Err(Stop::No),
         };
         small(end).filter(|e| *e <= self.room).map(|e| (e, "claimed")).ok_or(Stop::Cut)
     }
@@ -263,7 +276,8 @@ fn covered(ranges: &mut [(u64, u64)], end: u64) -> bool {
 pub fn look(f: &Frame, get: impl FnMut(u64, u64) -> Vec<u8>, room: u64, budget: &mut Budget) -> Option<Framed> {
     let mut b = Look { get, room, budget, at: 0, near: Vec::new() };
     let mut tested = Vec::new();
-    let (end, ends) = match b.end(f, &mut tested) {
+    let size = b.size(f)?;
+    let (end, ends) = match b.end(size, &mut tested) {
         Ok(e) => e,
         Err(Stop::No) => return None,
         Err(Stop::Cut) => {
@@ -291,11 +305,11 @@ pub fn look(f: &Frame, get: impl FnMut(u64, u64) -> Vec<u8>, room: u64, budget: 
         tested.push(b.sum(s.kind, start, to, s.zero).map(|v| v == value));
         ranges.push((start, to));
     }
-    let (word, plain) = match f.size {
+    let (word, plain) = match size {
         Size::Number(_) => ("size", "likely"),
         Size::Chunks(_) => ("chunks", "likely"),
         Size::Table(_) => ("table", "likely"),
-        Size::Mark(..) => ("mark", "weak"),
+        Size::Mark(..) | Size::Cases(_) => ("mark", "weak"),
     };
     let (confidence, sum) = if tested.contains(&Some(false)) {
         ("weak", Some("sum-wrong"))
@@ -319,8 +333,8 @@ mod tests {
     use pparse_core::digest::Sha256;
 
     /// python/tests/test_hunt_frames.py has the same numbers.
-    const DAMAGED: &str = "b1c57970cbda7e39fa2e497c8f40536176eafd4bdd09b0885bfea8e29074507e";
-    const DAMAGED_DATA: &str = "7680fb3710e9ea30a30d675fd440dd9f19bb244b3b5d386806ad4c1f56bd7af4";
+    const DAMAGED: &str = "378ce86263530e00c46897d9528bf0cb556692d0871ab1524433dfe08590e7dc";
+    const DAMAGED_DATA: &str = "624f446d7cb7b792f571b1e51096751e0c8007296991c610d3a154de0ffc118d";
 
     /// (name, the frame, the bytes, what it says). `frames.json` has one member per line.
     fn cases() -> Vec<(String, Vec<u8>, Vec<u8>, String)> {

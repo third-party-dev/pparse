@@ -93,7 +93,9 @@ These are the signatures of this book, sorted by the first byte. Unless there's 
 | `43 42 4d 31` | `CBM1` | CatBoost |
 | `45 44 4c 31`, `45 44 4c 32` | `EDL1`, `EDL2` | ESP-DL |
 | `47 47 55 46` | `GGUF` | GGUF |
+| `47 49 46 38` | `GIF8` | GIF |
 | `49 4d 47 44 4e 4e` | `IMGDNN` | Imagination |
+| `49 49 2a 00`, `4d 4d 00 2a` | `II*`, `MM` | TIFF, in both byte orders; BigTIFF has `2b` |
 | `49 4d 4f 44` | `IMOD` | Huawei OM |
 | `4c 44 4d 4b` | `LDMK` | kmodel, version 4 and later |
 | `4c 49 54 45 52 54 4c 4d` | `LITERTLM` | LiteRT-LM |
@@ -105,6 +107,7 @@ These are the signatures of this book, sorted by the first byte. Unless there's 
 | `50 ed 55 ba` | | CUDA fatbin |
 | `52 4b 4e 4e` | `RKNN` | Rockchip |
 | `52 61 72 21` | `Rar!` | RAR |
+| `66 4c 61 43` | `fLaC` | FLAC |
 | `66 74 72 74` | `ftrt` | TensorRT |
 | `6b 74 6e 63` | `ktnc` | CNTK, older kind |
 | `74 72 65 65 0a` | `tree` | LightGBM |

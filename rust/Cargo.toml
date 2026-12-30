@@ -46,7 +46,7 @@ members = [
     "plugins/ubi",
     "plugins/ubifs",
     "plugins/jffs2",
-    "plugins/logfs",
+    "plugins/logfs", "plugins/gif", "plugins/flac", "plugins/tiff",
     "plugins/android_sparse",
     "plugins/android_boot",
     "plugins/android_ota",

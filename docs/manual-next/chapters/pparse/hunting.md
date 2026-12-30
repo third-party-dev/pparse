@@ -103,11 +103,13 @@ pparse has no parser for PNG, CSV or SQLite. But it has a **catalog**: a list of
 
 `named` comes below `weak`. A parser that says `weak` has looked at the format, and wasn't convinced. Here nobody has looked at all: the first bytes fit, or only the extension does, and that's everything we know.
 
-*Then how does pparse know how long the picture is?* A PNG file is a chain of chunks. Each has a length, and a checksum at its end, and the last one is called `IEND`. To follow such a chain nobody has to know what a pixel is. For some 80 formats the catalog has a recipe of this kind, a **frame**, and then the line says `framed`. It comes with the same three words as a parser's finding, but they are about the frame:
+*Then how does pparse know how long the picture is?* A PNG file is a chain of chunks. Each has a length, and a checksum at its end, and the last one is called `IEND`. To follow such a chain nobody has to know what a pixel is. For some 90 formats the catalog has a recipe of this kind, a **frame**, and then the line says `framed`. It comes with the same three words as a parser's finding, but they are about the frame:
 
 - `sure`: checksums cover all of it, and they are right. Nothing was changed or lost.
 - `likely`: the header, a table or the chunks say where it ends, and that much is there.
 - `weak`: it is cut off, a checksum is wrong, or the end is only a mark that was found, as for PDF.
+
+GIF, FLAC and TIFF have small parsers for the same purpose. A frame of a FLAC file doesn't say how long it is, so somebody has to go through it bit by bit, and that is more than a recipe can say.
 
 A frame has a start and an end, so you can cut the thing out. But nobody has opened it. The hunt goes on in there, and a file system image that has a model in it `holds 1 finding`. The map still calls the rest of its bytes unexplained.
 

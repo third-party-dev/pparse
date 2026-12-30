@@ -10,7 +10,7 @@ from . import msg
 from .driver import _crc32c as crc32c
 
 _TOP = 1 << 64
-_FORMS = {"u8": (1, "little"), "u16le": (2, "little"), "u16be": (2, "big"), "u32le": (4, "little"), "u32be": (4, "big"), "u64le": (8, "little"), "u64be": (8, "big")}
+_FORMS = {"u8": (1, "little"), "u16le": (2, "little"), "u16be": (2, "big"), "u24be": (3, "big"), "u32le": (4, "little"), "u32be": (4, "big"), "u64le": (8, "little"), "u64be": (8, "big")}
 _OPS = ("add", "sub", "mul", "shl", "align")
 _KINDS = ("crc32", "crc32c", "adler32")
 #: How deep nums can be in one another.
@@ -87,6 +87,7 @@ class Chunks(NamedTuple):
     only: Optional[tuple]  # (place, [bytes])
     mark: Optional[bytes]
     count: Any
+    within: Optional[tuple]  # (least, most)
 
 
 class Table(NamedTuple):
@@ -96,6 +97,7 @@ class Table(NamedTuple):
     offset: tuple
     length: tuple
     align: int
+    add: int
 
 
 class Sum(NamedTuple):
@@ -107,19 +109,19 @@ class Sum(NamedTuple):
 
 
 class Frame(NamedTuple):
-    size: tuple  # ("number", num), ("chunks", Chunks), ("table", Table), ("mark", bytes, extra, which)
+    size: tuple  # ("number", num), ("chunks", Chunks), ("table", Table), ("mark", bytes, extra, which), ("cases", [(place, bytes, size)])
     sums: List[Sum]
 
 
 def _chunks(v: Any) -> Chunks:
-    m = _map(v, ("at", "add", "align", "length"), ("long", "sum", "last", "only", "mark", "count"))
+    m = _map(v, ("at", "add", "align", "length"), ("long", "sum", "last", "only", "mark", "count", "within"))
     length = m["length"]
     if isinstance(length, list) and length[:1] == ["bytes"]:
         _, count, first = _items(length, 3)
         length = "bytes", _u64(count), _u64(first)
     else:
         length = _place(length)
-    long = sum_ = last = only = mark = count = None
+    long = sum_ = last = only = mark = count = within = None
     if "long" in m:
         value, at, form = _items(m["long"], 3)
         long = (_u64(value), *_place([at, form]))
@@ -139,25 +141,34 @@ def _chunks(v: Any) -> Chunks:
     if "count" in m:
         _need(last is None, "chunks end by one thing")
         count = _num(m["count"])
-    return Chunks(_u64(m["at"]), _u64(m["add"]), _u64(m["align"], 1), length, long, sum_, last, only, mark, count)
+    if "within" in m:
+        least, most = _items(m["within"], 2)
+        within = _u64(least), _num(most)
+    return Chunks(_u64(m["at"]), _u64(m["add"]), _u64(m["align"], 1), length, long, sum_, last, only, mark, count, within)
+
+
+def _size(size: Any, inside: bool = False) -> tuple:
+    _need(isinstance(size, list) and size, "a size is none")
+    if size[0] == "number":
+        return "number", _num(_items(size, 2)[1])
+    if size[0] == "chunks":
+        return "chunks", _chunks(_items(size, 2)[1])
+    if size[0] == "table":
+        t = _map(_items(size, 2)[1], ("at", "count", "each", "offset", "length", "align"), ("add",))
+        return "table", Table(_num(t["at"]), _num(t["count"]), _u64(t["each"], 1), _place(t["offset"]), _place(t["length"]), _u64(t["align"], 1), _u64(t.get("add", 0)))
+    if size[0] == "cases" and not inside:
+        some = _items(size, 2)[1]
+        _need(isinstance(some, list) and 1 <= len(some) <= 8, "cases are none or too many")
+        return "cases", [(_u64(at), _bytes(b, 1, 16), _size(one, True)) for at, b, one in (_items(c, 3) for c in some)]
+    kind, mark, extra, which = _items(size, 4)
+    _need(kind == "mark" and which in ("first", "last"), "an unknown size")
+    return "mark", _bytes(mark, 2, 16), _u64(extra), which
 
 
 def read(v: Any) -> Frame:
     """A frame from its value. ``MessageError`` if it is none."""
     m = _map(v, ("size",), ("sums",))
-    size = m["size"]
-    _need(isinstance(size, list) and size, "a size is none")
-    if size[0] == "number":
-        size = "number", _num(_items(size, 2)[1])
-    elif size[0] == "chunks":
-        size = "chunks", _chunks(_items(size, 2)[1])
-    elif size[0] == "table":
-        t = _map(_items(size, 2)[1], ("at", "count", "each", "offset", "length", "align"))
-        size = "table", Table(_num(t["at"]), _num(t["count"]), _u64(t["each"], 1), _place(t["offset"]), _place(t["length"]), _u64(t["align"], 1))
-    else:
-        kind, mark, extra, which = _items(size, 4)
-        _need(kind == "mark" and which in ("first", "last"), "an unknown size")
-        size = "mark", _bytes(mark, 2, 16), _u64(extra), which
+    size = _size(m["size"])
     sums = m.get("sums", [])
     _need(isinstance(sums, list) and ("sums" not in m or 1 <= len(sums) <= 8), "sums are none or too many")
     out = []
@@ -300,6 +311,7 @@ def _walk(look: _Look, c: Chunks, tested: list) -> Tuple[int, str]:
     """The end of chunks, and what it is. ``tested`` gets for each sum if it was right."""
     at, n = c.at, 0
     count = None if c.count is None else look.must(c.count)
+    most = None if c.within is None else look.must(c.within[1])
     ends = c.last is not None or count is not None
     while True:
         if count is not None and n == count:
@@ -325,6 +337,10 @@ def _walk(look: _Look, c: Chunks, tested: list) -> Tuple[int, str]:
             length = look.field(at + c.long[1], c.long[2])
         if length is None:
             raise _Cut
+        if most is not None and not c.within[0] <= length <= most:
+            if ends or not n:
+                raise _None
+            return at, "claimed"
         size = _up(c.add + length, c.align)
         if size == 0:
             raise _None
@@ -363,7 +379,7 @@ def _table(look: _Look, t: Table) -> int:
         offset, length = (look.field(at + n * t.each + p, form) for p, form in (t.offset, t.length))
         if offset is None or length is None:
             raise _Cut
-        end = max(end, offset + length)
+        end = max(end, offset + length + t.add)
     return _up(end, t.align)
 
 
@@ -377,17 +393,22 @@ def _covered(ranges: List[Tuple[int, int]], end: int) -> bool:
 
 def look(f: Frame, get: Callable[[int, int], bytes], room: int, budget: Budget) -> Optional[Framed]:
     """What a frame says about the bytes that ``get`` gives, of which there are ``room``. ``None``: it is no frame."""
-    b, kind, tested = _Look(get, room, budget), f.size[0], []  # type: _Look, str, List[Optional[bool]]
+    b, size, tested = _Look(get, room, budget), f.size, []  # type: _Look, Optional[tuple], List[Optional[bool]]
+    if size[0] == "cases":
+        size = next((s for at, want, s in size[1] if b.few(at, len(want)) == want), None)
+        if size is None:
+            return None
+    kind = size[0]
     ends = "claimed"
     try:
         if kind == "number":
-            end = b.must(f.size[1])
+            end = b.must(size[1])
         elif kind == "chunks":
-            end, ends = _walk(b, f.size[1], tested)
+            end, ends = _walk(b, size[1], tested)
         elif kind == "table":
-            end = _table(b, f.size[1])
+            end = _table(b, size[1])
         else:
-            end = b.find(f.size[1], 0, f.size[3] == "last") + len(f.size[1]) + f.size[2]
+            end = b.find(size[1], 0, size[3] == "last") + len(size[1]) + size[2]
         if end > room:
             raise _Cut
     except _None:

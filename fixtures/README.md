@@ -46,6 +46,9 @@ scripts from synthetic data, and is under the repository's licence.
 | android/tiny.apk | 7349 | `generators/android.py` | Android package: binary XML, a table of resources, libraries (one aligned), signatures of versions 1, 2 and 3 that nobody has a key for |
 | android/odd.apk | 1508 | `generators/android.py` | the same with a method that doesn't exist, a false flag for encryption and a name that comes twice |
 | android/manifest.axml, resources.arsc | 1288, 1540 | `generators/android.py` | binary XML and a table of resources by themselves |
+| media/tiny.gif | 830 | `generators/media.py` | gif: two pictures, one with its own colors and interlaced, a comment, and how often it plays |
+| media/tiny.flac | 848 | `generators/media.py` | flac: all kinds of subframes, two channels as one and the difference, raw partitions, wasted bits, a frame with a number of two bytes |
+| media/pages.tif, big-endian.tif, bigtiff.tif | 882, 650, 838 | `generators/media.py` | tiff: two pages in strips, a smaller picture and data of a camera below the first, both byte orders, places of 8 bytes |
 | cpio/newc.cpio, crc.cpio, odc.cpio | 1536 | `generators/cpio.py` | cpio, three variants with numbers as text: every kind of file, three names of one file, a name that isn't UTF-8 |
 | cpio/old-little.cpio, old-big.cpio | 512 | `generators/cpio.py` | the same in the oldest variant, in both byte orders |
 | disks/mbr.img | 32768 | `generators/mbr.py` | a partition table: numbers 1 and 3, and 4 with a chain of three logical ones, with ZIP and JSON in them, and a boot loader's bytes in the gap |

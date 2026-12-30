@@ -12,10 +12,11 @@ catalog-row = {
 
 ; Where a format ends, and what can be tested without a parser (hunting.md, "Frames").
 frame = { ? "sums": [1*8 frame-sum], "size": frame-size }
-frame-size = ["number", frame-num] / ["chunks", frame-chunks] / ["table", frame-table] / ["mark", bstr .size (2..16), u64, "first" / "last"]
+frame-size = frame-plain / ["cases", [1*8 [u64, bstr .size (1..16), frame-plain]]] ; the first that has these bytes there
+frame-plain = ["number", frame-num] / ["chunks", frame-chunks] / ["table", frame-table] / ["mark", bstr .size (2..16), u64, "first" / "last"]
 frame-num = u64 / ["field", u64, frame-type] / [frame-op, frame-num, frame-num] / ["swap", frame-num, u64, u64]
 frame-op = "add" / "sub" / "mul" / "shl" / "align"
-frame-type = "u8" / "u16le" / "u16be" / "u32le" / "u32be" / "u64le" / "u64be"
+frame-type = "u8" / "u16le" / "u16be" / "u24be" / "u32le" / "u32be" / "u64le" / "u64be"
 frame-chunks = {
   "at": u64, "add": u64, "align": u64 .ge 1, "length": [u64, frame-type] / ["bytes", u64, u64],
   ? "long": [u64, u64, frame-type],            ; a length of this value is at this place instead
@@ -23,8 +24,9 @@ frame-chunks = {
   ? "last": [u64, bstr .size (1..8)],          ; the chunk with these bytes there is the last one
   ? "only": [u64, [1*32 bstr .size (1..8)]],   ; each chunk has one of these there
   ? "mark": bstr .size (2..16),                ; behind the last chunk, all to this mark belongs to it
-  ? "count": frame-num                         ; or there are so many
+  ? "count": frame-num,                        ; or there are so many
+  ? "within": [u64, frame-num]                 ; the least and the greatest length of a chunk
 }
-frame-table = { "at": frame-num, "count": frame-num, "each": u64 .ge 1, "offset": [u64, frame-type], "length": [u64, frame-type], "align": u64 .ge 1 }
+frame-table = { "at": frame-num, "count": frame-num, "each": u64 .ge 1, "offset": [u64, frame-type], "length": [u64, frame-type], "align": u64 .ge 1, ? "add": u64 }
 frame-sum = { "kind": frame-kind, "from": frame-num, "length": frame-num, "at": [u64, frame-type], ? "zero": [u64, u64] }
 frame-kind = "crc32" / "crc32c" / "adler32"

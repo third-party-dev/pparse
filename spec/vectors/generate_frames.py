@@ -25,8 +25,8 @@ def chunks(at=0, add=2, length='[1, "u8"]', align=1, more=""):
     return '["chunks", {"at": %d, "add": %d, "align": %d, "length": %s%s}]' % (at, add, align, length, ", " + more if more else "")
 
 
-def table(count="2", align=1, at="4"):
-    return '["table", {"at": %s, "each": 4, "align": %d, "count": %s, "length": [2, "u16le"], "offset": [0, "u16le"]}]' % (at, align, count)
+def table(count="2", align=1, at="4", add=""):
+    return '["table", {"at": %s%s, "each": 4, "align": %d, "count": %s, "length": [2, "u16le"], "offset": [0, "u16le"]}]' % (at, add, align, count)
 
 
 def total(kind="crc32", start="4", length="8", at='[0, "u32le"]', more=""):
@@ -52,6 +52,7 @@ case("nothing", number("0"), D, None)
 case("u8", number('["field", 1, "u8"]'), D, (3, "claimed", "likely", "size"))
 case("u16", number('["sub", ["field", 0, "u16le"], 768]'), D, (4, "claimed", "likely", "size"))
 case("u16be", number('["sub", ["field", 0, "u16be"], 1024]'), D, (3, "claimed", "likely", "size"))
+case("u24be", number('["sub", ["field", 0, "u24be"], 262912]'), D, (2, "claimed", "likely", "size"))
 case("u32", number('["sub", ["field", 0, "u32le"], 16909056]'), D, (4, "claimed", "likely", "size"))
 case("u32be", number('["sub", ["field", 0, "u32be"], 67305984]'), D, (1, "claimed", "likely", "size"))
 case("u64", number('["sub", ["field", 0, "u64le"], 578431077140398080]'), bytes([5, 0, 0, 0, 0, 0, 7, 8, 9]), (5, "claimed", "likely", "size"))
@@ -94,6 +95,16 @@ case("bytes-cut", chunks(add=2, length='["bytes", 1, 2]', more=last), b"H\4\3\1"
 case("mark", chunks(more="\"last\": [0, h'41'], \"mark\": h'ffd9'"), C + b"\xff\0\xff\xd9..", (13, "exact", "likely", "chunks"))
 case("mark-cut", chunks(more="\"last\": [0, h'41'], \"mark\": h'ffd9'"), C + b"\xff\0\xff", CUT)
 
+WITHIN = '"within": [%d, %s]'
+case("within", chunks(more=WITHIN % (1, "2")), C + b"rest", (7, "claimed", "likely", "chunks"))
+case("too-long-behind-the-first", chunks(more=WITHIN % (0, "1")), b"A\1zH\2xy", (3, "claimed", "likely", "chunks"))
+case("the-first-is-too-long", chunks(more=WITHIN % (0, "1")), C, None)
+case("the-first-is-too-short", chunks(more=WITHIN % (3, "9")), C, None)
+case("within-and-cut", chunks(more=WITHIN % (1, "2")), C[:3], CUT)
+case("within-to-the-last", chunks(more=last + ", " + WITHIN % (1, "2")), C, None)
+case("within-a-field", chunks(at=1, more=WITHIN % (1, '["field", 0, "u8"]')), b"\2" + C, (8, "claimed", "likely", "chunks"))
+case("within-without-a-value", chunks(more=WITHIN % (1, '["field", 99, "u8"]')), C, None)
+
 
 def summed(kind="crc32", wrong=()):
     out = b""
@@ -116,6 +127,7 @@ case("no-room-for-a-sum", chunks(add=2, more=EACH % "crc32"), C, (9, "exact", "w
 T = b"head" + le(14, 2) + le(3, 2) + le(12, 2) + le(2, 2) + b"abcdefgh"
 case("table", table(), T, (17, "claimed", "likely", "table"))
 case("table-aligned", table(align=4), T, (20, "claimed", "likely", "table"))
+case("table-and-more", table(at='4, "add": 2'), T + b"..", (19, "claimed", "likely", "table"))
 case("table-0", table(count="0"), T, (4, "claimed", "likely", "table"))
 case("table-not-before-its-end", table(count="1", at="8"), b"." * 8 + bytes(4) + b"....", (12, "claimed", "likely", "table"))
 case("table-cut", table(), T[:15], CUT)
@@ -131,6 +143,14 @@ case("mark-and-more", '["mark", h\'2525\', 1, "last"]', M, (8, "claimed", "weak"
 case("mark-and-too-much", '["mark", h\'2525\', 2, "last"]', M, CUT)
 case("no-mark", '["mark", h\'2526\', 0, "last"]', M, CUT)
 
+# ----- cases -----
+CASES = '["cases", [[0, h\'4c\', %s], [0, h\'42\', %s]]]' % (number('["field", 1, "u16le"]'), number('["field", 1, "u16be"]'))
+case("the-first-case", CASES, b"L\5\0abc", (5, "claimed", "likely", "size"))
+case("the-second-case", CASES, b"B\0\5abc", (5, "claimed", "likely", "size"))
+case("no-case", CASES, b"X\0\5abc", None)
+case("no-bytes-for-a-case", CASES, b"", None)
+case("a-case-and-its-chunks", '["cases", [[9, h\'00\', %s], [3, h\'79\', %s]]]' % (number("1"), chunks(more=last)), C[:8] + b"\0", (9, "exact", "likely", "chunks"))
+case("a-case-behind-the-end", '["cases", [[90, h\'00\', %s], [0, h\'48\', %s]]]' % (number("1"), number("2")), C, (2, "claimed", "likely", "size"))
 # ----- sums -----
 B = bytes(range(8))
 S = le(binascii.crc32(B)) + B

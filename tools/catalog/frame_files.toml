@@ -27,6 +27,12 @@ file = "djvulibre-bin_3.5.29-1ubuntu0.1_amd64.deb"
 sha256 = "52d9c013c8e1bd26701d3822dd1607db81037b658a46e80615c545c8780e117a"
 license = "GPL-2.0-or-later"
 
+[package."hello"]
+url = "http://deb.debian.org/debian/pool/main/h/hello/hello_2.10-5_amd64.deb"
+file = "hello_2.10-5_amd64.deb"
+sha256 = "4536aabbb75ec21ffe161099ee4b97274945770bdb0682e25ec322421211ca5e"
+license = "GPL-3.0-or-later"
+
 [package."libdjvulibre21"]
 url = "http://archive.ubuntu.com/ubuntu/pool/main/d/djvulibre/libdjvulibre21_3.5.29-1ubuntu0.1_amd64.deb"
 file = "libdjvulibre21_3.5.29-1ubuntu0.1_amd64.deb"
@@ -452,7 +458,6 @@ make = 'truncate -s 1M $OUT; chmod 600 $OUT; mkswap -p 4096 $OUT'
 format = "linux-swap-file"
 file = "swap16k.img"
 make = 'truncate -s 1M $OUT; chmod 600 $OUT; mkswap -p 16384 $OUT'
-end = "none"
 note = "pages of 16 KiB"
 
 [[file]]
@@ -621,3 +626,92 @@ format = "zim"
 file = "one.zim"
 make = "mkdir h; echo '<html><head><title>a</title></head><body>hello</body></html>' > h/index.html; convert -size 48x48 xc:red h/i.png; zimwriterfs --welcome=index.html --illustration=i.png --language=eng --name=a --title=a --description=a --creator=a --publisher=a h $OUT"
 packages = ["zim-tools", "libzim9", "libxapian30", "libdocopt0", "libgumbo3"]
+
+[[file]]
+format = "tcpdump-pcap"
+file = "afs.pcap"
+repository = "the-tcpdump-group/tcpdump"
+revision = "e78fd37cfe9da91ddf48a634e98f8a6e82f7d7f3"
+path = "tests/afs.pcap"
+sha256 = "1be6048fa0d487edca084b180506e2dcc4aa91bb76d80a125a4a74fd92d2c137"
+license = "BSD-3-Clause"
+
+[[file]]
+format = "pcapng"
+file = "of13.pcapng"
+repository = "the-tcpdump-group/tcpdump"
+revision = "e78fd37cfe9da91ddf48a634e98f8a6e82f7d7f3"
+path = "tests/of13_ericsson.pcapng"
+sha256 = "334aa37e5640f0820d2fdcb90efdb83359e75e7511fa849e9b444fa20eefc4a1"
+license = "BSD-3-Clause"
+
+[[file]]
+format = "bufr"
+file = "bufr4.bufr"
+repository = "ecmwf/eccodes"
+revision = "108e8b98c5796ebddfa6e85ba4413440a86a3204"
+path = "samples/BUFR4.tmpl"
+sha256 = "3d77b3218c07d7504e9c788a98a3b8a09a5a5b588a3c45d2a4ebba80c61ca113"
+license = "Apache-2.0"
+
+[[file]]
+format = "bufr"
+file = "bufr3.bufr"
+repository = "ecmwf/eccodes"
+revision = "108e8b98c5796ebddfa6e85ba4413440a86a3204"
+path = "samples/BUFR3.tmpl"
+sha256 = "91c7398811ca7ef819f7d08665085a1a8d163780f3cbf82cabaab8297321bd2a"
+license = "Apache-2.0"
+
+[[file]]
+format = "grb"
+file = "one.grib1"
+repository = "ecmwf/eccodes"
+revision = "108e8b98c5796ebddfa6e85ba4413440a86a3204"
+path = "samples/reduced_rotated_gg_ml_grib1.tmpl"
+sha256 = "6fede78c83fb58086c9a7438e3fa6064548b96f52f8f54924c82dfd5e5ee63a4"
+license = "Apache-2.0"
+
+[[file]]
+format = "flv"
+file = "sound.flv"
+make = '''ffmpeg -v error -y -f lavfi -i testsrc=d=2:s=160x120 -f lavfi -i sine=d=2 -c:v flv1 -c:a adpcm_swf -ar 22050 -f flv $OUT'''
+
+[[file]]
+format = "dpx"
+file = "big.dpx"
+make = '''ffmpeg -v error -y -f lavfi -i testsrc=s=64x48 -frames:v 1 -pix_fmt gbrp10be -f image2 -c:v dpx $OUT'''
+
+[[file]]
+format = "dpx"
+file = "magick.dpx"
+make = '''convert -size 40x30 gradient:red-blue -depth 8 -type TrueColor -endian LSB dpx:$OUT'''
+
+[[file]]
+format = "pcapng"
+file = "big.pcapng"
+repository = "hadrielk/pcapng-test-generator"
+revision = "9a5c4163ba9bd78dba3ceedb8b3eff37495b9a4b"
+path = "output_be/advanced/test102.pcapng"
+sha256 = "b90f602514ebfba651f76000ecb6093208dc7a69ac3548c089f31f599c62a19e"
+license = "MIT"
+
+[[file]]
+format = "gettext-translation"
+file = "de.mo"
+make = 'cp $ROOT/usr/share/locale/de/LC_MESSAGES/hello.mo $OUT'
+packages = ["hello"]
+
+[[file]]
+format = "gettext-translation"
+file = "big.mo"
+make = """python3 -c "
+import struct, sys
+texts = [(b'', b'Content-Type: text/plain'), (b'cat', b'Katze'), (b'dog', b'')]
+heads, data, at = [[], []], b'', 28 + 16 * len(texts)
+for side in (0, 1):
+    for t in texts:
+        heads[side] += [len(t[side]), at + len(data)]
+        data += t[side] + bytes(1)
+n = len(texts)
+open(sys.argv[1], 'wb').write(struct.pack('>7I', 0x950412de, 0, n, 28, 28 + 8 * n, 0, 0) + struct.pack('>%dI' % (4 * n), *heads[0], *heads[1]) + data)" $OUT"""

@@ -18,8 +18,8 @@ from thirdparty.pparse import frames, msg
 from thirdparty.pparse.catalog import FORMATS
 
 #: What damaged frames say about their bytes, and frames about damaged ones. rust/pparse-host/src/hunt/frames.rs has the same numbers.
-DAMAGED = "b1c57970cbda7e39fa2e497c8f40536176eafd4bdd09b0885bfea8e29074507e"
-DAMAGED_DATA = "7680fb3710e9ea30a30d675fd440dd9f19bb244b3b5d386806ad4c1f56bd7af4"
+DAMAGED = "378ce86263530e00c46897d9528bf0cb556692d0871ab1524433dfe08590e7dc"
+DAMAGED_DATA = "624f446d7cb7b792f571b1e51096751e0c8007296991c610d3a154de0ffc118d"
 
 
 def says(frame, data):
@@ -218,6 +218,13 @@ SAMPLES = {
     "zim": at(120, (0, b"ZIM\x04\6\0\3\0"), (56, le(80, 8)), (72, le(104, 8))),
     "esri-shapefile": at(128, (0, b"\0\0\x27\x0a"), (24, struct.pack(">I", 64) + le(1000))),
     "grb2": (b"GRIB\xff\xff\0\2" + struct.pack(">Q", 40) + bytes(20) + b"7777") * 2,
+    "tcpdump-pcap": b"\xd4\xc3\xb2\xa1\2\0\4\0" + bytes(8) + le(65535) + le(1) + (bytes(8) + le(5) + le(9) + b"abcde") * 2,
+    "pcapng": b"\n\r\r\n" + struct.pack(">III", 28, 0x1A2B3C4D, 0x10000) + b"\xff" * 8 + struct.pack(">I", 28) + struct.pack(">IIIII", 1, 20, 0x10000, 0, 20),
+    "flv": b"FLV\1\1" + struct.pack(">II", 9, 0) + (b"\x09\0\0\5" + bytes(7) + b"abcde" + struct.pack(">I", 16)) * 2,
+    "dpx": at(3000, (0, b"XPDS" + le(2048) + b"V1.0\0\0\0\0" + le(3000))),
+    "gettext-translation": struct.pack("<7I", 0x950412DE, 0, 1, 28, 36, 0, 0) + struct.pack("<4I", 3, 44, 5, 48) + b"cat\0Katze\0",
+    "bufr": (b"BUFR\0\0\x28\4" + bytes(28) + b"7777") * 2,
+    "grb": b"GRIB\0\0\x30\1" + bytes(36) + b"7777",
     "mopaq": at(80, (0, b"MPQ\x1a" + le(32) + le(80))),
     "doom-main-iwad-data": b"IWAD" + le(1) + le(17) + b"abcde" + le(12) + le(5) + b"LUMP\0\0\0\0",
     "doom-patch-pwad-data": b"PWAD" + le(1) + le(12) + le(28) + le(5) + b"LUMP\0\0\0\0" + b"abcde",
@@ -229,13 +236,14 @@ EXACT = {"png", "jpeg", "android_sparse", "mng", "jng", "ivf", "btrfs-stream-fil
 #: Those whose end is only a mark.
 WEAK = {"pdf", "svg-xml", "dfu"}
 #: Those that end where the next one does not begin: a cut one can look whole.
-OPEN = {"iso-media", "quicktime", "ogg", "midi", "pdf", "jpeg-2000", "coreaudio-format-audio-file", "wavpack-lossless-audio", "uf2", "grb2", "svg-xml"}
+OPEN = {"iso-media", "quicktime", "ogg", "midi", "pdf", "jpeg-2000", "coreaudio-format-audio-file", "wavpack-lossless-audio", "uf2", "grb2", "svg-xml", "tcpdump-pcap", "pcapng", "flv", "bufr", "grb"}
 #: Those with a mark that is long enough to be found everywhere, or with checks beside it.
 MARKED = {
     "exfat", "fat", "jpeg-2000", "sony-wave64-riff-data", "fontconfig-cache-file", "g-ir-binary-database", "mng", "jng", "icns", "iff-data", "linux-swap-file", "coreaudio-format-audio-file",
     "sun-next-audio-data", "wavpack-lossless-audio", "ivf", "gimp-gbr", "gimp-pat", "farbfeld-image-data", "sun-raster-image-data", "apple-file-system", "apple-hfs-plus", "btrfs-stream-file", "ms-evtx",
     "ms-windows-registry-file", "ms-htmlhelp", "windows-enhanced-metafile", "linux-kernel", "arsc", "hermes-javascript-bytecode", "allwinner-egon-bt0-boot", "intel-aml", "uf2", "dfu", "dsf", "dff", "vgm",
     "djvu", "ktx2", "gltf-binary", "e57", "zim", "esri-shapefile", "mopaq", "doom-main-iwad-data", "doom-patch-pwad-data",
+    "tcpdump-pcap", "pcapng", "flv", "dpx", "gettext-translation",
 }
 
 
@@ -275,7 +283,9 @@ class Recipes(unittest.TestCase):
         """What a recipe isn't for: no end is better than a wrong one."""
         kernel = SAMPLES["linux-kernel"]
         for name, data in (
-            ("linux-swap-file", at(3 * 16384, (1028, le(2)), (16374, b"SWAPSPACE2"))),  # pages of 16 KiB
+            ("linux-swap-file", at(3 * 131072, (1028, le(2)), (131062, b"SWAPSPACE2"))),  # pages of 128 KiB
+            ("bufr", b"BUFR\0\0\x18\1" + bytes(80)),  # edition 1: the length of its first section
+            ("grb", b"GRIB\x80\0\x18\1" + bytes(80)),  # more than 8 MiB
             ("mopaq", SAMPLES["mopaq"][:12] + b"\1" + SAMPLES["mopaq"][13:]),  # version 2
             ("linux-kernel", kernel[:518] + b"\3" + kernel[519:]),  # an old protocol, whose length has two bytes
             ("linux-kernel", at(4096, (0, b"MZ\0\0zimg"), (500, le(1)))),

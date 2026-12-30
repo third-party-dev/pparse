@@ -7,7 +7,7 @@ import zipfile
 from tests import BUNDLES, fixture_path
 
 #: The plugins that ``registry()`` of test_truncation puts together.
-PLUGINS = ["json", "mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "f2fs", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "uboot_env", "mtd", "ubi", "ubifs", "jffs2", "logfs", "yaffs2", "nand", "android_sparse", "android_super", "android_boot", "android_ota", "avb", "rtime", "rawcd", "cue", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5"]
+PLUGINS = ["json", "mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "f2fs", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm", "fdt", "uimage", "uboot_env", "mtd", "ubi", "ubifs", "jffs2", "logfs", "yaffs2", "nand", "android_sparse", "android_super", "android_boot", "android_ota", "avb", "rtime", "rawcd", "cue", "dot", "cuda_fatbin", "macho", "pe", "elf", "flexbuffers", "java", "ubjson", "bson", "bytes", "xml", "deflate", "snappy", "latin1", "bzip2", "lz4", "lzo", "lzma", "ppmd", "rar", "sevenzip", "stream", "unrar", "mlir", "ocdbt", "msgpack", "zarr", "zstd", "gzip", "tar", "cpio", "gif", "flac", "tiff", "flatbuffers", "zip", "apk", "axml", "arsc", "dex", "pickle", "numpy", "protobuf", "hdf5"]
 
 #: Names of parsers that are profiles, from the bundles in fixtures/bundles, of the protobuf plugin and of the flatbuffers plugin.
 MESSAGES = ("protobuf", "onnx")
@@ -43,6 +43,11 @@ CASES = [
     ("tar", "gnu.tar", 600, 512),
     ("tar", "pax.tar", 600, 512),
     ("tar", "weights.tar", 600, 512),
+    ("gif", "media/tiny.gif", 1000, 0),
+    ("flac", "media/tiny.flac", 1000, 0),
+    ("tiff", "media/pages.tif", 1000, 0),
+    ("tiff", "media/big-endian.tif", 1000, 0),
+    ("tiff", "media/bigtiff.tif", 1000, 0),
     ("cpio", "cpio/newc.cpio", 1600, 0),
     ("cpio", "cpio/crc.cpio", 1600, 0),
     ("cpio", "cpio/odc.cpio", 1600, 0),
@@ -212,6 +217,11 @@ PAIRS = [
     pair("tar", "gnu.tar", ["gzip", "deflate", "json"]),
     pair("tar", "pax.tar", ["gzip", "deflate", "json"]),
     pair("tar", "weights.tar", ["gzip", "deflate", "json"]),
+    pair("gif", "media/tiny.gif"),
+    pair("flac", "media/tiny.flac"),
+    pair("tiff", "media/pages.tif"),
+    pair("tiff", "media/big-endian.tif"),
+    pair("tiff", "media/bigtiff.tif"),
     pair("cpio", "cpio/newc.cpio", ["json"]),
     pair("cpio", "cpio/crc.cpio", ["json"]),
     pair("cpio", "cpio/odc.cpio", ["json"]),
@@ -286,6 +296,7 @@ FIXTURE_PARSERS = {
     "records.npy": "numpy", "objects.npy": "numpy", "model.safetensors": None, "model.safetensors.index.json": "json", "earliest.h5": "hdf5",
     "flax/orbax/_METADATA": "json",
     "disks/mbr.img": "mbr", "disks/gpt.img": "gpt", "disks/fat12.img": "vfat", "disks/fat32.img": "vfat", "disks/exfat.img": "exfat", "disks/ext4.img": "ext4", "disks/ext2.img": "ext4", "disks/squashfs.img": "squashfs", "disks/erofs.img": "erofs", "disks/f2fs.simg": "android_sparse", "boot/boot.img": "android_boot", "boot/recovery.img": "android_boot", "boot/vendor_boot.img": "android_boot", "boot/dtbo.img": "android_boot", "boot/vbmeta.img": "avb", "boot/payload.bin": "android_ota", "disks/erofs-lz4.img": "erofs", "disks/erofs-lzma.img": "erofs", "flash/chip.ubi": "ubi", "flash/journal.ubifs": "ubifs", "flash/used.jffs2": "jffs2", "flash/used.yaffs2": "yaffs2", "flash/chip.nand": "nand", "disks/tiny.simg": "android_sparse", "disks/split.0.simg": "android_sparse", "disks/split.1.simg": "android_sparse", "disks/super.img": "android_super", "disks/super-two.img": "android_super", "disks/squashfs-xz.img": "squashfs", "disks/tiny.iso": "iso9660", "disks/tiny.udf": "udf", "disks/tiny.qcow2": "qcow2", "disks/tiny.vmdk": "vmdk", "fdt/board.dtb": "fdt", "flash/multi.uimage": "uimage", "flash/env.bin": "uboot_env", "fdt/image.itb": "fdt", "disks/split.vmdk": "vmdk", "disks/split-s001.vmdk": "vmdk", "disks/split-s002.vmdk": "vmdk", "disks/lvm-a.img": "lvm", "disks/lvm-b.img": "lvm", "disks/lvm-kinds.img": "lvm", "disks/cd.bin": "rawcd", "disks/cd.cue": "cue", "dex/tiny.dex": "dex", "android/tiny.apk": "apk", "android/odd.apk": "apk", "android/manifest.axml": "axml", "android/resources.arsc": "arsc",
+    "media/tiny.gif": "gif", "media/tiny.flac": "flac", "media/pages.tif": "tiff", "media/big-endian.tif": "tiff", "media/bigtiff.tif": "tiff",
     "cpio/newc.cpio": "cpio", "cpio/crc.cpio": "cpio", "cpio/odc.cpio": "cpio", "cpio/old-little.cpio": "cpio", "cpio/old-big.cpio": "cpio", "cpio/initramfs.img": "cpio",
 }
 
@@ -330,7 +341,7 @@ CODEC_STREAMS = "codecs.json.zlib"
 
 #: test_truncation: parsers that find their parts by offsets, so that a cut shows only in the parts; those whose files are whole without the zeros that fill them up; and those for which an empty file
 #: is whole.
-RANDOM_ACCESS = ("mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "f2fs", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm", "android_sparse", "android_super", "android_ota")
+RANDOM_ACCESS = ("mbr", "gpt", "vfat", "exfat", "ext4", "erofs", "f2fs", "squashfs", "iso9660", "udf", "qcow2", "vmdk", "lvm", "android_sparse", "android_super", "android_ota", "tiff")
 PADDED = ()
 MAY_BE_EMPTY = ()
 

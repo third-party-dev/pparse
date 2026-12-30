@@ -353,6 +353,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-flac"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-flatbuffers"
 version = "0.1.0"
 dependencies = [
@@ -362,6 +369,13 @@ dependencies = [
 
 [[package]]
 name = "pparse-plugin-flexbuffers"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
+name = "pparse-plugin-gif"
 version = "0.1.0"
 dependencies = [
  "pparse-sdk",
@@ -630,6 +644,13 @@ dependencies = [
 
 [[package]]
 name = "pparse-plugin-tar"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
+name = "pparse-plugin-tiff"
 version = "0.1.0"
 dependencies = [
  "pparse-sdk",

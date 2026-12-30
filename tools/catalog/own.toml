@@ -513,8 +513,30 @@ tags = [
 [[format]]
 name = "linux-swap-file"
 title = "Linux swap file"
-# Version 1, and at most 637 bad pages, both 3,062 and more bytes before the mark.
+# Version 1, and at most 637 bad pages, both 3,062 and more bytes before the mark. That is for pages of 4 KiB: with larger ones a check can't reach so far, and they are known only where a file begins.
 tags = [{ bytes = "'SWAPSPACE2'", at = 4086, sweep = true, checks = [["required", -3062, "u32le", "range", 1, 1], ["required", -3054, "u32le", "range", 0, 637]] }]
+
+[[format]]
+name = "pcapng"
+title = "pcapng capture file"
+tags = [{ bytes = "0a 0d 0d 0a ?? ?? ?? ?? 1a 2b 3c 4d", sweep = true }, { bytes = "0a 0d 0d 0a ?? ?? ?? ?? 4d 3c 2b 1a", sweep = true }]
+
+[[format]]
+name = "tcpdump-pcap"
+title = "tcpdump capture file"
+# Version 2.4, in both byte orders, with times in microseconds and in nanoseconds.
+tags = [{ bytes = "d4 c3 b2 a1 02 00 04 00", sweep = true }, { bytes = "a1 b2 c3 d4 00 02 00 04", sweep = true }, { bytes = "4d 3c b2 a1 02 00 04 00", sweep = true }, { bytes = "a1 b2 3c 4d 00 02 00 04", sweep = true }]
+
+[[format]]
+name = "flv"
+title = "Macromedia Flash Video"
+# The flags for sound and pictures, and a head of 9 bytes.
+tags = [{ bytes = "'FLV' 01", sweep = true, checks = [["required", 4, "u8", "in", 1, 4, 5], ["required", 5, "u32be", "range", 9, 9]] }]
+
+[[format]]
+name = "dpx"
+title = "DPX image data"
+tags = [{ bytes = "'SDPX' ?? ?? ?? ?? 'V'", sweep = true, checks = [["required", 9, "u8", "in", 49, 50]] }, { bytes = "'XPDS' ?? ?? ?? ?? 'V'", sweep = true, checks = [["required", 9, "u8", "in", 49, 50]] }]
 
 [[format]]
 name = "apple-file-system"
@@ -817,8 +839,56 @@ size = ["number", ["field", 4, "u32be"]] # Apple, IconFamilyElement: with the he
 size = ["number", ["add", 8, ["field", 4, "u32be"]]]
 
 [frames.linux-swap-file]
-# Linux, include/linux/swap.h: last_page. The mark is in the last bytes of the first page, and only for pages of 4 KiB is it here: for others there is no frame.
-size = ["number", ["mul", ["swap", ["field", 4086, "u64be"], 0x5357415053504143, 4096], ["add", 1, ["field", 1028, "u32le"]]]]
+# Linux, include/linux/swap.h: last_page. The mark is in the last bytes of the first page, so its place says how large a page is.
+size = ["cases", [
+    [4086, ":'SWAPSPACE2'", ["number", ["mul", 4096, ["add", 1, ["field", 1028, "u32le"]]]]],
+    [8182, ":'SWAPSPACE2'", ["number", ["mul", 8192, ["add", 1, ["field", 1028, "u32le"]]]]],
+    [16374, ":'SWAPSPACE2'", ["number", ["mul", 16384, ["add", 1, ["field", 1028, "u32le"]]]]],
+    [32758, ":'SWAPSPACE2'", ["number", ["mul", 32768, ["add", 1, ["field", 1028, "u32le"]]]]],
+    [65526, ":'SWAPSPACE2'", ["number", ["mul", 65536, ["add", 1, ["field", 1028, "u32le"]]]]],
+]]
+
+[frames.tcpdump-pcap]
+# IETF draft-ietf-opsawg-pcap: a head of 24 bytes, then packets with 16 bytes in front. A packet has no mark, so one of no bytes, or of more than any program for this keeps (MAXIMUM_SNAPLEN of tcpdump), is the end. Small numbers behind it can look like one more packet.
+size = ["cases", [
+    [0, ":d4 c3 b2 a1", ["chunks", { at = 24, add = 16, align = 1, length = [8, "u32le"], within = [1, 262144] }]],
+    [0, ":4d 3c b2 a1", ["chunks", { at = 24, add = 16, align = 1, length = [8, "u32le"], within = [1, 262144] }]],
+    [0, ":a1 b2 c3 d4", ["chunks", { at = 24, add = 16, align = 1, length = [8, "u32be"], within = [1, 262144] }]],
+    [0, ":a1 b2 3c 4d", ["chunks", { at = 24, add = 16, align = 1, length = [8, "u32be"], within = [1, 262144] }]],
+]]
+
+[frames.pcapng]
+# IETF draft-ietf-opsawg-pcapng: blocks with a type and the length of all of the block. A second section in the other byte order ends it.
+size = ["cases", [
+    [8, ":4d 3c 2b 1a", ["chunks", { at = 0, add = 0, align = 4, length = [4, "u32le"], within = [12, 0x1000000], only = [0, [":0a 0d 0d 0a", ":01 00 00 00", ":02 00 00 00", ":03 00 00 00", ":04 00 00 00", ":05 00 00 00", ":06 00 00 00", ":07 00 00 00", ":08 00 00 00", ":09 00 00 00", ":0a 00 00 00", ":0b 00 00 00", ":ad 0b 00 00", ":ad 0b 00 40"]] }]],
+    [8, ":1a 2b 3c 4d", ["chunks", { at = 0, add = 0, align = 4, length = [4, "u32be"], within = [12, 0x1000000], only = [0, [":0a 0d 0d 0a", ":00 00 00 01", ":00 00 00 02", ":00 00 00 03", ":00 00 00 04", ":00 00 00 05", ":00 00 00 06", ":00 00 00 07", ":00 00 00 08", ":00 00 00 09", ":00 00 00 0a", ":00 00 00 0b", ":00 00 0b ad", ":40 00 0b ad"]] }]],
+]]
+
+[frames.flv]
+# Adobe Flash Video File Format Specification 10.1, annex E: a head of 9 bytes, 4 zeros, and tags of 11 bytes and their data, each with its length once more behind it. The stream is always 0.
+size = ["chunks", { at = 13, add = 15, align = 1, length = [1, "u24be"], within = [1, 0xffffff], only = [8, [":00 00 00"]] }]
+
+[frames.dpx]
+size = ["cases", [[0, ":'SDPX'", ["number", ["field", 16, "u32be"]]], [0, ":'XPDS'", ["number", ["field", 16, "u32le"]]]]] # SMPTE 268M: file_size. ImageMagick writes a wrong one for grey pictures and for 16 bits
+
+[frames.gettext-translation]
+# GNU gettext, "The Format of GNU MO Files": the texts end with a zero that the table doesn't count, and those of the translations come last. One with more than 4,096 has no frame.
+size = ["cases", [
+    [0, ":de 12 04 95", ["table", { at = ["field", 16, "u32le"], count = ["field", 8, "u32le"], each = 8, offset = [4, "u32le"], length = [0, "u32le"], align = 1, add = 1 }]],
+    [0, ":95 04 12 de", ["table", { at = ["field", 16, "u32be"], count = ["field", 8, "u32be"], each = 8, offset = [4, "u32be"], length = [0, "u32be"], align = 1, add = 1 }]],
+]]
+
+[frames.bufr]
+# WMO Manual on Codes, FM 94 BUFR, section 0. Editions 0 and 1 have no length here. As with GRIB, messages that follow each other are one, and each would be named if they were looked for everywhere.
+size = ["cases", [
+    [7, ":02", ["chunks", { at = 0, add = 0, align = 1, length = [4, "u24be"], within = [30, 0xffffff], only = [0, [":'BUFR'"]] }]],
+    [7, ":03", ["chunks", { at = 0, add = 0, align = 1, length = [4, "u24be"], within = [30, 0xffffff], only = [0, [":'BUFR'"]] }]],
+    [7, ":04", ["chunks", { at = 0, add = 0, align = 1, length = [4, "u24be"], within = [30, 0xffffff], only = [0, [":'BUFR'"]] }]],
+]]
+
+[frames.grb]
+# WMO Manual on Codes, FM 92 GRIB edition 1, section 0. Messages above 8 MiB say their length in another way, which isn't in the manual: they have no frame.
+size = ["cases", [[7, ":01", ["chunks", { at = 0, add = 0, align = 1, length = [4, "u24be"], within = [40, 0x7fffff], only = [0, [":'GRIB'"]] }]]]]
 
 [frames.coreaudio-format-audio-file]
 # Apple Core Audio Format Specification 1.0. A stream that was not finished has the length -1, which is no end.
