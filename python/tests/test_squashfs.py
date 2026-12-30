@@ -254,6 +254,14 @@ class SquashFs(Files):
                     b[r.choice((r.randrange(16, 96), r.randrange(96, len(b)), r.randrange(struct.unpack_from("<Q", b, 64)[0], len(b))) if i % 2 else (r.randrange(96, len(b)),))] = r.randrange(256)
                 self.same("parse", self.file(bytes(b)), "--dump", "json")
 
+    def test_a_block_far_behind_the_end(self):
+        """It is not waited for."""
+        b = bytearray(self.image("squashfs-xz.img"))
+        b[0x1E98:0x1E9C] = b"\xff" * 4
+        said = self.same("parse", self.file(bytes(b)), "--parser", "squashfs")
+        self.assertEqual((said.returncode, said.stderr), (0, b""))
+        self.assertIn(b"! ", said.stdout)
+
     def test_a_hunt(self):
         noise = random.Random(6).randbytes(3001)
         for name, size in (("squashfs.img", 12360), ("squashfs-xz.img", None)):

@@ -195,6 +195,8 @@ impl Finding {
         let reply = input.replies.first().map(|r| &r.result);
         self.new.clear();
         self.ask = match self.ask {
+            // Such as a chip that begins with a U-Boot environment, which says how all of the chip is divided.
+            Ask::Begin if self.found.evidence.iter().any(|w| w == "whole") => Ask::Parse,
             Ask::Begin => Ask::Identify,
             Ask::Known => Ask::Parse,
             Ask::Identify if self.found.end == End::Open => {

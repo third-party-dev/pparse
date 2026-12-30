@@ -36,6 +36,7 @@ CRC-32 of all that follows (4 bytes, in the byte order of the processor), with t
 - **There is no mark and no length.** So a hunt looks for `bootcmd=`, `bootdelay=` and `baudrate=`, goes back to where the texts begin, and compares the checksum for each multiple of 256 bytes up to 256 KiB. Only a right checksum is an answer. The environment that is built into U-Boot has none, and isn't found.
 - A file is tried if a usual name is at 4 or 5. The whole length of the file is one of the sizes.
 - **Of two copies**, the one with the higher flag counts, and 0 is higher than 255. The second one is looked for behind the first, at the next multiple of the size of a block (4, 8, 64, 128 or 256 KiB), if there are only `ff` or 0 between them.
+- **A file is an environment** only if nothing else is behind it than `ff` or 0. The dump of a chip can begin with one, too: `mtd` finds how that is divided. 72 bytes are looked at every 4 KiB of the first 64 KiB behind it, and at the next 128, 256 and 512 KiB and 1 MiB.
 - If there are older texts behind the end, up to 96 KiB are compared, and the copies are two findings.
 
 ## Partitions (`mtd`)

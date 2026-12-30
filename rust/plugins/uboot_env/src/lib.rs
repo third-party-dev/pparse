@@ -70,10 +70,7 @@ impl Plugin for Plug {
     }
 
     fn probe(&mut self, _name: &str, input: &Input) -> Probe {
-        match judge_file(input, |f| {
-            let is = env::copy(f, 0, 4, f.end(), true)?.is_some() || env::copy(f, 0, 5, f.end(), true)?.is_some();
-            Ok(if is { Verdict::Undecided("yes") } else { Verdict::No })
-        }) {
+        match judge_file(input, |f| Ok(if env::alone(f)? { Verdict::Undecided("yes") } else { Verdict::No })) {
             Judged::Read(r) => Probe::Read(r),
             Judged::Is(v) => Probe::Is(v != Verdict::No),
         }

@@ -56,6 +56,7 @@ These are new. unipath's registry gets each of them together with its parser:
 | flash chip | `dev+mtd` | `id.index`, `id.name` |
 | dump of a NAND chip with the spare bytes of its pages | `dev+nand` | `id.index` is always 0 |
 
+- **A disk can have itself in it:** a damaged or hostile entry can say that its bytes are the whole disk. Such a part or file keeps its range, but no parser looks into it, and a file gets the error `malformed`. An entry that is any shorter than its disk comes to an end by itself.
 - An index is decimal and is the one that Linux shows: 2 is `/dev/sda2`. Parts of an MBR's extended partition begin at 5.
 - A UUID or GUID is written in small letters with hyphens, as `blkid` prints it. GPT's fields are in mixed byte order, and the text follows that.
 - **ext2, ext3 and ext4 are one parser.** It is called `ext4`, as the driver in Linux that mounts all three, and that is what pparse writes. `ns+ext2` and `ns+ext3` open the same. The root's `variant` says which of them it is, so

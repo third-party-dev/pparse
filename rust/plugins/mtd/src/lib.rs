@@ -92,7 +92,7 @@ impl Plugin for Plug {
                 if fit == Fit::No && end <= space && !rest {
                     return Ok(Verdict::No);
                 }
-                let mut evidence = vec!["table"];
+                let mut evidence = vec!["whole", "table"];
                 evidence.extend((end > space).then_some("cut"));
                 let (length, end) = if rest || end > space { (space, End::Claimed) } else { (end, End::Exact) };
                 return Ok(Verdict::Candidate(Candidate { start: input.span.offset + start, length, end, checked: length, part: false, evidence, variant: Some(d.source.into()) }));
@@ -125,7 +125,7 @@ impl Plugin for Plug {
                     Fit::Rest => (whole, End::Claimed),
                     _ => (whole, End::Exact),
                 };
-                let mut evidence = vec!["partitions"];
+                let mut evidence = vec!["whole", "partitions"];
                 evidence.extend((fit == Fit::Exact).then_some("size"));
                 evidence.extend(marks.then_some("marks"));
                 return Ok(Verdict::Candidate(Candidate { start: input.span.offset, length, end, checked: length, part: false, evidence, variant: None }));

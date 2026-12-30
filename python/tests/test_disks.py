@@ -1,6 +1,5 @@
 """What divides a disk: partition tables beside sfdisk, chains that go wrong, disks that are cut, and what a hunt says. Both hosts have to say the same."""
 
-import importlib.util
 import json
 import os
 import shutil
@@ -11,6 +10,7 @@ import unittest
 import zlib
 
 from tests import FIXTURES, PYPATH
+from tests.files import generator
 from tests.test_archives import Archives
 from tests.test_hunt_buried import BURY, MISSING
 from tests.test_truncation import registry
@@ -22,13 +22,6 @@ from thirdparty.pparse.store import Store
 
 ROOT = os.path.abspath(os.path.join(FIXTURES, ".."))
 SFDISK = shutil.which("sfdisk", path=os.environ.get("PATH", "") + ":/usr/sbin:/sbin")
-
-
-def generator(name):
-    spec = importlib.util.spec_from_file_location(name + "_fixtures", os.path.join(ROOT, "fixtures", "generators", name + ".py"))
-    made = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(made)
-    return made
 
 
 class Disks(Archives):
@@ -288,6 +281,14 @@ class Mbr(Disks):
         self.assertTrue(found[0]["path"].endswith("#dat+slice:/?offset=700&length=32768#dev+mbr:/"), found[0]["path"])
         # A path of the report opens the part.
         self.assertEqual(self.same("get", "%s#%s#ns+zip:/etc/hostname" % (path, parts[-1]), "--bytes").stdout, b"laptop\n")
+
+    def test_a_hunt_and_a_disk_that_is_cut(self):
+        """One without any partition, or with types that nobody knows, is more likely chance."""
+        rest = b"\x11" * 9000
+        for name, rows, found in (("two", [(0, 0x83, 4, 12), (0, 0x82, 400, 1000)], True), ("none is there", [(0, 0x83, 0x55555500, 0x55555555)], False), ("no such type", [(0, 0x83, 4, 12), (0, 0x7F, 400, 1000)], False)):
+            with self.subTest(name=name):
+                said = self.reports(self.file(b"\x11" * 700 + MBR.sector(rows) + rest))
+                self.assertEqual("mbr, " in said, found, said)
 
 
 GPT = generator("gpt")

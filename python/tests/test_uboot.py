@@ -8,6 +8,7 @@ import shutil
 import struct
 import subprocess
 import unittest
+import zipfile
 import zlib
 
 from tests import FIXTURES
@@ -278,6 +279,18 @@ class Chips(Uboot):
                 if source != "redboot":
                     self.assertIn(b"the disk ends before this part does", self.same("parse", cut, "--parser", "mtd").stdout)
                     self.assertRegex(self.reports(cut), r"mtd \(%s\), likely, end claimed, cut" % source)
+
+    def test_a_chip_that_begins_with_its_environment(self):
+        """The environment says how all of the chip is divided, and is only its first part, also in an archive."""
+        parts = "4k(env),8k(old),-(data)"
+        chip = MADE.env({"bootcmd": "bootm", "mtdparts": "mtdparts=spi0.0:" + parts}) + b"\xff" * 8192 + b'{"model": [1, 2, 3]}\n'.ljust(16384, b"\xff")
+        path = self.file(chip, "chip.bin")
+        self.assertRegex(self.reports(path), r"chip.bin +mtd, sure\n +env +uboot_env, sure\n +data +json, sure")
+        with zipfile.ZipFile(os.path.join(self.dir, "chip.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(path, "chip.bin")
+        self.assertRegex(self.reports(os.path.join(self.dir, "chip.zip")), r"mtd, sure[^\n]*\n +env +uboot_env, sure\n +data +json, sure")
+        self.assertNotIn(b"uboot_env", self.same("parse", path, "--dump", "json").stdout)
+        self.assertIn(b"redundant", self.same("parse", self.file(MADE.env(MADE.NEW, flag=1).ljust(65536, b"\xff") + MADE.env(MADE.OLD, flag=0).ljust(65536, b"\xff")), "--dump", "json").stdout)
 
     def test_the_fields_of_a_table(self):
         path = os.path.join(FIXTURES, "flash", "esp32.bin")

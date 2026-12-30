@@ -1,11 +1,20 @@
 """Helpers for the tests of formats (no tests here): files to write, find and damage."""
 
+import importlib.util
 import os
 import tempfile
 import unittest
 
 from tests import fixture_path, harmless, xor_fixtures
 from tests.test_formats import errors, opened
+
+
+def generator(name):
+    """A script of fixtures/generators of pparse, as a module."""
+    spec = importlib.util.spec_from_file_location(name + "_fixtures", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "fixtures", "generators", name + ".py"))
+    made = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(made)
+    return made
 
 
 class Files(unittest.TestCase):

@@ -474,11 +474,11 @@ impl Engine {
     }
 
     /// Why bytes are missing at a place, if the decoder said so.
-    pub fn why_short(&self, range: Extent) -> Option<String> {
-        let d = self.driver.as_ref()?;
-        if self.away.is_some() {
+    pub fn why_short(&mut self, range: Extent) -> Option<String> {
+        if self.driver.is_some() && self.away.is_some() {
             return Some(AWAY.into());
         }
+        let d = self.driver.as_mut()?;
         d.why_short(range).map(|(code, message)| format!("{}: {message}", code.name()))
     }
 }

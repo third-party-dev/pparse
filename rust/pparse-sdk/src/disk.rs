@@ -413,6 +413,7 @@ fn step<T: Table>(cx: &mut Cx, st: &mut St<T>, volumes: &[Span], input: &Input) 
     if st.stage == 0 {
         st.stage = 1;
         st.sources = vec![0; some.len()];
+        // A part that is the whole disk would be parsed as the same disk, without an end.
         let asks: Vec<PReq> = some
             .iter()
             .zip(0..)
@@ -448,7 +449,7 @@ fn step<T: Table>(cx: &mut Cx, st: &mut St<T>, volumes: &[Span], input: &Input) 
             .iter()
             .enumerate()
             .filter(|(_, i)| i.part)
-            .filter_map(|(n, i)| place(n, i).filter(|s| s.length > 0).map(|s| PReq::Identify { id: R_IDENT + n as u64, name, range: Range { source: s.source, offset: s.offset, length: s.length } }))
+            .filter_map(|(n, i)| place(n, i).filter(|s| s.length > 0 && *s != span).map(|s| PReq::Identify { id: R_IDENT + n as u64, name, range: Range { source: s.source, offset: s.offset, length: s.length } }))
             .collect();
         if !asks.is_empty() {
             return Flow::Wait(asks);

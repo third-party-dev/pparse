@@ -18,7 +18,7 @@ Producer(s): fdisk, sfdisk, parted, installers of Windows and Linux, imagers of 
 ## Identification
 `55 aa` at 510, `STRUCTURE`. That mark alone proves little: boot sectors of FAT, exFAT and NTFS and a Linux kernel (`HdrS` at 514) have it, too, and are refused. Each of the four rows begins with 00 or 80, at least one has a size,
 those with a size have a type and don't begin at sector 0, and they don't overlap.
-In a hunt, an extended partition has to begin with a table as well. A table with a row of type `ee` is left to GPT there, whose header says more. The disk ends where its last partition does.
+In a hunt, an extended partition has to begin with a table as well. A table with a row of type `ee` is left to GPT there, whose header says more. The disk ends where its last partition does. If that is behind the end of what is there, at least one partition has to begin before it, and each type needs a name here: 512 bytes of a program can look like a table by chance (seen once in 1 GB of ordinary files), and all behind them would be its disk.
 
 ## Structures
 | At | Size | What |

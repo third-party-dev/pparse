@@ -49,7 +49,8 @@ const DEEP: &str = "the path is longer than what is read";
 const NO_BLOCK: &str = "the block of a table ends before this";
 const WRONG: &str = "its checksum is wrong";
 const NO_SUM: &str = "its checksum isn't compared: the files here are the same bytes many times over";
-const OURS: [&str; 8] = [TOO_MANY, ENDS, NO_JOIN, BAD_NAME, TWICE, DEEP, WRONG, NO_SUM];
+const ITSELF: &str = "it is the whole disk that it is on, so nothing looks into it";
+const OURS: [&str; 9] = [ITSELF, TOO_MANY, ENDS, NO_JOIN, BAD_NAME, TWICE, DEEP, WRONG, NO_SUM];
 const KINDS: [&str; 4] = ["entry", "area", "node", "property"];
 const LISTS: [&str; 2] = ["deleted", "other_views"];
 const CODES: [ErrorCode; 4] = [ErrorCode::Malformed, ErrorCode::Truncated, ErrorCode::Unsupported, ErrorCode::Limit];
@@ -400,12 +401,15 @@ pub struct Blocks {
     source: u64,
     /// There is no such source.
     none: bool,
+    /// How many bytes the disk has. A step sets it.
+    end: u64,
 }
 
 impl Blocks {
     /// The block whose head is at this place on the disk. One that can't be unpacked is empty, or ends where the damage is.
     pub fn get(&self, at: u64) -> Result<&[u8], Miss> {
-        if self.none {
+        // Behind the disk the source has nothing, and to ask for that would wait without an end.
+        if self.none || at >= self.end {
             return Err(Miss::Cut);
         }
         self.have.get(&at).filter(|b| b.0).map(|b| &b.1[..]).ok_or_else(|| {
@@ -418,6 +422,7 @@ impl Blocks {
         self.size = 0;
     }
     fn take(&mut self, input: &Input, most: u64) {
+        self.end = input.span.length;
         for r in input.replies.iter().filter(|r| r.id == R_TABLES) {
             match r.result {
                 ReplyResult::Source(s) => self.source = s,
@@ -887,6 +892,9 @@ impl Held {
                             n.error.get_or_insert((ErrorCode::Truncated, ENDS));
                         }
                     }
+                    if !n.area && !split && end > 0 && matches!(d[..], [Piece::Disk(0, length)] if length == end) {
+                        n.error.get_or_insert((ErrorCode::Malformed, ITSELF));
+                    }
                 }
                 let value = PV::map(n.value.iter().map(|(k, v)| (*k, v.value(&mut pool))).collect());
                 let list = n.list.and_then(|l| LISTS.iter().position(|x| *x == l)).map_or(0, |i| i + 1);
@@ -1146,7 +1154,8 @@ impl<V: Volume> St<V> {
                 let own = owns.filter(|(_, o, source)| *source != 0 && o.length > 0).map(|(i, o, source)| (i, Some(Span { source, offset: 0, length: o.length })));
                 for (i, place) in nodes.map(|(i, d, split, source)| (i, self.place(d, split, source, span))).chain(own) {
                     let Held::Node { value, list: 0, .. } = &self.held[i as usize] else { continue };
-                    let Some(s) = place else { continue };
+                    // A disk that has itself in it would be parsed without an end.
+                    let Some(s) = place.filter(|s| *s != span) else { continue };
                     // The name of the file says what it could be, too.
                     let own = pparse_cbor::decode_value(value, &pparse_cbor::Limits::DEFAULT).ok().and_then(|v| match v {
                         Value::Map(m) => m.into_iter().find(|(k, _)| *k == Value::Text("name")).and_then(|(_, v)| match v {

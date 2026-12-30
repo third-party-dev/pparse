@@ -85,7 +85,7 @@ pub fn sector_size<E>(rows: &[Row; 4], length: u64, mut read: impl FnMut(u64, u6
 }
 
 /// Words for the types that are in use. Several systems took the same number, so it is a guess.
-fn type_name(kind: u8) -> Option<&'static str> {
+pub fn type_name(kind: u8) -> Option<&'static str> {
     Some(match kind {
         0x01 => "fat12",
         0x04 | 0x06 | 0x0e => "fat16",

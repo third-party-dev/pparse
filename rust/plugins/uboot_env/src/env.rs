@@ -160,6 +160,29 @@ pub fn second(f: &File, c: &Copy) -> Result<Option<Copy>, Miss> {
     Ok(None)
 }
 
+/// Is there an environment at the start of a file, and nothing else behind it? A chip can begin with one, too. Only some places are looked at, those where the next block of a chip can begin.
+pub fn alone(f: &File) -> Result<bool, Miss> {
+    let c = match copy(f, 0, 4, f.end(), true)? {
+        Some(c) => c,
+        None => match copy(f, 0, 5, f.end(), true)? {
+            Some(c) => c,
+            None => return Ok(false),
+        },
+    };
+    let end = second(f, &c)?.map_or(c.size, |c| c.at + c.size);
+    let mut places: Vec<u64> = (0..16).map(|n| end.next_multiple_of(4096) + n * 4096).chain((17..=20).map(|n| end.next_multiple_of(1 << n))).chain([end]).filter(|at| *at < f.end()).collect();
+    places.dedup();
+    let looks: Vec<_> = places.iter().map(|at| f.up_to(*at, 72)).collect();
+    for b in looks {
+        let b = b?;
+        let blank = b.iter().all(|c| *c == 0xff) || b.iter().all(|c| *c == 0);
+        if !blank && !b.get(4..).is_some_and(is_name) && !b.get(5..).is_some_and(is_name) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// The environment around a text that is in it, and the end with its second copy.
 pub fn around(f: &File, hit: u64) -> Result<Option<(Copy, u64)>, Miss> {
     let from = hit.saturating_sub(BEFORE);

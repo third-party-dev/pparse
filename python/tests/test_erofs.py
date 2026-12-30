@@ -291,6 +291,14 @@ class Erofs(Files):
                     b[r.choice((r.randrange(1036, 1152), r.randrange(1152, 5000))) if i % 2 else r.randrange(1152, len(b))] = r.randrange(256)
                 self.same("parse", self.file(bytes(b)), "--dump", "json")
 
+    def test_a_disk_that_has_itself_in_it(self):
+        """A file that begins where the disk does and is as long: its parts would be found in it again, without an end."""
+        b = bytearray(self.image("erofs-lzma.img"))
+        self.assertEqual(b[0x740:0x74C], bytes(4) + b"\xa4\x81\1\0" + bytes(4), "an empty file")
+        b[0x748:0x74C] = struct.pack("<I", len(b))
+        said = self.same("parse", self.file(bytes(b)), "--parser", "erofs").stdout
+        self.assertEqual((said.count(b"it is the whole disk that it is on"), said.count(b'"block_size"')), (1, 1))
+
     def test_a_hunt(self):
         noise = random.Random(6).randbytes(3001)
         for name in MADE.IMAGES:

@@ -9,7 +9,7 @@ use pparse_sdk::disk::{DISC, is_disc};
 use pparse_sdk::msg::hunt::{Candidate, End, Verdict};
 use pparse_sdk::msg::*;
 
-use crate::table::{HEAD, PROTECTIVE, marked, plausible, rows, sector_size};
+use crate::table::{HEAD, PROTECTIVE, marked, plausible, rows, sector_size, type_name};
 
 pub fn judge(start: u64, input: &Input) -> Judged {
     let span = input.span;
@@ -58,6 +58,11 @@ pub fn judge(start: u64, input: &Input) -> Judged {
         None => {}
     }
     let length = rows.iter().filter(|r| r.count > 0).map(|r| (r.start + r.count) * size).max().unwrap_or(512);
+    // 512 bytes of a program can look like a table by chance, and then all that is behind them would be its disk.
+    let mut used = rows.iter().filter(|r| r.count > 0);
+    if length > space && (used.clone().all(|r| r.start * size >= space) || used.any(|r| type_name(r.kind).is_none())) {
+        return Judged::Is(Verdict::No);
+    }
     let end = if length > space {
         evidence.push("cut");
         End::Claimed

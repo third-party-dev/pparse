@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 from tests import cases, fixture_path
-from tests.test_disks import generator
+from tests.files import generator
 from tests.test_formats import errors, nodes, opened
 from tests.test_truncation import registry
 
