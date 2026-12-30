@@ -67,6 +67,14 @@ A `group` says which files belong together: hunting.md, "Relating findings", say
 the id of the file that the others belong to, `members` are the ids of those, `missing` the names that are not there, and `outside` those that lead out of the folder or container. Nobody follows these. `members_left`, `missing_left` and
 `outside_left` count what is not listed. `group` is the id that all have, if they belong together `by` `id`, and `copies` are the ids of files that have the same id as another, so that none of them is a member. A group is said about files that have records of their own; it never takes the place of one.
 
+## Volumes on several disks
+
+A `volume` is a logical volume that no disk of a complete group has alone (hunting.md, "Volumes of a group"). It is like a `file`: findings, ranges and names have it as their `parent`. `parent` is the folder or file that the group is in, and `id` is that of the parent with a colon and a
+number, `13:1`. `path` is the volume on the first disk, and `volumes` the paths of the other disks: `path` and those of all that is in it need them, as in `pparse get PATH --volumes DISK`. `error` says why it wasn't read, and then there is no `size`. Without one, nothing else is said about
+a volume in which nothing was found. The volumes come behind the groups of a folder, or behind all other records of a file.
+
+In the tree and the list, a line in front of the volumes names the disks and says that `--volumes` is needed.
+
 ## Paths
 
 `path` is a unipath (unipath.md) that gives what the record is about, with the plugins of the report: `pparse get PATH` opens it. For a content it gives the

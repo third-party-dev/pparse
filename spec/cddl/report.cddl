@@ -1,11 +1,12 @@
 ; The records of `pparse hunt --as json` (hunt-report.md), a JSON object in each line.
 
-hunt-report-record = report-hunt / report-folder / report-file / report-other / report-unreadable / report-finding / report-content / report-group / report-left / report-range / report-end / report-source / report-region / report-skipped / report-named
+hunt-report-record = report-hunt / report-folder / report-file / report-other / report-unreadable / report-finding / report-content / report-group / report-left / report-range / report-end / report-source / report-region / report-skipped / report-named / report-volume
 
 report-hunt = { "record": "hunt", "version": 1, "pparse": tstr, "plugins": [* report-parser], ? "catalogs": [+ report-parser] }
 report-parser = { "id": tstr, "version": tstr }
 report-folder = { "record": "folder", "id": tstr, ? "parent": tstr, "name": report-name, "path": tstr }
 report-file = { "record": "file", "id": tstr, ? "parent": tstr, "name": report-name, "path": tstr, "size": uint }
+report-volume = { "record": "volume", "id": tstr, "parent": tstr, "name": report-name, "path": tstr, "volumes": [+ tstr], ? "size": uint, ? "error": tstr }
 report-other = { "record": "other", "id": tstr, ? "parent": tstr, "name": report-name, "kind": report-special, ? "target": report-name }
 report-special = "link" / "pipe" / "socket" / "device" / "special"
 report-unreadable = { "record": "unreadable", "id": tstr, ? "parent": tstr, "name": report-name, "error": tstr }

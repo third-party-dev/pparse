@@ -2,7 +2,8 @@
 //! several are hunted at once. The report has them in the order of the walk, so that it is the same each time. What waits for its turn is
 //! limited: memory depends on the files that are being worked on, not on how many there are.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -10,15 +11,15 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use pparse_core::identity::quote;
-use pparse_core::{Driver, EndState, Extent, Match, RunState, ScanPolicy, Scanner, Store};
+use pparse_core::{Driver, EndState, Extent, Match, NodeRef, Resolver, RunState, ScanPolicy, Scanner, Store};
 use pparse_msg::source::{Entry, Kind, Reason, Stability};
 use pparse_platform::memory::{AGAIN, Memory, Piece, inside};
 use pparse_platform::source::NoByte;
 use pparse_platform::{PluginSet, ReadAt, Registry, SourceSet};
 
 use super::catalog::{Catalog, Names};
-use super::relate::{Row, Who, gather, relate};
-use super::report::{Record, Region, place, shown, slice};
+use super::relate::{List, Parse, Related, Row, Who, gather, relate};
+use super::report::{Disk, Record, Region, place, shown, slice};
 use super::*;
 use crate::{QUIET, source};
 
@@ -229,6 +230,7 @@ struct Made {
     text: String,
     counts: Counts,
     row: Option<Row>,
+    disks: Vec<Disk>,
     /// A folder that was named begins or a file: what came before it is complete.
     top: bool,
 }
@@ -242,6 +244,8 @@ struct Shared {
     ready: BTreeMap<u64, Made>,
     /// The files of the folder that was named, and its number.
     rows: Vec<Row>,
+    /// The disks in them that are in a group.
+    disks: BTreeMap<Who, Vec<Disk>>,
     folder: u64,
     counts: Counts,
     walked: Walked,
@@ -286,7 +290,7 @@ pub fn search(o: Options) -> Result<ExitCode, String> {
     let plugins: Vec<(String, String)> = reg.plugins().map(|p| (p.id.clone(), p.version.clone())).collect();
     print!("{}", head(&o, about, &plugins));
     let walk = Walk { given: o.positional.clone().into_iter(), folders: Vec::new(), top: PathBuf::new(), count: 0, programs, memory: None, names: None, opened, ranges: o.hunt.ranges.clone(), allowed: o.hunt.allowed.clone(), until };
-    let shared = Mutex::new(Shared { walk, taken: 0, written: 0, ready: BTreeMap::new(), rows: Vec::new(), folder: 0, counts: Counts::default(), walked: Walked::default(), failed: None });
+    let shared = Mutex::new(Shared { walk, taken: 0, written: 0, ready: BTreeMap::new(), rows: Vec::new(), disks: BTreeMap::new(), folder: 0, counts: Counts::default(), walked: Walked::default(), failed: None });
     let room = Condvar::new();
     std::thread::scope(|s| {
         for _ in 1..jobs {
@@ -299,7 +303,7 @@ pub fn search(o: Options) -> Result<ExitCode, String> {
     if let Some(e) = s.failed {
         return Err(e);
     }
-    print!("{}", s.groups(&o, &reg));
+    print!("{}", s.groups(&o, &reg, catalog, until));
     print!("{}", foot(&o, about, &s.counts, &s.walked));
     std::io::stdout().flush().map_err(super::super::written)?;
     print_stats(&o);
@@ -313,13 +317,17 @@ fn empty(item: &Item) -> Row {
 
 impl Shared {
     /// What belongs together in the folder that is complete.
-    fn groups(&mut self, o: &Options, reg: &Registry) -> String {
-        let rows = std::mem::take(&mut self.rows);
+    fn groups(&mut self, o: &Options, reg: &Registry, catalog: Option<&Catalog>, until: Option<Instant>) -> String {
+        let (rows, disks) = (std::mem::take(&mut self.rows), std::mem::take(&mut self.disks));
         if rows.is_empty() {
             return String::new();
         }
-        let (related, _) = relate(reg, &reg.scanner(), reg.plugin_set().0, rows, 0);
-        related.print(o.hunt.form, 1, &self.folder.to_string(), &|who| if let Who::Id(n) = who { n.to_string() } else { String::new() })
+        let scanner = reg.scanner();
+        let (related, _) = relate(reg, &scanner, reg.plugin_set().0, rows, 0);
+        let folder = self.folder.to_string();
+        let mut text = related.print(o.hunt.form, 1, &folder, &|who| if let Who::Id(n) = who { n.to_string() } else { String::new() });
+        self.walked.not_read += u64::from(Together { o, reg, scanner: &scanner, catalog, until }.open(&related, &disks, &folder, &mut 0, 1, &mut text, &mut self.counts));
+        text
     }
 }
 
@@ -350,11 +358,13 @@ fn run(o: &Options, reg: &Registry, catalog: Option<&Catalog>, jobs: usize, unti
             item
         };
         let id = item.id;
+        let mut disks = Vec::new();
         let made = match item.what {
             What::File => {
                 let own = set.take().unwrap_or_else(|| reg.plugin_set().0);
                 one(o, reg, &scanner, catalog, own, &item, None, until).map(|m| {
                     set = Some(m.set);
+                    disks = m.disks;
                     (m.text, m.counts, Some(m.row), (0, m.late as u64))
                 })
             }
@@ -381,7 +391,7 @@ fn run(o: &Options, reg: &Registry, catalog: Option<&Catalog>, jobs: usize, unti
             Ok((text, counts, row, (regions, not_read))) => {
                 s.walked.regions += regions;
                 s.walked.not_read += not_read;
-                s.ready.insert(id, Made { text, counts, row: row.filter(|_| inside), top });
+                s.ready.insert(id, Made { text, counts, row: row.filter(|_| inside), disks, top });
             }
             Err(e) => {
                 // A file that can't be read is said, and the hunt goes on.
@@ -389,18 +399,23 @@ fn run(o: &Options, reg: &Registry, catalog: Option<&Catalog>, jobs: usize, unti
                 s.walked.failed += 1;
                 let item = Item { what: What::Failed(e), ..item };
                 let row = inside.then(|| empty(&item));
-                s.ready.insert(id, Made { text: other(o, &item), counts: Counts::default(), row, top });
+                s.ready.insert(id, Made { text: other(o, &item), counts: Counts::default(), row, disks, top });
             }
         }
-        while let Some(Made { mut text, counts, row, top }) = { let next = s.written + 1; s.ready.remove(&next) } {
+        while let Some(Made { mut text, counts, row, disks, top }) = { let next = s.written + 1; s.ready.remove(&next) } {
             s.written += 1;
             s.counts.add(&counts);
             if top {
-                text.insert_str(0, &s.groups(o, reg));
+                text.insert_str(0, &s.groups(o, reg, catalog, until));
                 s.folder = s.written;
             }
             // One more than are related, so that the report can say that there are more.
-            s.rows.extend(row);
+            if let Some(row) = row {
+                if !disks.is_empty() {
+                    s.disks.insert(row.who, disks);
+                }
+                s.rows.push(row);
+            }
             if std::io::stdout().write_all(text.as_bytes()).is_err() {
                 s.failed.get_or_insert(QUIET.into());
             }
@@ -590,6 +605,8 @@ struct Hunted {
     row: Row,
     set: PluginSet,
     late: bool,
+    /// The disks in it that are in a group.
+    disks: Vec<Disk>,
 }
 
 /// The bytes that a source gave, where they are if that is memory, and what is added to the number of the item.
@@ -600,6 +617,7 @@ type Bytes<'a> = (Box<dyn ReadAt>, Option<Region<'a>>, String);
 fn one(o: &Options, reg: &Registry, scanner: &Scanner, catalog: Option<&Catalog>, set: PluginSet, item: &Item, memory: Option<Bytes>, until: Option<Instant>) -> Result<Hunted, String> {
     let (mut store, mut sources) = (Store::new(), SourceSet::new());
     let given = item.path.to_str().filter(|p| is_web(p));
+    let memory_free = memory.is_none();
     let (reader, region, more) = memory.map_or((None, None, String::new()), |(b, r, m)| (Some(b), r, m));
     let source = match (reader, given) {
         (Some(b), _) => sources.add_reader(&mut store, &item.path.to_string_lossy(), b, false),
@@ -612,23 +630,9 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, catalog: Option<&Catalog>
         _ => 0,
     };
     let base = item.name.rsplit(|b| *b == b'/').next().unwrap_or(&item.name);
-    let mut chosen: Match = scanner.match_for(o.parser.as_deref().unwrap_or(PLUGIN)).ok_or("the plugin hunt is not there")?;
-    choose(o, &mut chosen, base, scanner)?;
-    let mut driver = Driver::new(store, set, sources, ScanPolicy::default(), config(o));
-    if let Some(t) = until {
-        driver.halt_when(move || Instant::now() >= t);
-    }
-    let data = reg.profile(&chosen.name).and_then(|p| p.data());
-    // Of a finding, only the root of its format.
-    let depth = Some(2);
-    driver.policy_mut().depth = depth;
-    let span = Extent { source, offset: 0, length: size };
-    let (root, state) = scanner.open(&mut driver, &chosen, span, &mut |_: &str| data.clone()).map_err(|e| format!("the hunt can't begin: {e:?}"))?;
-    if state == RunState::Idle {
-        driver.policy_mut().depth = depth;
-        driver.load_all(root).map_err(|e| format!("the hunt failed: {e:?}"))?;
-    }
-    let late = driver.stopped();
+    let mut driver = parse(o, store, set, sources, until);
+    let root = begun(o, reg, scanner, &mut driver, base, Extent { source, offset: 0, length: size })?;
+    let mut late = driver.stopped();
     // What belongs together is only known of what was read.
     let (row, lists) = if late { (empty(item), Vec::new()) } else { gather(&mut driver, scanner, root, item.id, item.way.as_deref().unwrap_or(&[])) };
     let names = match catalog {
@@ -636,10 +640,6 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, catalog: Option<&Catalog>
         _ => Names::default(),
     };
     let (store, mut set, _) = driver.into_parts();
-    // Nothing found and nothing looked for are not the same.
-    if let Some((_, e)) = store.errors(root).unwrap_or_default().first() {
-        return Err(format!("the hunt failed: {}", e.message));
-    }
     let version = |id: &str| reg.plugin(id).map(|p| p.version.clone());
     let file = File {
         id: format!("{}{more}", item.id),
@@ -654,26 +654,197 @@ fn one(o: &Options, reg: &Registry, scanner: &Scanner, catalog: Option<&Catalog>
         size,
         late,
         region,
+        volumes: &[],
     };
+    let (id, url) = (file.id.clone(), file.url.clone());
     let mut style = style(o);
     style.quiet = item.parent.is_some() && !style.all && style.form == Form::Tree;
-    let mut groups = BTreeMap::new();
-    for l in lists {
-        let (related, back) = relate(reg, scanner, set, l.rows, l.left);
-        set = back;
-        groups.insert(l.of, related);
-    }
+    let lists_of: Vec<_> = lists.iter().map(|l| l.of).collect();
+    let groups = related(reg, scanner, &mut set, lists);
     let mut r = Report::new(&store, scanner, &version, style, file);
     r.related = groups;
     r.names = names;
     r.file(root);
     r.end();
-    let (mut text, counts, region) = r.region();
+    // A disk in memory, or that a source has a name for, can't be opened once more by its path.
+    let (mut disks, mut groups) = (Vec::new(), Vec::new());
+    if memory_free && !late {
+        disks = r.disks(root, &url);
+        for f in &lists_of {
+            if let (Some(related), Some(urls)) = (r.related.get(f), r.urls.get(f)) {
+                groups.push((related.clone(), urls.iter().map(|(c, path)| (Who::Node(*c), r.disks(*c, path))).collect::<BTreeMap<_, _>>()));
+            }
+        }
+    }
+    let (mut text, mut counts, region) = r.region();
     if style.form == Form::List && item.parent.is_some() && !text.is_empty() {
         let title = region.map_or_else(|| shown(&bytes(item.path.as_os_str())), |r| format!("{} {}", shown(r.locator.as_bytes()), place(r.address, r.address + size, r.label)));
         text.insert_str(0, &format!("# {title}\n"));
     }
-    Ok(Hunted { text, counts, row, set, late })
+    let mut done = 0;
+    for (related, disks) in groups {
+        late |= Together { o, reg, scanner, catalog, until }.open(&related, &disks, &id, &mut done, item.depth + 1, &mut text, &mut counts);
+    }
+    Ok(Hunted { text, counts, row, set, late, disks })
+}
+
+/// A driver for a hunt.
+fn parse(o: &Options, store: Store, set: PluginSet, sources: SourceSet, until: Option<Instant>) -> Parse {
+    let mut driver = Driver::new(store, set, sources, ScanPolicy::default(), config(o));
+    if let Some(t) = until {
+        driver.halt_when(move || Instant::now() >= t);
+    }
+    driver
+}
+
+/// The root of a hunt that went as far as it could. `name`: what its bytes are called.
+fn begun(o: &Options, reg: &Registry, scanner: &Scanner, driver: &mut Parse, name: &[u8], span: Extent) -> Result<NodeRef, String> {
+    let mut chosen: Match = scanner.match_for(o.parser.as_deref().unwrap_or(PLUGIN)).ok_or("the plugin hunt is not there")?;
+    choose(o, &mut chosen, name, scanner)?;
+    let data = reg.profile(&chosen.name).and_then(|p| p.data());
+    // Of a finding, only the root of its format.
+    let depth = Some(2);
+    driver.policy_mut().depth = depth;
+    let (root, state) = scanner.open(driver, &chosen, span, &mut |_: &str| data.clone()).map_err(|e| format!("the hunt can't begin: {e:?}"))?;
+    if state == RunState::Idle {
+        driver.policy_mut().depth = depth;
+        driver.load_all(root).map_err(|e| format!("the hunt failed: {e:?}"))?;
+    }
+    // Nothing found and nothing looked for are not the same.
+    if let Some((_, e)) = driver.store.errors(root).unwrap_or_default().first() {
+        return Err(format!("the hunt failed: {}", e.message));
+    }
+    Ok(root)
+}
+
+/// The groups in the containers of a file, by their findings.
+fn related(reg: &Registry, scanner: &Scanner, set: &mut PluginSet, lists: Vec<List>) -> BTreeMap<NodeRef, Related> {
+    let mut groups = BTreeMap::new();
+    for l in lists {
+        let own = std::mem::take(set);
+        let (related, back) = relate(reg, scanner, own, l.rows, l.left);
+        *set = back;
+        groups.insert(l.of, related);
+    }
+    groups
+}
+
+/// What a parser takes that needs the other disks of its group (spec/step-contract.md, "What the user gives beside the file").
+const VOLUMES: &str = "volumes";
+/// Disks of a group that its title names, beside the first.
+const NAMED: usize = 10;
+
+/// Hunts in groups of disks.
+struct Together<'a> {
+    o: &'a Options,
+    reg: &'a Registry,
+    scanner: &'a Scanner,
+    catalog: Option<&'a Catalog>,
+    until: Option<Instant>,
+}
+
+impl Together<'_> {
+    /// Open each group of disks that is complete once more, with all of its disks, and hunt in the volumes that none of them has alone. `disks`: those of each row,
+    /// by what it is about. `done`: how many volumes have a number already. Says whether the time was up.
+    #[allow(clippy::too_many_arguments)]
+    fn open(&self, related: &Related, disks: &BTreeMap<Who, Vec<Disk>>, parent: &str, done: &mut usize, depth: usize, text: &mut String, counts: &mut Counts) -> bool {
+        let mut late = false;
+        for g in &related.groups {
+            let (Some(group), Some(e)) = (&g.group, self.scanner.entry(&g.format)) else { continue };
+            let takes = self.reg.plugin(&e.plugin).is_some_and(|p| p.manifest().takes.contains(&VOLUMES));
+            if !g.missing.is_empty() || !g.copies.is_empty() || g.left.iter().any(|n| *n > 0) || !takes {
+                continue;
+            }
+            let rows: Vec<&Row> = std::iter::once(&g.anchor).chain(&g.members).filter_map(|i| related.rows.get(*i)).collect();
+            let mut all: Vec<&Disk> = Vec::new();
+            for d in rows.iter().filter_map(|r| disks.get(&r.who)).flatten().filter(|d| d.format == g.format && d.group == *group) {
+                if !all.iter().any(|a| a.id == d.id) {
+                    all.push(d);
+                }
+            }
+            let Some(first) = all.iter().position(|d| !d.contents.is_empty()).filter(|_| all.len() > 1) else { continue };
+            let whole: BTreeSet<&[u8]> = all.iter().flat_map(|d| &d.contents).filter(|c| !c.2).map(|c| &c.0[..]).collect();
+            let wanted: Vec<(&[u8], &str)> = all[first].contents.iter().filter(|c| !whole.contains(&c.0[..])).map(|c| (&c.0[..], c.1.as_str())).collect();
+            if wanted.is_empty() {
+                continue;
+            }
+            let names: Vec<String> = rows.iter().map(|r| shown(&r.path)).collect();
+            let more = if names.len() > NAMED + 1 { format!(" and {} more", names.len() - NAMED - 1) } else { String::new() };
+            let title = format!("{} with {}{more}", names[0], names[1..].iter().take(NAMED).cloned().collect::<Vec<_>>().join(", "));
+            match self.o.hunt.form {
+                Form::Json => {}
+                Form::List => _ = writeln!(text, "# {title}: opened together, and pparse get needs --volumes for what follows"),
+                Form::Tree => _ = writeln!(text, "{:pad$}{title}: opened together, and pparse get needs --volumes for what follows", "", pad = 2 * depth),
+            }
+            let others: Vec<String> = all.iter().enumerate().filter(|(n, _)| *n != first).map(|(_, d)| d.url.clone()).collect();
+            late |= self.volumes(&others, &wanted, parent, *done, depth + 1, text, counts);
+            *done += wanted.len();
+        }
+        late
+    }
+
+    /// Hunt in volumes of one group. All limits are for the group.
+    #[allow(clippy::too_many_arguments)]
+    fn volumes(&self, others: &[String], wanted: &[(&[u8], &str)], parent: &str, done: usize, depth: usize, text: &mut String, counts: &mut Counts) -> bool {
+        let (o, reg, scanner) = (self.o, self.reg, self.scanner);
+        let mut driver = parse(o, Store::new(), reg.plugin_set().0, SourceSet::new(), self.until);
+        let mut spans: Vec<Result<Extent, String>> = Vec::new();
+        {
+            let mut open = |store: &mut Store, sources: &mut SourceSet, path: &[u8]| crate::open_file(o, store, sources, path);
+            let mut resolver = Resolver::new(&mut driver, &mut open);
+            let given = resolver.give(VOLUMES, &others.iter().map(String::as_str).collect::<Vec<_>>()).map_err(|e| e.text());
+            for (_, url) in wanted {
+                spans.push(given.clone().and_then(|_| resolver.resolve(&[*url]).and_then(|at| resolver.data(&at)).map_err(|e| e.text())));
+            }
+        }
+        // What is in a volume is no disk of this group.
+        driver.give(VOLUMES, Vec::new());
+        let version = |id: &str| reg.plugin(id).map(|p| p.version.clone());
+        let mut other = reg.plugin_set().0;
+        for (n, ((name, url), span)) in wanted.iter().zip(spans).enumerate() {
+            let id = format!("{parent}:{}", done + n + 1);
+            let late = driver.stopped() || self.until.is_some_and(|t| Instant::now() >= t);
+            let begun = span.and_then(|s| if late { Err("the time was up".into()) } else { begun(o, reg, scanner, &mut driver, b"", s).map(|root| (root, s.length)) });
+            let (root, size) = match begun {
+                Ok(b) => b,
+                Err(why) => {
+                    match o.hunt.form {
+                        Form::Json => {
+                            let mut r = Record::new("volume", &id);
+                            r.text("parent", parent);
+                            r.name("name", Some(name));
+                            r.text("path", url);
+                            r.texts("volumes", others);
+                            r.text("error", &why);
+                            *text += &r.end();
+                        }
+                        Form::List => _ = writeln!(text, "# not read: {}: {why}", shown(name)),
+                        Form::Tree => _ = writeln!(text, "{:pad$}{}  not read: {why}", "", shown(name), pad = 2 * depth),
+                    }
+                    continue;
+                }
+            };
+            let late = driver.stopped();
+            let lists = if late { Vec::new() } else { gather(&mut driver, scanner, root, 0, &[]).1 };
+            let names = match self.catalog {
+                Some(c) if !late => c.names(&mut driver, root, None),
+                _ => Names::default(),
+            };
+            let groups = related(reg, scanner, &mut other, lists);
+            let file = File { id, parent: Some(parent.into()), name, depth, url: url.to_string(), size, late, region: None, volumes: others };
+            let mut r = Report::new(&driver.store, scanner, &version, style(o), file);
+            (r.related, r.names) = (groups, names);
+            r.file(root);
+            r.end();
+            let (said, some, _) = r.region();
+            if o.hunt.form == Form::List {
+                let _ = writeln!(text, "# {}", shown(name));
+            }
+            *text += &said;
+            counts.add(&some);
+        }
+        driver.stopped()
+    }
 }
 
 /// `catalogs`: the id and version of those that give names.

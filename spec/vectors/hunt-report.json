@@ -8,6 +8,8 @@
 {"record": "content", "id": "2.2", "parent": "2.1", "name": "x.json", "kind": "entry", "at": [0], "length": 8, "path": "file:///data/models/caf%E9.zip#ns+zip:/x.json"},
 {"record": "content", "id": "2.3", "parent": "2.1", "name": "y", "kind": "entry", "at": [1], "path": "file:///data/models/caf%E9.zip#ns+zip:/y", "error": "truncated", "not_examined": true},
 {"record": "group", "parent": "1", "format": "safetensors_index", "anchor": "3", "by": ["names"], "members": ["2"], "missing": ["model-00002-of-00002.safetensors"], "outside": ["../x"]},
+{"record": "volume", "id": "1:1", "parent": "1", "name": "laptop/home", "path": "file:///disks/a.img#dev+lvm:/?id.index=2", "volumes": ["file:///disks/b.img"], "size": 65536},
+{"record": "volume", "id": "1:2", "parent": "1", "name": "laptop/fast", "path": "file:///disks/a.img#dev+lvm:/?id.index=3", "volumes": ["file:///disks/b.img"], "error": "the time was up"},
 {"record": "left", "parent": "2.1", "count": 7, "why": "limit"},
 {"record": "range", "parent": "2", "kind": "explained", "offset": 0, "length": 120, "by": ["2.1"]},
 {"record": "named", "parent": "2", "offset": 0, "length": 120, "format": "png", "title": "PNG image data", "mime": "image/png", "evidence": ["bytes", "name-disagrees"], "also": ["mng"], "by_name": "jpeg", "path": "file:///data/a.jpg"},

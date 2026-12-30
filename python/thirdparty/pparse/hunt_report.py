@@ -30,6 +30,8 @@ _MOVES = {*range(0x202A, 0x202F), *range(0x2066, 0x206A), 0x200E, 0x200F, 0x2028
 
 #: Why a search ended before the end of a content.
 ENDED = "a limit is reached (--decoded)"
+#: Missing volumes that are named.
+GONE = 3
 
 
 @dataclass
@@ -82,6 +84,17 @@ class File(NamedTuple):
     size: int
     late: bool = False  # the time was up before all of it was hunted
     region: Optional[Region] = None  # if it is memory
+    volumes: tuple = ()  # if it is a logical volume: the unipaths of the other disks, which its own needs
+
+
+class Disk(NamedTuple):
+    """A disk that says which group it is in, and what it holds: for each name its unipath and what is wrong with it."""
+
+    format: str
+    id: str
+    group: str
+    url: str
+    contents: Dict[bytes, Tuple[str, Optional[str]]]
 
 
 class _Space(NamedTuple):
@@ -262,6 +275,7 @@ class Report:
         self.behind = [0, 0]
         self.related: dict = {}  # the groups in containers, by their findings, and the numbers of the contents
         self.ids: Dict[NodeRef, str] = {}
+        self.urls: Dict[NodeRef, Dict[NodeRef, str]] = {}  # the unipaths of the contents in containers that disks of one group are in, by their findings
         self.names = Names()  # what the catalog calls something, by the file or content that it is in
         self.claims: List[tuple] = []  # findings of the file itself: offset, length, how sure, number, format
 
@@ -271,6 +285,7 @@ class Report:
         if self.missed:
             # Now the first of each is known.
             self.missed, self.next, self.behind, self.counts, self.out, self.claims = False, 0, [0, 0], Counts(), [], []
+            self.urls = {}
             self._once(root)
         self.counts.named, self.counts.named_more = sum(map(len, self.names.of.values())), self.names.more
         if self.behind[1] > 0 and self.style.form != "json":
@@ -325,10 +340,11 @@ class Report:
             r.text("path", space.url)
             self.out.append(r.end())
         elif style.form == "json":
-            r = Record("file", file.id)
+            r = Record("volume" if file.volumes else "file", file.id)
             r.text("parent", file.parent)
             r.name("name", file.name)
             r.text("path", space.url)
+            r.all("volumes", list(file.volumes))
             r.int("size", file.size)
             self.out.append(r.end())
         # A folder can have thousands of files with nothing in them. But the map can have a hint: weights without a header are no finding.
@@ -394,6 +410,39 @@ class Report:
             first = self.first.get(tuple(same))
             return first is not None and first.found
         return any(self._level(f) <= self.style.least or any(map(self._speaks, self._below(f, "content"))) for f in self._below(c, "finding"))
+
+    def disks(self, n: NodeRef, url: str) -> List[Disk]:
+        """The disks of groups in a file or content, and in the parts of a disk in it. What is weak, and an equal content, is in no group."""
+        out = []
+        space = self.store.node(n).span
+        for f in self._below(n, "finding"):
+            v = self.store.node(f)
+            value = Map(v.value)
+            if v.span is None or space is None or value.text("confidence") in (None, "weak"):
+                continue
+            format = value.text("format") or ""
+            inner = url if v.span == space else slice_url(url, max(v.span.offset - space.offset, 0), v.span.length)
+            disk = self._driver(format, "dev")
+            e = self.scanner.entry(format)
+            by = next((c.by_id for c in e.claims if c.by_id is not None), None) if e is not None else None
+            own, contents = self._top(f), {}
+            for c in self._below(f, "content") if disk is not None else ():
+                w = self.store.node(c)
+                about = Map(w.value)
+                at = max(w.span.offset - v.span.offset, 0) if w.span is not None and w.span.source == v.span.source else None
+                path = self._url(_Space(v.span, b"", inner, "", "", 0), format, about, at, w.span, False, disk)
+                if about.name() is not None:
+                    contents.setdefault(about.name(), (path, about.text("error")))
+                if about.get("same") is None:
+                    out += self.disks(c, path)
+            if by is not None and own.text(by.id) is not None and own.text(by.group) is not None:
+                out.append(Disk(e.name, own.text(by.id), own.text(by.group), inner, contents))
+        return out
+
+    def _top(self, f: NodeRef) -> Map:
+        """What the parser of a finding says about all of it."""
+        top = next(iter(self.store.children(f)), None)
+        return self._map_of(top) if top is not None else Map(None)
 
     def _ended(self, c: NodeRef) -> bool:
         """Whether the search in a content ended at a limit before its end (hunting.md, "sweep", in a mapped source)."""
@@ -582,6 +631,10 @@ class Report:
         single = len(all_) == 1 and missing == 0
         # What divides a disk: child number N is part N (spec/disks.md).
         disk = self._driver(format, "dev")
+        # A disk of a group says which others are not here. Its own bytes can be cut, too, so nothing says that the rest is there.
+        gone = self._top(f).words("missing") if disk is not None else []
+        gone = "the rest can be on %s not here: %s%s" % ("a volume that is" if len(gone) == 1 else "volumes that are", ", ".join(gone[:GONE]), " and %d more" % (len(gone) - GONE) if len(gone) > GONE else "") if gone else None
+        grouped = f in self.related and any(g.group is not None for g in self.related[f].groups)
         shown_ones = more = 0
         for c in all_:
             v = store.node(c)
@@ -596,6 +649,8 @@ class Report:
             label = _label(value, own, disk is not None)
             way = "%s%s/%s" % (before, at, label)
             url = self._url(inner, format, value, own, r_, single, disk)
+            if grouped:
+                self.urls.setdefault(f, {})[c] = url
             same = None
             of = value.ints("same")
             if len(of) == 3:
@@ -605,7 +660,7 @@ class Report:
                 self.first[key] = _First(number, way, bool(self._below(c, "finding")))
             error = value.text("error")
             unseen = value.get("not_examined") is not None
-            why = ENDED if error == "limit" else "nothing can be read" if error is None else error if unseen else "the data is " + error
+            why = ENDED if error == "limit" else "nothing can be read" if error is None else error if unseen else gone if gone is not None and error == "truncated" else "the data is " + error
             ended = not unseen and self._ended(c)
             self.counts.unseen += ended
             cut = "only the first %d bytes: " % (r_.length if r_ is not None else 0)

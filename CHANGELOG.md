@@ -37,7 +37,7 @@ The first version.
 - Dumps of NAND chips with the spare bytes of each page: `dump.bin#dev+nand:/?id.index=0#dev+ubi:/?id.name=rootfs` is a volume of UBI in one. If the size of a page isn't found, `--parser nand-2048-64` says it.
 - LogFS is recognized by its superblock, and its files aren't read: nobody knows an image of it.
 - A hunt no longer runs without an end if a container has an entry that is all of it.
-- LVM: `disk.img#dev+lvm:/?id.name=laptop/root#ns+ext4:/etc/hostname` is a file on a logical volume: linear, striped, a mirror, RAID 0 to 10, thin, or a snapshot. A half of a mirror that is missing or out of date is left out. If a part of one is on another disk, its bytes are an error that names the disk, and what is here can be read. `--volumes b.img` gives the other disk, for an image over another one, too, and a hunt in a folder says which disks belong together.
+- LVM: `disk.img#dev+lvm:/?id.name=laptop/root#ns+ext4:/etc/hostname` is a file on a logical volume: linear, striped, a mirror, RAID 0 to 10, thin, or a snapshot. A half of a mirror that is missing or out of date is left out. If a part of one is on another disk, its bytes are an error that names the disk, and what is here can be read. `--volumes b.img` gives the other disk, for an image over another one, too, and a hunt in a folder says which disks belong together. If all of them are there, it opens them together and looks into the volumes that lie on several.
 - A JSON file or a pickle of which a part can't be read ends there with an error at once, and not after 100,000 attempts.
 - The wheel has the plugins in it. Packages of others can bring more, with entry points.
 - pparse finds plugins that lie beside it without being told.

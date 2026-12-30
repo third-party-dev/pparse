@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 
 use pparse_cbor::Value;
 use pparse_core::identity::quote;
-use pparse_core::{Entry, Extent, NodeRef, Scanner, Store};
+use pparse_core::{Entry, Extent, NodeRef, NodeView, Scanner, Store};
 
 use super::catalog::{Named, Names};
 use super::relate::{Related, Who};
@@ -15,6 +15,8 @@ use crate::json;
 
 /// Why a search ended before the end of a content.
 const ENDED: &str = "a limit is reached (--decoded)";
+/// Missing volumes that are named.
+const GONE: usize = 3;
 pub const LEVELS: [&str; 3] = ["sure", "likely", "weak"];
 /// Containers with something behind a limit that are named, and findings of one place that the tree shows: there can be thousands.
 /// A shorter range of the map says nothing about what it resembles: it is less than the hunt counts.
@@ -172,6 +174,17 @@ pub struct File<'a> {
     pub late: bool,
     /// If it is memory: where that is.
     pub region: Option<Region<'a>>,
+    /// If it is a logical volume: the unipaths of the other disks, which its own needs.
+    pub volumes: &'a [String],
+}
+
+/// A disk that says which group it is in, and what it holds: the names, with the unipath of each and whether something is wrong with it.
+pub struct Disk {
+    pub format: String,
+    pub id: String,
+    pub group: String,
+    pub url: String,
+    pub contents: Vec<(Vec<u8>, String, bool)>,
 }
 
 /// A piece of memory that a source gives.
@@ -217,6 +230,8 @@ pub struct Report<'a> {
     /// The groups in containers, by their findings, and the numbers of the contents.
     pub related: BTreeMap<NodeRef, Related>,
     ids: BTreeMap<NodeRef, String>,
+    /// The unipaths of the contents in containers that disks of one group are in, by their findings.
+    pub urls: BTreeMap<NodeRef, Vec<(NodeRef, String)>>,
     /// What the catalog calls something, by the file or content that it is in.
     pub names: Names,
     /// Findings of the file itself: range, how sure, number, format.
@@ -258,7 +273,7 @@ struct Line {
 impl<'a> Report<'a> {
     pub fn new(store: &'a Store, scanner: &'a Scanner, version: &'a dyn Fn(&str) -> Option<String>, style: Style, file: File<'a>) -> Self {
         let (out, first, wanted) = (String::new(), BTreeMap::new(), BTreeSet::new());
-        Report { out, counts: Counts::default(), store, scanner, version, style, file, next: 0, first, wanted, missed: false, behind: (0, 0), related: BTreeMap::new(), ids: BTreeMap::new(), names: Names::default(), claims: Vec::new() }
+        Report { out, counts: Counts::default(), store, scanner, version, style, file, next: 0, first, wanted, missed: false, behind: (0, 0), related: BTreeMap::new(), ids: BTreeMap::new(), urls: BTreeMap::new(), names: Names::default(), claims: Vec::new() }
     }
 
     /// The whole report about the file whose hunt is `root`.
@@ -267,6 +282,7 @@ impl<'a> Report<'a> {
         if std::mem::take(&mut self.missed) {
             // Now the first of each is known.
             (self.next, self.behind, self.counts) = (0, (0, 0), Counts::default());
+            self.urls.clear();
             self.out.clear();
             self.claims.clear();
             self.once(root);
@@ -315,10 +331,11 @@ impl<'a> Report<'a> {
             r.text("path", &space.url);
             self.out += &r.end();
         } else if self.style.form == Form::Json {
-            let mut r = Record::new("file", &self.file.id);
+            let mut r = Record::new(if self.file.volumes.is_empty() { "file" } else { "volume" }, &self.file.id);
             r.opt("parent", self.file.parent.as_deref());
             r.name("name", Some(self.file.name));
             r.text("path", &space.url);
+            r.texts("volumes", self.file.volumes);
             r.int("size", self.file.size);
             self.out += &r.end();
         }
@@ -608,10 +625,17 @@ impl<'a> Report<'a> {
                 Form::List => _ = writeln!(self.out, "# not examined: {missing} more in {before}{offset}: a limit is reached (--levels, --contents, --memory)"),
             }
         }
-        let (parser, format) = (value.text("format").and_then(|f| self.scanner.entry(f)), value.text("format").unwrap_or(""));
+        let format = value.text("format").unwrap_or("");
         let single = all.len() == 1 && missing == 0;
         // What divides a disk: child number N is part N (spec/disks.md).
         let disk = self.driver("dev", format);
+        // A disk of a group says which others are not here. Its own bytes can be cut, too, so nothing says that the rest is there.
+        let top = self.top(f).filter(|_| disk.is_some());
+        let gone = top.as_ref().map(|t| Map(&t.value).words("missing")).filter(|g| !g.is_empty()).map(|g| {
+            let more = if g.len() > GONE { format!(" and {} more", g.len() - GONE) } else { String::new() };
+            format!("the rest can be on {} not here: {}{more}", if g.len() == 1 { "a volume that is" } else { "volumes that are" }, g[..g.len().min(GONE)].join(", "))
+        });
+        let grouped = self.related.get(&f).is_some_and(|r| r.groups.iter().any(|g| g.group.is_some()));
         let (mut shown_ones, mut more) = (0, 0u64);
         for c in all {
             let Ok(v) = store.node(c) else { continue };
@@ -626,31 +650,10 @@ impl<'a> Report<'a> {
             let own = range.filter(|r| r.source == span.source).map(|r| r.offset.saturating_sub(span.offset));
             let label = label(value, own, disk.is_some());
             let way = format!("{before}{offset}/{label}");
-            // The unipath of its bytes.
-            let url = match (value.name(), &parser) {
-                (Some(name), _) if self.driver("ns", format).is_some() => {
-                    let mut u = format!("{}#{}", inner.url, self.opens(format));
-                    quote(&mut u, name, b"/");
-                    if let Some(n) = value.int("occurrence") {
-                        let _ = write!(u, "?id.occurrence={n}");
-                    }
-                    u
-                }
-                (_, _) if value.text("kind") != Some("entry") => format!("{}#dat+slice:/?offset={}&length={}", inner.url, own.unwrap_or(0), range.map_or(0, |r| r.length)),
-                (_, Some(p)) => {
-                    let at = value.ints("at");
-                    match (self.scanner.driver("dat", format).is_some(), &at[..]) {
-                        (_, [n]) if disk.is_some() => format!("{}#dev+{}:/?id.index={n}", inner.url, disk.unwrap_or(format)),
-                        (true, [0]) if single => format!("{}#dat+{format}:/", inner.url),
-                        (true, [n]) => format!("{}#dat+{format}:/?id.index={n}", inner.url),
-                        _ => {
-                            let steps = at.iter().map(u64::to_string).collect::<Vec<_>>().join("/");
-                            format!("{}#{}", inner.url, self.by_place(p, &steps))
-                        }
-                    }
-                }
-                _ => inner.url.clone(),
-            };
+            let url = self.url(&inner.url, format, value, own, range, single, disk);
+            if grouped {
+                self.urls.entry(f).or_default().push((c, url.clone()));
+            }
             let same = match value.ints("same")[..] {
                 [a, b, c] => {
                     let first = self.first.get(&(a, b, c)).cloned();
@@ -671,6 +674,7 @@ impl<'a> Report<'a> {
             let why = |e: Option<&str>| match e {
                 Some("limit") => ENDED.to_string(),
                 Some(e) if unseen => e.to_string(),
+                Some("truncated") if gone.is_some() => gone.clone().unwrap_or_default(),
                 Some(e) => format!("the data is {e}"),
                 None => "nothing can be read".into(),
             };
@@ -758,6 +762,75 @@ impl<'a> Report<'a> {
             let id = |who: &Who| if let Who::Node(n) = who { self.ids.get(n).cloned().unwrap_or_default() } else { String::new() };
             self.out += &r.print(self.style.form, inner.depth, &inner.id, &id);
         }
+    }
+
+    /// The unipath of a content's bytes. `inner` is that of the finding.
+    #[allow(clippy::too_many_arguments)]
+    fn url(&self, inner: &str, format: &str, value: Map, own: Option<u64>, range: Option<Extent>, single: bool, disk: Option<&str>) -> String {
+        let parser = self.scanner.entry(format);
+        match (value.name(), &parser) {
+            (Some(name), _) if self.driver("ns", format).is_some() => {
+                let mut u = format!("{}#{}", inner, self.opens(format));
+                quote(&mut u, name, b"/");
+                if let Some(n) = value.int("occurrence") {
+                    let _ = write!(u, "?id.occurrence={n}");
+                }
+                u
+            }
+            (_, _) if value.text("kind") != Some("entry") => format!("{}#dat+slice:/?offset={}&length={}", inner, own.unwrap_or(0), range.map_or(0, |r| r.length)),
+            (_, Some(p)) => {
+                let at = value.ints("at");
+                match (self.scanner.driver("dat", format).is_some(), &at[..]) {
+                    (_, [n]) if disk.is_some() => format!("{}#dev+{}:/?id.index={n}", inner, disk.unwrap_or(format)),
+                    (true, [0]) if single => format!("{}#dat+{format}:/", inner),
+                    (true, [n]) => format!("{}#dat+{format}:/?id.index={n}", inner),
+                    _ => {
+                        let steps = at.iter().map(u64::to_string).collect::<Vec<_>>().join("/");
+                        format!("{}#{}", inner, self.by_place(p, &steps))
+                    }
+                }
+            }
+            _ => inner.into(),
+        }
+    }
+
+    /// The disks of groups in a file or content, and in the parts of a disk in it. What is weak, and an equal content, is in no group.
+    pub fn disks(&self, n: NodeRef, url: &str) -> Vec<Disk> {
+        let (store, mut out) = (self.store, Vec::new());
+        let Some(space) = store.node(n).ok().and_then(|v| v.span) else { return out };
+        for f in self.below(n, "finding") {
+            let Ok(v) = store.node(f) else { continue };
+            let value = Map(&v.value);
+            let (Some(span), Some("sure" | "likely")) = (v.span, value.text("confidence")) else { continue };
+            let format = value.text("format").unwrap_or("");
+            let inner = if span == space { url.to_string() } else { slice(url, span.offset.saturating_sub(space.offset), span.length) };
+            let disk = self.driver("dev", format);
+            let (mut contents, mut names) = (Vec::new(), BTreeSet::new());
+            for c in if disk.is_some() { self.below(f, "content") } else { Vec::new() } {
+                let Ok(w) = store.node(c) else { continue };
+                let about = Map(&w.value);
+                let own = w.span.filter(|r| r.source == span.source).map(|r| r.offset.saturating_sub(span.offset));
+                let path = self.url(&inner, format, about, own, w.span, false, disk);
+                if about.get("same").is_none() {
+                    out.extend(self.disks(c, &path));
+                }
+                if let Some(name) = about.name().filter(|n| names.insert(n.to_vec())) {
+                    contents.push((name.to_vec(), path, about.text("error").is_some()));
+                }
+            }
+            let Some(e) = self.scanner.entry(format) else { continue };
+            let Some(top) = self.top(f) else { continue };
+            let about = Map(&top.value);
+            if let Some((id, group)) = e.claims.iter().find_map(|c| c.by_id.as_ref()).and_then(|by| about.text(&by.id).zip(about.text(&by.group))) {
+                out.push(Disk { format: e.name.clone(), id: id.into(), group: group.into(), url: inner, contents });
+            }
+        }
+        out
+    }
+
+    /// What the parser of a finding says about all of it.
+    fn top(&self, f: NodeRef) -> Option<NodeView<'a>> {
+        self.store.node(self.store.children(f).ok()?.next()?).ok()
     }
 
     /// Findings that the tree leaves out are counted.
@@ -1049,6 +1122,10 @@ impl Record {
         if !v.is_empty() {
             self.raw(key, &json::to_string(&Value::List(v.iter().map(|w| Value::Text(w)).collect())));
         }
+    }
+
+    pub fn texts(&mut self, key: &str, v: &[String]) {
+        self.words(key, &v.iter().map(String::as_str).collect::<Vec<_>>());
     }
 
     pub fn ints(&mut self, key: &str, v: &[u64]) {

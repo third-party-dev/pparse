@@ -395,6 +395,18 @@ and `left: {members, missing, outside}`, with `copies` if there are more, for wh
    What it needs is what the one with the highest `age` says, the first of these. An id among them that is nowhere is missing, with the role `id`. If all ids are `inside` one file, there is no group: the parts of that disk have one of their own.
 5. Without any member, missing or outside name, or copy, there is no group. A file can be in several groups, and a group never hides it.
 
+### Volumes of a group
+
+A volume of a disk group can lie on several disks, so that no file has it. If a group by `id` is complete, with nothing missing and no copies, and the parser of its format takes `volumes` (step-contract.md, "What the user gives beside the file"), the host opens it once more:
+
+- A volume is searched if each disk has an error for its name, or doesn't name it. If one disk has all of it, it was searched there.
+- Its path is the one on the first disk of the group that names any. This disk is opened with all others as `volumes`, in the order of the group, and the host hunts in the bytes of the volume as in a file without a name.
+- All volumes of a group are one parse, so the limits of a hunt are for the group, and each group has its own.
+- A disk is a finding that isn't weak, in a file or in the parts of a disk in it. Those in memory, or in what a source has names for, are left out: nobody could open their paths once more.
+- A group in a volume is related, but not opened.
+
+A disk whose root says what is `missing` has these ids in the message about a volume whose bytes are `truncated`. Its own file can be cut, too, so it only says that the rest can be there.
+
 ### Four cases
 
 **Shards.** `safetensors_index` has the claim `["*.safetensors.index.json", [["shard", "*.safetensors"]], [], false, null]`. The list:

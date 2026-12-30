@@ -189,16 +189,21 @@ $ pparse get 'lvm-a.img#dev+lvm:/?id.name=laptop/home' --volumes lvm-b.img --byt
 
 ```console
 $ mkdir found-disks && cp lvm-a.img lvm-b.img found-disks/
-$ pparse hunt found-disks | grep -A 1 group
+$ pparse hunt found-disks | grep -A 6 group
   group: lvm-a.img: lvm, with 1 file
-# 2 files in 1 folder
+  lvm-a.img with lvm-b.img: opened together, and pparse get needs --volumes for what follows
+    laptop/home
+      @0                                        vfat, sure, 63488 bytes
+        readme.md                               markdown, named (Markdown text); only by its extension
+        Größe ☃ 🐍.json                          json, sure
+        docs/deep/pieces.json                   json, sure
 $ rm found-disks/lvm-b.img
 $ pparse hunt found-disks | grep -A 1 group
   group: lvm-a.img: lvm, with 0 of 1 file
     diskB0-0000-0000-0000-0000-0000-000000: missing
 ```
 
-The second hunt says which disk is missing. If two images say that they are the same disk, one is a copy, and the hunt can't know which one is right. It lists both, and uses neither.
+In the first hunt both disks are there, so pparse opens them together, and looks into the volumes that neither has alone. The paths of what it finds there need `--volumes` with the other disk. The second hunt says which disk is missing. If two images say that they are the same disk, one is a copy, and the hunt can't know which one is right. It lists both, and uses neither.
 
 ### Volumes that need to be worked out
 

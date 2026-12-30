@@ -148,7 +148,7 @@ fn style(o: &Options) -> Style {
 pub fn print(out: &mut impl Write, store: &Store, root: NodeRef, o: &Options, scanner: &Scanner, version: &dyn Fn(&str) -> Option<String>) {
     let given = o.positional.first().map_or("", String::as_str);
     let size = store.sources().next().map_or(0, |s| if let EndState::Final(n) | EndState::Pending(n) = s.end { n } else { 0 });
-    let file = File { id: "1".into(), parent: None, name: given.as_bytes(), depth: 0, url: search::url(given), size, late: false, region: None };
+    let file = File { id: "1".into(), parent: None, name: given.as_bytes(), depth: 0, url: search::url(given), size, late: false, region: None, volumes: &[] };
     let mut r = Report::new(store, scanner, version, style(o), file);
     r.file(root);
     r.end();

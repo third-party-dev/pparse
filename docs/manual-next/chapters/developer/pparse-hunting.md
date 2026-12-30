@@ -102,6 +102,8 @@ A hunt of one file sees one file. That an index and three shards are one model s
 
 A format says in the `claims` of its manifest what belongs to it. With `by_name`, that is a pattern for names, as in ncnn, where `<stem>.bin` belongs to `*.param`. Without it, the names have to be in the file. With `by_id`, names don't count at all: the claim says which fields of the root have the own id, that of the group, and the ids of all. LVM uses it, since the image of a disk can be called anything.
 
+A volume that lies on two disks is in neither file. So when a group of disks is complete, the host opens it once more: the first disk is parsed with the others as `volumes`, and each volume that no disk had alone is hunted like a file.
+
 ## Where it is in the code
 
 | Part | Where |

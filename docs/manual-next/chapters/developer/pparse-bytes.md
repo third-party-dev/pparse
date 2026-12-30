@@ -32,13 +32,13 @@ You can see the effect in numbers. This file claims 200 billion bytes, and nearl
 ```console
 $ python3 reads.py huge.safetensors bert.safetensors bert.onnx yolo11n.pt
      in the file         read
- 200,000,000,088       65,536  huge.safetensors
-         520,212       65,536  bert.safetensors
-         449,599      354,430  bert.onnx
-       5,613,764    1,767,853  yolo11n.pt
+ 200,000,000,088      102,926  huge.safetensors
+         520,212      102,926  bert.safetensors
+         449,599      391,820  bert.onnx
+       5,613,764    1,870,876  yolo11n.pt
 ```
 
-Look at the first line: 200 GB, and one block was enough to list everything in it.
+Look at the first line: 200 GB, and about 100 KB were enough to list everything in it. That is one block for the parser, and before it a look at the first 37,390 bytes to find out what the file is. That look is so long because a disc has its mark behind the first 32 KiB.
 
 Then look at the third. pparse read most of the file, though nobody asked for a single weight. An ONNX file is a chain of messages that say how long they are, and there's no list of them at the front. The parser asks for a stretch at the place where it is, finds out that the next message is a large one, jumps over it, and goes on from there. In a file as small as this, most weights are so short that they lie in the same block as the message after them, so they're read along. For a file of ten gigabytes, what counts are the large ones, and those are skipped.
 
@@ -126,7 +126,7 @@ So there's a third kind of derived source beside the codecs and `join`: a **mapp
 | `codec` | they are packed, and this codec unpacks them |
 | `missing` | they aren't there, for this reason |
 
-The driver reads the pieces itself, so the plugin never touches the contents. An answer can cover far more than was asked for: half a tebibyte of nothing is one piece. The driver keeps the last 65,536 pieces and 64 unpacked blocks, whatever the size of the disk, and asks again for the rest.
+The driver reads the pieces itself, so the plugin never touches the contents. An answer can cover far more than was asked for: half a tebibyte of nothing is one piece. The driver keeps the last 65,536 pieces and 1,024 unpacked blocks, whatever the size of the disk, and asks again for the rest.
 
 The pieces help in another way, too. A search knows where nothing is. It steps over a long run of zeros without making a single one, so a hunt through a nearly empty disk takes as long as what's in it.
 
@@ -145,6 +145,8 @@ A codec is a plugin like any other, so its steps are checked like any others. Bu
 | A damaged stretch in the middle | It's recorded as a **hole**. A read stops in front of it, and no zeros are made up to fill it. |
 
 The last one matters more than it looks. A decoder that hits damage could fill the gap with zeros and carry on. The tensor would have the right shape, and a stretch of it would be wrong without a word. A short answer is honest. The reader learns that something is missing, and where.
+
+The limit of 16 sources has a twin. In a damaged file system, a file can be the file system itself, as a plain stretch of the disk. Nothing is unpacked there, so no source is made, and the first limit never sees it. The driver therefore also counts the parsers that begin inside one another, and stops at 16.
 
 > **Rule.** Never let a number from the file decide how much memory you use. And never make up a byte.
 

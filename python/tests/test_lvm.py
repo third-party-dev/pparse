@@ -222,6 +222,62 @@ class Lvm(Disks):
         said = self.reports(A, "--paths")
         self.assertIn("lvm-a.img#dev+lvm:/?id.index=1#ns+vfat:/docs/deep/pieces.json", said)
 
+    def test_a_hunt_opens_the_disks_of_a_group_together(self):
+        with open(A, "rb") as f, open(B, "rb") as g:
+            a, b = f.read(), g.read()
+        folder = os.path.join(self.dir, "both")
+        os.mkdir(folder)
+        paths = [os.path.join(folder, n) for n in ("a.img", "b.img")]
+
+        def put(*disks):
+            for p, d in zip(paths, disks):
+                with open(p, "wb") as f:
+                    f.write(d)
+
+        # Two files, and two partitions of one.
+        put(a, b)
+        one = self.file(two_parts(a, b), "one.img")
+        for where, parent in ((folder, "1"), (one, "1")):
+            with self.subTest(where):
+                records = [json.loads(line) for line in self.reports(where, "--as", "json").splitlines()]
+                volumes = [r for r in records if r["record"] == "volume"]
+                self.assertEqual([(r["id"], r["parent"], r["name"], r["size"]) for r in volumes], [(parent + ":1", parent, "laptop/home", 65536), (parent + ":2", parent, "laptop/fast", 16384)])
+                found = {r["id"]: r for r in records if r["record"] == "finding" and r["id"].startswith(parent + ":")}
+                self.assertEqual([(r["format"], r["confidence"]) for r in found.values() if r["parent"] in ("1:1", "1:2")], [("vfat", "sure"), ("json", "likely")])
+                # Each path opens what it is said of, with the other disk.
+                more = [x for v in volumes[0]["volumes"] for x in ("--volumes", v)]
+                for r in records:
+                    if r["record"] == "content" and r["id"].startswith(parent + ":"):
+                        got = self.same("get", r["path"], "--bytes", *more)
+                        self.assertEqual((got.returncode, len(got.stdout)), (0, r["length"]), r["path"])
+        tree = self.reports(folder)
+        self.assertIn("  a.img with b.img: opened together, and pparse get needs --volumes for what follows\n    laptop/home\n", tree)
+        self.assertIn("the rest can be on a volume that is not here: " + ID_B, tree)
+        self.assertEqual(self.reports(folder, "--jobs", "3"), tree)
+        # Not without all of them, and not if one is there twice.
+        put(a, b"nothing")
+        self.assertNotIn("opened together", self.reports(folder))
+        put(a, b)
+        with open(os.path.join(folder, "c.img"), "wb") as f:
+            f.write(b)
+        self.assertNotIn("opened together", self.reports(folder))
+
+    def test_the_limits_of_a_hunt_in_a_group(self):
+        """200 volumes that say that they are on both disks, and have the same bytes: each one gets a record, and all of them together may take no more than one file."""
+        g = MADE.Group([20, 20], ring=1 << 19, start=1 << 20)
+        data = random.Random(9).randbytes(2 * 4096)
+        for n in range(200):
+            g.add("v%d" % n, data, (1, [(0, 0)]), (1, [(1, 0)]))
+        folder = os.path.join(self.dir, "many")
+        os.mkdir(folder)
+        for n, d in enumerate(g.write()):
+            with open(os.path.join(folder, "%d.img" % n), "wb") as f:
+                f.write(d)
+        began = time.monotonic()
+        records = [json.loads(line) for line in self.reports(folder, "--as", "json", "--decoded", "1").splitlines()]
+        self.assertLess(time.monotonic() - began, 60)
+        self.assertEqual(len([r for r in records if r["record"] == "volume"]), 200)
+
     # ---------- mirrors, RAID, thin pools and snapshots ----------
 
     def test_the_fixture_of_kinds(self):

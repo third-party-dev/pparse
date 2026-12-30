@@ -23,14 +23,18 @@ from .cbor import PairMap, Span
 from .driver import IDLE, Driver, DriverError
 from .help import hint
 from .hunt_relate import Row, gather, relate
-from .hunt_report import LEVELS, Counts, File, Record, Region, Report, Style, label_bytes, named, place, shown, slice_url
+from .hunt_report import LEVELS, Counts, Disk, File, Record, Region, Report, Style, label_bytes, named, place, shown, slice_url
 from .memory import AGAIN, Watched, addresses, cut, inside, scheme, unknown
 from .scanner import FixedChoice, ScanPolicy
 from .sources import SourceSet, is_url
 from .store import Store
-from .unipath import is_source
+from .unipath import Resolver, UnipathError, is_source
 
 PLUGIN = "hunt"
+#: What a parser takes that needs the other disks of its group (spec/step-contract.md, "What the user gives beside the file").
+VOLUMES = "volumes"
+#: Disks of a group that its title names, beside the first.
+NAMED = 10
 #: Files that may be ahead of the one whose report is next, for each that is worked on.
 AHEAD = 4
 
@@ -358,8 +362,8 @@ class Hunter:
         self.plugins, _ = reg.plugin_set()
         self.catalog = Catalog.load(o.hunt.catalogs, not o.hunt.no_catalog, o.plugins + reg.folders, self.scanner)
 
-    def one(self, item: Item, until: Optional[float], reader=None, region: Optional[Region] = None, more: str = "") -> Tuple[str, Counts, Row, bool]:
-        """Hunt one file, or bytes of memory: the report, what was counted, its row, and whether the time was up."""
+    def one(self, item: Item, until: Optional[float], reader=None, region: Optional[Region] = None, more: str = "") -> Tuple[str, Counts, Row, bool, List[Disk]]:
+        """Hunt one file, or bytes of memory: the report, what was counted, its row, whether the time was up, and the disks in it that are in a group."""
         o, scanner = self.o, self.scanner
         given = os.fsdecode(item.path)
         store, sources = Store(), SourceSet(forgiving=True)
@@ -373,12 +377,44 @@ class Hunter:
             sources.close()
 
     def _hunted(self, item, until, store, sources, span, region, more):
-        o, scanner = self.o, self.scanner
-        chosen = choose(o, scanner.match_for(o.parser), item.name.rsplit(b"/", 1)[-1], scanner)
+        driver = self._driver(store, sources, until)
+        base = item.name.rsplit(b"/", 1)[-1]
+        root = self._begun(driver, base, span)
+        given = os.fsdecode(item.path)
+        url = slice_url(region.locator, region.address, span.length) if region is not None else given if _object(item) else _url(given)
+        file = File("%d%s" % (item.id, more), None if item.parent is None else str(item.parent), item.name, item.depth, url, span.length, driver.stopped, region)
+        how = style(self.o)
+        how.quiet = item.parent is not None and not how.all and how.form == "tree"
+        r, row, lists = self._reported(driver, root, file, how, base if region is None else None, item)
+        text = r.run(root)
+        if how.form == "list" and item.parent is not None and text:
+            where = shown(item.path)
+            if region is not None:
+                where = "%s %s" % (shown(region.locator.encode("utf-8", "surrogateescape")), place(region.address, region.address + span.length, region.label))
+            text = "# %s\n%s" % (where, text)
+        # A disk in memory, or that a source has a name for, can't be opened once more by its path.
+        disks, late = [], driver.stopped
+        if region is None and not _object(item) and not late:
+            disks, done = r.disks(root, url), 0
+            for l in lists:
+                there = {c: r.disks(c, path) for c, path in r.urls.get(l.of, {}).items()}
+                volumes, counts, done, cut = self.together(r.related[l.of], there, file.id, done, item.depth + 1, until)
+                text += volumes
+                r.counts.add(counts)
+                late |= cut
+        return text, r.counts, row, late, disks
+
+    def _driver(self, store, sources, until) -> Driver:
         # Of a finding, only the root of its format.
         driver = Driver(store, self.plugins, sources, ScanPolicy(2), self.config)
         if until is not None:
             driver.halt = lambda: time.monotonic() >= until
+        return driver
+
+    def _begun(self, driver: Driver, name: bytes, span: Span):
+        """The root of a hunt that went as far as it could. ``name``: what its bytes are called."""
+        o, scanner = self.o, self.scanner
+        chosen = choose(o, scanner.match_for(o.parser), name, scanner)
         profile = self.reg.profile(chosen.name)
         try:
             root, state = scanner.open(driver, chosen, span, lambda _: profile.data() if profile is not None else None)
@@ -390,28 +426,107 @@ class Hunter:
                 driver.load_all(root)
             except DriverError as e:
                 raise Failed("the hunt failed: %s" % e) from None
+        # Nothing found and nothing looked for are not the same.
+        for _, e in driver.store.errors(root)[:1]:
+            raise Failed("the hunt failed: " + e.message)
+        return root
+
+    def _reported(self, driver: Driver, root, file: File, how: Style, name: Optional[bytes], item: Optional[Item]) -> tuple:
+        """A report that is ready to run, the row of the file, and the lists of what is in its containers."""
         late = driver.stopped
         # What belongs together is only known of what was read.
-        row, lists = (_empty(item), []) if late else gather(driver, scanner, root, item.id, item.way or b"")
-        # Nothing found and nothing looked for are not the same.
-        for _, e in store.errors(root)[:1]:
-            raise Failed("the hunt failed: " + e.message)
-        given = os.fsdecode(item.path)
-        url = slice_url(region.locator, region.address, span.length) if region is not None else given if _object(item) else _url(given)
-        file = File("%d%s" % (item.id, more), None if item.parent is None else str(item.parent), item.name, item.depth, url, span.length, late, region)
-        how = style(o)
-        how.quiet = item.parent is not None and not how.all and how.form == "tree"
-        r = Report(store, scanner, _versions(self.reg), how, file)
+        row, lists = (_empty(item) if item is not None else None, []) if late else gather(driver, self.scanner, root, item.id if item is not None else 0, (item.way if item is not None else None) or b"")
+        r = Report(driver.store, self.scanner, _versions(self.reg), how, file)
         if self.catalog is not None and not late:
-            r.names = self.catalog.names(driver, root, item.name.rsplit(b"/", 1)[-1] if region is None else None)
-        r.related = {l.of: relate(self.reg, scanner, self.plugins, l.rows, l.left) for l in lists}
-        text = r.run(root)
-        if how.form == "list" and item.parent is not None and text:
-            where = shown(item.path)
-            if region is not None:
-                where = "%s %s" % (shown(region.locator.encode("utf-8", "surrogateescape")), place(region.address, region.address + span.length, region.label))
-            text = "# %s\n%s" % (where, text)
-        return text, r.counts, row, late
+            r.names = self.catalog.names(driver, root, name)
+        r.related = {l.of: relate(self.reg, self.scanner, self.plugins, l.rows, l.left) for l in lists}
+        return r, row, lists
+
+    def together(self, related, disks: dict, parent: str, done: int, depth: int, until: Optional[float]) -> Tuple[str, Counts, int, bool]:
+        """Open each group of disks that is complete once more, with all of its disks, and hunt in the volumes that none of them has alone. ``disks``: those of each row,
+        by what it is about. ``done``: how many volumes have a number already. Also said is whether the time was up."""
+        out, counts, late = "", Counts(), False
+        for g in related.groups:
+            e = self.scanner.entry(g.format)
+            if g.group is None or g.missing or g.copies or any(g.left) or e is None or VOLUMES not in self.plugins.takes(e.plugin):
+                continue
+            rows = [related.rows[i] for i in [g.anchor, *g.members] if i < len(related.rows)]
+            all_: dict = {}
+            for d in (d for r in rows for d in disks.get(r.who, ()) if (d.format, d.group) == (g.format, g.group)):
+                all_.setdefault(d.id, d)
+            first = next((d for d in all_.values() if d.contents), None)
+            if first is None or len(all_) < 2:
+                continue
+            wanted = [(name, url) for name, (url, _) in first.contents.items() if all(d.contents.get(name, ("", ""))[1] is not None for d in all_.values())]
+            if not wanted:
+                continue
+            names = [shown(r.path) for r in rows]
+            title = "%s with %s" % (names[0], ", ".join(names[1 : NAMED + 1])) + (" and %d more" % (len(names) - NAMED - 1) if len(names) > NAMED + 1 else "")
+            form = self.o.hunt.form
+            if form != "json":
+                out += ("# " if form == "list" else " " * (2 * depth)) + title + ": opened together, and pparse get needs --volumes for what follows\n"
+            text, some, cut = self._volumes([d.url for d in all_.values() if d is not first], wanted, parent, done, depth + 1, until)
+            out += text
+            counts.add(some)
+            done += len(wanted)
+            late |= cut
+        return out, counts, done, late
+
+    def _volumes(self, others: List[str], wanted: list, parent: str, done: int, depth: int, until: Optional[float]) -> Tuple[str, Counts, bool]:
+        """Hunt in volumes of one group. All limits are for the group."""
+        store, sources = Store(), SourceSet(forgiving=True)
+        driver = self._driver(store, sources, until)
+
+        def open_file(path):
+            sid = sources.add_file(store, path)
+            return sid, sources.length(sid)
+
+        out, counts, spans, whole = "", Counts(), [], None
+        how = style(self.o)
+        try:
+            resolver = Resolver(driver, open_file)
+            try:
+                resolver.give(VOLUMES, *others)
+            except UnipathError as e:
+                whole = str(e)
+            except OSError as e:
+                whole = e.strerror or str(e)
+            for _, url in wanted:
+                try:
+                    spans.append(resolver.data(resolver.resolve(url)) if whole is None else whole)
+                except UnipathError as e:
+                    spans.append(str(e))
+                except OSError as e:
+                    spans.append(e.strerror or str(e))
+            # What is in a volume is no disk of this group.
+            driver.give(VOLUMES, [])
+            for n, ((name, url), span) in enumerate(zip(wanted, spans), done + 1):
+                id, why = "%s:%d" % (parent, n), span
+                if isinstance(span, Span):
+                    try:
+                        if driver.stopped or until is not None and time.monotonic() >= until:
+                            raise Failed("the time was up")
+                        root = self._begun(driver, b"", span)
+                        r, _, _ = self._reported(driver, root, File(id, parent, name, depth, url, span.length, driver.stopped, None, tuple(others)), how, None, None)
+                        text = r.run(root)
+                        out += "# %s\n%s" % (shown(name), text) if how.form == "list" else text
+                        counts.add(r.counts)
+                        continue
+                    except Failed as e:
+                        why = str(e)
+                if how.form == "json":
+                    r = Record("volume", id)
+                    r.text("parent", parent)
+                    r.name("name", name)
+                    r.text("path", url)
+                    r.all("volumes", others)
+                    r.text("error", why)
+                    out += r.end()
+                else:
+                    out += "# not read: %s: %s\n" % (shown(name), why) if how.form == "list" else "%s%s  not read: %s\n" % (" " * (2 * depth), shown(name), why)
+            return out, counts, driver.stopped
+        finally:
+            sources.close()
 
     def region(self, item: Item, until: Optional[float]) -> Tuple[str, Counts, Row, int, int]:
         """Hunt a region of memory. First as it is; if a read fails or the source is slow or moving, a copy of what can be read. The last two: the regions that were
@@ -448,7 +563,7 @@ class Hunter:
                 continue
             if why is not None:
                 raise why
-            text, counts, row, late = made
+            text, counts, row, late, _ = made
             return text, counts, row, 0, int(late)
         while True:
             read = int(time.time())
@@ -493,6 +608,7 @@ class Made(NamedTuple):
     regions: int = 0
     not_read: int = 0
     failed: Optional[str] = None
+    disks: List[Disk] = []
 
 
 def _file(hunter: Hunter, item: Item, until: Optional[float]) -> Made:
@@ -507,8 +623,8 @@ def _file(hunter: Hunter, item: Item, until: Optional[float]) -> Made:
             except OSError as e:
                 raise Failed(e.strerror) from None
         # What was copied in time is judged, however long that takes.
-        text, counts, row, late = hunter.one(item, until if reader is None else None, reader)
-        return Made(text, counts, row, 0, int(late))
+        text, counts, row, late, disks = hunter.one(item, until if reader is None else None, reader)
+        return Made(text, counts, row, 0, int(late), None, disks)
     except Failed as e:
         return Made("", Counts(), None, failed=str(e))
 
@@ -567,7 +683,7 @@ def search(o, out) -> int:
     choose(o, chosen, b"", hunter.scanner)
     catalogs = hunter.catalog.about if hunter.catalog is not None else ()
     out.write(_head(o, reg.plugins(), catalogs))
-    counts, walked, rows, named_one = Counts(), Walked(), [], 0
+    counts, walked, rows, named_one, disks = Counts(), Walked(), [], 0, {}
     jobs = min(max(o.jobs or 1, 1), 64)
     pool = None
     if jobs > 1:
@@ -580,10 +696,14 @@ def search(o, out) -> int:
         """What belongs together in the folder that is complete."""
         if not rows:
             return ""
-        return relate(reg, hunter.scanner, hunter.plugins, rows, 0).print(o.hunt.form, 1, str(named_one), str)
+        related = relate(reg, hunter.scanner, hunter.plugins, rows, 0)
+        text, some, _, cut = hunter.together(related, disks, str(named_one), 0, 1, until)
+        counts.add(some)
+        walked.not_read += cut
+        return related.print(o.hunt.form, 1, str(named_one), str) + text
 
     def write(item: Item, made: Made) -> None:
-        nonlocal rows, named_one
+        nonlocal rows, named_one, disks
         inside = item.way is not None
         text, row = made.text, made.row
         if made.failed is not None:
@@ -596,9 +716,11 @@ def search(o, out) -> int:
         counts.add(made.counts)
         if item.parent is None:
             text = groups() + text
-            rows, named_one = [], item.id
+            rows, named_one, disks = [], item.id, {}
         if inside and row is not None:
             rows.append(row)
+            if made.disks:
+                disks[row.who] = made.disks
         out.write(text)
 
     try:

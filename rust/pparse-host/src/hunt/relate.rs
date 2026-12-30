@@ -20,7 +20,7 @@ const MAX_NAMES: usize = 10_000;
 pub type Parse = Driver<PluginSet, SourceSet, ScanPolicy>;
 
 /// Who a row is about: a record that was written, or a content that gets its number later.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Who {
     Id(u64),
     Node(NodeRef),
@@ -52,25 +52,25 @@ pub struct Id {
 /// Files that belong together, by their rows.
 #[derive(Clone, Debug, Default)]
 pub struct Group {
-    format: String,
-    anchor: usize,
-    by: Vec<String>,
-    members: Vec<usize>,
-    missing: Vec<String>,
-    outside: Vec<String>,
-    left: [u64; 4],
+    pub format: String,
+    pub anchor: usize,
+    pub by: Vec<String>,
+    pub members: Vec<usize>,
+    pub missing: Vec<String>,
+    pub outside: Vec<String>,
+    pub left: [u64; 4],
     /// What all of them have in common, if they say so themselves.
-    group: Option<String>,
+    pub group: Option<String>,
     /// Files with an id that another has, too.
-    copies: Vec<usize>,
+    pub copies: Vec<usize>,
 }
 
 /// The groups of a folder or a container, and how many files did not fit into its list.
 #[derive(Clone, Debug, Default)]
 pub struct Related {
-    rows: Vec<Row>,
-    groups: Vec<Group>,
-    left: u64,
+    pub rows: Vec<Row>,
+    pub groups: Vec<Group>,
+    pub left: u64,
 }
 
 fn field<'v, 'a>(v: &'v Value<'a>, name: &str) -> Option<&'v Value<'a>> {
