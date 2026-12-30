@@ -133,6 +133,27 @@ class Files(Disks):
         files = [(n[8]["name"], n[5] or places.get(n[0])) for n in nodes if n[4] == "entry" and n[2] == root and n[8]["typeflag"] == "regular"]
         return {name: place and read(*place) for name, place in files}
 
+    def data(self, path, ranges=()):
+        """{path: bytes} of the ordinary files, or of some ranges {path: [(from, length)]}, which nothing was read before."""
+        reg = registry()
+        plugins, _ = reg.plugin_set()
+        store, sources = Store(), SourceSet()
+        driver = Driver(store, plugins, sources, ScanPolicy(), Config())
+        span = cbor.Span(sources.add_file(store, path), 0, os.path.getsize(path))
+        root, _ = reg.scanner().open(driver, reg.scanner().match_for(self.PARSER), span, None)
+        out = {}
+        for c in store.children(root):
+            n = store.node(c)
+            v = dict(n.value.pairs) if n.kind == "entry" else {}
+            if v.get("typeflag") != "regular" or ranges and v["name"] not in ranges:
+                continue
+            s = n.span or next((store.node(d).span for d in store.children(c)), None)
+            if ranges:
+                out[v["name"]] = [driver.read_range(cbor.Span(s.source, s.offset + at, n)) for at, n in ranges[v["name"]]]
+                continue
+            out[v["name"]] = s and b"".join(driver.read_range(cbor.Span(s.source, s.offset + at, min(1 << 20, s.length - at))) for at in range(0, s.length, 1 << 20))
+        return out
+
 
 class Mbr(Disks):
     path = os.path.join(FIXTURES, "disks", "mbr.img")

@@ -10,12 +10,6 @@ import unittest
 
 from tests import FIXTURES
 from tests.test_disks import Files, generator
-from tests.test_truncation import registry
-from thirdparty.pparse import cbor
-from thirdparty.pparse.driver import Config, Driver
-from thirdparty.pparse.scanner import ScanPolicy
-from thirdparty.pparse.sources import SourceSet
-from thirdparty.pparse.store import Store
 
 MADE = generator("erofs")
 HAVE = MADE.MKFS and MADE.FSCK
@@ -40,27 +34,6 @@ class Erofs(Files):
     def image(self, name="erofs.img"):
         with open(os.path.join(FIXTURES, "disks", name), "rb") as f:
             return f.read()
-
-    def data(self, path, ranges=()):
-        """{path: bytes} of the ordinary files, or of some ranges {path: [(from, length)]}, which nothing was read before."""
-        reg = registry()
-        plugins, _ = reg.plugin_set()
-        store, sources = Store(), SourceSet()
-        driver = Driver(store, plugins, sources, ScanPolicy(), Config())
-        span = cbor.Span(sources.add_file(store, path), 0, os.path.getsize(path))
-        root, _ = reg.scanner().open(driver, reg.scanner().match_for("erofs"), span, None)
-        out = {}
-        for c in store.children(root):
-            n = store.node(c)
-            v = dict(n.value.pairs) if n.kind == "entry" else {}
-            if v.get("typeflag") != "regular" or ranges and v["name"] not in ranges:
-                continue
-            s = n.span or next((store.node(d).span for d in store.children(c)), None)
-            if ranges:
-                out[v["name"]] = [driver.read_range(cbor.Span(s.source, s.offset + at, n)) for at, n in ranges[v["name"]]]
-                continue
-            out[v["name"]] = s and b"".join(driver.read_range(cbor.Span(s.source, s.offset + at, min(1 << 20, s.length - at))) for at in range(0, s.length, 1 << 20))
-        return out
 
     def compare(self, path, there=None):
         """The tree and all bytes are those that fsck.erofs writes into a folder, or those of the folder `there`."""

@@ -316,6 +316,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-f2fs"
+version = "0.1.0"
+dependencies = [
+ "pparse-digest",
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-fdt"
 version = "0.1.0"
 dependencies = [

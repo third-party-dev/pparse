@@ -1365,6 +1365,11 @@ impl<V: Volume> St<V> {
     
     /// The answer to a question of spec/step-contract.md, "Maps": the pieces from `offset` on.
     fn answer(pieces: &[Piece], codecs: &'static [Codec], offset: u64, disk: Span) -> Output<'static> {
+        let out = given(pieces, codecs, offset, disk).into_iter().map(map::Piece::value).collect();
+        Output { live: false, state: Value::List(out), ops: Vec::new(), requests: Vec::new(), status: Status::Done(0) }
+    }
+
+    fn given(pieces: &[Piece], codecs: &'static [Codec], offset: u64, disk: Span) -> Vec<map::Piece<'static>> {
         let (mut at, mut out) = (0u64, Vec::new());
         for p in pieces {
             let n = p.length();
@@ -1377,7 +1382,7 @@ impl<V: Volume> St<V> {
                     }
                     let skip = skip.saturating_sub(i * r.take);
                     let length = r.take.min(n - i * r.take) - skip;
-                    out.push(map::Piece { length, from: map::From::Span(Span { offset: disk.offset.saturating_add(r.at + i * r.step + skip), length, ..disk }) }.value());
+                    out.push(map::Piece { length, from: map::From::Span(Span { offset: disk.offset.saturating_add(r.at + i * r.step + skip), length, ..disk }) });
                 }
                 continue;
             }
@@ -1392,10 +1397,10 @@ impl<V: Volume> St<V> {
                         map::From::Codec { codec: c.0, params: codec_params(c), span, skip: p.skip + skip }
                     }
                 };
-                out.push(map::Piece { length, from }.value());
+                out.push(map::Piece { length, from });
             }
         }
-        Output { live: false, state: Value::List(out), ops: Vec::new(), requests: Vec::new(), status: Status::Done(0) }
+        out
     }
     
     impl<V: Volume> Files<V> {
@@ -1415,9 +1420,12 @@ impl<V: Volume> St<V> {
                 self.view = V::VIEWS.iter().position(|w| asked == Some(&Value::Text(w)));
             }
         }
-        /// For [`Plugin::map`](crate::Plugin::map), of a volume that has only sources of the kind [`Own`].
+        /// For [`Plugin::map`](crate::Plugin::map), of a volume that has sources of the kind [`Own`], and maybe files with holes as well.
         pub fn map<'a>(&'a mut self, offset: u64, length: u64, input: &'a Input) -> Mapping<'a> {
             let note = &self.note;
+            if note.is_empty() {
+                return Mapping::Are(given(&self.pieces, V::CODECS, offset, input.span));
+            }
             mapped(length, input, &mut self.places, |files| V::map(note, offset, length, files))
         }
         pub fn step<'a>(&'a mut self, input: &Input) -> Output<'a> {

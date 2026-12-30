@@ -230,7 +230,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | device trees (`.dtb .dtbo`), and FIT images of U-Boot (`.itb`) | `fdt` | |
 | images and environments of U-Boot, and dumps of flash chips (`.ubi`, `.nand`) | `uimage uboot_env mtd nand ubi` | |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
-| file systems, in a partition or by themselves | `erofs exfat ext4 iso9660 jffs2 logfs squashfs ubifs udf vfat yaffs2` | `deflate lz4 lzma zstd` for EROFS, `deflate lz4 lzma lzo zstd` for SquashFS, `deflate lzo zstd` for UBIFS, `deflate lzma lzo rtime` for JFFS2 |
+| file systems, in a partition or by themselves | `erofs exfat ext4 f2fs iso9660 jffs2 logfs squashfs ubifs udf vfat yaffs2` | `deflate lz4 lzma zstd` for EROFS, `lz4 lzo zstd` for F2FS, `deflate lz4 lzma lzo zstd` for SquashFS, `deflate lzo zstd` for UBIFS, `deflate lzma lzo rtime` for JFFS2 |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
@@ -244,14 +244,14 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | --- | --- | --- | --- |
 | bzip2 | codec | 84 | 33 |
 | deflate | codec | 69 | 27 |
-| lz4 | codec | 82 | 32 |
+| lz4 | codec | 85 | 33 |
 | lzma | codec | 118 | 49 |
-| lzo | codec | 77 | 30 |
+| lzo | codec | 80 | 31 |
 | ppmd | codec | 92 | 36 |
 | rtime | codec | 79 | 31 |
 | snappy | codec | 80 | 32 |
 | unrar | codec | 122 | 49 |
-| zstd | codec | 100 | 40 |
+| zstd | codec | 103 | 41 |
 | android_sparse | parser | 156 | 58 |
 | android_super | parser | 179 | 65 |
 | apk | parser | 247 | 94 |
@@ -268,6 +268,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | erofs | parser | 249 | 95 |
 | exfat | parser | 213 | 78 |
 | ext4 | parser | 301 | 107 |
+| f2fs | parser | 315 | 112 |
 | fdt | parser | 166 | 62 |
 | flatbuffers | parser | 168 | 65 |
 | flexbuffers | parser | 108 | 41 |

@@ -51,6 +51,7 @@ MORE = {
     "ext4": ["test_probe"],
     "squashfs": ["test_probe"],
     "erofs": ["test_probe"],
+    "f2fs": ["test_probe"],
     "ubi": ["test_probe"],
     "ubifs": ["test_probe", "test_ubi"],
     "jffs2": ["test_probe"],
