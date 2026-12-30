@@ -189,7 +189,7 @@ impl Volume for Squash {
     const MESSAGES: &'static [&'static str] = &[NO_SB, VERSION, COMPRESSION, NO_ROOT, NO_INODE, DIR, FIELDS, BLOCKS];
     const CUT: &'static str = "the disk ends before the file system does, whose tables are at its end";
     /// In the order of [`COMPRESSIONS`].
-    const CODECS: &'static [(&'static str, &'static str)] = &[("deflate", "zlib"), ("lzma", "alone"), ("lzo", ""), ("lzma", "xz"), ("lz4", "raw"), ("zstd", "")];
+    const CODECS: &'static [Codec] = &[("deflate", "zlib", &[]), ("lzma", "alone", &[]), ("lzo", "", &[]), ("lzma", "xz", &[]), ("lz4", "raw", &[]), ("zstd", "", &[])];
     const BLOCKS: (u64, u64) = (2, BLOCK);
 
     fn new() -> Self {

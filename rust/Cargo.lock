@@ -361,6 +361,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-jffs2"
+version = "0.1.0"
+dependencies = [
+ "pparse-digest",
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-json"
 version = "0.1.0"
 dependencies = [
@@ -510,6 +518,15 @@ dependencies = [
 name = "pparse-plugin-rawcd"
 version = "0.1.0"
 dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
+name = "pparse-plugin-rtime"
+version = "0.1.0"
+dependencies = [
+ "pparse-codec",
+ "pparse-rtime",
  "pparse-sdk",
 ]
 
@@ -670,6 +687,13 @@ dependencies = [
  "pparse-codec",
  "pparse-digest",
  "pparse-ppmd",
+]
+
+[[package]]
+name = "pparse-rtime"
+version = "0.1.0"
+dependencies = [
+ "pparse-codec",
 ]
 
 [[package]]

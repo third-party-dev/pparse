@@ -84,6 +84,9 @@ impl Rows {
     }
 }
 
+/// One of [`Volume::CODECS`].
+pub type Codec = (&'static str, &'static str, &'static [u8]);
+
 /// What a codec makes of some bytes of the disk.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Packed {
@@ -184,8 +187,8 @@ pub trait Volume: Sized {
     const MESSAGES: &'static [&'static str];
     /// What a disk that ends too early is told.
     const CUT: &'static str;
-    /// For [`Packed`]: the name of a codec, and its `format`, which is empty if the codec has only one.
-    const CODECS: &'static [(&'static str, &'static str)] = &[];
+    /// For [`Packed`]: the name of a codec, its `format`, which is empty if the codec has only one, and its `props`, if it needs some.
+    const CODECS: &'static [Codec] = &[];
     /// For tables that are packed as well, in blocks: the length of the head of each block, and what one unpacks to at most.
     const BLOCKS: (u64, u64) = (0, 0);
     /// What such a head says: how many bytes follow it, and which codec they need, if any. `params` is what [`Volume::tables`] gave.
@@ -333,15 +336,19 @@ fn block_place<V: Volume>(params: u64, offset: u64, length: u64, input: &Input) 
         }
         None => missing(ErrorCode::Malformed, NO_BLOCK),
         Some(c) => match V::CODECS.get(c as usize) {
-            Some(c) => done(most - skip, map::From::Codec { codec: c.0, params: codec_params(c.1), span, skip }),
+            Some(c) => done(most - skip, map::From::Codec { codec: c.0, params: codec_params(c), span, skip }),
             None => missing(ErrorCode::Unsupported, NO_BLOCK),
         },
     }
 }
 
 /// The params of one of [`Volume::CODECS`]: some codecs have only one format, and no word for it.
-fn codec_params(format: &'static str) -> Value<'static> {
-    Value::Map(if format.is_empty() { vec![] } else { vec![(Value::Text("format"), Value::Text(format))] })
+fn codec_params(&(_, format, props): &Codec) -> Value<'static> {
+    let mut all = if format.is_empty() { vec![] } else { vec![(Value::Text("format"), Value::Text(format))] };
+    if !props.is_empty() {
+        all.push((Value::Text("props"), Value::Bytes(props)));
+    }
+    Value::Map(all)
 }
 
 /// Places in a state that are none.
@@ -1156,7 +1163,7 @@ fn pieces_of(params: &Value) -> Vec<Piece> {
 }
 
 /// The answer to a question of spec/step-contract.md, "Maps": the pieces from `offset` on.
-fn answer(pieces: &[Piece], codecs: &'static [(&'static str, &'static str)], offset: u64, disk: Span) -> Output<'static> {
+fn answer(pieces: &[Piece], codecs: &'static [Codec], offset: u64, disk: Span) -> Output<'static> {
     let (mut at, mut out) = (0u64, Vec::new());
     for p in pieces {
         let n = p.length();
@@ -1179,9 +1186,9 @@ fn answer(pieces: &[Piece], codecs: &'static [(&'static str, &'static str)], off
                 Piece::Disk(o, _) => map::From::Span(Span { offset: disk.offset.saturating_add(o + skip), length, ..disk }),
                 Piece::Zeros(_) | Piece::Rows(_) => map::From::Fill(0),
                 Piece::Packed(p) => {
-                    let Some((codec, format)) = codecs.get(p.codec as usize) else { break };
+                    let Some(c) = codecs.get(p.codec as usize) else { break };
                     let span = Span { offset: disk.offset.saturating_add(p.at), length: p.packed, ..disk };
-                    map::From::Codec { codec, params: codec_params(format), span, skip: p.skip + skip }
+                    map::From::Codec { codec: c.0, params: codec_params(c), span, skip: p.skip + skip }
                 }
             };
             out.push(map::Piece { length, from }.value());

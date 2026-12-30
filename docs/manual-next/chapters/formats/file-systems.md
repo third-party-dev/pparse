@@ -257,10 +257,36 @@ array @3:8+9
 
 If the index itself is damaged, pparse reads every node on the chip and takes the newest of each. The root says so with an error, because a file that was deleted long ago can come back that way.
 
+### JFFS2: no index at all
+
+Before UBIFS there was **JFFS2**, from 2001, which you still find in small devices. It writes nodes one after another as well, but keeps no index. Whoever opens it has to read the whole chip to learn which files there are. For a chip of 8 MB that's bearable, and for one of 512 MB it isn't, which is why UBIFS was made.
+
+`used.jffs2` is a chip on which files were changed. In a dump of its first bytes there's no name and no size of the file system, only the mark `19 85` and a node of 12 bytes that says that the block was erased. The next node is a name:
+
+```console
+$ xxd -l 64 used.jffs2
+00000000: 1985 2003 0000 000c f060 dc98 1985 e001  .. ......`......
+00000010: 0000 0033 2d2e bc71 0000 0004 0000 0009  ...3-..q........
+00000020: 0000 0014 6632 35d0 0b00 0000 6302 9d29  ....f25.....c..)
+00000030: 5c7e f086 6368 616e 6765 642e 7478 74ff  \~..changed.txt.
+$ pparse parse used.jffs2 --depth 1 | head -1
+node @1:0+32768 = 40003([["byte_order", "big"], ["erase_size", 8192], ["records", 59], ["damaged", 0]])
+$ pparse get 'used.jffs2#ns+jffs2:/docs/changed.txt' --bytes | tail -c 40
+508
+line 509
+line 510
+line 511
+linew end
+```
+
+Each node of a file has a version. `docs/changed.txt` has four of them: two with its first 8,192 bytes, one with 3,000 bytes written over the middle, and one with the last 7. pparse lays them over one another in that order, so the newest is on top. If the newest one is damaged, you see an older one, and the root says that this can be so.
+
+*Is `19 85` a year or a number?* It's a number of 16 bits in the byte order of the device. A chip from a little-endian one begins with `85 19`.
+
 ## If something is wrong
 
 Chains are the weak spot: one wrong number, and a file goes on in the middle of another. pparse remembers every cluster that it has given to a file. If one comes up a second time, the file gets the error `one of its clusters belongs to something else, or is there twice`, and the bytes up to there. The same check ends a chain that runs in a circle, and it's there for the blocks of ext4, too.
 
 ## Summary
 
-A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. A disc has every file in one piece, but up to three names for it. SquashFS packs each block, and its tables, too. UBIFS never changes a block, so the newest one counts. What was deleted keeps its name for a while, and what's damaged is given up to the damage.
+A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. A disc has every file in one piece, but up to three names for it. SquashFS packs each block, and its tables, too. UBIFS and JFFS2 never change a block, so the newest one counts. What was deleted keeps its name for a while, and what's damaged is given up to the damage.

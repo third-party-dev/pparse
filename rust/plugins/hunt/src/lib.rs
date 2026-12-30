@@ -167,7 +167,7 @@ impl Hunt {
 
     /// In a gap of a container, its own parts are no findings.
     fn own(&self, f: &Found) -> bool {
-        let elsewhere = |w: &alloc::string::String| w == "start-missing" || w == "start-wrong";
+        let elsewhere = |w: &alloc::string::String| ["start-missing", "start-wrong", "anywhere"].contains(&w.as_str());
         self.st.about.as_ref().is_some_and(|a| a.gap && a.own == f.entry && (f.parts > 0 || f.evidence.iter().any(elsewhere)))
     }
 

@@ -230,7 +230,7 @@ Machine: AMD Ryzen AI 9 HX 370 (24 threads), Linux, otherwise idle, 2026-12-25.
 | device trees (`.dtb .dtbo`), and FIT images of U-Boot (`.itb`) | `fdt` | |
 | images and environments of U-Boot, and dumps of flash chips (`.ubi`) | `uimage uboot_env mtd ubi` | |
 | images of discs (`.iso`), with whole sectors (`.bin .img`), and `.cue` | `iso9660 rawcd cue` | `deflate` |
-| file systems, in a partition or by themselves | `exfat ext4 iso9660 squashfs ubifs udf vfat` | `deflate lz4 lzma lzo zstd` for SquashFS, `deflate lzo zstd` for UBIFS |
+| file systems, in a partition or by themselves | `exfat ext4 iso9660 jffs2 squashfs ubifs udf vfat` | `deflate lz4 lzma lzo zstd` for SquashFS, `deflate lzo zstd` for UBIFS, `deflate lzma lzo rtime` for JFFS2 |
 | `.arsc`, and the `.xml` in an Android package | `arsc axml` | |
 
 Members of zip files can also be packed with bzip2, LZMA, zstd and xz. Not supported, and listed with an error: encrypted files, files split over volumes, BCJ2 and Deflate64 in 7z, the packing of RAR 7 and
@@ -248,6 +248,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | lzma | codec | 114 | 47 |
 | lzo | codec | 77 | 30 |
 | ppmd | codec | 92 | 36 |
+| rtime | codec | 79 | 31 |
 | snappy | codec | 80 | 32 |
 | unrar | codec | 122 | 49 |
 | zstd | codec | 100 | 40 |
@@ -273,6 +274,7 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | hunt | parser | 292 | 98 |
 | iso9660 | parser | 237 | 88 |
 | java | parser | 124 | 47 |
+| jffs2 | parser | 268 | 91 |
 | json | parser | 114 | 52 |
 | latin1 | parser | 95 | 35 |
 | lvm | parser | 250 | 91 |

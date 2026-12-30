@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.join(FIXTURES, "generators"))
 import compressed  # noqa: E402
 import lz4  # noqa: E402
 import lzo  # noqa: E402
+import rtime  # noqa: E402
 import snappy  # noqa: E402
 
 
@@ -96,6 +97,8 @@ codec("lz4", {"format": "framed"}, lz4.frames)
 
 codec("lzo", {}, lzo.raw)
 codec("lzo", {"most": 1 << 20}, lambda data: lzo.raw(data, runs=True))
+
+codec("rtime", {"format": "rtime"}, rtime.rtime)
 
 codec("deflate", {"format": "zlib"}, zlib.compress)
 codec("deflate", {"format": "raw"}, lambda data: zlib.compress(data, 1)[2:-4])
@@ -443,6 +446,21 @@ class Cases(unittest.TestCase):
             ("1102 12 61 110000", "unsupported"), ("12 61 120000", "malformed"),
         ):
             self.assertEqual(decoded("lzo", {}, bytes.fromhex(packed))[2][0], says, packed)
+
+    def test_rubin(self):
+        """Its streams have no end: at most a few bytes follow that belong to nothing."""
+        seen = 0
+        for label, data in corpus():
+            for form, pack in (("dynrubin", rtime.dynrubin), ("rubinmips", rtime.rubinmips)):
+                for plain in (data[:4096], data[5000:5100]):
+                    with self.subTest(data=label, format=form):
+                        got, _, error, _ = decoded("rtime", {"format": form}, pack(plain))
+                        self.assertEqual((got[: len(plain)] == plain, error), (True, None))
+                        seen += 1
+        self.assertGreater(seen, 15)
+        for form in ("rtime", "dynrubin", "rubinmips"):
+            for bad in (b"", b"\0" * 8, b"a", b"\xff" * 77, b"\0" * 5000, bytes(range(256))):
+                decoded("rtime", {"format": form}, bad)
 
     def test_an_lzo_length_without_end(self):
         """255 bytes for each of a million zeros: nothing of it is made if nobody can need it, and it's no reason to hang."""

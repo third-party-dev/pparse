@@ -579,7 +579,7 @@ impl Volume for Iso {
     const ID: &'static str = "iso9660";
     const MESSAGES: &'static [&'static str] = &[NO_SET, NO_VIEW, NO_END, BOTH, CUT_DIR, NO_DIR, RECORD, SYSTEM, CHILD, PARTS, OUTSIDE, ZISOFS, CATALOG];
     const CUT: &'static str = "the disk ends before the file system does";
-    const CODECS: &'static [(&'static str, &'static str)] = &[("deflate", "zlib")];
+    const CODECS: &'static [Codec] = &[("deflate", "zlib", &[])];
     const PACKED: &'static str = "zisofs";
     const VIEWS: &'static [&'static str] = &["plain", "joliet"];
 

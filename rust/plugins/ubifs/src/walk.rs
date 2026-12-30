@@ -450,7 +450,7 @@ impl Volume for Ubifs {
     const ID: &'static str = "ubifs";
     const MESSAGES: &'static [&'static str] = &[NO_SB, NO_MASTER, NO_INDEX, MANY, NO_ROOT, NO_INODE, BAD_NAMES, BAD_DATA, BAD_ATTRIBUTES];
     const CUT: &'static str = "the disk ends before the file system does";
-    const CODECS: &'static [(&'static str, &'static str)] = &[("lzo", ""), ("deflate", "raw"), ("zstd", "")];
+    const CODECS: &'static [Codec] = &[("lzo", "", &[]), ("deflate", "raw", &[]), ("zstd", "", &[])];
 
     fn new() -> Self {
         Ubifs::default()
