@@ -163,6 +163,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-android_sparse"
+version = "0.1.0"
+dependencies = [
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-apk"
 version = "0.1.0"
 dependencies = [

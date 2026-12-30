@@ -55,6 +55,7 @@ MORE = {
     "jffs2": ["test_probe"],
     "logfs": ["test_probe"],
     "yaffs2": ["test_probe"],
+    "android_sparse": ["test_probe"],
     "nand": ["test_yaffs2", "test_probe"],
     "rtime": ["test_jffs2", "test_codecs"],
     "iso9660": ["test_probe", "test_udf"],

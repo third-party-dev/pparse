@@ -240,7 +240,7 @@ MARKED = {
 
 
 #: The catalog says nothing where a plugin knows the format, and these samples have a frame but no contents.
-PARSED = {"arsc", "dex", "exfat", "ext", "fdt", "gpt", "iso9660", "logfs", "squashfs", "uimage"}
+PARSED = {"android_sparse", "arsc", "dex", "exfat", "ext", "fdt", "gpt", "iso9660", "logfs", "squashfs", "uimage"}
 
 
 class Recipes(unittest.TestCase):

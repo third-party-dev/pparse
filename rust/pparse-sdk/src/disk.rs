@@ -266,6 +266,12 @@ pub trait Table {
     fn read_all(files: &[File]) -> Result<Layout, Stop> {
         Self::read(&files[0])
     }
+    /// It has a long list all over the file, so it is read by [`Table::walk`], and what was read is let go now and then.
+    const WALKS: bool = false;
+    /// The same as [`Table::read_all`], but it goes on where it was: `kept` has a list for each file, in which it writes down what it knows before it asks for more.
+    fn walk(files: &[File], _kept: &mut [Vec<u64>]) -> Result<Layout, Stop> {
+        Self::read_all(files)
+    }
     /// Where the bytes of a [`Made`] disk are, from the offset on. More than what was asked for is welcome. All that it reads is read again when more is missing, at most 1 MiB in all.
     fn map(_: &Ask, _: &[File]) -> Result<Vec<Place>, Stop> {
         bad("nothing is mapped")
@@ -273,6 +279,8 @@ pub trait Table {
 }
 
 const STAGES: u64 = 3;
+/// Bytes of a file that a walk keeps.
+const KEEP: u64 = 4 << 20;
 const R_SCAN: u64 = 3 << 32;
 /// As often one mark is looked for.
 const FOUND: usize = 64;
@@ -290,12 +298,14 @@ struct St<T> {
     /// Of [`Table::FIND`]: which marks were found where, and from where on each is looked for next, or `u64::MAX`.
     found: Vec<(usize, u64)>,
     next: Vec<u64>,
+    /// Of [`Table::walk`].
+    kept: Vec<Vec<u64>>,
     table: PhantomData<T>,
 }
 
 impl<T> State for St<T> {
     fn decode(v: &Value, _: Span) -> Option<Self> {
-        let mut st = St { reads: Vec::new(), done: 0, stage: 0, sources: Vec::new(), layout: None, found: Vec::new(), next: Vec::new(), table: PhantomData };
+        let mut st = St { reads: Vec::new(), done: 0, stage: 0, sources: Vec::new(), layout: None, found: Vec::new(), next: Vec::new(), kept: Vec::new(), table: PhantomData };
         if *v != Value::Null {
             let mut r = StateReader::new(v, "disk")?;
             (st.done, st.stage) = (r.u64()? as usize, r.u64().filter(|s| *s < STAGES)?);
@@ -311,6 +321,9 @@ impl<T> State for St<T> {
             st.next = (0..next).map(|_| r.u64()).collect::<Option<_>>()?;
             st.found = (0..found).map(|_| Some((r.u64()? as usize, r.u64()?))).collect::<Option<_>>()?;
             st.reads = (0..files).map(|_| Reads::read(&mut r)).collect::<Option<_>>()?;
+            let Value::List(kept) = r.list_value()? else { return None };
+            let numbers = |v: &Value| if let Value::List(l) = v { l.iter().map(|v| if let Value::Int(n) = v { u64::try_from(*n).ok() } else { None }).collect() } else { None };
+            st.kept = kept.iter().map(numbers).collect::<Option<_>>()?;
         }
         Some(st)
     }
@@ -321,6 +334,7 @@ impl<T> State for St<T> {
         out.extend(self.next.iter().map(|n| PV::int(*n)));
         out.extend(self.found.iter().flat_map(|(i, at)| [PV::int(*i as u64), PV::int(*at)]));
         out.extend(self.reads.iter().map(|r| r.encode(pool)));
+        out.push(PV::List(self.kept.iter().map(|k| PV::List(k.iter().map(|n| PV::int(*n)).collect())).collect()));
         PV::List(out)
     }
 }
@@ -348,6 +362,10 @@ fn step<T: Table>(cx: &mut Cx, st: &mut St<T>, volumes: &[Span], input: &Input) 
     let span = input.span;
     let spans: Vec<Span> = [span].iter().chain(volumes).copied().collect();
     st.reads.resize_with(spans.len(), Reads::default);
+    if T::WALKS {
+        st.kept.resize_with(spans.len(), Vec::new);
+        st.reads.iter_mut().filter(|r| r.size() > KEEP).for_each(Reads::clear);
+    }
     if !T::FIND.is_empty() && st.layout.is_none() {
         st.next.resize(T::FIND.len(), 0);
         for r in &input.replies {
@@ -376,7 +394,7 @@ fn step<T: Table>(cx: &mut Cx, st: &mut St<T>, volumes: &[Span], input: &Input) 
     let files: Vec<File> = st.reads.iter().zip(&spans).map(|(r, s)| File::new(r, s.offset, s.length)).collect();
     let end = files[0].end();
     if st.layout.is_none() {
-        let read = if T::FIND.is_empty() { T::read_all(&files) } else { T::read_found(&files[0], &st.found) };
+        let read = if T::WALKS { T::walk(&files, &mut st.kept) } else if T::FIND.is_empty() { T::read_all(&files) } else { T::read_found(&files[0], &st.found) };
         st.layout = Some(match read {
             Ok(l) => l,
             Err(Stop::Miss(Miss::Need)) => {
