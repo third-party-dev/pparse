@@ -130,7 +130,11 @@ impl Reads {
 
     /// [`Reads::request`] for bytes of another source.
     pub fn request_from(&self, input: &Input, id: u64, source: u64) -> PReq {
-        let mut room = input.budget.bytes.max(1);
+        self.request_within(input.budget.bytes.max(1), id, source)
+    }
+
+    /// The same with at most `room` bytes.
+    pub fn request_within(&self, mut room: u64, id: u64, source: u64) -> PReq {
         let mut ranges: Vec<Range> = Vec::new();
         for (mut offset, length) in core::mem::take(&mut *self.need.borrow_mut()) {
             let end = offset + length;

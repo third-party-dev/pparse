@@ -315,6 +315,8 @@ pub struct Lzma {
     core: Core,
     /// A `.lzma` file, whose header has not been read.
     header: bool,
+    /// Its first byte says what it is, and nothing marks its end.
+    micro: bool,
     /// The range decoder, once it began.
     range: Option<(u32, u32)>,
     /// How much is still to come, if that is known.
@@ -324,7 +326,7 @@ pub struct Lzma {
 impl Lzma {
     /// As it is in a `.lzma` file, behind 13 bytes that describe it.
     pub fn alone() -> Lzma {
-        Lzma { core: Core::default(), header: true, range: None, left: None }
+        Lzma { core: Core::default(), header: true, micro: false, range: None, left: None }
     }
 
     /// The five bytes that describe it, and how long the text is.
@@ -332,6 +334,14 @@ impl Lzma {
         let mut s = Lzma { header: false, ..Lzma::alone() };
         s.begin(props.try_into().ok()?, size)?;
         Some(s)
+    }
+
+    /// MicroLZMA, as EROFS has it: the first byte, which would be 0, is the inverse of the one that describes the stream. How large its dictionary is and how long the text is, others have to say.
+    pub fn micro(dictionary: u32, size: u64) -> Lzma {
+        let mut s = Lzma { header: false, micro: true, ..Lzma::alone() };
+        s.core.window = (dictionary.max(4096) as usize).min(MAX_WINDOW);
+        s.left = Some(size);
+        s
     }
 
     fn begin(&mut self, b: &[u8; 5], size: Option<u64>) -> Option<()> {
@@ -356,6 +366,10 @@ impl Decoder for Lzma {
         let mut r = match self.range {
             Some((range, code)) => Range { data, at: 0, range, code },
             None if data.len() < 5 => return need(5),
+            None if self.micro => {
+                self.core.set(Props::new(!data[0]).ok_or(malformed("it does not begin like a MicroLZMA stream"))?);
+                Range { data, at: 5, range: !0, code: u32::from_be_bytes([data[1], data[2], data[3], data[4]]) }
+            }
             None => Range::begin(data).ok_or(malformed("it does not begin like an lzma stream"))?,
         };
         let left = self.left.unwrap_or(!0 - self.core.pos);
@@ -376,6 +390,9 @@ impl Decoder for Lzma {
                 Stop::End => finish(r),
             };
         }
+        if self.micro {
+            return Ok((r.at.min(data.len()), Next::Done));
+        }
         // All is there. A mark may follow even so.
         if data.len() <= LONGEST && !last {
             return need(LONGEST + 1);
@@ -393,7 +410,7 @@ impl Decoder for Lzma {
 
     fn save(&self, w: &mut Vec<u8>) {
         self.core.save(w);
-        w.extend_from_slice(&[self.header.into(), self.range.is_some().into(), self.left.is_some().into()]);
+        w.extend_from_slice(&[u8::from(self.header) | u8::from(self.micro) << 1, self.range.is_some().into(), self.left.is_some().into()]);
         let (range, code) = self.range.unwrap_or_default();
         for n in [range.into(), code.into(), self.left.unwrap_or(0)] {
             put(w, n);
@@ -402,9 +419,9 @@ impl Decoder for Lzma {
 
     fn load(&mut self, r: &mut Reader) -> Option<()> {
         self.core.load(r)?;
-        let (header, begun, sized) = (r.u8()? == 1, r.u8()? == 1, r.u8()? == 1);
+        let (kind, begun, sized) = (r.u8()?, r.u8()? == 1, r.u8()? == 1);
         let (range, code, left) = (r.u64()? as u32, r.u64()? as u32, r.u64()?);
-        (self.header, self.range, self.left) = (header, begun.then_some((range, code)), sized.then_some(left));
+        (self.header, self.micro, self.range, self.left) = (kind & 1 != 0, kind & 2 != 0, begun.then_some((range, code)), sized.then_some(left));
         Some(())
     }
 }

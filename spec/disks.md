@@ -59,6 +59,8 @@ These are new. unipath's registry gets each of them together with its parser:
   `ns+ext4:/?is.variant=ext2` checks it.
 
 - **SquashFS** has its tables packed. They are read through one mapped source called `tables`, in which the block whose head is at byte n of the disk begins at n * 8192. The root is `{version, compression, block_size, inodes, fragments, size, crtime}`, and `{version, byte_order, size}` for versions 1 to 3, which are `unsupported`.
+- **EROFS** (`erofs`) has the root `{uuid, label, block_size, inodes, size, crtime, compression, features, unknown_features, devices}`: `compression` is the list of those that the superblock allows, and `features` that of what a reader has to know. With a bit that nobody knows, `unknown_features` is there in hexadecimal, and the root has the error `unsupported` and no files. `devices` is a list of `{name, size}`; bytes on another device are `missing` unless they are in the same file, behind the blocks of the first one.
+  A file that is packed, in chunks, or a hole has a child `data` over a mapped source `{map: LENGTH, name: "unpacked", note: [numbers]}`. The numbers are for the parser alone, and the inputs are the first 16 bytes of the inode, the disk, and up to two sources that the parser made before: the file for parts of others, and the one for packed inodes. So the index of a file is only read with its bytes.
 
 ## 2. The value of a file
 

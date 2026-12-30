@@ -77,6 +77,7 @@ scripts from synthetic data, and is under the repository's licence.
 | disks/exfat.img | 58880 | `generators/exfat.py` | exFAT with files in a row and in four pieces, one that was never written to its end, a deleted one, times with and without a zone |
 | disks/ext4.img, ext2.img | 196608, 131072 | `generators/ext4.py`, with mke2fs and debugfs 1.47.2 | the same files with extents and with lists of blocks: one in pieces, one with holes, one in its inode (ext4), links of both kinds, devices, a time before 1970 |
 | disks/squashfs.img, squashfs-xz.img | 16384, 8192 | `generators/squashfs.py`, with mksquashfs 4.7.5 | files in blocks of 4 KiB with gzip, and in shared blocks with xz: one with a hole, one that isn't packed, links of both kinds, devices, attributes, one of them stored once for two files |
+| disks/erofs.img, erofs-lz4.img, erofs-lzma.img | 61440, 24576, 12288 | `generators/erofs.py`, with mkfs.erofs 1.9 | the same files in chunks and behind their inodes, in LZ4 clusters of up to 8 KiB with ends behind the index, and in MicroLZMA with a packed file for small parts: a hole, bytes that nothing makes smaller, links of both kinds, devices, attributes |
 | cpio/initramfs.img | 5258 | `generators/cpio.py` | two archives with zeros between them, and a third one with gzip behind them |
 | stored.zip | 121 | core.py | zip: stored member, local header and central directory |
 | deflated.zip | 123 | core.py | zip: deflated member (deflate codec inside zip) |

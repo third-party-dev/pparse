@@ -2,6 +2,7 @@
 //!
 //! * `alone`: a `.lzma` file. `xz`: an xz file. `xz-block`: one block of it, with `check`, the number of its checksum.
 //! * `raw`: an LZMA stream with `props`, the five bytes that describe it, and `size`, how long the text is (or a mark ends it).
+//!   `micro`: MicroLZMA, as EROFS has it, with `size` and `dictionary`, how large its dictionary is.
 //!   `raw2`: an LZMA2 stream with `props`, the byte that says how large its dictionary is.
 //! * `filter`: data that is not compressed but went through a filter, with `filter`, its number in xz, and `props`, the bytes about it.
 #![cfg_attr(not(test), no_std)]
@@ -52,22 +53,23 @@ impl Make for Codec {
     const VERSION: &'static str = "0.1.1";
 
     fn make(params: &[(Value, Value)]) -> Result<Self, &'static str> {
-        let (mut format, mut props, mut numbers) = ("alone", &[][..], [None; 3]);
+        let (mut format, mut props, mut numbers) = ("alone", &[][..], [None; 4]);
         for (k, v) in params {
             match (k, v) {
                 (Value::Text("format"), Value::Text(f)) => format = f,
                 (Value::Text("props"), Value::Bytes(b)) => props = b,
-                (Value::Text(k), Value::Int(n)) if u64::try_from(*n).is_ok() => match ["size", "check", "filter"].iter().position(|x| x == k) {
+                (Value::Text(k), Value::Int(n)) if u64::try_from(*n).is_ok() => match ["size", "check", "filter", "dictionary"].iter().position(|x| x == k) {
                     Some(i) => numbers[i] = Some(*n as u64),
                     None => return Err("lzma does not know one of its parameters"),
                 },
                 _ => return Err("lzma does not know one of its parameters"),
             }
         }
-        let [size, check, filter] = numbers;
+        let [size, check, filter, dictionary] = numbers;
         match format {
             "alone" => Some(Codec::Lzma(Lzma::alone())),
             "raw" => Lzma::raw(props, size).map(Codec::Lzma),
+            "micro" => size.zip(dictionary.and_then(|n| u32::try_from(n).ok())).map(|(size, n)| Codec::Lzma(Lzma::micro(n, size))),
             "raw2" => props.first().and_then(|b| Lzma2::new(*b)).map(Codec::Lzma2),
             "xz" => Some(Codec::Xz(Xz::default())),
             "xz-block" => check.and_then(|n| Xz::block(n.min(255) as u8)).map(Codec::Xz),

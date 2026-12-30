@@ -218,7 +218,9 @@ fn is_prefix(p: &N, f: &N, path: &str, nested: bool) -> Result<(), String> {
         // The root of a document owns what fills it up behind its value: whitespace, or the zeros of a TAR's
         // last record. A prefix cut before it cannot have seen that: the span may only grow, at the same offset.
         let grows = (path == "root" || nested) && matches!((p.span, f.span), (Some(a), Some(b)) if a.offset == b.offset && a.length <= b.length);
-        if p.span != f.span && !grows {
+        // Sources have numbers in the order in which they were made, and a cut file can lack one of the first.
+        let shifts = matches!((p.span, f.span), (Some(a), Some(b)) if a.source > 1 && b.source > 1 && (a.offset, a.length) == (b.offset, b.length));
+        if p.span != f.span && !grows && !shifts {
             return Err(format!("{path}: span {:?} vs {:?}", p.span, f.span));
         }
         // A root that ends cleanly between two children holds aggregates (a member count) that the

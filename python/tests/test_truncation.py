@@ -97,7 +97,9 @@ def is_prefix(p, f, path, nested=False):
         return None
     if not p.cut:
         grows = (path == "root" or nested) and p.span and f.span and p.span.offset == f.span.offset and p.span.length <= f.span.length
-        if p.span != f.span and not grows:
+        # Sources have numbers in the order in which they were made, and a cut file can lack one of the first.
+        shifts = p.span and f.span and p.span.source > 1 < f.span.source and (p.span.offset, p.span.length) == (f.span.offset, f.span.length)
+        if p.span != f.span and not grows and not shifts:
             return "%s: span %s vs %s" % (path, p.span, f.span)
         # A name in a cpio archive whose bytes come later, with another name of the file.
         waits = p.kind == f.kind == "entry" and "'hardlink'" in str(f.value) and "'hardlink'" not in str(p.value) and "'nlink'" in str(p.value)

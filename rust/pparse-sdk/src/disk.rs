@@ -225,6 +225,8 @@ pub enum Src {
     Ones,
     /// What a codec with this `format` makes of a range of a file, without the first `skip` bytes.
     Packed { codec: &'static str, format: Option<&'static str>, file: usize, offset: u64, length: u64, skip: u64 },
+    /// The same with all params of the codec.
+    Coded { codec: &'static str, params: Value<'static>, file: usize, offset: u64, length: u64, skip: u64 },
     Missing(ErrorCode, String),
 }
 
@@ -518,68 +520,80 @@ impl<T: Table> Disk<T> {
 
     /// For [`Plugin::map`](crate::Plugin::map).
     pub fn map<'a>(&'a mut self, offset: u64, length: u64, input: &'a Input) -> Mapping<'a> {
-        const ID: u64 = 1;
-        let failed = |code, message| Mapping::Failed(StepError { code, message });
-        let spans: Vec<Span> = [input.span].iter().chain(&input.inputs).copied().collect();
-        let mut reads: Vec<Reads> = spans.iter().map(|_| Reads::default()).collect();
-        for (r, s) in reads.iter_mut().zip(&spans) {
-            r.take_from(input, ID, s.offset + s.length, s.source);
-        }
-        let files: Vec<File> = reads.iter().zip(&spans).map(|(r, s)| File::new(r, s.offset, s.length)).collect();
-        match T::map(&Ask { offset, length, params: &self.params }, &files) {
-            Ok(p) => self.places = p,
-            Err(Stop::Miss(Miss::Need)) => {
-                // What is there is let go with this step.
-                let mut ranges: Vec<Range> = input.windows.iter().map(|w| w.range).collect();
-                for (r, s) in reads.iter().zip(&spans).filter(|(r, _)| r.waits()) {
-                    if let PReq::Bytes { ranges: more, .. } = r.request_from(input, ID, s.source) {
-                        ranges.extend(more);
-                    }
-                }
-                ranges.sort_unstable_by_key(|r| (r.source, r.offset, r.length));
-                ranges.dedup();
-                return Mapping::Read(ranges, Vec::new());
-            }
-            Err(Stop::Miss(Miss::Cut)) => self.places = vec![Place { length: length.max(1), from: Src::Missing(ErrorCode::Truncated, "the image ends before its tables do".into()) }],
-            Err(Stop::Bad(code, message)) => return failed(code, message),
-        }
-        let inside = |file: &usize, offset: u64, length: u64| spans.get(*file).filter(|s| offset.checked_add(length).is_some_and(|e| e <= s.length)).map(|s| Span { offset: s.offset + offset, length, ..*s });
-        let cut = map::From::Missing(StepError { code: ErrorCode::Truncated, message: "the image ends before these bytes" });
-        let mut out = Vec::new();
-        for p in &self.places {
-            if out.len() >= map::MOST_PIECES {
-                break;
-            }
-            let from = match &p.from {
-                // What of it is there comes first.
-                Src::File(f, offset) => match (inside(f, *offset, p.length), spans.get(*f)) {
-                    (Some(s), _) => map::From::Span(s),
-                    (None, Some(s)) if *offset < s.length => {
-                        let n = s.length - offset;
-                        out.push(map::Piece { length: n, from: map::From::Span(Span { offset: s.offset + offset, length: n, ..*s }) });
-                        out.push(map::Piece { length: p.length - n, from: cut.clone() });
-                        continue;
-                    }
-                    _ => cut.clone(),
-                },
-                Src::Zeros => map::From::Fill(0),
-                Src::Ones => map::From::Fill(0xff),
-                Src::Packed { codec, format, file, offset, length, skip } => {
-                    // The last sector of a packed cluster needn't be there.
-                    let have = spans.get(*file).map_or(0, |s| s.length.saturating_sub(*offset)).min(*length);
-                    match inside(file, *offset, have).filter(|_| have > 0) {
-                        Some(span) => {
-                            let params = format.map_or(Value::Null, |f| Value::Map(vec![(Value::Text("format"), Value::Text(f))]));
-                            map::From::Codec { codec, params, span, skip: *skip }
-                        }
-                        None => cut.clone(),
-                    }
-                }
-                Src::Missing(code, message) => map::From::Missing(StepError { code: *code, message }),
-            };
-            out.push(map::Piece { length: p.length, from });
-        }
-        out.truncate(map::MOST_PIECES);
-        Mapping::Are(out)
+        let params = &self.params;
+        mapped(length, input, &mut self.places, |files| T::map(&Ask { offset, length, params }, files))
     }
+}
+
+/// The answer to a question of spec/step-contract.md, "Maps": `find` gives the places from the offset on. It is called again when more was read, so it is only made of the bytes.
+pub(crate) fn mapped<'a>(length: u64, input: &'a Input, places: &'a mut Vec<Place>, find: impl FnOnce(&[File]) -> Result<Vec<Place>, Stop>) -> Mapping<'a> {
+    const ID: u64 = 1;
+    // What a question may ask for, which isn't bounded by the budget of a step.
+    const ASKED: u64 = 1 << 20;
+    let failed = |code, message| Mapping::Failed(StepError { code, message });
+    let spans: Vec<Span> = [input.span].iter().chain(&input.inputs).copied().collect();
+    let mut reads: Vec<Reads> = spans.iter().map(|_| Reads::default()).collect();
+    for (r, s) in reads.iter_mut().zip(&spans) {
+        r.take_from(input, ID, s.offset + s.length, s.source);
+    }
+    let files: Vec<File> = reads.iter().zip(&spans).map(|(r, s)| File::new(r, s.offset, s.length)).collect();
+    match find(&files) {
+        Ok(p) => *places = p,
+        Err(Stop::Miss(Miss::Need)) => {
+            // What is there is let go with this step.
+            let mut ranges: Vec<Range> = input.windows.iter().map(|w| w.range).collect();
+            for (r, s) in reads.iter().zip(&spans).filter(|(r, _)| r.waits()) {
+                if let PReq::Bytes { ranges: more, .. } = r.request_within(ASKED, ID, s.source) {
+                    ranges.extend(more);
+                }
+            }
+            ranges.sort_unstable_by_key(|r| (r.source, r.offset, r.length));
+            ranges.dedup();
+            return Mapping::Read(ranges, Vec::new());
+        }
+        Err(Stop::Miss(Miss::Cut)) => *places = vec![Place { length: length.max(1), from: Src::Missing(ErrorCode::Truncated, "the image ends before its tables do".into()) }],
+        Err(Stop::Bad(code, message)) => return failed(code, message),
+    }
+    let inside = |file: &usize, offset: u64, length: u64| spans.get(*file).filter(|s| offset.checked_add(length).is_some_and(|e| e <= s.length)).map(|s| Span { offset: s.offset + offset, length, ..*s });
+    let cut = map::From::Missing(StepError { code: ErrorCode::Truncated, message: "the image ends before these bytes" });
+    let mut out = Vec::new();
+    for p in &*places {
+        if out.len() >= map::MOST_PIECES {
+            break;
+        }
+        let from = match &p.from {
+            // What of it is there comes first.
+            Src::File(f, offset) => match (inside(f, *offset, p.length), spans.get(*f)) {
+                (Some(s), _) => map::From::Span(s),
+                (None, Some(s)) if *offset < s.length => {
+                    let n = s.length - offset;
+                    out.push(map::Piece { length: n, from: map::From::Span(Span { offset: s.offset + offset, length: n, ..*s }) });
+                    out.push(map::Piece { length: p.length - n, from: cut.clone() });
+                    continue;
+                }
+                _ => cut.clone(),
+            },
+            Src::Zeros => map::From::Fill(0),
+            Src::Ones => map::From::Fill(0xff),
+            Src::Packed { codec, format, file, offset, length, skip } => {
+                // The last sector of a packed cluster needn't be there.
+                let have = spans.get(*file).map_or(0, |s| s.length.saturating_sub(*offset)).min(*length);
+                match inside(file, *offset, have).filter(|_| have > 0) {
+                    Some(span) => {
+                        let params = format.map_or(Value::Null, |f| Value::Map(vec![(Value::Text("format"), Value::Text(f))]));
+                        map::From::Codec { codec, params, span, skip: *skip }
+                    }
+                    None => cut.clone(),
+                }
+            }
+            Src::Coded { codec, params, file, offset, length, skip } => match inside(file, *offset, *length) {
+                Some(span) => map::From::Codec { codec, params: params.clone(), span, skip: *skip },
+                None => cut.clone(),
+            },
+            Src::Missing(code, message) => map::From::Missing(StepError { code: *code, message }),
+        };
+        out.push(map::Piece { length: p.length, from });
+    }
+    out.truncate(map::MOST_PIECES);
+    Mapping::Are(out)
 }

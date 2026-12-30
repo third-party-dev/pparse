@@ -286,6 +286,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "pparse-plugin-erofs"
+version = "0.1.0"
+dependencies = [
+ "pparse-digest",
+ "pparse-sdk",
+]
+
+[[package]]
 name = "pparse-plugin-example"
 version = "0.1.0"
 dependencies = [

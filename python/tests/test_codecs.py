@@ -116,6 +116,21 @@ codec("lzma", {"format": "alone"}, lambda data: lzma.compress(data, lzma.FORMAT_
 codec("lzma", {"format": "alone"}, lzma_sized)
 codec("lzma", {"format": "alone"}, lambda data: lzma.compress(data, lzma.FORMAT_ALONE, filters=[{"id": lzma.FILTER_LZMA1, "lc": 1, "lp": 3, "pb": 0, "dict_size": 1 << 16}]))
 codec("lzma", {"format": "raw2", "props": b"\x10"}, lambda data: lzma.compress(data, lzma.FORMAT_RAW, filters=[{"id": lzma.FILTER_LZMA2, "dict_size": 1 << 20}]))
+
+
+def micro(data):
+    """MicroLZMA of the text with the zeros behind it that a cluster of EROFS can have: a raw stream whose first byte says what it is."""
+    raw = lzma.compress(data, lzma.FORMAT_RAW, filters=[{"id": lzma.FILTER_LZMA1, "lc": 3, "lp": 0, "pb": 2, "dict_size": 1 << 16}])
+    # Without the mark at its end, which it doesn't have: as short as liblzma still reads it if it knows the length.
+    head = b"\x5d" + (1 << 16).to_bytes(4, "little") + len(data).to_bytes(8, "little")
+    ends = lambda n: lzma.LZMADecompressor(lzma.FORMAT_ALONE).decompress(head + raw[:n]) == data
+    n = next(n for n in range(max(len(raw) - 16, 5), len(raw) + 1) if ends(n))
+    return bytes([~0x5D & 0xFF]) + raw[1:n]
+
+
+for _label, _data in corpus():
+    if _data:
+        codec("lzma", {"format": "micro", "size": len(_data), "dictionary": 1 << 16}, micro, keep=lambda label: label == _label)
 for _check in (lzma.CHECK_NONE, lzma.CHECK_CRC32, lzma.CHECK_CRC64, lzma.CHECK_SHA256):
     codec("lzma", {"format": "xz"}, lambda data: lzma.compress(data, check=_check), keep=lambda label: _check == 4 or label == "text")
 codec("lzma", {"format": "xz"}, lambda data: lzma.compress(data, filters=[{"id": lzma.FILTER_DELTA, "dist": 4}, {"id": lzma.FILTER_X86}, _lzma2]))
