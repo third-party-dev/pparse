@@ -150,6 +150,32 @@ $ for n in 130 125 100; do head -c $n model.safetensors > part.safetensors; echo
 
 With five bytes missing, both tensors are still listed, along with a warning. When the header itself is incomplete, there are no tensors, because their list isn't complete either. In between, nothing is ever guessed.
 
+## The same frame for every disk
+
+The parsers for disks and file systems and firmware, 30 of them, are all of the third kind, and they have more in common than that. Each lists parts or files, puts files together from pieces, has names that lead nowhere, and gets disks that end too early. That's in the SDK, and a plugin says only what is special about its format.
+
+**Partition tables and images of disks** implement the trait `Table`, which is one function: read the table, and return a `Layout`. It has the values of the root and a list of `Item`s, parts and areas, with offset and length. `Layout::gaps` adds what nobody mentioned.
+
+**File systems** implement the trait `Volume`. Its `next` is called again and again, and each time returns some `Give`s: a value for the root, an error, or a file as a `Node`. The bytes of a node are a list of `Piece`s:
+
+| A piece | Its bytes |
+| --- | --- |
+| `Disk(offset, length)` | are on the disk as they are |
+| `Zeros(length)` | aren't anywhere: a hole |
+| `Packed` | come out of a codec |
+| `Rows` | are in a pattern, such as 2,048 of every 2,352 bytes on a CD |
+
+One piece on the disk becomes a range. For everything else the frame asks the host for a source. If listing the pieces would mean reading a large index, a node gets an `Own` in place of them: a note with a few numbers. When somebody reads the file, `Volume::map` gets that note back and says where the bytes are.
+
+`plugins/logfs/src/lib.rs` is the smallest complete one, with 152 lines, and `plugins/vfat` the smallest with files.
+
+What the frame does for you, so that no plugin has to:
+
+- It cuts pieces at the end of the disk, and says `truncated`.
+- It refuses names like `..` and an empty one, and follows no directory twice.
+- It writes down and reads back what it has, between the steps.
+- It doesn't look into a file that is the whole disk. A damaged image can say that, and then it would have itself in it, without an end. This was found with files that were damaged at random, which is a good way to test a new parser.
+
 ## Where it is in the code
 
 | What | Where |
@@ -159,6 +185,8 @@ With five bytes missing, both tensors are still listed, along with a warning. Wh
 | cut-off words | `plugins/json/src/lexer.rs` |
 | starting over with more | `pparse-sdk/src/reads.rs` |
 | notes that stay between steps | `pparse-sdk/src/live.rs`, the trait `State`: how to write them down, how to read them back |
+| partition tables and images of disks | `pparse-sdk/src/disk.rs`, the trait `Table` |
+| file systems | `pparse-sdk/src/fs.rs`, the trait `Volume` |
 | all of it in the smallest form | `plugins/example/src/lib.rs`, 49 lines |
 
 ## Summary
