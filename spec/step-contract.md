@@ -163,7 +163,7 @@ others (as many as the manifest's `inputs` allows) are what it is built on, such
 
 **The map step** is a question like a probe: nothing carries over but what is said here. `node` is as for a codec, `fixed` are the params, `span` is the first input and `inputs` has the others. The first state is `["map", offset, length]`: where are the bytes from `offset` on, of which `length` are wanted now?
 
-- `wait` with `bytes` requests asks for bytes of the inputs, clamped as for a codec, and the state goes on as the plugin leaves it. A question has at most 8 steps and asks for at most 1 MiB in all of them.
+- `wait` with `bytes` requests asks for bytes of the inputs, clamped as for a codec (if several inputs have the place where a range begins, or end there, to the one that goes on the furthest), and the state goes on as the plugin leaves it. A question has at most 8 steps and asks for at most 1 MiB in all of them.
 - `done` ends it. Its state is a list of 1 to 4,096 **pieces**. The first begins at `offset`, and each one where the one before it ends:
 
 | Piece | The bytes are |
@@ -181,7 +181,7 @@ A plugin should answer for more than what is wanted if the tables that it read s
 
 What the host does:
 
-- It keeps the answers with the newest 65,536 pieces, and 64 decoded blocks with at most 32 MiB. That changes no answer.
+- It keeps the answers with the newest 65,536 pieces, and 1,024 decoded blocks with at most 32 MiB. If more of a kept block is wanted than was decoded, it is decoded from the beginning, up to 4 times what was kept or what is wanted, whichever is more, but not beyond 16 MiB. That changes no answer. In a hunt, all that is decoded counts, so each host does this in the same way.
 - A read ends before a piece that can't be read. A piece outside of an input, or anything else that isn't allowed here, is the error `internal`, "malformed map output"; a trap is "map trapped"; too many steps or bytes are `limit`, "the map asks for too much". `why` a read is short is said as for a codec.
 - A codec of a piece is run as in "Codecs", with one input, up to the bytes that are needed. A codec that ends before them gives its error, or `truncated`.
 - `scan` and `sweep` step over long runs of one value ([hunting.md](hunting.md), "sweep").

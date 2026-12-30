@@ -19,7 +19,7 @@ MOST_PIECES, MOST_DECODED = 4096, 16 << 20
 #: How many steps a question may take, and how many bytes it may ask for in all of them.
 STEPS, ASKED = 8, 1 << 20
 #: The pieces of all answers that are kept, and the decoded blocks: how many, and their bytes.
-KEPT_PIECES, BLOCKS, BLOCK_BYTES = 65_536, 64, 32 << 20
+KEPT_PIECES, BLOCKS, BLOCK_BYTES = 65_536, 1024, 32 << 20
 #: How often a codec may make nothing.
 IDLE = 1000
 #: A run of one value is stepped over if it is longer than this, but for its last bytes: a tag of the longest kind could begin there.
@@ -103,9 +103,9 @@ def _moved(place: tuple, by: int) -> tuple:
 
 
 def _clamped(inputs, r, room: int) -> Span:
-    """What of ``r`` is in one of the inputs."""
-    of = next((i for i in inputs if i.source == r.source and i.offset <= r.offset <= i.offset + i.length), None)
-    end = min(of.offset + of.length if of else 0, r.offset + r.length)
+    """What of ``r`` is in one of the inputs: the one that goes on the furthest, since another can end where ``r`` begins."""
+    ends = (i.offset + i.length for i in inputs if i.source == r.source and i.offset <= r.offset)
+    end = min(max(ends, default=0), r.offset + r.length)
     return Span(r.source, r.offset, min(max(end - r.offset, 0), room))
 
 
@@ -220,6 +220,8 @@ class MapMixin:
                 maps.blocks[key] = kept
                 return kept
             maps.block_bytes -= len(kept[0])
+        # Whoever reads on in small steps would have it decoded from the beginning each time.
+        more = need if kept is None else max(need, min(4 * len(kept[0]), MOST_DECODED))
         inside = self._inside
         if self.config.hunt:
             from .contents import AGAIN
@@ -228,8 +230,8 @@ class MapMixin:
             if inside.decoded > most or inside.work > most * AGAIN:
                 return b"", ("limit", "the hunt may not decode more")
         before, self._short = self._short, False
-        data, why = self._map_decode(source, place, need)
-        short = self._short
+        data, why = self._map_decode(source, place, more)
+        short = self._short and len(data) < need
         self._short = short or before
         if short:
             return b"", _LATER

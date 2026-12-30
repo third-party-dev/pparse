@@ -9,6 +9,7 @@ from tests import ROOT
 from thirdparty.pparse import msg
 from thirdparty.pparse.cbor import PairMap, Span
 from thirdparty.pparse.driver import Config, Driver, Plugins, Sources, Trap, Unlimited
+from thirdparty.pparse.mapped import _clamped
 from thirdparty.pparse.matcher import Matcher, OwnTag
 from thirdparty.pparse.store import Store
 
@@ -138,6 +139,55 @@ class Disk(Plugins, Sources):
             else:
                 pieces.append([size, what])
         return msg.encode_output(msg.Output(pieces, [], [], msg.Done(0)))
+
+
+class Small(Plugins, Sources):
+    """One piece of 1 MiB that a codec makes, 4 KiB in each step."""
+
+    def __init__(self):
+        self.made = 0
+
+    def version(self, parser):
+        return "1"
+
+    def context(self, parser):
+        return self
+
+    def read_up_to(self, r):
+        return bytes(r.length)
+
+    def step(self, data):
+        i = msg.decode_input(data)
+        if type(i.state) is list:
+            return msg.encode_output(msg.Output([[1 << 20, ["codec", "c", None, i.span, 0]]], [], [], msg.Done(0)))
+        n = i.state or 0
+        self.made += 4096
+        return msg.encode_output(msg.Output(n + 1, [msg.EmitOp(bytes([n & 255]) * 4096, None)], [], msg.Again() if n < 255 else msg.Done(0)))
+
+
+class Costs(unittest.TestCase):
+    def test_a_packed_piece_that_is_read_in_small_steps(self):
+        p, store = Small(), Store()
+        store.source_add("x", "file", ("final", 100))
+        d = Driver(store, p, p, Unlimited(), Config())
+        sid, _ = d._derive_create("m", PairMap([("map", 1 << 20)]), [Span(1, 0, 100)])
+        got = b"".join(d.read_range(Span(sid, at, 4096)) for at in range(0, 1 << 20, 4096))
+        self.assertEqual(got, b"".join(bytes([n]) * 4096 for n in range(256)))
+        self.assertLess(p.made, 3 << 20)  # and not 128 MiB
+
+    def test_many_sources_of_the_same_bytes(self):
+        """Each is found by what it is made of, however many there are: comparing with all would take 50 million comparisons here."""
+        p, store = Small(), Store()
+        store.source_add("x", "file", ("final", 100))
+        d = Driver(store, p, p, Unlimited(), Config())
+        make = lambda n: d._derive_create("m", PairMap([("map", 1 << 20), ("note", n)]), [Span(1, 0, 100)])[0]
+        ids = [make(n) for n in range(10_000)]
+        self.assertEqual((len(set(ids)), [make(n) for n in range(10_000)] == ids), (10_000, True))
+
+    def test_a_read_goes_to_the_input_that_has_the_bytes(self):
+        inputs = [Span(1, 0, 100), Span(2, 0, 900), Span(1, 100, 50), Span(1, 90, 20)]
+        for start, length, room, want in ((100, 80, 999, 50), (100, 80, 9, 9), (95, 80, 999, 15), (90, 5, 999, 5), (150, 9, 999, 0), (300, 9, 999, 0)):
+            self.assertEqual(_clamped(inputs, Span(1, start, length), room), Span(1, start, want))
 
 
 class Large(unittest.TestCase):

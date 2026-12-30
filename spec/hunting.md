@@ -122,7 +122,7 @@ is the step for the start of a format, counted from the start of the asking node
 - **In a mapped source** ([step-contract.md](step-contract.md), "Maps") a run of one value, or of what is missing, that is longer than 65,791 bytes is stepped over but for its last 255, unless a tag of the sweep fits bytes that are all of
   this value. What is stepped over doesn't count for the 67,108,864 bytes. Shorter parts that can't be read are zeros for a sweep, which goes on behind them; where the plugin gives no answer, it ends, and `next` is `null`. A reply also ends after 1,048,576 pieces.
 - An image can name the same block a million times. In a hunt, what sweeps go through in a mapped source counts, with 16 bytes more for each piece. What is above 4 times the length of its inputs and 4 MiB counts as decoded. If that is too much, the sweep ends,
-  and the asking node gets the error `limit`.
+  and the asking node gets the error `limit`. A report says that this content was searched only in part ([hunt-report.md](hunt-report.md)).
 
 The number of bytes is a constant of the contract, and so is the order. Every host gives the same replies.
 

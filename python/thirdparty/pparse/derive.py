@@ -12,6 +12,7 @@ a window of many megabytes: a further one makes it save the one that was used th
 from __future__ import annotations
 
 import bisect
+import hashlib
 import itertools
 import zlib
 from dataclasses import dataclass, replace
@@ -133,6 +134,11 @@ class _DerivedRun:
         return o
 
 
+def _key(codec: str, params: Any, inputs: list) -> tuple:
+    """What a derived source is known by: those with the same codec, params and inputs are one."""
+    return codec, hashlib.sha256(cbor.encode(params)).digest(), tuple((i.source, i.offset, i.length) for i in inputs)
+
+
 class DeriveMixin(MapMixin):
     """Mixed into ``Driver``; needs ``store``, ``plugins``, ``sources``, ``config``, ``_call``,
     ``_window_cls`` and ``_derived`` (a dict set up by ``Driver.__init__``)."""
@@ -171,12 +177,9 @@ class DeriveMixin(MapMixin):
         if isinstance(params, cbor.PairMap):
             name = next((v for k, v in params.pairs if k == "name" and isinstance(v, str)), codec)
         unipath += f"#dat+{name}:/"
-        penc = cbor.encode(params)
-        made = self._derived_from.setdefault((inp.source, inp.offset, inp.length), [])
-        for sid in made:
-            d = self.store.source(sid).derivation
-            if d.codec == codec and cbor.encode(d.params) == penc and list(d.inputs) == inputs:
-                return sid, None
+        key = _key(codec, params, inputs)
+        if key in self._derived_from:
+            return self._derived_from[key], None
         depth = 1 + max(self._derived_depth(i.source) for i in inputs)
         if join:
             length = sum(i.length for i in inputs)
@@ -184,14 +187,14 @@ class DeriveMixin(MapMixin):
                 return None, "the inputs are too long"
             sid = self.store.source_add(unipath, "derived", ("final", length))
             self.store.source_set_derivation(sid, Derivation(codec, params, inputs))
-            made.append(sid)
+            self._derived_from[key] = sid
             self._joined[sid] = _Joined(inputs, depth)
             return sid, None
         digest = self.store.fixed_put(params)
         mapped = length_of(params)
         sid = self.store.source_add(unipath, "derived", ("unknown",) if mapped is None else ("final", mapped))
         self.store.source_set_derivation(sid, Derivation(codec, params, inputs))
-        made.append(sid)
+        self._derived_from[key] = sid
         self._derived_add(sid, codec, version, digest, params, inputs, depth)
         return sid, None
 
@@ -218,12 +221,12 @@ class DeriveMixin(MapMixin):
                 if inputs or type(value) is not bytes or not value or row.end != ("final", length):
                     raise ValueError("fill")
                 self._filled[sid] = _Filled(value, length)
-                self._derived_from.setdefault((0, 0, length), []).append(sid)
+                self._derived_from.setdefault(_key(FILL, d.params, inputs), sid)
                 continue
             depth = 1 + max(self._derived_depth(i.source) for i in inputs)
             if depth > self.config.derived_depth:
                 raise ValueError("depth")
-            self._derived_from.setdefault((inputs[0].source, inputs[0].offset, inputs[0].length), []).append(sid)
+            self._derived_from.setdefault(_key(d.codec, d.params, inputs), sid)
             if d.codec == JOIN:
                 self._joined[sid] = _Joined(inputs, depth)
                 if row.end != ("final", self._joined[sid].length):
@@ -242,13 +245,12 @@ class DeriveMixin(MapMixin):
         good = isinstance(value, bytes) and type(length) is int and not inputs and 1 <= len(value) <= 1 << 16 and 0 <= length < 1 << 64
         if not good or length % len(value):
             return None, "fill takes a value of 1 to 65536 bytes and a length that is a multiple of that, and no input"
-        made = self._derived_from.setdefault((0, 0, length), [])
-        for sid in made:
-            if list(self.store.source(sid).derivation.params) == [value, length]:
-                return sid, None
+        key = _key(FILL, [value, length], [])
+        if key in self._derived_from:
+            return self._derived_from[key], None
         sid = self.store.source_add("dat+fill:/", "derived", ("final", length))
         self.store.source_set_derivation(sid, Derivation(FILL, [value, length], []))
-        made.append(sid)
+        self._derived_from[key] = sid
         self._filled[sid] = _Filled(value, length)
         return sid, None
 

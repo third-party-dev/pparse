@@ -172,6 +172,8 @@ pub struct Config {
     pub derived_keep: usize,
     /// How many derived sources can be made from one another (host-semantics rule 53).
     pub derived_depth: usize,
+    /// How many parsers can begin in one another, below the root (host-semantics rule 54).
+    pub parser_depth: usize,
     /// How many bytes of windows a parser with a live state may be given for nothing, in steps in a row (rule 11a).
     pub stuck_bytes: u64,
     /// This parse is a hunt: its plugin may send `sweep`, `judge` and `stats` (spec/hunting.md).
@@ -201,6 +203,7 @@ impl Default for Config {
             max_fixed_bytes: 1 << 24,
             derived_keep: 1 << 24,
             derived_depth: 16,
+            parser_depth: 16,
             stuck_bytes: 1 << 32,
             #[cfg(feature = "hunt")]
             hunt: false,
@@ -452,8 +455,8 @@ enum FixedPlan {
 enum POp<'o> {
     Add { local: u64, parent: PT, kind: &'o str, span: Option<Extent>, value: &'o Value<'o> },
     Set { node: PT, path: &'o [Value<'o>], value: &'o Value<'o> },
-    /// A thunk whose parser or profile the host does not have: a failed node, not a failed step.
-    Missing { local: u64, parent: PT, parser: &'o str, span: Extent, kind: Option<&'o str> },
+    /// A thunk whose parser or profile the host does not have, or that is too deep: a failed node, not a failed step.
+    Missing { local: u64, parent: PT, why: NoParser<'o>, span: Extent, kind: Option<&'o str> },
     Thunk { local: u64, parent: PT, parser: &'o str, version: String, fixed: FixedPlan, init: &'o Value<'o>, span: Extent, required: bool, kind: Option<&'o str> },
     Overlay { kind: msg::OverlayKind, target: PT, by: PT, detail: &'o Value<'o> },
     Error { node: PT, error: &'o msg::StepError<'o> },
@@ -485,8 +488,24 @@ static NULL: Value<'static> = Value::Null;
 enum PReq<'o> {
     Plain(&'o Request<'o>),
     Child { req: &'o Request<'o>, parser: String, version: String, fixed: FixedPlan },
-    /// The parser is unknown: the request is answered with an error, no node is made.
-    UnknownParser { req: &'o Request<'o> },
+    /// The parser is unknown, or too deep: the request is answered with an error, no node is made.
+    NoChild { req: &'o Request<'o>, why: NoParser<'o> },
+}
+
+/// Why a parser does not begin (rules 51 and 54).
+#[derive(Clone, Copy)]
+enum NoParser<'o> {
+    Unknown(&'o str),
+    TooDeep,
+}
+
+impl NoParser<'_> {
+    fn error(self) -> (ErrorCode, String) {
+        match self {
+            NoParser::Unknown(parser) => (ErrorCode::Unsupported, alloc::format!("no plugin for the parser {parser}")),
+            NoParser::TooDeep => (ErrorCode::Limit, String::from("parsers nest too deep")),
+        }
+    }
 }
 
 struct Plan<'o> {
@@ -572,7 +591,7 @@ pub struct Driver<P: Plugins, S: Sources, L: Policy> {
     /// Sources that are read where a plugin says.
     maps: map::Maps,
     /// The derived sources by where their first input is.
-    derived_from: BTreeMap<(u64, u64, u64), Vec<u64>>,
+    derived_from: BTreeMap<Derivation, u64>,
     /// What the user gave beside the file, by name ([`Driver::give`]).
     given: BTreeMap<String, Vec<Extent>>,
     /// The SHA-256 of ranges that were asked for ([`Resolver::digest`]), by source, offset and length.
@@ -1473,6 +1492,21 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         }
     }
 
+    /// Rule 54: whether no more parsers may begin below the node. A hunt limits the levels of contents instead.
+    fn parsers_nest_too_deep(&self, mut node: NodeRef) -> bool {
+        #[cfg(feature = "hunt")]
+        if self.config.hunt {
+            return false;
+        }
+        let mut begun = 0;
+        // The root does not count.
+        while let Some(parent) = self.store.node(node).ok().and_then(|n| n.parent) {
+            begun += usize::from(self.store.begins(node));
+            node = parent;
+        }
+        begun >= self.config.parser_depth
+    }
+
     fn plan<'o>(&mut self, ctx: &PlanCtx, out: &'o msg::Output<'o>) -> core::result::Result<Plan<'o>, Invalid> {
         let limits = self.config.limits;
         // Status rules (rules 2 and 18).
@@ -1505,6 +1539,8 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         let mut spans: BTreeMap<u64, Extent> = BTreeMap::new();
         let mut opened: BTreeMap<u64, u64> = BTreeMap::new();
         let mut closed: BTreeSet<NodeRef> = BTreeSet::new();
+        // Asked for once, and only when a parser is to begin.
+        let mut deep: Option<bool> = None;
         for op in &out.ops {
             match op {
                 Op::Add { local, parent, kind, span, value } => {
@@ -1552,9 +1588,13 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                         _ => self.plugins.version(parser),
                     };
                     let Some(version) = version else {
-                        ops.push(POp::Missing { local: *local, parent, parser, span: *span, kind: *kind });
+                        ops.push(POp::Missing { local: *local, parent, why: NoParser::Unknown(parser), span: *span, kind: *kind });
                         continue;
                     };
+                    if *init_state == NULL && *deep.get_or_insert_with(|| self.parsers_nest_too_deep(ctx.node)) {
+                        ops.push(POp::Missing { local: *local, parent, why: NoParser::TooDeep, span: *span, kind: *kind });
+                        continue;
+                    }
                     let fixed = self.resolve_fixed(ctx, fixed, parser)?;
                     ops.push(POp::Thunk { local: *local, parent, parser, version, fixed, init: init_state, span: *span, required: *required, kind: *kind });
                 }
@@ -1626,7 +1666,10 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                         None => (*parser, fixed),
                     };
                     match self.plugins.version(plugin) {
-                        None => requests.push(PReq::UnknownParser { req }),
+                        None => requests.push(PReq::NoChild { req, why: NoParser::Unknown(parser) }),
+                        Some(_) if *init_state == NULL && *deep.get_or_insert_with(|| self.parsers_nest_too_deep(ctx.node)) => {
+                            requests.push(PReq::NoChild { req, why: NoParser::TooDeep })
+                        }
                         Some(version) => {
                             let fixed = self.resolve_fixed(ctx, fixed, plugin)?;
                             requests.push(PReq::Child { req, parser: plugin.into(), version, fixed });
@@ -1770,10 +1813,11 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                     self.mark_past_end(r, Some(*span));
                     locals.insert(*local, r);
                 }
-                POp::Missing { local, parent, parser, span, kind } => {
+                POp::Missing { local, parent, why, span, kind } => {
                     let p = resolve(&locals, *parent);
                     let r = self.store.node_add(Some(p), kind.unwrap_or("node"), Some(*span), &own, &NULL).map_err(s)?;
-                    self.store.error_add(r, ErrorCode::Unsupported.name(), &alloc::format!("no plugin for the parser {parser}")).map_err(s)?;
+                    let (code, message) = why.error();
+                    self.store.error_add(r, code.name(), &message).map_err(s)?;
                     self.store.set_failed(r, true).map_err(s)?;
                     self.mark_past_end(r, Some(*span));
                     locals.insert(*local, r);
@@ -1818,13 +1862,15 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         let mut early = Vec::new();
         for preq in &plan.requests {
             match preq {
-                PReq::UnknownParser { req } => {
-                    let Request::Child { id, parser, .. } = req else { continue };
+                PReq::NoChild { req, why } => {
+                    let Request::Child { id, .. } = req else { continue };
                     // Recorded, or the node would not be seen to have its answer. What the parser makes of the answer
-                    // need not say that a plugin is missing, so the node does.
+                    // need not say why there is no child, so the node does.
                     self.record_request(node, req)?;
-                    self.store.error_add(node, ErrorCode::Unsupported.name(), &alloc::format!("no plugin for the parser {parser}")).map_err(s)?;
-                    early.push((*id, OwnedReply::Error(ErrorCode::Unsupported, String::from("unknown parser"))));
+                    let (code, message) = why.error();
+                    self.store.error_add(node, code.name(), &message).map_err(s)?;
+                    let answer = if let NoParser::Unknown(_) = why { String::from("unknown parser") } else { message };
+                    early.push((*id, OwnedReply::Error(code, answer)));
                 }
                 PReq::Plain(req) => {
                     self.record_request(node, req)?;

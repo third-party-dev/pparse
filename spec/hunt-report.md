@@ -24,6 +24,7 @@ file or content stands for, where the finding is all of it and is none of them.
 A `content` is what a container holds, or a piece behind or between its parts (`kind` is `entry`, `gap` or `rest`). `offset` is there if its bytes
 are a part of the finding's as they are, and `length` if they could be read. `same` is the id of an equal content, and what was found in that is not
 repeated. `not_examined` is there if nothing was looked for in it, for the reason `error`; with an `error` alone, only the first `length` bytes were there.
+`stopped` is there if the search in it ended before its end, for the reason it gives: `limit`, when a hunt may not read more of a mapped source. It can have findings then, and there can be more. `not_examined` of `end` counts these, too.
 
 `left` counts what is not in the report: contents behind a `limit`, findings for which there was no `memory`, or files that did not fit into the `list` for the groups. A name that a group misses can be one of those.
 

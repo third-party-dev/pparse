@@ -189,6 +189,30 @@ class InContainers(unittest.TestCase):
                     r = subprocess.run([rust, "parse", path, "--plugins", self.plugins, "--dump", "bin"], capture_output=True)
                     self.assertTrue(open_file(self.plugins, path)[0].dump() == r.stdout, "the dumps differ")
 
+    def test_contents_that_nest_without_end_stop_at_the_limit(self):
+        """Rule 54. No source is derived here: each tar is a plain range of the file, as a damaged file system can name itself."""
+        data = b"x"
+        for _ in range(40):
+            f = io.BytesIO()
+            with tarfile.open(fileobj=f, mode="w", format=tarfile.USTAR_FORMAT) as t:
+                m = tarfile.TarInfo("a.tar")
+                m.size = len(data)
+                t.addfile(m, io.BytesIO(data))
+            data = f.getvalue()
+        path = os.path.join(self.tmp, "deep.tar")
+        with open(path, "wb") as f:
+            f.write(data)
+        for config, levels in ((Config(), 16), (Config(parser_depth=3), 3), (Config(parser_depth=100), 40)):
+            with self.subTest(levels):
+                store, root = open_file(self.plugins, path, config)
+                self.assertEqual(len([n for n in nodes(store) if store.begins(n)]), levels + 1)
+                errors = [(e.code, e.message, store.node(n).failed) for n in nodes(store) for _, e in store.errors(n)]
+                self.assertEqual([e for e in errors if e[0] == "limit"], [("limit", "parsers nest too deep", True)] if levels < 40 else [])
+        rust = rust_binary()
+        if rust:
+            r = subprocess.run([rust, "parse", path, "--plugins", self.plugins, "--dump", "bin"], capture_output=True)
+            self.assertTrue(open_file(self.plugins, path)[0].dump() == r.stdout, "the dumps differ")
+
     @needs("pytorch")
     def test_a_file_unloaded_and_loaded_again(self):
         """After ``unload`` the parse starts afresh in the same store: the same tree, with new ids, and nothing is left of the first."""

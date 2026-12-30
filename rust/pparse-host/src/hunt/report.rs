@@ -13,6 +13,8 @@ use super::relate::{Related, Who};
 use pparse_msg::source::Mapped;
 use crate::json;
 
+/// Why a search ended before the end of a content.
+const ENDED: &str = "a limit is reached (--decoded)";
 pub const LEVELS: [&str; 3] = ["sure", "likely", "weak"];
 /// Containers with something behind a limit that are named, and findings of one place that the tree shows: there can be thousands.
 /// A shorter range of the map says nothing about what it resembles: it is less than the hunt counts.
@@ -386,13 +388,18 @@ impl<'a> Report<'a> {
     fn speaks(&self, c: NodeRef) -> bool {
         let Ok(v) = self.store.node(c) else { return false };
         let v = Map(&v.value);
-        if self.style.all || self.names.of.contains_key(&c) || v.get("not_examined").is_some() || v.get("error").is_some() || v.get("not_kept").is_some() {
+        if self.style.all || self.names.of.contains_key(&c) || self.ended(c) || v.get("not_examined").is_some() || v.get("error").is_some() || v.get("not_kept").is_some() {
             return true;
         }
         if let [a, b, c] = v.ints("same")[..] {
             return self.first.get(&(a, b, c)).is_some_and(|f| f.found);
         }
         self.below(c, "finding").into_iter().any(|f| self.level(f) <= self.style.least || self.below(f, "content").into_iter().any(|c| self.speaks(c)))
+    }
+
+    /// Whether the search in a content ended at a limit before its end (hunting.md, "sweep", in a mapped source).
+    fn ended(&self, c: NodeRef) -> bool {
+        self.store.errors(c).is_ok_and(|all| all.iter().any(|(_, e)| e.code == "limit"))
     }
 
     /// The ranges of what this finding holds that the tree shows as something, if they are bytes of `source`.
@@ -604,7 +611,7 @@ impl<'a> Report<'a> {
         let (parser, format) = (value.text("format").and_then(|f| self.scanner.entry(f)), value.text("format").unwrap_or(""));
         let single = all.len() == 1 && missing == 0;
         // What divides a disk: child number N is part N (spec/disks.md).
-        let disk = self.scanner.driver("dev", format).is_some();
+        let disk = self.driver("dev", format);
         let (mut shown_ones, mut more) = (0, 0u64);
         for c in all {
             let Ok(v) = store.node(c) else { continue };
@@ -617,11 +624,11 @@ impl<'a> Report<'a> {
             }
             let range = v.span;
             let own = range.filter(|r| r.source == span.source).map(|r| r.offset.saturating_sub(span.offset));
-            let label = label(value, own, disk);
+            let label = label(value, own, disk.is_some());
             let way = format!("{before}{offset}/{label}");
             // The unipath of its bytes.
             let url = match (value.name(), &parser) {
-                (Some(name), _) if self.driver(format).is_some() => {
+                (Some(name), _) if self.driver("ns", format).is_some() => {
                     let mut u = format!("{}#{}", inner.url, self.opens(format));
                     quote(&mut u, name, b"/");
                     if let Some(n) = value.int("occurrence") {
@@ -633,7 +640,7 @@ impl<'a> Report<'a> {
                 (_, Some(p)) => {
                     let at = value.ints("at");
                     match (self.scanner.driver("dat", format).is_some(), &at[..]) {
-                        (_, [n]) if disk => format!("{}#dev+{format}:/?id.index={n}", inner.url),
+                        (_, [n]) if disk.is_some() => format!("{}#dev+{}:/?id.index={n}", inner.url, disk.unwrap_or(format)),
                         (true, [0]) if single => format!("{}#dat+{format}:/", inner.url),
                         (true, [n]) => format!("{}#dat+{format}:/?id.index={n}", inner.url),
                         _ => {
@@ -659,8 +666,10 @@ impl<'a> Report<'a> {
             }
             let error = value.text("error");
             let unseen = value.get("not_examined").is_some();
+            let ended = !unseen && self.ended(c);
+            self.counts.unseen += u64::from(ended);
             let why = |e: Option<&str>| match e {
-                Some("limit") => "a limit is reached (--decoded)".to_string(),
+                Some("limit") => ENDED.to_string(),
                 Some(e) if unseen => e.to_string(),
                 Some(e) => format!("the data is {e}"),
                 None => "nothing can be read".into(),
@@ -684,6 +693,9 @@ impl<'a> Report<'a> {
                     if unseen {
                         r.yes("not_examined");
                     }
+                    if ended {
+                        r.text("stopped", "limit");
+                    }
                     self.out += &r.end();
                 }
                 Form::List => {
@@ -693,6 +705,9 @@ impl<'a> Report<'a> {
                         let _ = writeln!(self.out, "# the same: {way} as {}", first.way);
                     } else if error.is_some() {
                         let _ = writeln!(self.out, "# only the first {} bytes: {way}: {}", range.map_or(0, |r| r.length), why(error));
+                    }
+                    if ended {
+                        let _ = writeln!(self.out, "# searched only in part: {way}: {ENDED}");
                     }
                 }
                 Form::Tree if quiet => {}
@@ -707,7 +722,7 @@ impl<'a> Report<'a> {
                         self.counts_only(c);
                         continue;
                     }
-                    let about = if unseen {
+                    let mut about = if unseen {
                         format!("not examined: {}", why(error))
                     } else if let Some(first) = &same {
                         format!("the same as {}", first.way)
@@ -716,6 +731,9 @@ impl<'a> Report<'a> {
                     } else {
                         String::new()
                     };
+                    if ended {
+                        let _ = write!(about, "{}searched only in part: {ENDED}", if about.is_empty() { "" } else { "; " });
+                    }
                     if !about.is_empty() {
                         self.line(inner.depth, Line { text: label, about });
                         if !unseen && same.is_none() {
@@ -788,24 +806,24 @@ impl<'a> Report<'a> {
 
     /// The part of a path that opens a format: its driver, or without one, its parser.
     fn opens(&self, format: &str) -> String {
-        if self.scanner.driver("dev", format).is_some() {
-            return format!("dev+{format}:/");
+        if let Some(d) = self.driver("dev", format) {
+            return format!("dev+{d}:/");
         }
-        match (self.driver(format), self.scanner.entry(format)) {
+        match (self.driver("ns", format), self.scanner.entry(format)) {
             (None, Some(e)) => self.by_place(e, ""),
             (d, _) => format!("ns+{}:/", d.unwrap_or(format)),
         }
     }
 
-    /// The name that a format has in `ns+NAME`, if there is one. That of a plugin can be spelled in another way than its id.
-    fn driver<'f>(&self, format: &'f str) -> Option<&'f str>
+    /// The name that a format has in `ns+NAME` or `dev+NAME`, if there is one. That of a plugin can be spelled in another way than its id.
+    fn driver<'f>(&self, kind: &str, format: &'f str) -> Option<&'f str>
     where
         'a: 'f,
     {
-        if self.scanner.driver("ns", format).is_some() {
+        if self.scanner.driver(kind, format).is_some() {
             return Some(format);
         }
-        self.scanner.entry(format)?.drivers.iter().find_map(|d| d.strip_prefix("ns+"))
+        self.scanner.entry(format)?.drivers.iter().find_map(|d| d.strip_prefix(kind)?.strip_prefix('+'))
     }
 
     /// A node by its place. A profile always has a driver of its own, so what comes here is parsed as its plugin does it without one.

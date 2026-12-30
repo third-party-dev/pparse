@@ -2,14 +2,14 @@
 //! Only pieces that were asked for lately and a few decoded blocks are kept, so a disk of a terabyte takes no more than a small one.
 
 use super::*;
-use msg::map::{From, MOST_PIECES, Piece};
+use msg::map::{From, MOST_DECODED, MOST_PIECES, Piece};
 
 /// How many steps a question may take, and how many bytes it may ask for in all of them.
 const STEPS: usize = 8;
 const ASKED: u64 = 1 << 20;
 /// The pieces of all answers that are kept, and the decoded blocks: how many, and their bytes.
 const KEPT_PIECES: usize = 65_536;
-const BLOCKS: usize = 64;
+const BLOCKS: usize = 1024;
 const BLOCK_BYTES: usize = 32 << 20;
 /// How often a codec may make nothing.
 const IDLE: u32 = 1000;
@@ -120,10 +120,10 @@ pub(super) struct Maps {
     blocks: Vec<(Rc<Block>, Rc<Decoded>)>,
 }
 
-/// The state of a codec, or of a question: what of `r` is in one of the inputs.
+/// What of `r` is in one of the inputs: the one that goes on the furthest, since another can end where `r` begins.
 fn clamped(inputs: &[Extent], r: &Extent, room: u64) -> Extent {
-    let of = inputs.iter().find(|i| i.source == r.source && i.offset <= r.offset && r.offset - i.offset <= i.length);
-    let end = of.map_or(0, |i| i.offset + i.length).min(r.offset.saturating_add(r.length));
+    let ends = inputs.iter().filter(|i| i.source == r.source && i.offset <= r.offset).map(|i| i.offset + i.length);
+    let end = ends.max().unwrap_or(0).min(r.offset.saturating_add(r.length));
     Extent { length: end.saturating_sub(r.offset).min(room), ..*r }
 }
 
@@ -260,12 +260,15 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
     /// The first `need` bytes or more of what the codec makes of a block, or what there is of it.
     fn map_block(&mut self, source: u64, block: &Rc<Block>, need: u64) -> Rc<Decoded> {
         let same = |b: &Block| b.span == block.span && b.codec == block.codec && b.params == block.params;
+        // Whoever reads on in small steps would have it decoded from the beginning each time.
+        let mut more = need;
         if let Some(i) = self.maps.blocks.iter().position(|(b, _)| same(b)) {
             let kept = self.maps.blocks.remove(i);
             if kept.1.error.is_some() || kept.1.data.len() as u64 >= need {
                 self.maps.blocks.push(kept.clone());
                 return kept.1;
             }
+            more = need.max((4 * kept.1.data.len() as u64).min(MOST_DECODED));
         }
         let none = |code, message: &str| Rc::new(Decoded { data: Vec::new(), error: Some(why(code, message)) });
         #[cfg(feature = "hunt")]
@@ -276,8 +279,8 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
             }
         }
         let before = core::mem::take(&mut self.short);
-        let made = self.map_decode(source, block, need);
-        let short = self.short;
+        let made = self.map_decode(source, block, more);
+        let short = self.short && (made.data.len() as u64) < need;
         self.short |= before;
         if short {
             return none(ErrorCode::Truncated, "not there yet");
@@ -552,4 +555,18 @@ fn own(from: From, m: &Mapped) -> Option<Place> {
         From::Codec { codec, params, span, skip } => Place::Codec(Rc::new(Block { codec: codec.into(), params: enc(&params), span: Some(span).filter(|s| m.has(s))? }), skip),
         From::Missing(e) => Place::Missing(Rc::new((e.code, e.message.into()))),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_read_goes_to_the_input_that_has_the_bytes() {
+        let e = |source, offset, length| Extent { source, offset, length };
+        let inputs = [e(1, 0, 100), e(2, 0, 900), e(1, 100, 50), e(1, 90, 20)];
+        for (start, length, room, want) in [(100, 80, 999, 50), (100, 80, 9, 9), (95, 80, 999, 15), (90, 5, 999, 5), (150, 9, 999, 0), (300, 9, 999, 0)] {
+            assert_eq!(clamped(&inputs, &e(1, start, length), room), e(1, start, want));
+        }
+    }
 }

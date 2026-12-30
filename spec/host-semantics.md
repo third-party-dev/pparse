@@ -322,6 +322,19 @@ input and produces an output under the schemas in `cddl/` and the meanings in
     can decode to itself. With several inputs the deepest one counts. A `derive` whose input is already that deep makes
     no source and is answered with the error `limit`. A container keeps the
     entry, without its data, and goes on.
+54. **Nesting of parsers** (`parser.depth`). A host limits how many parsers
+    begin in one another (16 below the root unless configured): a damaged
+    file system can have a file that is the file system itself, as a plain
+    range, so rule 53 does not end it. A node counts when it was made with
+    the initial state `null`: there a parser begins with a content. A node
+    with another initial state is a part that a parser left for later, and
+    does not count, however deep it is. A `thunk` op with the state `null`
+    from a node that already has that many (itself and its ancestors, without
+    the root) adds a failed node with the error `limit`; the step and the node
+    that sent it go on. A `child` request is answered with that error and
+    makes no node; the node that sent it gets the error too. A missing parser
+    (rule 51) is named first. A hunt does not apply this rule: it limits the
+    levels of contents (hunting.md).
 
 ## Worked example: an appended tar (`overlay.tar-append`)
 
@@ -377,4 +390,4 @@ records (`child` of kind `object`, a member, a deref).
 Rules 45 to 50 have their cases, with the same names, in `rust/pparse-core/tests/driver.rs` and
 `python/tests/test_driver.py` (`rule_45_...` to `rule_50_...`). The json plugin uses all of them; its runs with
 budget one, fresh contexts and both hosts compare whole trees.
-Rules 51 to 53 have theirs in `python/tests/test_identify.py`, against both hosts.
+Rules 51 to 54 have theirs in `python/tests/test_identify.py`, against both hosts.

@@ -104,7 +104,7 @@ pub struct Verification {
 }
 
 /// How a derived, spliced or slice source is made.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Derivation {
     pub codec: String,
     pub params: ValueId,
@@ -819,6 +819,11 @@ impl Store {
             span: t.span,
             required: t.required,
         }))
+    }
+
+    /// Whether a parser begins with a content in this node: its initial state is null (rule 54).
+    pub fn begins(&self, r: NodeRef) -> bool {
+        self.thunks.get(&r.id).is_some_and(|t| self.values.get(t.init) == Value::Null)
     }
 
     pub fn set_state(&mut self, r: NodeRef, state: &Value) -> Result<()> {

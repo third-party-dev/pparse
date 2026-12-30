@@ -316,23 +316,19 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         .unwrap_or(codec);
         unipath.push_str(&alloc::format!("#dat+{name}:/"));
         let pid = self.store.intern(params).map_err(|_| String::from("params over the limits"))?;
-        let place = (input.source, input.offset, input.length);
-        let same = |id: &&u64| {
-            let d = self.store.source(**id).ok().and_then(|s| s.derivation.as_ref());
-            d.is_some_and(|d| d.codec == codec && d.params == pid && d.inputs == *inputs)
-        };
-        if let Some(id) = self.derived_from.get(&place).and_then(|ids| ids.iter().find(same)) {
+        let made = Derivation { codec: codec.into(), params: pid, inputs: inputs.to_vec() };
+        if let Some(id) = self.derived_from.get(&made) {
             return Ok(*id);
         }
         let depth = 1 + inputs.iter().map(|i| self.derived_depth(i.source)).max().unwrap_or(0);
         if join {
-            return self.join(&unipath, inputs, pid, place, depth);
+            return self.join(&unipath, made, depth);
         }
         let digest = self.store.fixed_put(params).map_err(|_| String::from("params over the limits"))?;
         let mapped = msg::map::length(params);
         let id = self.store.source_add(&unipath, SourceKind::Derived, mapped.map_or(EndState::Unknown, EndState::Final));
-        self.store.source_set_derivation(id, Some(Derivation { codec: codec.into(), params: pid, inputs: inputs.to_vec() })).map_err(|_| String::from("store"))?;
-        self.derived_from.entry(place).or_default().push(id);
+        self.store.source_set_derivation(id, Some(made.clone())).map_err(|_| String::from("store"))?;
+        self.derived_from.insert(made, id);
         if let Some(length) = mapped {
             self.maps.of.insert(id, map::Mapped::new((codec.into(), version, digest), enc(params), inputs, length, depth));
         } else if let Some(run) = DerivedRun::new(codec, version, digest, enc(params), inputs, depth) {
@@ -364,15 +360,15 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
                 return None;
             }
             self.filled.insert(id, value.to_vec());
-            self.derived_from.entry((0, 0, n)).or_default().push(id);
+            self.derived_from.entry(d).or_insert(id);
             return Some(());
         }
-        let first = *d.inputs.first()?;
+        d.inputs.first()?;
         let depth = 1 + d.inputs.iter().map(|i| self.derived_depth(i.source)).max().unwrap_or(0);
         if depth > self.config.derived_depth {
             return None;
         }
-        self.derived_from.entry((first.source, first.offset, first.length)).or_default().push(id);
+        self.derived_from.entry(d.clone()).or_insert(id);
         if d.codec == JOIN {
             let mut length = 0u64;
             let mut pieces = Vec::with_capacity(d.inputs.len());
@@ -393,16 +389,16 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         Some(())
     }
 
-    fn join(&mut self, unipath: &str, inputs: &[Extent], params: crate::values::ValueId, place: (u64, u64, u64), depth: usize) -> core::result::Result<u64, String> {
+    fn join(&mut self, unipath: &str, made: Derivation, depth: usize) -> core::result::Result<u64, String> {
         let mut length = 0u64;
-        let mut pieces = Vec::with_capacity(inputs.len());
-        for i in inputs {
+        let mut pieces = Vec::with_capacity(made.inputs.len());
+        for i in &made.inputs {
             pieces.push((length, *i));
             length = length.checked_add(i.length).ok_or_else(|| String::from("the inputs are too long"))?;
         }
         let id = self.store.source_add(unipath, SourceKind::Derived, EndState::Final(length));
-        self.store.source_set_derivation(id, Some(Derivation { codec: JOIN.into(), params, inputs: inputs.to_vec() })).map_err(|_| String::from("store"))?;
-        self.derived_from.entry(place).or_default().push(id);
+        self.store.source_set_derivation(id, Some(made.clone())).map_err(|_| String::from("store"))?;
+        self.derived_from.insert(made, id);
         self.joined.insert(id, Joined { pieces, depth });
         Ok(id)
     }
@@ -414,14 +410,13 @@ impl<P: Plugins, S: Sources, L: Policy> Driver<P, S, L> {
         let length = u64::try_from(*length).ok().filter(|n| inputs.is_empty() && (1..=1 << 16).contains(&value.len()) && n % value.len() as u64 == 0);
         let length = length.ok_or_else(|| String::from(WANTS))?;
         let pid = self.store.intern(params).map_err(|_| String::from("params over the limits"))?;
-        let place = (0, 0, length);
-        let same = |id: &&u64| self.store.source(**id).ok().and_then(|s| s.derivation.as_ref()).is_some_and(|d| d.params == pid);
-        if let Some(id) = self.derived_from.get(&place).and_then(|ids| ids.iter().find(same)) {
+        let made = Derivation { codec: FILL.into(), params: pid, inputs: Vec::new() };
+        if let Some(id) = self.derived_from.get(&made) {
             return Ok(*id);
         }
         let id = self.store.source_add("dat+fill:/", SourceKind::Derived, EndState::Final(length));
-        self.store.source_set_derivation(id, Some(Derivation { codec: FILL.into(), params: pid, inputs: Vec::new() })).map_err(|_| String::from("store"))?;
-        self.derived_from.entry(place).or_default().push(id);
+        self.store.source_set_derivation(id, Some(made.clone())).map_err(|_| String::from("store"))?;
+        self.derived_from.insert(made, id);
         self.filled.insert(id, value.to_vec());
         Ok(id)
     }

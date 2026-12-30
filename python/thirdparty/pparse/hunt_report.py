@@ -28,6 +28,10 @@ _TOP = (1 << 64) - 1
 _MOVES = {*range(0x202A, 0x202F), *range(0x2066, 0x206A), 0x200E, 0x200F, 0x2028, 0x2029}
 
 
+#: Why a search ended before the end of a content.
+ENDED = "a limit is reached (--decoded)"
+
+
 @dataclass
 class Style:
     form: str = "tree"  # tree, list or json
@@ -383,13 +387,17 @@ class Report:
     def _speaks(self, c: NodeRef) -> bool:
         """Whether the tree has something to say about a content."""
         v = self._map_of(c)
-        if self.style.all or c in self.names.of or any(v.get(k) is not None for k in ("not_examined", "error", "not_kept")):
+        if self.style.all or c in self.names.of or self._ended(c) or any(v.get(k) is not None for k in ("not_examined", "error", "not_kept")):
             return True
         same = v.ints("same")
         if len(same) == 3:
             first = self.first.get(tuple(same))
             return first is not None and first.found
         return any(self._level(f) <= self.style.least or any(map(self._speaks, self._below(f, "content"))) for f in self._below(c, "finding"))
+
+    def _ended(self, c: NodeRef) -> bool:
+        """Whether the search in a content ended at a limit before its end (hunting.md, "sweep", in a mapped source)."""
+        return any(e.code == "limit" for _, e in self.store.errors(c))
 
     def _held(self, f: NodeRef, source: int, out: Set[tuple]) -> None:
         """The ranges of what this finding holds that the tree shows as something, if they are bytes of ``source``."""
@@ -573,7 +581,7 @@ class Report:
         format = value.text("format") or ""
         single = len(all_) == 1 and missing == 0
         # What divides a disk: child number N is part N (spec/disks.md).
-        disk = self.scanner.driver("dev", format) is not None
+        disk = self._driver(format, "dev")
         shown_ones = more = 0
         for c in all_:
             v = store.node(c)
@@ -585,7 +593,7 @@ class Report:
                 self.ids[c] = id
             r_ = v.span
             own = max(r_.offset - span.offset, 0) if r_ is not None and r_.source == span.source else None
-            label = _label(value, own, disk)
+            label = _label(value, own, disk is not None)
             way = "%s%s/%s" % (before, at, label)
             url = self._url(inner, format, value, own, r_, single, disk)
             same = None
@@ -597,7 +605,9 @@ class Report:
                 self.first[key] = _First(number, way, bool(self._below(c, "finding")))
             error = value.text("error")
             unseen = value.get("not_examined") is not None
-            why = "a limit is reached (--decoded)" if error == "limit" else "nothing can be read" if error is None else error if unseen else "the data is " + error
+            why = ENDED if error == "limit" else "nothing can be read" if error is None else error if unseen else "the data is " + error
+            ended = not unseen and self._ended(c)
+            self.counts.unseen += ended
             cut = "only the first %d bytes: " % (r_.length if r_ is not None else 0)
             space = _Space(r_ or span, value.name() or b"", url, way, id, inner.depth)
             if style.form == "json":
@@ -615,6 +625,8 @@ class Report:
                     r.text("same", "%s.%d" % (self.file.id, same.number))
                 if unseen:
                     r.yes("not_examined")
+                if ended:
+                    r.text("stopped", "limit")
                 self.out.append(r.end())
             elif style.form == "list":
                 if unseen:
@@ -623,6 +635,8 @@ class Report:
                     self.out.append("# the same: %s as %s\n" % (way, same.way))
                 elif error is not None:
                     self.out.append("# %s%s: %s\n" % (cut, way, why))
+                if ended:
+                    self.out.append("# searched only in part: %s: %s\n" % (way, ENDED))
             elif not quiet:
                 if not self._speaks(c):
                     self._counts_only(c)
@@ -633,6 +647,8 @@ class Report:
                     self._counts_only(c)
                     continue
                 about = "not examined: " + why if unseen else "the same as " + same.way if same is not None else cut + why if error is not None else ""
+                if ended:
+                    about += ("; " if about else "") + "searched only in part: " + ENDED
                 if about:
                     self._line(inner.depth, label, about)
                 if not unseen and same is None:
@@ -645,7 +661,7 @@ class Report:
         if f in self.related and not quiet:
             self.out.append(self.related[f].print(style.form, inner.depth, inner.id, lambda who: self.ids.get(who, "")))
 
-    def _url(self, inner: _Space, format: str, value: Map, own: Optional[int], r: Optional[Span], single: bool, disk: bool) -> str:
+    def _url(self, inner: _Space, format: str, value: Map, own: Optional[int], r: Optional[Span], single: bool, disk: Optional[str]) -> str:
         """The unipath of a content's bytes."""
         name, n = value.name(), value.int("occurrence")
         if name is not None and self._driver(format) is not None:
@@ -656,8 +672,8 @@ class Report:
         if parser is None:
             return inner.url
         at = value.ints("at")
-        if disk and len(at) == 1:
-            return "%s#dev+%s:/?id.index=%d" % (inner.url, format, at[0])
+        if disk is not None and len(at) == 1:
+            return "%s#dev+%s:/?id.index=%d" % (inner.url, disk, at[0])
         if self.scanner.driver("dat", format) is not None and len(at) == 1:
             return "%s#dat+%s:/%s" % (inner.url, format, "" if at == [0] and single else "?id.index=%d" % at[0])
         return "%s#%s" % (inner.url, self._by_place(parser, "/".join(map(str, at))))
@@ -698,17 +714,18 @@ class Report:
 
     def _opens(self, format: str) -> str:
         """The part of a path that opens a format: its driver, or without one, its parser."""
-        if self.scanner.driver("dev", format) is not None:
-            return "dev+%s:/" % format
+        disk = self._driver(format, "dev")
+        if disk is not None:
+            return "dev+%s:/" % disk
         d, e = self._driver(format), self.scanner.entry(format)
         return self._by_place(e, "") if d is None and e is not None else "ns+%s:/" % (d or format)
 
-    def _driver(self, format: str) -> Optional[str]:
-        """The name that a format has in ``ns+NAME``, if there is one. That of a plugin can be spelled in another way than its id."""
-        if self.scanner.driver("ns", format) is not None:
+    def _driver(self, format: str, type: str = "ns") -> Optional[str]:
+        """The name that a format has in ``ns+NAME`` or ``dev+NAME``, if there is one. That of a plugin can be spelled in another way than its id."""
+        if self.scanner.driver(type, format) is not None:
             return format
         e = self.scanner.entry(format)
-        return next((d[3:] for d in e.drivers if d.startswith("ns+")), None) if e is not None else None
+        return next((d[len(type) + 1 :] for d in e.drivers if d.startswith(type + "+")), None) if e is not None else None
 
     def _by_place(self, e, steps: str) -> str:
         """A node by its place. A profile always has a driver of its own, so what comes here is parsed as its plugin does it without one."""

@@ -438,6 +438,11 @@ class Store:
             return None
         return ThunkView(r, ParserIdentity(*t.parser), _dec(t.init), t.span, t.required)
 
+    def begins(self, r: NodeRef) -> bool:
+        """Whether a parser begins with a content in this node: its initial state is null (rule 54)."""
+        t = self.thunks.get(r.id)
+        return t is not None and t.init == NULL
+
     def set_state(self, r: NodeRef, state: Any) -> None:
         n = self._row(r)
         self.held -= len(n.state)

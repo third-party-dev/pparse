@@ -294,7 +294,7 @@ The limit for memory is also the one place where the two hosts can differ. The s
 
 pparse goes on behind a finding that is right, and doesn't search its inside byte by byte. That's faster, and it avoids false alarms: a tensor is full of numbers, and some of them look like the start of something. But a place that nobody searches is a good place to hide in. `--everything` searches there, too.
 
-There are limits for the hostile case, such as an archive that unpacks to ten million times its size. They hold for each file, and each has an option. There can be 16 containers in one another (`--levels`), 100,000 things in containers (`--contents`), 256 MiB of unpacked bytes and 20 times the file (`--decoded`), and 256 MiB of memory for the findings (`--memory`). If one is reached, the output says what wasn't examined. A finding too large for that memory is `likely`, and the reason is among its data. You can then parse it by itself.
+There are limits for the hostile case, such as an archive that unpacks to ten million times its size. They hold for each file, and each has an option. There can be 16 containers in one another (`--levels`), 100,000 things in containers (`--contents`), 256 MiB of unpacked bytes and 20 times the file (`--decoded`), and 256 MiB of memory for the findings (`--memory`). If one is reached, the output says what wasn't examined. A part of a disk or an update that was searched up to the limit is listed as `searched only in part`. A finding too large for that memory is `likely`, and the reason is among its data. You can then parse it by itself.
 
 Three things a hunt can't do:
 

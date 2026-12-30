@@ -2,8 +2,10 @@
 
 import base64
 import hashlib
+import json
 import os
 import random
+import re
 import struct
 import unittest
 import zipfile
@@ -144,6 +146,43 @@ class Ota(Disks):
         self.assertRegex(said, r"pieces.json +json, sure")
         self.assertRegex(self.reports(self.file(noise + whole[:20000])), r"@3001 +android_ota, \w+, 20000 bytes, end claimed, cut")
         self.assertNotIn("android_ota", self.reports(self.file(noise + whole[:24] + noise + noise)))
+
+    def test_the_paths_of_a_hunt(self):
+        """Each one opens the partition that it is said of, with the driver, and not with a parser of one version."""
+        files = {"boot/payload.bin": "android-ota", "disks/super.img": "android-super", "disks/tiny.simg": "android-sparse"}
+        for file, driver in files.items():
+            path = os.path.join(FIXTURES, *file.split("/"))
+            records = [json.loads(line) for line in self.reports(path, "--as", "json").splitlines()]
+            top = next(r["id"] for r in records if r["record"] == "finding")
+            parts = [r for r in records if r["record"] == "content" and r["parent"] == top and r["kind"] == "entry"]
+            self.assertTrue(parts, file)
+            for r in parts:
+                with self.subTest(r["path"]):
+                    self.assertEqual(r["path"], "file://%s#dev+%s:/?id.index=%d" % (path, driver, r["at"][0]))
+                    got = self.same("get", r["path"], "--bytes").stdout
+                    self.assertEqual(len(got), r["length"])
+                    if "name" in r:
+                        self.assertEqual(got, self.same("get", "%s#dev+%s:/?id.name=%s" % (path, driver, r["name"]), "--bytes").stdout)
+            self.assertNotIn("ns+pparse", self.reports(path, "--as", "list", "--paths"))
+
+    def test_a_limit_ends_the_search_in_a_part(self):
+        """The first partition takes all that the hunt may unpack. The second one has a finding, which is not reached: the report says so."""
+        big = random.Random(8).randbytes(BLOCK) * 768  # 3 MiB
+        p = MADE.Payload()
+        p.full(b"system", big, [(MADE.XZ, [(0, 512)]), (MADE.XZ, [(512, 256)])])
+        p.full(b"vbmeta", MADE.read("boot/vbmeta.img").ljust(BLOCK, b"\0"), [(MADE.XZ, [(0, 1)])])
+        path = self.file(p.bytes())
+        why = "a limit is reached (--decoded)"
+        self.assertIn("avb", self.reports(path))
+        self.assertNotIn(why, self.reports(path))
+        tree, rows, records = (self.reports(path, "--decoded", "1", *more) for more in ((), ("--as", "list"), ("--as", "json")))
+        self.assertNotIn("avb", tree)
+        self.assertRegex(tree, r"vbmeta +searched only in part: " + re.escape(why))
+        self.assertIn("# searched only in part: 0/vbmeta: %s\n" % why, rows)
+        records = [json.loads(line) for line in records.splitlines()]
+        stopped = [r["name"] for r in records if r.get("stopped") == "limit"]
+        self.assertIn("vbmeta", stopped)
+        self.assertEqual(records[-1]["not_examined"], len(stopped))
 
 
 if __name__ == "__main__":

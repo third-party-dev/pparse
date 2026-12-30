@@ -131,6 +131,7 @@ class MaxDepth(Policy):
 # Which unloaded node a background load takes next (host-semantics rule 41). It never changes what a
 # plugin sees, only the order of loads nobody asked for.
 BREADTH, DEPTH = "breadth", "depth"
+TOO_DEEP = ("limit", "parsers nest too deep")
 
 
 @dataclass(frozen=True)
@@ -143,6 +144,7 @@ class Config:
     derived_keep: int = 1 << 24  # derived output kept behind the read offset
     stuck_bytes: int = 1 << 32  # what a parser with a live state may be given for nothing, in steps in a row (rule 11a)
     derived_depth: int = 16  # how many derived sources can be made from one another (rule 53)
+    parser_depth: int = 16  # how many parsers can begin in one another, below the root (rule 54)
     #: what the store of a hunt may hold, in bytes (``Store.held``): near it, what is below its findings is unloaded, and then no more findings are kept
     hunt_memory: int = 256 << 20
     hunt_levels: int = 16  # how many contents of containers may be in one another, and how many there may be in all
@@ -393,7 +395,7 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
         #: what the user gave beside the file, by name (``give``)
         self._gifts: Dict[str, list] = {}
         #: the derived sources by where their first input is
-        self._derived_from: Dict[tuple, list] = {}
+        self._derived_from: Dict[tuple, int] = {}  # the codec, the digest of the params and the inputs of a derived source: its id
         #: derived sources whose codec has the state, the least recently used first
         self._codec_sessions: List[int] = []
         self._scanner = None
@@ -1126,6 +1128,17 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
         except StoreError:
             raise _internal(message) from None
 
+    def _parsers_nest_too_deep(self, node: NodeRef) -> bool:
+        """Rule 54: whether no more parsers may begin below the node. A hunt limits the levels of contents instead."""
+        if self.config.hunt:
+            return False
+        begun = 0
+        parent = self.store.parent(node)
+        while parent is not None:  # the root does not count
+            begun += self.store.begins(node)
+            node, parent = parent, self.store.parent(parent)
+        return begun >= self.config.parser_depth
+
     def _plan(self, ctx: _Ctx, out: msg.Output):
         limits = self.config.limits
         # Status rules (rules 2 and 18).
@@ -1151,6 +1164,14 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
         opened: Dict[int, int] = {}  # nodes this output opens: the length they have
         closed: Set[NodeRef] = set()
         shadow: Dict[tuple, bytes] = {}
+        deep: Optional[bool] = None  # asked for once, and only when a parser is to begin
+
+        def too_deep() -> bool:
+            nonlocal deep
+            if deep is None:
+                deep = self._parsers_nest_too_deep(ctx.node)
+            return deep
+
         for op in out.ops:
             if isinstance(op, msg.AddOp):
                 parent = self._target(ctx, op.parent, locals_, True)
@@ -1201,7 +1222,10 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
                     version = None
                 if version is None:
                     # A failed node, not a failed step.
-                    ops.append(("missing", op.local, parent, op.parser, op.span, op.kind))
+                    ops.append(("missing", op.local, parent, ("unsupported", "no plugin for the parser " + op.parser), op.span, op.kind))
+                    continue
+                if op.init_state is None and too_deep():
+                    ops.append(("missing", op.local, parent, TOO_DEEP, op.span, op.kind))
                     continue
                 fixed = self._resolve_fixed(ctx, op.fixed, op.parser)
                 ops.append(("thunk", op.local, parent, op.parser, version, fixed, op.init_state, op.span, op.required, op.kind))
@@ -1263,7 +1287,9 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
                     parser, fixed = self._profile_plugin(parser) or parser, msg.FromProfile(parser)
                     version = self.plugins.version(parser)
                 if version is None:
-                    requests.append(("unknown_parser", req))
+                    requests.append(("no_child", req, ("unsupported", "no plugin for the parser " + req.parser), "unknown parser"))
+                elif req.init_state is None and too_deep():
+                    requests.append(("no_child", req, TOO_DEEP, TOO_DEEP[1]))
                 else:
                     requests.append(("child", req, parser, version, self._resolve_fixed(ctx, fixed, parser)))
             elif isinstance(req, msg.DerefReq):
@@ -1375,10 +1401,10 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
                 locals_[local] = self.store.thunk_add(resolve(parent), ParserIdentity(parser, version, digest), init, span, required, kind)
                 self._mark_past_end(locals_[local], span)
             elif tag == "missing":
-                _, local, parent, parser, span, kind = op
+                _, local, parent, error, span, kind = op
                 n = locals_[local] = self.store.node_add(resolve(parent), kind or "node", span, own, None)
                 self._mark_past_end(n, span)
-                self.store.error_add(n, "unsupported", "no plugin for the parser " + parser)
+                self.store.error_add(n, *error)
                 self.store.set_failed(n, True)
             elif tag == "overlay":
                 _, kind, target, by, detail = op
@@ -1402,13 +1428,13 @@ class Driver(DerefMixin, DeriveMixin, FieldsMixin, IdentifyMixin, StoppedMixin, 
         children: List[NodeRef] = []
         early: List[Tuple[int, Any]] = []
         for preq in requests:
-            if preq[0] == "unknown_parser":
+            if preq[0] == "no_child":
                 # Recorded, or the node would not be seen to have its answer. What the parser makes of the answer need
-                # not say that a plugin is missing, so the node does.
-                req = preq[1]
+                # not say why there is no child, so the node does.
+                _, req, error, answer = preq
                 self._record_request(node, req)
-                self.store.error_add(node, "unsupported", "no plugin for the parser %s" % req.parser)
-                early.append((req.id, msg.ErrorReply(msg.StepError("unsupported", "unknown parser"))))
+                self.store.error_add(node, *error)
+                early.append((req.id, msg.ErrorReply(msg.StepError(error[0], answer))))
             elif preq[0] == "plain":
                 self._record_request(node, preq[1])
                 self._serve(node, preq[1])
