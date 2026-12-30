@@ -224,7 +224,10 @@ fn is_prefix(p: &N, f: &N, path: &str, nested: bool) -> Result<(), String> {
         // A root that ends cleanly between two children holds aggregates (a member count) that the
         // whole file has more of.
         let aggregate = path == "root" && p.children.len() < f.children.len();
-        if p.value != f.value && !aggregate {
+        // A name in a cpio archive whose bytes come later, with another name of the file.
+        let says = |n: &N, word: &str| n.value.windows(word.len()).any(|w| w == word.as_bytes());
+        let waits = p.kind == "entry" && f.kind == "entry" && p.value != f.value && says(f, "hardlink") && !says(p, "hardlink") && says(p, "nlink");
+        if p.value != f.value && !aggregate && !waits {
             return Err(format!("{path}: value differs"));
         }
     }
@@ -299,6 +302,10 @@ fn check(suite: &'static Suite, parser: &str, fixture: &str, data: &[u8], whole:
         // The end-of-archive blocks are optional: the archive is whole after its last entry's padding.
         used = whole.root.children.last().and_then(|c| c.span).map(|s| (s.offset + s.length).div_ceil(512) as usize * 512).unwrap_or(used);
     }
+    if parser == "cpio" && !data.windows(2).any(|w| w == b"\x1f\x8b") {
+        // So are the zeros behind the last header.
+        used = data.windows(11).rposition(|w| w == b"TRAILER!!!\0").map_or(used, |at| at + 11);
+    }
     // Profiles of the flatbuffers plugin.
     let tables = suite.tables.contains(&parser);
     if tables || suite.padded.contains(&parser) {
@@ -329,6 +336,12 @@ fn check(suite: &'static Suite, parser: &str, fixture: &str, data: &[u8], whole:
             // fewer of them (yannt-zhem).
             fewer_numbers(&mut p.root, &whole.root);
         }
+        for (a, b) in p.root.children.iter_mut().zip(&whole.root.children) {
+            // It goes to the end of the file, wherever that is.
+            if a.kind == "trailing" && b.kind == "trailing" && !a.cut {
+                (a.span, a.cut) = (b.span, a.children.is_empty());
+            }
+        }
         is_prefix(&p.root, &whole.root, "root", false).unwrap_or_else(|e| panic!("{ctx}: not a prefix of the whole tree: {e}"));
         // A source of the chain is never longer than the whole file's version of it.
         for (id, len) in &p.sources {
@@ -337,9 +350,11 @@ fn check(suite: &'static Suite, parser: &str, fixture: &str, data: &[u8], whole:
             }
         }
         if cut < used {
-            let cut_root = p.root.cut || p.state != RunState::Done || ((tables || suite.random_access.contains(&parser) || messages) && any_cut(&p.root));
+            let cut_root = p.root.cut || p.state != RunState::Done || ((tables || parser == "cpio" || suite.random_access.contains(&parser) || messages) && any_cut(&p.root));
             // A message can end after any of its fields.
-            let between = messages && nodes(&p.root) < nodes(&whole.root);
+            // And what is behind an archive has an end of its own.
+            let behind = parser == "cpio" && p.root.children.last().is_some_and(|c| c.kind == "trailing");
+            let between = (messages || behind) && nodes(&p.root) < nodes(&whole.root);
             let clean_boundary = !p.root.cut && p.root.span.is_some_and(|s| s.length as usize <= cut) && p.root.children.len() < whole.root.children.len();
             assert!(cut_root || clean_boundary || between, "{ctx}: the root looks complete: state {:?}", p.state);
         } else {

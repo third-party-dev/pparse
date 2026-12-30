@@ -41,6 +41,7 @@ members = [
     "plugins/ext4",
     "plugins/squashfs",
     "plugins/ubi",
+    "plugins/ubifs",
     "plugins/mbr",
     "plugins/bzip2",
     "plugins/lz4",

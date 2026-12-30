@@ -51,6 +51,7 @@ MORE = {
     "ext4": ["test_probe"],
     "squashfs": ["test_probe"],
     "ubi": ["test_probe"],
+    "ubifs": ["test_probe", "test_ubi"],
     "iso9660": ["test_probe", "test_udf"],
     "udf": ["test_probe"],
     "qcow2": ["test_probe"],

@@ -229,10 +229,38 @@ There are six compressions, and pparse reads all of them. Before 2009 there were
 
 The tables are at the end. If an image is cut, there's no list of files left, and pparse can only say so. `pparse hunt` still finds what lies unpacked in it.
 
+## UBIFS: nothing is written twice
+
+A flash chip can't change a byte in place. It has to erase a whole block first, and a block survives that only some thousand times. In a phone or a router without a real disk, [UBI](firmware.md) spreads this wear over the chip, and **UBIFS** is the file system on top.
+
+It never changes anything. If a file gets a new line, the new block of the file is written to a free place, and with it a number that counts up. The old block stays where it was until its erase block is needed. Everything on the chip is such a **node**: a name, an inode, or up to 4 KiB of a file.
+
+*How does anybody find the newest ones?* With an index, a tree that leads from a file to its nodes. It would be slow to write a new one for each change, so UBIFS only notes in a log which erase blocks have got new nodes. If the power fails, Linux reads those nodes again at the next start. pparse does the same, but writes nothing.
+
+`journal.ubifs` is such a file system. Its index knows a file `docs/old.txt` and a `docs/lines.txt` with 10,890 bytes. After that, the first one was deleted, the second one was cut to 5,000 bytes, and `docs/new.json` was written:
+
+```console
+$ pparse parse journal.ubifs --depth 1 | head -1 | cut -c1-300
+node @1:0+131072 = 40003([["version", 4], ["uuid", "00010203-0405-0607-0809-0a0b0c0d0e0f"], ["compression", "zlib"], ["block_size", 4096], ["erase_size", 8192], ["size", 131072], ["features", []], ["state", "dirty"], ["journal", "replayed"]])
+$ pparse parse journal.ubifs --depth 1 | grep -o '"docs/[a-z.]*"\], \["size", [0-9]*'
+"docs/empty"], ["size", 0
+"docs/holes"], ["size", 12292
+"docs/new.json"], ["size", 829
+"docs/second"], ["size", 6
+"docs/lines.txt"], ["size", 5000
+$ pparse get 'journal.ubifs#ns+ubifs:/docs/new.json#ns+json:/one'
+array @3:8+9
+  int @3:9+1 = 1
+  int @3:12+1 = 2
+  int @3:15+1 = 3
+```
+
+If the index itself is damaged, pparse reads every node on the chip and takes the newest of each. The root says so with an error, because a file that was deleted long ago can come back that way.
+
 ## If something is wrong
 
 Chains are the weak spot: one wrong number, and a file goes on in the middle of another. pparse remembers every cluster that it has given to a file. If one comes up a second time, the file gets the error `one of its clusters belongs to something else, or is there twice`, and the bytes up to there. The same check ends a chain that runs in a circle, and it's there for the blocks of ext4, too.
 
 ## Summary
 
-A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. A disc has every file in one piece, but up to three names for it. SquashFS packs each block, and its tables, too. What was deleted keeps its name for a while, and what's damaged is given up to the damage.
+A file system is a list of names, a list of blocks, and a list of what's free. pparse reads them and gives you each file under its path, in the right order, whether it's in one piece or in many. FAT follows a chain through a table, and exFAT does so only for files in pieces. ext4 has an inode for each file, with a list of blocks or of extents. A disc has every file in one piece, but up to three names for it. SquashFS packs each block, and its tables, too. UBIFS never changes a block, so the newest one counts. What was deleted keeps its name for a while, and what's damaged is given up to the damage.
