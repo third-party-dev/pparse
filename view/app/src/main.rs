@@ -38,6 +38,8 @@ fn page(path: &str) -> Option<(&'static str, &'static [u8], &'static str)> {
     })
 }
 
+const NO_DISPLAY: &str = "no window can be opened: there is no display here, or this user may not use it (DISPLAY, WAYLAND_DISPLAY). In a terminal: pparse-view tui FILE";
+
 enum Happens {
     Page(Json),
     /// A script for the page, from the session of this number.
@@ -132,6 +134,8 @@ fn run(a: cli::Args) -> Result<(), String> {
         Some(n) => format!("{} – pparse", n.to_string_lossy().replace(char::is_control, "·")),
         None => "pparse".into(),
     };
+    // The event loop would panic.
+    gtk::init().map_err(|_| NO_DISPLAY)?;
     let events = EventLoopBuilder::<Happens>::with_user_event().build();
     let proxy = events.create_proxy();
     let window = WindowBuilder::new().with_title(title(&file)).with_inner_size(tao::dpi::LogicalSize::new(1360.0, 860.0)).build(&events).map_err(|e| e.to_string())?;

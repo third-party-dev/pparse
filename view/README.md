@@ -3,6 +3,12 @@
 Looks into a file as pparse sees it: the tree of its nodes, the bytes of every layer, and the way between them. One **session** (a program, `rust/`) holds one parse.
 The **views** (`web/`) are pages of their own that hang on it, and a shell shows them: the VS Code extension (`extension/`) or the native app (`app/`). The views for a terminal
 (`rust/src/tui/`) are programs of their own. All that show the same file share its session, so they move together.
+The native app also has an **Explorer** beside Tree. Mixed formats expose a collapsed italic *node-tree* with the complete parse and a namespace branch with names folded by slash, dot or both. The fold selector offers Auto and None too. The address bar above the dock shows the selected object's unipath. Ctrl+L edits it and Copy copies it. A location must be present in the loaded parse.
+
+Run `pparse-view tui explorer FILE` for the terminal Explorer. Arrows move, Enter opens a branch, Backspace goes up, f cycles folding, Ctrl+F searches, Ctrl+L edits the address and y copies it. Each page holds 200 entries. Press m on an expanded branch to load the next page.
+
+`pparse-view explore FILE [UNIPATH] [--json] [--depth N] [--fold SPEC]` lists the same projection for scripts. The default depth is 3 and the maximum is 64.
+
 Messages: [PROTOCOL.md](PROTOCOL.md). It lives in the repository of pparse and has its version, but pparse needs nothing of it: a workspace of its own (`rust/`), which uses pparse's crates.
 
 In the top folder of pparse, `./do build` builds the program with everything else, and `./do build-vsix` makes the VSIX in `dist/`, with the program and pparse's plugins in it. `./do build pparse-vsix` in yannt-ws

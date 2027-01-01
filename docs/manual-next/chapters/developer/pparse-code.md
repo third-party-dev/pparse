@@ -224,3 +224,28 @@ Knowing the rooms isn't knowing what happens in them. But you can't watch anythi
 1. A tensor in a GGUF file shows a wrong shape. Name the two files you'd look at first. *(`rust/plugins/gguf/src/lib.rs`, and `docs` or `spec` of the format to see who is right.)*
 2. The message "wait with no outstanding request" appears. Find the line it comes from, in both hosts. Which numbered rule is it about?
 3. Someone wants to add a clock to the core, to print how long each step took. Where would the compiler stop them, and where could it go instead?
+
+## Explorer navigation in pparse-view
+
+The Explorer is a projection in `view/rust/src/explorer.rs`. It reads the same
+store as Tree. A namespace scope caches exact names, occurrence information
+and a display trie. Fold prefixes and node-tree are virtual entries. Their
+IDs include the parse node, branch kind and prefix segments, so the two
+appearances of a mixed format can expand independently.
+
+`Engine` supplies canonical addresses, a namespace-name index and a bounded
+address cache. Loading a parser clears cached addresses. The Explorer checks
+the real child count before reusing a scope. An estimated trie larger than
+32 MiB uses a sorted flat index. At most eight scope and fold combinations
+are cached.
+
+The CLI, native web view and terminal view use `explore`, `locate` and
+`breadcrumb` from the session. Locate opens existing parser branches along
+the requested route. The [session protocol](../../../../view/PROTOCOL.md)
+describes their request and response fields.
+
+From `view/rust`, `cargo test --test session explorer` exercises protocol,
+CLI and address round trips. `cargo test --lib explorer` checks folding.
+From `view`, `npm run check` checks the web types and `npm run build`
+builds the view assets. The native app's container acceptance tests run
+through `app/run.sh test` after `app/run.sh build`.

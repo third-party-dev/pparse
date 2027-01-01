@@ -23,7 +23,7 @@ async function http(method, path, body) {
   if (value?.error) throw new Error(`${path}: ${value.error}: ${value.message}`);
   return value;
 }
-const KEYS = { ArrowLeft: "\ue012", ArrowRight: "\ue014", ArrowDown: "\ue015", Enter: "\ue007", Alt: "\ue00a", Shift: "\ue008" };
+const KEYS = { Control: "\ue009", ArrowLeft: "\ue012", ArrowRight: "\ue014", ArrowDown: "\ue015", Enter: "\ue007", Alt: "\ue00a", Shift: "\ue008" };
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 const x = (...a) => execFileSync("xdotool", a.map(String), { env }).toString().trim();
 const shot = (name) => { if (process.env.SHOTS) execFileSync("import", ["-window", "root", join(process.env.SHOTS, `${name}.png`)], { env }); };
@@ -84,6 +84,29 @@ async function dialog(title, path) {
 }
 
 const tests = {
+  async "a click in Explorer reveals the canonical address"() {
+    const a = await start(sample);
+    await a.in("Explorer");
+    await a.click(".row button");
+    await soon(async () => assert.ok((await a.text(".row")).length > 1));
+    await a.click(".row:nth-child(2)");
+    await a.keys("Control", "l");
+    await a.in();
+    assert.equal(await a.run('return document.activeElement === document.querySelector(".address input")'), true);
+    const address = await soon(async () => {
+      const address = await a.run('return document.querySelector(".address input").value');
+      assert.match(address, /#(?:dat\+gzip|ns\+pparse):/);
+      return address;
+    });
+    await a.click(".address input");
+    await a.run('document.querySelector(".address input").value = "missing#ns+tar:/missing"');
+    await a.keys("Enter");
+    await soon(async () => assert.match((await a.text(".address [role=status]"))[0], /not in/));
+    await a.run('document.querySelector(".address input").value = arguments[0]', address);
+    await a.keys("Enter");
+    await soon(async () => assert.equal((await a.text(".address [role=status]"))[0], ""));
+    await a.end();
+  },
   async "a click in the tree moves the other views, and keys go along the layers"() {
     const a = await start(sample);
     await a.in("Tree");

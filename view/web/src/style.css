@@ -91,3 +91,12 @@ button.frame.last.is-field { border-style: dashed; }
 .codec-name { position: absolute; left: 50%; transform: translate(-50%, -50%); max-width: 68px; overflow: hidden; text-overflow: ellipsis; padding: 0 5px; border: 1px solid var(--c); border-radius: 8px; background: var(--bg); font: 11px/16px var(--vscode-font-family, system-ui, sans-serif); } .probe { position: absolute; visibility: hidden; }
 .scopes { display: flex; flex: none; gap: 5px; align-items: center; overflow-x: auto; scrollbar-width: none; position: relative; padding: 3px 10px; border-bottom: 1px solid var(--line); white-space: pre; font-size: 12px; } .scopes:empty { display: none; }
 .scope { flex: none; border: 0; padding: 0 3px; color: var(--c, inherit); max-width: 240px; overflow: hidden; text-overflow: ellipsis; } .scope:hover { text-decoration: underline; } .scope.now { font-weight: 600; background: color-mix(in srgb, var(--pick) 40%, transparent); } .scope.inner { opacity: .55; }
+
+
+.explorer .row { display: flex; align-items: center; height: 22px; white-space: nowrap; overflow: hidden; }
+.explorer .row.selected { background: var(--vscode-list-activeSelectionBackground, #25486b); }
+.explorer .says { flex-shrink: 0; }
+.address { padding: 4px 10px; border-bottom: 1px solid var(--line); }
+.address .bar { display: flex; align-items: center; gap: 4px; overflow: auto; white-space: nowrap; }
+
+.explorer-info { margin-left: auto; padding-left: 12px; color: var(--dim); font-style: normal; }

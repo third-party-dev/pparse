@@ -485,3 +485,20 @@ fn layers_are_side_by_side() {
     t.keys(&l, &["["]);
     t.see(&l, &["10,240 bytes", "‹1", "1›"]);
 }
+
+#[test]
+fn explorer_keeps_the_complete_parse_beside_the_namespace() {
+    if no_tmux() { return; }
+    let t = T::new("explorer", "100");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/compact.h5");
+    let pane = t.ask(&["new-session", "-d", "-P", "-F", "#{pane_id}", "-x", "160", "-y", "40",
+        PROGRAM, "tui", "explorer", "--plugins", PLUGINS, file.to_str().unwrap()]);
+    t.see(&pane, &["compact.h5"]);
+    t.keys(&pane, &["Enter"]);
+    t.see(&pane, &["node-tree", "ns+hdf5:/"]);
+    t.keys(&pane, &["Down", "Enter"]);
+    t.see(&pane, &["node-tree", "ns+hdf5:/", "| links"]);
+    t.keys(&pane, &["f"]);
+    t.see(&pane, &["node-tree", "ns+hdf5:/", "| links"]);
+    t.keys(&pane, &["q"]);
+}

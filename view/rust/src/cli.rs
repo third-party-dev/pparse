@@ -12,6 +12,7 @@ pub const USAGE: &str = "usage:
                                      or layers
   pparse-view connect FILE            the protocol (PROTOCOL.md) over stdin and stdout, in the session that all programs on this file share
   pparse-view serve [FILE]            the same in a session of its own; without FILE, the first request opens one
+  pparse-view explore FILE [UNIPATH] [--json] [--depth N] [--fold SPEC]
   pparse-view ask FILE                requests as lines of JSON on stdin, answers as lines of JSON
 
 options:
@@ -23,18 +24,27 @@ pub struct Args {
     pub plugins: Vec<PathBuf>,
     pub parser: Option<String>,
     pub rest: Vec<OsString>,
+    pub json: bool,
+    pub depth: usize,
+    pub fold: String,
 }
 
 /// `None`: the help was asked for and given.
 pub fn args(args: impl Iterator<Item = OsString>, usage: &str) -> Result<Option<Args>, String> {
     let mut args = args;
-    let mut out = Args { plugins: Vec::new(), parser: None, rest: Vec::new() };
+    let mut out = Args { plugins: Vec::new(), parser: None, rest: Vec::new(), json: false, depth: 3, fold: "auto".into() };
     let mut names = false;
     while let Some(a) = args.next() {
         match a.to_str() {
             _ if names => out.rest.push(a),
             Some("--") => names = true,
             Some("--plugins") => out.plugins.push(PathBuf::from(args.next().ok_or("--plugins takes a folder")?)),
+            Some("--json") => out.json = true,
+            Some("--depth") => out.depth = args.next().and_then(|v| v.to_str().and_then(|v| v.parse().ok())).filter(|v| *v <= 64).ok_or("--depth takes a number from 0 to 64")?,
+            Some("--fold") => {
+                out.fold = args.next().and_then(|v| v.into_string().ok()).ok_or("--fold takes a mode")?;
+                crate::explorer::Fold::parse(&out.fold)?;
+            }
             Some("--parser") => out.parser = Some(args.next().and_then(|p| p.into_string().ok()).ok_or("--parser takes a name")?),
             Some("--help" | "-h") => {
                 println!("{usage}");
@@ -78,6 +88,7 @@ pub fn run(list: Vec<OsString>) -> Result<(), String> {
     let words: Vec<&str> = a.rest.iter().map(|r| r.to_str().unwrap_or("")).collect();
     let file = |i: usize| PathBuf::from(&a.rest[i]);
     match words[..] {
+        ["explore", _] | ["explore", _, _] => explore(&a, &file(1), words.get(2).copied()),
         ["serve"] => own(a.plugins, None),
         ["serve", _] => own(a.plugins.clone(), Some((file(1), a.parser.clone()))),
         ["ask", _] => ask(a.plugins.clone(), file(1), a.parser.clone()),
@@ -142,5 +153,60 @@ fn ask(plugins: Vec<PathBuf>, file: PathBuf, parser: Option<String>) -> Result<(
         }
     }
     let _ = serving.join();
+    Ok(())
+}
+
+
+fn explore(args: &Args, file: &Path, unipath: Option<&str>) -> Result<(), String> {
+    use crate::session::{Answer, Session};
+    let registry = crate::engine::discover(&args.plugins);
+    let mut session = Session::new(registry, Default::default(), std::rc::Rc::new(|_| {}));
+    session.open_file(file, args.parser.as_deref()).map_err(|e| format!("{e:?}"))?;
+    fn ask(session: &mut Session, q: Json) -> Result<Json, String> {
+        match session.answer("explore-cli", &q).map_err(|e| format!("{e:?}"))? {
+            Answer::Json(value) => Ok(value),
+            _ => Err("unexpected bytes answer".into()),
+        }
+    }
+    let parent = match unipath {
+        Some(address) => {
+            let found = ask(&mut session, json!({"ask": "locate", "unipath": address, "fold": args.fold}))?;
+            Some(found["path"].as_array().and_then(|p| p.last()).ok_or("empty location")?["id"].clone())
+        }
+        None => None,
+    };
+    enum Action { Page(Option<Json>, usize, u64), Entry(Json, usize) }
+    let mut pending = vec![Action::Page(parent, 0, 0)];
+    let mut stdout = std::io::stdout().lock();
+    while let Some(action) = pending.pop() {
+        match action {
+            Action::Page(parent, depth, start) => {
+                if start == 0 {
+                    if let Some(id) = &parent {
+                        let entry = crate::explorer::Entry::parse(id)?;
+                        if entry.kind != crate::explorer::Kind::Fold {
+                            ask(&mut session, json!({"ask": "load", "node": crate::rows::node_id(entry.node)}))?;
+                        }
+                    }
+                }
+                let page = ask(&mut session, json!({"ask": "explore", "node": parent, "start": start, "count": 1000, "fold": args.fold}))?;
+                let entries = page["entries"].as_array().ok_or("missing entries")?;
+                let next = start + entries.len() as u64;
+                if next < page["total"].as_u64().unwrap_or(0) {
+                    pending.push(Action::Page(parent, depth, next));
+                }
+                pending.extend(entries.iter().rev().map(|entry| Action::Entry(entry.clone(), depth)));
+            }
+            Action::Entry(entry, depth) => {
+                if args.json {
+                    writeln!(stdout, "{}", json!({"depth": depth, "entry": entry})).map_err(|e| e.to_string())?;
+                } else {
+                    let rail = if entry["kind"] == "field" { "| " } else { "" };
+                    writeln!(stdout, "{}{}{}", "  ".repeat(depth), rail, entry["name"].as_str().unwrap_or("")).map_err(|e| e.to_string())?;
+                }
+                if depth < args.depth { pending.push(Action::Page(Some(entry["id"].clone()), depth + 1, 0)); }
+            }
+        }
+    }
     Ok(())
 }

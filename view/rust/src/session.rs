@@ -63,6 +63,7 @@ pub struct Session {
     engine: Option<Engine>,
     places: Option<Places>,
     overview: Option<Overview>,
+    explorer: crate::explorer::Explorer,
     selection: Option<Selection>,
     known: Known,
     /// Whether the parsers are asked where values were read.
@@ -108,7 +109,7 @@ fn pair(q: &Json, key: &str) -> Res<(u64, u64)> {
 
 impl Session {
     pub fn new(registry: Registry, stop: Stop, tick: Tick) -> Self {
-        Session { formats: Formats::new(&registry), registry, stop, tick, engine: None, places: None, overview: None, selection: None, known: Known::default(), asking: true, count: 0, all: false, kept: Default::default(), notes: Notes::default(), unsaved: None, data: None, about: None, seen: Default::default(), news: Vec::new() }
+        Session { formats: Formats::new(&registry), registry, stop, tick, engine: None, places: None, overview: None, explorer: Default::default(), selection: None, known: Known::default(), asking: true, count: 0, all: false, kept: Default::default(), notes: Notes::default(), unsaved: None, data: None, about: None, seen: Default::default(), news: Vec::new() }
     }
 
     /// Save notes in this folder. Without it they last as long as the session.
@@ -163,7 +164,10 @@ impl Session {
             "go" => self.go(view, q)?,
             "layers" => self.layers()?,
             "measure" => self.measure(q)?,
+            "explore" => self.explore(q)?,
+            "locate" => self.locate(q)?,
             "address" => self.address(q)?,
+            "breadcrumb" => self.breadcrumb(q)?,
             "save" => self.save(q)?,
             "fold" => self.fold(q)?,
             "find" => self.find(q)?,
@@ -194,7 +198,9 @@ impl Session {
             return self.import(path);
         }
         let engine = Engine::open(path, parser, &self.registry, self.stop.clone(), self.tick.clone())?;
+        self.explorer = Default::default();
         let root = engine.root;
+        self.explorer = Default::default();
         self.engine = Some(engine);
         let key = notes::sample(path);
         self.open_notes(key.map_err(|e| e.to_string()), None);
@@ -934,6 +940,7 @@ impl Session {
         };
         let engine = Engine::reopen(&e.dump, file, &self.registry, self.stop.clone(), self.tick.clone())?;
         let root = engine.root;
+        self.explorer = Default::default();
         self.engine = Some(engine);
         self.about = Some(about);
         // Its notes are apart from one's own on the same file. What is changed here is saved here, and the export stays as it is.
@@ -976,6 +983,143 @@ impl Session {
         let row = rows::row_of(self.store()?, node);
         let path = self.engine()?.address(row).ok_or_else(|| bad("pparse has no path for this node"))?;
         Ok(json!({"path": path}))
+    }
+
+    fn locate(&mut self, q: &Json) -> Res<Json> {
+        let explorer_id = q["node"].as_array().filter(|id| id.len() == 3).map(|_| crate::explorer::Entry::parse(&q["node"])).transpose().map_err(bad)?;
+        let target = if q["node"].is_null() { None } else if let Some(id) = &explorer_id { Some(id.node) } else { Some(self.node(q, "node")?) };
+        let joined = q["unipath"].as_array().map(|parts| parts.iter().map(|part| part.as_str().ok_or_else(|| bad("unipath parts must be strings"))).collect::<Res<Vec<_>>>()).transpose()?.map(|parts| parts.join("#"));
+        let address = joined.as_deref().or_else(|| q["unipath"].as_str());
+        if target.is_none() && address.is_none() {
+            return Err(bad("locate takes a parse node or a unipath"));
+        }
+        let fold = crate::explorer::Fold::parse(q["fold"].as_str().unwrap_or("auto")).map_err(bad)?;
+        let mut ancestors = std::collections::HashSet::new();
+        if let Some(mut node) = target {
+            if !self.store()?.is_current(node) { return Err(bad("this Explorer node is not there any more")); }
+            ancestors.insert(node);
+            while let Ok(Some(parent)) = self.store()?.parent(node) {
+                ancestors.insert(parent);
+                node = parent;
+            }
+        }
+        let is_prefix = |prefix: &str, address: &str| {
+            address.starts_with(prefix) || prefix.contains("?id.parser=")
+                && address.split('#').next() == prefix.split('#').next()
+        };
+        let requested_parts = address.map(|address| pparse_core::parse_unipath(&[address]).map_err(|error| bad(error.text()))).transpose()?;
+        let mut target_names = std::collections::HashMap::<NodeRef, Option<String>>::new();
+        let mut furthest = String::new();
+        let mut pending = std::collections::VecDeque::from([(None::<crate::explorer::Entry>, Vec::<Json>::new(), Vec::<usize>::new())]);
+        let mut visited = std::collections::HashSet::new();
+        let mut examined = 0;
+        let mut raw_match = None;
+        while let Some((parent, path, positions)) = pending.pop_front() {
+            if examined >= MOST_OPENED { return Err(bad("Explorer locate reached its search limit")); }
+            examined += 1;
+            if let (Some(parent), Some(address)) = (&parent, address) {
+                let engine = self.engine.as_ref().ok_or_else(|| bad("no file is open"))?;
+                let should_open = engine.away.is_none() && engine.store().node(parent.node).is_ok_and(|node| !node.loaded && !node.failed)
+                    && engine.address(parent.node).is_some_and(|prefix| is_prefix(&prefix, address));
+                if should_open {
+                    self.engine()?.load(parent.node)?;
+                    self.forget();
+                }
+            }
+            let engine = self.engine.as_ref().ok_or_else(|| bad("no file is open"))?;
+            let mut start = 0;
+            loop {
+                let page = self.explorer.page(engine, self.store()?, parent.as_ref(), fold, start, 1000).map_err(bad)?;
+                for (offset, entry) in page["entries"].as_array().unwrap().iter().enumerate() {
+                    let id = crate::explorer::Entry::parse(&entry["id"]).map_err(bad)?;
+                    if let (Some(wanted), Some(prefix)) = (address, entry["unipath"].as_str()) {
+                        if is_prefix(prefix, wanted) && prefix.len() > furthest.len() { furthest = prefix.into(); }
+                    }
+                    let mut way = path.clone();
+                    way.push(entry.clone());
+                    let mut at = positions.clone();
+                    at.push(start + offset);
+                    let matches = if let Some(wanted) = &explorer_id {
+                        wanted.id() == id.id()
+                    } else {
+                        target == Some(id.node) && entry["kind"] != "node-tree" && entry["kind"] != "fold"
+                            || address.is_some_and(|value| entry["unipath"].as_str() == Some(value))
+                    };
+                    if matches {
+                        let result = json!({"path": way, "positions": at});
+                        if entry["kind"] == "field" && explorer_id.is_none() { raw_match = Some(result); }
+                        else { return Ok(result); }
+                    }
+                    let key = entry["id"].to_string();
+                    let mut leads = if id.node == engine.root { true } else if let Some(address) = address {
+                        entry["unipath"].as_str().is_none_or(|prefix| is_prefix(prefix, address))
+                    } else { ancestors.contains(&id.node) };
+                    if leads && id.kind == crate::explorer::Kind::Fold && !id.prefix.is_empty() {
+                        if let Some(wanted) = explorer_id.as_ref().filter(|wanted| wanted.node == id.node && wanted.kind == crate::explorer::Kind::Fold) {
+                            leads = wanted.prefix.starts_with(&id.prefix);
+                        } else {
+                            let wanted = target_names.entry(id.node).or_insert_with(|| {
+                                if let Some(mut child) = target {
+                                    while let Ok(Some(parent)) = engine.store().parent(child) {
+                                        if parent == id.node {
+                                            return crate::explorer::exact(Tree { store: engine.store(), all: self.all, formats: &self.formats }, child);
+                                        }
+                                        child = parent;
+                                    }
+                                }
+                                let parts = requested_parts.as_ref()?;
+                                let root = engine.address(id.node)?;
+                                let root_parts = pparse_core::parse_unipath(&[&root]).ok()?;
+                                let scope = root_parts.last()?;
+                                let part = parts.get(root_parts.len() - 1)?;
+                                if scope.driver == part.driver && scope.driver != "pparse" {
+                                    String::from_utf8(part.name.clone()).ok()
+                                } else { None }
+                            });
+                            if let Some(wanted) = wanted { leads = wanted.starts_with(&id.prefix.concat()); }
+                        }
+                    }
+                    if leads && path.len() < 64 && (entry["children"] != 0 || entry["state"] == "closed") && visited.insert(key) {
+                        pending.push_back((Some(id), way, at));
+                    }
+                }
+                start += page["entries"].as_array().unwrap().len();
+                if start >= page["total"].as_u64().unwrap_or(0) as usize { break; }
+            }
+        }
+        raw_match.ok_or_else(|| bad(format!("the requested location is not in the loaded Explorer tree (last parsed prefix {})", value::name(&pparse_cbor::Value::Text(&furthest), 300))))
+    }
+
+    fn explore(&mut self, q: &Json) -> Res<Json> {
+        let entry = if q["node"].is_null() { None } else { Some(crate::explorer::Entry::parse(&q["node"]).map_err(bad)?) };
+        let fold = crate::explorer::Fold::parse(q["fold"].as_str().unwrap_or("auto")).map_err(bad)?;
+        let start = if q["start"].is_null() { 0 } else { want(q, "start")? };
+        let count = if q["count"].is_null() { 100 } else { want(q, "count")? }.min(MOST_ROWS);
+        let engine = self.engine.as_ref().ok_or_else(|| bad("no file is open"))?;
+        self.explorer.page(engine, self.store()?, entry.as_ref(), fold, usize::try_from(start).unwrap_or(usize::MAX), count as usize).map_err(bad)
+    }
+
+    fn breadcrumb(&mut self, q: &Json) -> Res<Json> {
+        if q["node"].as_array().is_some_and(|node| node.len() == 3) {
+            let located = self.locate(q)?;
+            let parts: Vec<_> = located["path"].as_array().unwrap().iter().map(|entry| {
+                json!({"label": entry["name"], "unipath": entry["unipath"], "node": entry["id"],
+                    "virtual": matches!(entry["kind"].as_str(), Some("fold" | "node-tree"))})
+            }).collect();
+            return Ok(json!({"parts": parts}));
+        }
+        let node = self.node(q, "node")?;
+        let store = self.store()?;
+        let file = self.file_name();
+        let parts: Vec<Json> = rows::path(store, node).into_iter().map(|row| {
+            json!({
+                "label": rows::title(store, row, &file),
+                "unipath": self.engine.as_ref().and_then(|engine| engine.address(row)),
+                "node": node_id(row),
+                "virtual": false,
+            })
+        }).collect();
+        Ok(json!({"parts": parts}))
     }
 
     /// Write bytes of a layer into a file. The shell asks this, after it asked the person where.
@@ -1253,6 +1397,7 @@ impl Session {
         }).collect();
         Ok(json!({
             "count": s.count, "by": s.by, "node": s.node.map(node_id), "link": if s.active < last { "encoded" } else { s.link },
+            "address": s.node.and_then(|node| self.engine.as_ref().and_then(|engine| engine.address(rows::row_of(store, node)))),
             "active": s.active, "at": s.at.filter(|_| s.active == last).map(num), "trail": trail, "field": s.field,
         }))
     }
@@ -1290,6 +1435,7 @@ impl Session {
     pub fn reopen(&mut self, dump: &[u8], file: PathBuf) -> Res<()> {
         let engine = Engine::reopen(dump, Ok(&file), &self.registry, self.stop.clone(), self.tick.clone())?;
         let root = engine.root;
+        self.explorer = Default::default();
         self.engine = Some(engine);
         self.choose("", root, None)
     }

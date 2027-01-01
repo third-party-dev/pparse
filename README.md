@@ -323,3 +323,9 @@ Each plugin as WASM (`python3 tools/wasm_sizes.py` after the release build):
 | zarr | parser | 147 | 64 |
 | zip | parser | 122 | 47 |
 <!-- end -->
+
+
+The [pparse-view README](view/README.md) describes the native Explorer, terminal
+Explorer and scripting interface. The Explorer projects the existing parse store
+in the view crate. Its session protocol supports paged namespace entries,
+locating an entry and address breadcrumbs.

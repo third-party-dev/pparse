@@ -25,6 +25,9 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 | `open` | `path`, `parser` | as `attach`; only if no file is open |
 | `rows` | `node`, `start`, `count` (at most 1000) | `total`, `rows` |
 | `path` | `node` | the rows from the root to it, each with its `position`; `positions` for `go` |
+| `explore` | optional Explorer `node`, `start`, `count` (capped at 1000), `fold` (`auto`, `/`, `.`, `both`, `none`) | `total`, `entries` with `id`, `kind`, `name`, `full`, `unipath`, `row`, `occurrence`, `children`, `mount`, `fold`, `size` |
+| `locate` | parse or Explorer `node`, or `unipath` (string or list of parts), optional `fold` | `path` of Explorer entries and their `positions` |
+| `breadcrumb` | `node` (parse node) | `parts`: root-to-node entries with `label`, `unipath`, `node` and `virtual: false` |
 | `address` | `node` | `path`: the unipath, which `pparse get` takes |
 | `find` | `text`, `open`: open closed nodes first | `found` (nodes, at most 10,000), `total`, `before` (those above the selection), `closed` (nodes that were not searched) |
 | `fold` | `all`: every node is a row | `all`; `folded` is told to all, and rows are to be asked for again |
@@ -57,6 +60,8 @@ A request is `{"id": 7, "view": "tree-1", "ask": "rows", ...}`; ids only go up. 
 `{"tell": "selection", "selection": ...}`, `{"tell": "changed", "row": ...}`, `{"tell": "progress", "read": ...}` in long work, `{"tell": "opened"}` after another attempt to open,
 `{"tell": "notes", ...}` as the answer to `notes`, and `{"tell": "refresh"}`: attach again.
 
+The selection includes `address`, the canonical unipath for its row, or null when unavailable.
+
 The selection: `count` (goes up; drop an older one), `by` (the view), `node`, `at` (the byte that was clicked), `active` (which layer of the trail is shown), `trail` (from the
 file to the selected bytes: `layer`, `depth`, `range`, `end`, `codec`, `frames`), `field` (with the link `field`), and `link`:
 
@@ -76,3 +81,26 @@ bytes. So they are found again if the file is moved or renamed. Nothing is writt
 
 `NAME.pparse-session` is a zip: `about.json` (name, length, sample, perhaps SHA-256, versions of the parsers), `parse.cbor` (the dump, with the name in place of the path),
 `notes.json`, `views.json` (the selection), and `bytes/LAYER-OFFSET` if asked for. `serve` opens one like any file, with its file if that lies beside it.
+
+Explorer IDs are session-local arrays of a parse-node ID, a kind and a list of
+prefix segments. A stale parse node makes the ID invalid. Virtual folders and
+the node-tree entry have null unipaths. Each entry's row points to a parse node.
+A mixed parser root exposes node-tree and its namespace as siblings. node-tree
+contains all parse children in their original order. Namespace pages contain
+named objects and display folders. Occurrence badges carry index, total and current.
+
+Locate searches the current store and opens closed branches whose existing
+addresses prefix the requested address. It reports a missing location without selecting
+anything. Its search is limited to 5000 expanded scopes and 64 levels. A match
+in the namespace takes precedence over a parse-row appearance.
+
+
+A fold with an object at its prefix includes an `objects` count and a `row`
+for the latest object at that prefix. Expanding the fold lists every associated
+object as well as its child folds. The fold itself keeps a null unipath.
+
+Namespace pages report the effective `fold` and a `partial` flag. Auto samples
+at most 256 names with a 50 percent threshold. Archive defaults consider slash.
+Other namespaces consider slash and dot. An estimated trie larger than 32 MiB
+uses flat grouping and sets partial. The cache holds at most eight namespace
+and folding combinations.

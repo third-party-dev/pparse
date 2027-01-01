@@ -970,3 +970,209 @@ fn clicks_on_one_byte_go_to_the_parents_only() {
         }
     }
 }
+
+
+#[test]
+fn breadcrumbs_and_selection_share_the_existing_address() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    let row = s.go(&["(content)", "config.json", "model_type"]);
+    let address = s.ask(json!({"ask": "address", "node": row["node"]}))["path"].clone();
+    let selection = s.ask(json!({"ask": "select", "node": row["node"]}));
+    assert_eq!(selection["address"], address);
+    let crumbs = s.ask(json!({"ask": "breadcrumb", "node": row["node"]}));
+    let parts = crumbs["parts"].as_array().unwrap();
+    assert!(!parts.is_empty());
+    assert_eq!(parts.last().unwrap()["unipath"], address);
+    for part in parts {
+        assert_eq!(part["virtual"], false);
+        assert_eq!(s.ask(json!({"ask": "address", "node": part["node"]}))["path"], part["unipath"]);
+    }
+}
+
+#[test]
+fn explorer_pages_the_existing_parse_and_keeps_raw_rows_reachable() {
+    let mut s = open(&at("fixtures/run.tar.gz"));
+    let roots = s.ask(json!({"ask": "explore"}));
+    assert_eq!(roots["total"], 1);
+    let root = roots["entries"][0]["id"].clone();
+    let children = s.ask(json!({"ask": "explore", "node": root}));
+    assert!(children["total"].as_u64().unwrap() > 0);
+    let empty = s.ask(json!({"ask": "explore", "node": root, "count": 0}));
+    assert_eq!(empty["entries"], json!([]));
+    assert_eq!(empty["total"], children["total"]);
+    assert!(s.try_ask(json!({"ask": "explore", "fold": "unknown"})).is_err());
+    assert!(s.try_ask(json!({"ask": "explore", "count": -1})).is_err());
+    let mut stale = root;
+    stale[0][1] = json!(999);
+    assert!(s.try_ask(json!({"ask": "explore", "node": stale})).is_err());
+}
+
+#[test]
+fn explorer_mixed_format_has_a_complete_parse_branch_and_a_namespace() {
+    let mut s = open(&at("../fixtures/compact.h5"));
+    let root = s.ask(json!({"ask": "explore"}))["entries"][0]["id"].clone();
+    let page = s.ask(json!({"ask": "explore", "node": root}));
+    let entries = page["entries"].as_array().unwrap();
+    assert_eq!(entries.iter().map(|entry| entry["kind"].as_str().unwrap()).collect::<Vec<_>>(), ["node-tree", "mount"]);
+    let raw = entries[0]["id"].clone();
+    let namespace = entries[1]["id"].clone();
+    assert!(entries[0]["unipath"].is_null());
+    let breadcrumb = s.ask(json!({"ask": "breadcrumb", "node": raw}));
+    assert_eq!(breadcrumb["parts"].as_array().unwrap().last().unwrap()["virtual"], true);
+    let parse = s.ask(json!({"ask": "explore", "node": raw}));
+    assert!(parse["total"].as_u64().unwrap() > 0);
+    let folded = s.ask(json!({"ask": "explore", "node": namespace, "fold": "none"}));
+    assert!(folded["total"].as_u64().unwrap() > 0);
+    for object in folded["entries"].as_array().unwrap() {
+        assert_eq!(object["kind"], "object");
+        let located = s.ask(json!({"ask": "locate", "unipath": object["unipath"], "fold": "none"}));
+        assert_eq!(located["path"].as_array().unwrap().last().unwrap()["row"], object["row"]);
+    }
+}
+
+fn empty_tar(names: &[String]) -> Vec<u8> {
+    let mut archive = Vec::new();
+    for name in names {
+        let mut header = [0u8; 512];
+        header[..name.len()].copy_from_slice(name.as_bytes());
+        header[100..108].copy_from_slice(b"0000644\0");
+        header[108..116].copy_from_slice(b"0000000\0");
+        header[116..124].copy_from_slice(b"0000000\0");
+        header[124..136].copy_from_slice(b"00000000000\0");
+        header[136..148].copy_from_slice(b"00000000000\0");
+        header[148..156].fill(b' ');
+        header[156] = b'0';
+        header[257..263].copy_from_slice(b"ustar\0");
+        header[263..265].copy_from_slice(b"00");
+        let sum: u64 = header.iter().map(|byte| u64::from(*byte)).sum();
+        header[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+        archive.extend_from_slice(&header);
+    }
+    archive.resize(archive.len() + 1024, 0);
+    archive
+}
+
+#[test]
+fn explorer_duplicate_tar_names_keep_file_order_and_addresses() {
+    let dir = Dir::new("explorer-duplicates");
+    let file = dir.0.join("names.tar");
+    let archive = empty_tar(&["layer1", "layer1.weight", "layer1"].map(str::to_string));
+    std::fs::write(&file, archive).unwrap();
+    let mut s = open(&file);
+    let root = s.ask(json!({"ask": "explore"}))["entries"][0]["id"].clone();
+    let page = s.ask(json!({"ask": "explore", "node": root, "fold": "none"}));
+    let namespace = page["entries"].as_array().unwrap().iter().find(|entry| entry["kind"] == "mount").map(|entry| entry["id"].clone()).unwrap_or(root);
+    let page = s.ask(json!({"ask": "explore", "node": namespace, "fold": "none"}));
+    let duplicates: Vec<_> = page["entries"].as_array().unwrap().iter().filter(|entry| entry["full"] == "layer1").collect();
+    assert_eq!(duplicates.len(), 2);
+    assert_eq!(duplicates[0]["occurrence"], json!({"index": 1, "total": 2, "current": false}));
+    assert_eq!(duplicates[1]["occurrence"], json!({"index": 2, "total": 2, "current": true}));
+    assert!(duplicates[0]["unipath"].as_str().unwrap().ends_with("?id.occurrence=1"));
+    assert!(duplicates[1]["unipath"].as_str().unwrap().ends_with("#ns+tar:/layer1"));
+}
+
+#[test]
+fn explorer_object_addresses_round_trip_on_format_fixtures() {
+    for relative in ["../fixtures/ustar.tar", "../fixtures/deflated.zip", "../fixtures/model.safetensors",
+        "../fixtures/compact.h5", "../../pparse-models/fixtures/plain.gguf"] {
+        let file = at(relative);
+        let profile = if relative.ends_with(".safetensors") { Some("safetensors") } else if relative.ends_with(".gguf") { Some("gguf") } else { None };
+        if profile.is_some_and(|name| discover(&plugins()).profile(name).is_none()) {
+            println!("SKIPPED: {relative} needs model plugins, run ./do build in pparse-models");
+            continue;
+        }
+        if !file.is_file() { println!("SKIPPED: missing {}", file.display()); continue; }
+        let mut s = open(&file);
+        walk(&mut s, 150);
+        let mut other = pparse_view::engine::Engine::open(&file, None, &discover(&plugins()), Default::default(), Rc::new(|_| {})).unwrap();
+        let mut pending = std::collections::VecDeque::from([Json::Null]);
+        let mut visited = std::collections::HashSet::new();
+        let mut count = 0;
+        let mut objects = 0;
+        while let Some(parent) = pending.pop_front() {
+            let mut start = 0;
+            loop {
+                let page = s.ask(json!({"ask": "explore", "node": parent, "start": start, "count": 1000}));
+                let entries = page["entries"].as_array().unwrap();
+                for entry in entries {
+                    if !visited.insert(entry["id"].to_string()) { continue; }
+                    count += 1;
+                    assert!(count < 10000, "{relative}: projection is unexpectedly large");
+                    if entry["kind"] == "object" {
+                        objects += 1;
+                        let address = entry["unipath"].as_str().expect("an object has an address");
+                        let located = s.ask(json!({"ask": "locate", "unipath": address}));
+                        let last = located["path"].as_array().unwrap().last().unwrap();
+                        assert_eq!(last["row"], entry["row"], "{relative}: {address}");
+                        let (_, span) = other.follow(address).unwrap_or_else(|error| panic!("{relative}: {address}: {error}"));
+                        let details = s.ask(json!({"ask": "node", "node": entry["row"]}))["nodes"][0].clone();
+                        let expected = details["range"].clone();
+                        assert_eq!(span.map(|extent| json!([extent.offset, extent.length])).unwrap_or(Json::Null), expected, "{relative}: {address}");
+                        if let Some(span) = span {
+                            let mut offset = 0;
+                            while offset < span.length {
+                                let length = (span.length - offset).min(64 << 10);
+                                let bytes = other.read(pparse_core::Extent { offset: span.offset + offset, length, ..span }).unwrap();
+                                let expected = s.ask(json!({"ask": "bytes", "layer": details["layer"], "offset": span.offset + offset, "length": length}));
+                                let hex = bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+                                assert_eq!(expected["bytes"], hex, "{relative}: {address}");
+                                offset += length;
+                            }
+                        }
+                    }
+                    if entry["children"] != 0 { pending.push_back(entry["id"].clone()); }
+                }
+                start += entries.len() as u64;
+                if start >= page["total"].as_u64().unwrap() { break; }
+            }
+        }
+        assert!(objects > 0, "{relative}: fixture should expose named objects");
+    }
+}
+
+#[test]
+fn explorer_locate_opens_only_the_existing_nested_parse_route() {
+    let file = at("fixtures/run.tar.gz");
+    let mut known = open(&file);
+    let tensor = known.go(&["(content)", "stats.npz", "mean.npy", "data"]);
+    let address = known.ask(json!({"ask": "address", "node": tensor["node"]}))["path"].clone();
+    let mut fresh = open(&file);
+    let located = fresh.ask(json!({"ask": "locate", "unipath": address}));
+    let last = located["path"].as_array().unwrap().last().unwrap();
+    assert_eq!(last["unipath"], address);
+    let selected = fresh.ask(json!({"ask": "select", "node": last["row"]}));
+    assert_eq!(selected["trail"].as_array().unwrap().last().unwrap()["range"], json!([128, 192]));
+}
+
+
+#[test]
+fn explorer_cli_emits_json_pages_and_validates_depth() {
+    let file = at("../fixtures/compact.h5");
+    let program = env!("CARGO_BIN_EXE_pparse-view");
+    let output = std::process::Command::new(program)
+        .env("PPARSE_PLUGINS", std::env::join_paths(plugins()).unwrap())
+        .args(["explore", file.to_str().unwrap(), "--json", "--depth", "2", "--fold", "none"])
+        .output().unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let entries: Vec<Json> = String::from_utf8(output.stdout).unwrap().lines()
+        .map(|line| serde_json::from_str(line).unwrap()).collect();
+    assert!(entries.iter().all(|entry| entry["depth"].as_u64().unwrap() <= 2));
+    assert!(entries.iter().any(|entry| entry["entry"]["kind"] == "node-tree"));
+    assert!(entries.iter().any(|entry| entry["entry"]["kind"] == "object"));
+    let bad = std::process::Command::new(program).args(["explore", file.to_str().unwrap(), "--depth", "65"]).output().unwrap();
+    assert!(!bad.status.success());
+}
+
+
+#[test]
+fn explorer_locates_a_late_folder_without_expanding_its_siblings() {
+    let dir = Dir::new("explorer-many-folds");
+    let file = dir.0.join("folders.tar");
+    let names: Vec<_> = (0..6000).map(|i| format!("layer{i:05}/data")).collect();
+    std::fs::write(&file, empty_tar(&names)).unwrap();
+    let mut s = open(&file);
+    let file = std::path::absolute(&file).unwrap();
+    let address = format!("{}#ns+tar:/layer05999/data", file.display());
+    let located = s.ask(json!({"ask": "locate", "unipath": address, "fold": "/"}));
+    assert_eq!(located["path"].as_array().unwrap().last().unwrap()["unipath"], address);
+}

@@ -5,11 +5,12 @@ import { map } from "./map";
 import { notes } from "./notes";
 import { overview } from "./overview";
 import { Attached, Cancelled, Host, Session, el } from "./session";
+import { explorer } from "./explorer";
 import { tree } from "./tree";
 
 declare global { interface Window { pparseHost?: Host; acquireVsCodeApi?: () => { postMessage(m: unknown): void; getState(): any; setState(s: any): void } } }
 
-const VIEWS = { tree, bytes, map, details, notes, overview, layers };
+const VIEWS = { explorer, tree, bytes, map, details, notes, overview, layers };
 const { view, id } = document.body.dataset as { view: keyof typeof VIEWS; id: string };
 
 function host(): Host {

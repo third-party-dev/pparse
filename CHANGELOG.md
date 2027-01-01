@@ -6,6 +6,8 @@ What a user notices, by version, with the newest first. `./do release build` of 
 
 The first version.
 
+- pparse-view adds an Explorer for folded namespace names and complete parse branches, an address bar in the native app, a terminal Explorer and an explore command.
+
 - A command and a host in Rust and in Python, with one set of plugins: general formats, containers and codecs, and hunting for files inside others.
 - Android bytecode (`dex`): classes, fields, methods and strings, and arrays in the code, in which a hunt looks for models. Hunting names VDEX, ODEX, compact DEX and OAT files.
 - Android's binary XML and tables of resources (`axml`, `arsc`), with typed values. A package also says its name, version, label and permissions.

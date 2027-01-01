@@ -20,6 +20,7 @@ parts:
   - {id: big-or-broken, type: md, src: chapters/pparse/big-or-broken.md}
   - {id: nesting, type: md, src: chapters/pparse/nesting.md}
   - {id: unipaths, type: md, src: chapters/pparse/unipaths.md}
+  - {id: explorer, type: md, src: chapters/pparse/explorer.md}
   - {id: disk-to-tensor, type: md, src: chapters/pparse/disk-to-tensor.md}
   - {id: hosts-and-plugins, type: md, src: chapters/pparse/hosts-and-plugins.md}
   - {id: saving, type: md, src: chapters/pparse/saving.md}

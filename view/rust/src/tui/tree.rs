@@ -247,7 +247,7 @@ impl Tree {
 
 impl View for Tree {
     fn help(&self) -> &'static str {
-        "arrows · Enter opens · / find, n next, p before · a all nodes"
+        "arrows · Enter opens · / find, n next, p before · a all nodes · Ctrl+L address · y copy address"
     }
 
     fn begin(&mut self, c: &mut Ctx, a: &Json) {
@@ -294,6 +294,11 @@ impl View for Tree {
         match (q["ask"].as_str().unwrap_or(""), a) {
             // Of a tree that was there before.
             ("rows" | "load", _) if self.all.get(i).is_none_or(|x| x.row["node"] != q["node"]) => return,
+            ("locate", Ok((r, _))) => {
+                if let Some(entry) = list(&r["path"]).last() {
+                    c.ask("select", json!({"node": entry["row"], "follow": true}));
+                }
+            }
             ("rows", Ok((r, _))) => {
                 let start = num(&q["start"]);
                 for (n, row) in list(&r["rows"]).iter().enumerate() {
@@ -345,7 +350,9 @@ impl View for Tree {
     }
 
     fn entered(&mut self, c: &mut Ctx, what: &str, s: String) {
-        if what == "find" {
+        if what == "address" {
+            c.ask("locate", json!({"unipath": s}));
+        } else if what == "find" {
             self.found.clear();
             self.sought = s;
             if !self.sought.is_empty() {
@@ -359,6 +366,11 @@ impl View for Tree {
     fn key(&mut self, c: &mut Ctx, k: KeyEvent) {
         let (i, line) = (self.cursor, self.line_of(self.cursor));
         match k.code {
+            KeyCode::Char('l') if k.modifiers.contains(KeyModifiers::CONTROL) => {
+                let address = str_of(&c.selection["address"]);
+                c.write("address", "Unipath", &address);
+            }
+            KeyCode::Char('y') => c.copy = c.selection["address"].as_str().map(str::to_string),
             KeyCode::Down | KeyCode::Char('j') => self.go(c, line + 1),
             KeyCode::Up | KeyCode::Char('k') => self.go(c, line.saturating_sub(1)),
             KeyCode::PageDown => self.go(c, line + self.seen),
@@ -396,7 +408,7 @@ impl View for Tree {
             ScrollDown => self.top = (self.top + 3).min(last),
             ScrollUp => self.top = self.top.saturating_sub(3),
             Down(MouseButton::Left) => {
-                let Some(line) = u64::from(at.y).checked_sub(u64::from(c.attached["about"].is_object())) else { return };
+                let Some(line) = u64::from(at.y).checked_sub(1 + u64::from(c.attached["about"].is_object())) else { return };
                 let line = self.top + line;
                 let Ok(i) = (if line < self.all[0].size { self.at(line) } else { return }) else { return };
                 let turn = 4 + self.all[i].level * 2;
@@ -411,7 +423,7 @@ impl View for Tree {
     }
 
     fn draw(&mut self, c: &mut Ctx, area: Rect, b: &mut Buffer) {
-        let mut lines = Vec::new();
+        let mut lines = vec![Line::styled(str_of(&c.selection["address"]), Style::new().dim())];
         let about = &c.attached["about"];
         if about.is_object() {
             let mut s = match c.attached["away"] == true {

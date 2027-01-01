@@ -7,6 +7,8 @@ A unipath is a line of text that says where something is, even if it's inside a 
 > **The question.** How do you write down where something is, when it's inside something, inside something else, so that
 > another person or program arrives at exactly the same bytes?
 
+The [Explorer chapter](explorer.md) shows how to browse these addresses alongside parsed fields.
+
 ## Directions
 
 You can't give the address of a tensor in an archive as a number, since its bytes may not even exist until something is decompressed. But you can start at the file, which everyone can find, and give directions from there.

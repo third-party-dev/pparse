@@ -1,8 +1,9 @@
 // The page of the native app: a dock with one frame for each view. It has the part here that the extension has in VS Code.
 import { DockviewApi, SerializedDockview, createDockview, themeDark, themeLight } from "dockview-core";
-import { el } from "../../web/src/session";
+import { el, Session } from "../../web/src/session";
+import { address } from "../../web/src/address";
 
-const VIEWS: Record<string, string> = { tree: "Tree", bytes: "Bytes", map: "Map", details: "Details", notes: "Notes", overview: "Overview", layers: "Layers" };
+const VIEWS: Record<string, string> = { explorer: "Explorer", tree: "Tree", bytes: "Bytes", map: "Map", details: "Details", notes: "Notes", overview: "Overview", layers: "Layers" };
 interface Boot { name: string | null; error: string | null; kept: { layout: SerializedDockview | null; states: Record<string, any> | null } }
 
 const post = (m: object) => (window as any).ipc.postMessage(JSON.stringify(m));
@@ -28,6 +29,19 @@ const place = el("div", "");
 place.id = "dock";
 const none = el("div", "none", el("p", "", "No file is open."), (() => { const b = el("button", "small", "Open a file…"); b.onclick = open.onclick; return b; })());
 document.body.append(el("div", "top", open, name, el("span", "gap"), says, add, reset), none);
+const addressSession = new Session({
+  post(message: any) {
+    if (message.shell === "copy") post({ do: "copy", text: String(message.text) });
+    else ask("__address", message);
+  },
+  getState: () => ({}),
+  setState: () => {},
+}, "__address");
+const addressBar = address(addressSession);
+const awayNote = el("span", "says");
+addressBar.box.append(awayNote);
+document.body.append(addressBar.box);
+
 const looks = matchMedia("(prefers-color-scheme: dark)");
 
 /** Told to a view, as the extension tells a webview. */
@@ -53,7 +67,11 @@ const choose = (what: string, q: object, more: object = {}) => new Promise<any>(
 async function shell(view: string, m: any) {
   const said = (text: string) => tell(view, { shell: "said", text });
   const count = (n: number, one: string) => (n === 1 ? `1 ${one}` : `${n.toLocaleString("en-US")} ${one}s`);
-  if (m.shell === "copy") post({ do: "copy", text: String(m.text) });
+  if (m.shell === "explorer-path") {
+    void addressBar.navigate(m.node).catch(error => { says.textContent = error.message; });
+  } else if (m.shell === "explorer-reveal") {
+    frames.forEach((_, id) => tell(id, { shell: "explorer-reveal", node: m.node }));
+  } else if (m.shell === "copy") post({ do: "copy", text: String(m.text) });
   else if (m.shell === "restart") post({ do: "restart" });
   else if (m.shell === "save") {
     const a = await choose("save", { layer: m.layer, range: m.range }, { name: String(m.name) });
@@ -107,7 +125,8 @@ function arrange() {
   const [w, h] = [place.clientWidth, place.clientHeight];
   const bytes = show("bytes");
   show("map", { direction: "above", referencePanel: bytes.id }, undefined, Math.min(140, h / 4));
-  show("tree", { direction: "left", referencePanel: bytes.id }, w * 0.28);
+  const tree = show("tree", { direction: "left", referencePanel: bytes.id }, w * 0.16);
+  show("explorer", { direction: "left", referencePanel: tree.id }, w * 0.12);
   const details = show("details", { direction: "right", referencePanel: bytes.id }, w * 0.25);
   show("notes", { direction: "within", referencePanel: details.id });
   show("overview", { direction: "within", referencePanel: bytes.id });
@@ -147,6 +166,7 @@ function start(kept: Boot["kept"]) {
 }
 
 (window as any).pparseShell = {
+  focusAddress() { addressBar.focus(); },
   /** The program is there, with a file or without one, the first time or once more. */
   begin(b: Boot) {
     name.textContent = b.name ?? "";
@@ -157,21 +177,27 @@ function start(kept: Boot["kept"]) {
       return;
     }
     if (!b.name) return;
+    void addressSession.ask("attach").then(attached => {
+      void addressBar.update(attached.selection);
+      awayNote.textContent = attached.away ? "Export opened without its file. The displayed path belongs to the export." : "";
+    }).catch(error => { says.textContent = error.message; });
     if (dock) { frames.forEach((_, id) => tell(id, { shell: "gone" })); return; }
     states = b.kept.states ?? {};
     start(b.kept);
   },
   say(text: string) { says.textContent = text; },
   gone(why: string) {
+    window.postMessage({ json: { tell: "gone", why } }, location.origin);
     asked.forEach((a) => a.own?.({ error: why }));
     asked.clear();
     frames.forEach((_, id) => tell(id, { shell: "gone", why }));
   },
   hear(json: any, bytes: string | null) {
-    if (json.tell) { frames.forEach((_, id) => tell(id, { json })); return; }
+    if (json.tell) { window.postMessage({ json }, location.origin); frames.forEach((_, id) => tell(id, { json })); return; }
     const a = asked.get(json.id);
     asked.delete(json.id);
     if (a?.own) a.own(json);
+    else if (a?.view === "__address") window.postMessage({ json: { ...json, id: a.id } }, location.origin);
     else if (a) tell(a.view, { json: { ...json, id: a.id }, bytes: bytes === null ? undefined : Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0)) });
   },
   host: (id: string) => ({

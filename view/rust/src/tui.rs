@@ -8,6 +8,7 @@ mod notes;
 mod layers;
 mod overview;
 mod tree;
+mod explorer;
 
 use crate::{base64, cli::Args, frames, share};
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEvent};
@@ -22,7 +23,7 @@ use std::process::Command;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-const VIEWS: [&str; 7] = ["tree", "bytes", "map", "details", "notes", "overview", "layers"];
+const VIEWS: [&str; 8] = ["explorer", "tree", "bytes", "map", "details", "notes", "overview", "layers"];
 
 /// Text that came from the session, for a terminal: names are out of files that nobody has checked. No control characters, and none that
 /// turn the direction of the text or are not seen.
@@ -249,6 +250,7 @@ fn read(stream: UnixStream, connection: u64, to: Sender<Heard>) {
 /// One view in this terminal.
 pub fn view(a: &Args, name: &str, file: &Path) -> Result<(), String> {
     let mut view: Box<dyn View> = match name {
+        "explorer" => Box::new(explorer::Explorer::default()),
         "tree" => Box::new(tree::Tree::default()),
         "bytes" => Box::new(bytes::Bytes::default()),
         "map" => Box::new(map::Map::default()),

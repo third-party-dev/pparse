@@ -85,6 +85,12 @@ impl Plugins for Watched {
 
 type D = Driver<Watched, SourceSet, ScanPolicy>;
 
+struct NameIndex {
+    count: usize,
+    objects: std::collections::HashMap<String, (NodeRef, usize)>,
+    occurrences: std::collections::HashMap<NodeRef, usize>,
+}
+
 pub struct Engine {
     /// Always there but while the decoders are made anew.
     driver: Option<D>,
@@ -97,6 +103,8 @@ pub struct Engine {
     pub away: Option<Vec<crate::export::Piece>>,
     /// Why the format was not found out, if the file was opened as plain bytes.
     pub unidentified: Option<String>,
+    addresses: std::cell::RefCell<std::collections::HashMap<NodeRef, Option<String>>>,
+    names: std::cell::RefCell<std::collections::HashMap<NodeRef, NameIndex>>,
 }
 
 fn config() -> Config {
@@ -192,7 +200,7 @@ impl Engine {
         let (root, state) = scanner
             .open(&mut driver, &chosen, span, &mut |_: &str| data.clone())
             .map_err(|e| format!("cannot open it as {}: {e:?}", chosen.name))?;
-        let mut engine = Engine { driver: Some(driver), watch, scanner, root, file: file.to_path_buf(), away: None, unidentified };
+        let mut engine = Engine { driver: Some(driver), watch, scanner, root, file: file.to_path_buf(), away: None, unidentified, addresses: Default::default(), names: Default::default() };
         engine.d().policy_mut().depth = Some(0);
         if engine.stopped() {
             return Err(Fail::Cancelled);
@@ -227,7 +235,7 @@ impl Engine {
             Err((name, seen)) => (PathBuf::from(name), Some(seen)),
         };
         let driver = with_decoders(store, Watched { inner, watch: watch.clone() }, sources)?;
-        Ok(Engine { driver: Some(driver), watch, scanner: reg.scanner(), root, file, away, unidentified: None })
+        Ok(Engine { driver: Some(driver), watch, scanner: reg.scanner(), root, file, away, unidentified: None, addresses: Default::default(), names: Default::default() })
     }
 
     fn d(&mut self) -> &mut D {
@@ -266,6 +274,7 @@ impl Engine {
 
     /// Open a node: run its parser. What the parser needs is loaded, too, and the rest of its children stays closed.
     pub fn load(&mut self, node: NodeRef) -> Result<RunState, Fail> {
+        self.addresses.get_mut().clear();
         if self.away.is_some() {
             return Err(Fail::Message(AWAY.into()));
         }
@@ -360,8 +369,17 @@ impl Engine {
     /// The unipath of a row, given by its first node: what `pparse get` takes (spec/unipath.md of pparse). It is only written, not followed:
     /// pparse's resolver can read a part again as a new root, and that would change the parse that is looked at.
     pub fn address(&self, row: NodeRef) -> Option<String> {
+        if let Some(address) = self.addresses.borrow().get(&row) {
+            return address.clone();
+        }
         let full = if self.away.is_some() { self.file.clone() } else { std::path::absolute(&self.file).ok()? };
-        self.address_from(row, full.to_str()?)
+        let address = self.address_from(row, full.to_str()?);
+        let mut addresses = self.addresses.borrow_mut();
+        if addresses.len() >= 4096 {
+            addresses.clear();
+        }
+        addresses.insert(row, address.clone());
+        address
     }
 
     pub fn address_from(&self, row: NodeRef, full: &str) -> Option<String> {
@@ -413,9 +431,27 @@ impl Engine {
         // A name leads to the last child of the root that has it, and to the content of that.
         let content = steps.len() == 2 || !last && steps.len() == 3 && store.kind_of(steps[2]) == Ok("data");
         if let Some(wanted) = steps.get(1).and_then(|n| name(*n)).filter(|_| content) {
-            let last = store.children(steps[0]).ok()?.filter(|c| name(*c).as_ref() == Some(&wanted)).last();
-            if let (Some(ns), true) = (ns, last == Some(steps[1])) {
-                return Some(format!("{ns}:/{}", escaped(&wanted)));
+            if let Some(ns) = ns {
+                let count = store.child_count(steps[0]).ok()?;
+                let mut indices = self.names.borrow_mut();
+                if indices.get(&steps[0]).is_none_or(|index| index.count != count) {
+                    if indices.len() >= 8 { indices.clear(); }
+                    let mut index = NameIndex { count, objects: Default::default(), occurrences: Default::default() };
+                    for node in store.children(steps[0]).ok()? {
+                        if let Some(name) = name(node) {
+                            let occurrence = index.objects.entry(name).or_insert((node, 0));
+                            occurrence.0 = node;
+                            occurrence.1 += 1;
+                            index.occurrences.insert(node, occurrence.1);
+                        }
+                    }
+                    indices.insert(steps[0], index);
+                }
+                let index = &indices[&steps[0]];
+                let (last, _) = index.objects.get(&wanted)?;
+                let occurrence = index.occurrences.get(&steps[1])?;
+                let qualifier = if *last == steps[1] { String::new() } else { format!("?id.occurrence={occurrence}") };
+                return Some(format!("{ns}:/{}{qualifier}", escaped(&wanted)));
             }
         }
         if let Some(keys) = self.keys(steps).filter(|_| plain && format == "json") {

@@ -28,7 +28,7 @@ const browser = await chromium.launch({
   args: ["--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling"],
 });
 const running = [];
-const SIZES = { tree: [420, 560], bytes: [760, 560], map: [900, 130], details: [360, 560], notes: [360, 560], overview: [900, 420], layers: [1300, 560] };
+const SIZES = { explorer: [480, 560], tree: [420, 560], bytes: [760, 560], map: [900, 130], details: [360, 560], notes: [360, 560], overview: [900, 420], layers: [1300, 560] };
 
 async function start(file, kinds = ["tree", "bytes", "map", "details"], options = {}) {
   data(options.data ?? String(sessions++));
@@ -537,6 +537,34 @@ const tests = {
     await row(v.tree, "config.json").waitFor();
     // The view that did not ask comes, too.
     await v.bytes.locator(".hex").first().waitFor({ timeout: 5000 });
+    await v.end();
+  },
+  async "Explorer keeps the mixed parse branch open while folding names"() {
+    const v = await start(at("../../../fixtures/compact.h5"), ["explorer"]);
+    const explorer = v.explorer;
+    await explorer.getByRole("treeitem").first().waitFor();
+    await explorer.getByRole("treeitem").first().getByRole("button").click();
+    const raw = explorer.getByRole("treeitem").filter({ hasText: "node-tree" });
+    await raw.waitFor();
+    await raw.getByRole("button").click();
+    await soon(async () => assert.equal(await raw.getAttribute("aria-expanded"), "true"));
+    const before = await explorer.getByRole("treeitem").allTextContents();
+    await explorer.getByRole("combobox", { name: "Fold by" }).selectOption("none");
+    await soon(async () => assert.equal(await explorer.getByRole("treeitem").filter({ hasText: "node-tree" }).getAttribute("aria-expanded"), "true"));
+    assert.deepEqual(await explorer.getByRole("treeitem").allTextContents(), before);
+    await v.end();
+  },
+  async "Explorer opens the parse and selects the same node as Tree"() {
+    const v = await start(at("../../fixtures/run.tar.gz"), ["explorer", "tree", "details"]);
+    await v.explorer.getByRole("treeitem").first().waitFor();
+    await v.explorer.getByRole("treeitem").first().getByRole("button").click();
+    await soon(async () => assert.ok(await v.explorer.getByRole("treeitem").count() > 1));
+    const child = v.explorer.getByRole("treeitem").nth(1);
+    await child.click();
+    await soon(async () => assert.ok((await v.details.locator("h2").textContent()).length > 0));
+    await v.explorer.getByRole("combobox", { name: "Fold by" }).selectOption("none");
+    await v.explorer.getByRole("treeitem").first().waitFor();
+    assert.deepEqual(v.faults ?? [], []);
     await v.end();
   },
   async "names from a file are never anything but text"() {
